@@ -48,7 +48,7 @@ export class Misiones {
     if (!m) return [];
     switch (m.meta.tipo) {
       case 'traer': return Object.entries(m.meta.pide).map(([id, k]) => ({ que: e.registro.def(e.registro.num(id)).nombre.toLowerCase(), hay: Math.min(k, e.inventario.cuentaDe(id)), pide: k }));
-      case 'vencer': return [{ que: 'jirones', hay: Math.min(m.meta.cuantos, this.avances.get(p.id)!.vencidos), pide: m.meta.cuantos }];
+      case 'vencer': return [{ que: 'murciélagos', hay: Math.min(m.meta.cuantos, this.avances.get(p.id)!.vencidos), pide: m.meta.cuantos }];
       case 'hazana': return [{ que: m.meta.que, hay: Math.min(m.meta.cuantos, this.avances.get(p.id)!.vencidos), pide: m.meta.cuantos }];
       case 'faros': {
         const on = ((e.datos.faros as Vec3[] | undefined) ?? []).filter((f) => e.mundo.get(...f) === e.registro.num(ENCENDIDO)).length;

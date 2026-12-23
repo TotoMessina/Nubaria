@@ -12,12 +12,12 @@ const TOPONES = 2, CADA_TOPON = 14, DANO_TOPON = 3;
 const TIENTA = 8, CADA_PIZPA = 80;
 /** Segundos entre un albor y el siguiente. */
 const CADA_ALBOR = 170;
-/** Hazañas que avisa: un topón vencido después de chocar, o que se pasó del borde, y un albor que se dejó tocar. */
+/** Hazañas que avisa: un jabalí vencido después de chocar, o que se pasó del borde, y un ciervo que se dejó tocar. */
 export const BURLADO = 'criaturas:topon', ACARICIADO = 'criaturas:albor';
 
 type Bicho<L, F> = { logica: L; figura: F; blanco: Golpeable; charla?: Interactuable };
 
-/** Tres criaturas con su propio juego: una embiste, una roba y a la otra hay que acercarse despacio. */
+/** Tres animales con su propio juego: el jabalí (topón) embiste, la urraca (pizpa) roba y al ciervo (albor) hay que acercarse despacio. */
 export default {
   id: 'criaturas',
   requiere: ['base'],
@@ -66,7 +66,7 @@ export default {
             if (!t.vida) return;
             const aturdido = t.animo === 'aturdido';
             t.golpear(g.dano, d, g.empuje, g.congela);
-            polvo(juego, t.centro, '#8d8c99', '#4b4a57', t.vida ? (aturdido ? 14 : 7) : 32);
+            polvo(juego, t.centro, '#5d4c3d', '#2b2019', t.vida ? (aturdido ? 14 : 7) : 32);
             sonar({ tono: aturdido ? 330 : 210, hasta: 110, dura: 0.12, onda: 'square', volumen: 0.05 });
             if (t.vida) return;
             sonar({ tono: 190, hasta: 45, dura: 0.6, onda: 'triangle', volumen: 0.13 });
@@ -86,12 +86,12 @@ export default {
           radio: 0.6, centro: () => p.centro,
           alGolpear(juego) {
             const b = p.soltar();
-            polvo(juego, p.centro, '#5d6fa8', '#f1ead8', 12);
+            polvo(juego, p.centro, '#0e0f13', '#ece9e2', 12);
             sonar({ tono: 1400, hasta: 700, dura: 0.18, onda: 'triangle', volumen: 0.08 });
             if (!b) return;
             juego.caidos.soltar(b.num, b.cantidad, p.centro, [0, 2, 0]);
             regar(juego, p.centro, [['base:esquirla', 1]]);
-            juego.avisar('La pizpa soltó lo que llevaba, y algo más.', 2500);
+            juego.avisar('La urraca soltó lo que llevaba, y algo más.', 2500);
           },
         },
       });
@@ -102,18 +102,15 @@ export default {
         logica: a, figura: new FiguraAlbor(),
         blanco: { radio: 0.75, centro: () => a.centro, alGolpear: () => a.espantar() },
         charla: {
-          get radio() { return a.tranquilo ? 0.9 : 0; }, rotulo: 'Acariciar al albor', centro: () => a.centro,
+          get radio() { return a.tranquilo ? 0.9 : 0; }, rotulo: 'Acariciar al ciervo', centro: () => a.centro,
           alUsar(juego) {
             const c = a.centro;
-            polvo(juego, c, '#ffe3a6', '#fff6e4', 60);
             [523, 659, 784, 988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.7, volumen: 0.07, demora: i * 0.11 }));
             regar(juego, c, [['cofres:engranaje', 1], ['base:esquirla', 4], ['jardin:compota', 1], ['base:lampara', 2]]);
             juego.curar(juego.salud.max);
-            juego.avisar('El albor te confía su luz y se deshace en el aire.', 4500);
+            juego.avisar('El ciervo te apoya el hocico en la mano y se va al trote. Donde pastaba había algo enterrado.', 4500);
             juego.eventos.emitir('hazana', { id: ACARICIADO });
-            sacar(juego, albor!);
-            albor = null;
-            esperaAlbor = CADA_ALBOR * (1 + Math.random());
+            a.despedir(juego.jugador.pos);
           },
         },
       });
@@ -148,7 +145,7 @@ export default {
           const s = t.vida ? t.actualizar(m, { pos, aSalvo }, dt) : 'seVa';
           b.figura.actualizar(t, dt);
           if (s === 'avisa') {
-            presentar(j, 'topon', 'Un topón. Embiste derecho: esquivalo y hacelo chocar contra algo, o que se pase del borde.');
+            presentar(j, 'topon', 'Un jabalí. Embiste derecho: esquivalo y hacelo chocar contra algo, o que se pase del borde.');
             [0, 0.28, 0.56].forEach((demora) => sonar({ tono: 95, hasta: 60, dura: 0.14, onda: 'triangle', volumen: 0.14, demora }));
           } else if (s === 'embiste') sonar({ tono: 120, hasta: 260, dura: 0.5, onda: 'sawtooth', volumen: 0.05 });
           else if (s === 'choca') {
@@ -156,10 +153,10 @@ export default {
             sonar({ tono: 160, hasta: 40, dura: 0.35, onda: 'square', volumen: 0.09 });
           } else if (s === 'golpea') {
             const [x, z] = [Math.sin(t.cuerpo.rumbo), Math.cos(t.cuerpo.rumbo)];
-            j.herir(DANO_TOPON, 'Un topón te pasó por encima.', { empuje: [x * 9, 6, z * 9] });
+            j.herir(DANO_TOPON, 'Un jabalí te pasó por encima.', { empuje: [x * 9, 6, z * 9] });
           } else if (s) {
             if (s === 'cae') { sonar({ tono: 400, hasta: 70, dura: 0.9, volumen: 0.07 }); j.eventos.emitir('hazana', { id: BURLADO }); }
-            else if (t.vida) polvo(j, t.centro, '#77748a', '#4b4a57', 18);
+            else if (t.vida) polvo(j, t.centro, '#5d4c3d', '#2b2019', 18);
             sacar(j, b);
             return false;
           }
@@ -183,10 +180,10 @@ export default {
           const p = pizpa.logica, s = p.actualizar(m, j.caidos, pos, dt);
           pizpa.figura.actualizar(p, dt);
           if (s === 'roba') {
-            presentar(j, 'pizpa', 'Una pizpa te roba lo que dejaste tirado. Corré y pegale para que lo suelte.');
+            presentar(j, 'pizpa', 'Una urraca te roba lo que dejaste tirado. Corré y pegale para que lo suelte.');
             [1500, 1900, 1650].forEach((tono, i) => sonar({ tono, hasta: tono * 1.25, dura: 0.07, onda: 'triangle', volumen: 0.07, demora: i * 0.09 }));
           } else if (s === 'asusta') sonar({ tono: 1700, hasta: 1200, dura: 0.12, onda: 'triangle', volumen: 0.05 });
-          else if (s === 'escapa') j.avisar('La pizpa se escapó con lo que robó.', 2500);
+          else if (s === 'escapa') j.avisar('La urraca se escapó con lo que robó.', 2500);
           else if (s === 'seFue') { sacar(j, pizpa); pizpa = null; esperaPizpa = CADA_PIZPA * (0.7 + Math.random() * 0.8); }
         }
 
@@ -200,10 +197,10 @@ export default {
           const a = albor.logica, c = a.centro, d = Math.hypot(...c.map((v, i) => v - pos[i]!));
           const s = j.esNoche ? 'seVa' : a.actualizar(m, { pos, agachado, rapidez: Math.hypot(vel[0], vel[2]) }, dt);
           albor.figura.actualizar(a, dt);
-          if (d < 24) presentar(j, 'albor', 'Hay un albor cerca, un ciervo de luz. Si te ve de pie se asusta: agachate y acercate despacio.');
+          if (d < 24) presentar(j, 'albor', 'Hay un ciervo cerca. Si te ve de pie se asusta: agachate y acercate despacio.');
           if (s === 'asusta') sonar({ tono: 900, hasta: 1300, dura: 0.15, volumen: 0.05 });
           else if (s === 'seVa') {
-            polvo(j, c, '#ffe3a6', '#fff6e4', 24);
+            polvo(j, c, '#a98f6a', '#8a5a35', 14);
             sacar(j, albor);
             albor = null;
             esperaAlbor = CADA_ALBOR * (1 + Math.random());

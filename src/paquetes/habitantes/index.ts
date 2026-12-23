@@ -1,10 +1,10 @@
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Paquete, Vec3 } from '../../motor/tipos';
-import { Candil } from './candil';
 import { Misiones, type Avance } from './misiones';
 import type { Mision, Personaje } from './personajes';
 import { construir } from './refugio';
+import { Vecino } from './vecino';
 
 /** Bajada al planear con el manto de Pipa. */
 const CON_MANTO = 1.2, MANTO = 'pipa-manto';
@@ -15,7 +15,7 @@ export default {
   id: 'habitantes',
   requiere: ['base', 'archipielago'],
   instalar(r) {
-    let misiones: Misiones | null = null, guardado: Record<string, Avance> = {}, candiles: Candil[] = [], espera = 0, oyendo = false;
+    let misiones: Misiones | null = null, guardado: Record<string, Avance> = {}, vecinos: Vecino[] = [], espera = 0, oyendo = false;
 
     r.etapa({
       id: 'refugios', orden: 65,
@@ -34,7 +34,7 @@ export default {
     });
 
     const refrescar = (j: Juego) => {
-      for (const c of candiles) c.llama = !!misiones!.actual(c.p) && (!misiones!.aceptada(c.p) || misiones!.lista(j, c.p));
+      for (const c of vecinos) c.llama = !!misiones!.actual(c.p) && (!misiones!.aceptada(c.p) || misiones!.lista(j, c.p));
       j.eventos.emitir('contadores', undefined);
     };
     const premiar = (j: Juego, m: Mision) => {
@@ -67,8 +67,8 @@ export default {
         guardado = {};
         if (misiones.hecha(MANTO)) j.jugador.caidaPlaneo = CON_MANTO;
         const lugares = j.datos.habitantes as Record<string, Vec3>;
-        candiles = misiones.gente.filter((p) => lugares[p.id]).map((p) => new Candil(p, lugares[p.id]!, (juego) => hablar(juego, p)));
-        for (const c of candiles) { c.acomodar(j); j.render.objetos.add(c.cuerpo); j.interactuables.add(c); }
+        vecinos = misiones.gente.filter((p) => lugares[p.id]).map((p) => new Vecino(p, lugares[p.id]!, (juego) => hablar(juego, p)));
+        for (const c of vecinos) { c.acomodar(j); j.render.objetos.add(c.cuerpo); j.interactuables.add(c); }
         refrescar(j);
         if (oyendo) return;
         oyendo = true;
@@ -76,7 +76,7 @@ export default {
         j.eventos.on('hazana', ({ id }) => { misiones!.lograr(id); refrescar(j); });
       },
       actualizar(j, dt) {
-        for (const c of candiles) c.actualizar(j, dt);
+        for (const c of vecinos) c.actualizar(j, dt);
         if ((espera -= dt) <= 0) { espera = 0.5; refrescar(j); }
       },
     });

@@ -71,9 +71,9 @@ export class Encuentro {
     // Empieza a bajar antes del impacto, para llegar justo cuando golpea.
     const posado = c.fase === 'posado' || (c.fase === 'avisa' && c.reloj < BAJA);
     if (c.fase === 'calma') {
-      // Se aparta un poco, para que se lo vea entero mirando a quien juega.
+      // Se aparta un poco, para que se lo vea entero mirando a quien juega: de costado, que es donde tiene los ojos.
       o.position.lerp(new THREE.Vector3(fx + 0.5 + Math.cos(this.rumbo) * CALMA, fy + 2, fz + 0.5 + Math.sin(this.rumbo) * CALMA), k(1.5));
-      this.girar(Math.atan2(x - o.position.x, z - o.position.z), k(2));
+      this.girar(Math.atan2(x - o.position.x, z - o.position.z) + 0.95, k(2));
     } else if (posado) {
       const { pos, giro } = this.cuerpo.posar(this.punto(), this.rumbo, c.rotos);
       o.position.lerp(pos, k(8));
@@ -124,7 +124,7 @@ export class Encuentro {
         sonar({ tono: 95, hasta: 38, dura: 0.8, onda: 'triangle', volumen: 0.16 });
         j.render.cuerpo.golpear(9);
         const dx = p[0] - fx - 0.5, dz = p[2] - fz - 0.5, l = Math.hypot(dx, dz);
-        if (l < GOLPE_RADIO && Math.abs(p[1] - fy + 1) < 4) j.herir(DANO_CAIDA, 'El Hondo se te posó encima.', { empuje: [(dx / (l || 1)) * 8, 6, (dz / (l || 1)) * 8] });
+        if (l < GOLPE_RADIO && Math.abs(p[1] - fy + 1) < 4) j.herir(DANO_CAIDA, 'La ballena se te posó encima.', { empuje: [(dx / (l || 1)) * 8, 6, (dz / (l || 1)) * 8] });
         break;
       }
       case 'levanta': j.golpeables.delete(this.nudo); break;
@@ -134,16 +134,16 @@ export class Encuentro {
   private golpeado(d: Vec3, g: Golpe): void {
     const { j } = this, n = this.nudo.centro(), r = this.combate.golpear(g.dano);
     if (!r) return;
-    j.render.particulas.estallar([n[0] - 0.5 - d[0], n[1] - 0.5, n[2] - 0.5 - d[2]], { arriba: '#ff7d61', lado: '#3a2040' }, r === 'dano' ? 8 : 45);
+    j.render.particulas.estallar([n[0] - 0.5 - d[0], n[1] - 0.5, n[2] - 0.5 - d[2]], { arriba: '#d8b67c', lado: '#8f7347' }, r === 'dano' ? 8 : 45);
     if (r === 'dano') return;
     j.golpeables.delete(this.nudo);
     this.alRomper(this.combate.rotos);
     [330, 440, 660].forEach((tono, i) => sonar({ tono, dura: 0.6, volumen: 0.09, demora: i * 0.09 }));
-    if (r === 'calma') this.calmar(); else j.avisar(`Se deshizo un nudo. ${NUDOS - this.combate.rotos === 1 ? 'Queda uno' : `Quedan ${NUDOS - this.combate.rotos}`}.`, 2500);
+    if (r === 'calma') this.calmar(); else j.avisar(`Cortaste un nudo. ${NUDOS - this.combate.rotos === 1 ? 'Queda uno' : `Quedan ${NUDOS - this.combate.rotos}`}.`, 2500);
   }
   private calmar(): void {
     for (const c of this.cantables) this.j.interactuables.add(c);
-    this.j.avisar('El Hondo abrió los ojos. No está enojado: está despierto. Acercate y cantale.', 7000);
+    this.j.avisar('La ballena quedó libre y te mira. No estaba enojada: estaba atrapada. Acercate y cantale.', 7000);
   }
   private latir(dt: number): void {
     if (this.combate.fase === 'calma' || (this.compas -= dt) > 0) return;

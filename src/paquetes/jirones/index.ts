@@ -5,7 +5,7 @@ import { Jiron } from './jiron';
 
 const MAXIMOS = 4, CADA = 5;
 
-/** De noche, pedazos de bruma suben a buscar a quien ande lejos de la luz. */
+/** De noche, murciélagos enormes salen a buscar a quien ande lejos de la luz. */
 export default {
   id: 'jirones',
   requiere: ['base'],
@@ -23,7 +23,7 @@ export default {
       },
       actualizar(j, dt) {
         if (j.esNoche && !eraNoche && !j.nocheEnCalma) {
-          j.avisar('Cae la noche y los jirones suben de la bruma. Le temen a las lámparas y a los faros.', 6000);
+          j.avisar('Cae la noche y los murciélagos salen a cazar. Le temen a las lámparas y a los faros.', 6000);
           sonar({ tono: 140, hasta: 90, dura: 1.6, volumen: 0.1 });
         }
         eraNoche = j.esNoche;

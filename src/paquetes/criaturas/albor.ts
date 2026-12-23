@@ -11,7 +11,7 @@ const SUSTOS = 3, ESTADIA = 150;
 export type Suceso = 'asusta' | 'seVa';
 export interface Visita { pos: Vec3; agachado: boolean; rapidez: number }
 
-/** Ciervo de luz, muy asustadizo: sólo deja que se le acerquen agachados. */
+/** Ciervo muy asustadizo: sólo deja que se le acerquen agachados. */
 export class Albor {
   animo: 'pasta' | 'mira' | 'huye' = 'pasta';
   readonly cuerpo: Andante;
@@ -27,6 +27,11 @@ export class Albor {
   /** Huyendo no se deja: no alcanza con acorralarlo. */
   get tranquilo(): boolean { return this.animo !== 'huye'; }
 
+  /** Se dejó acariciar: se aleja al trote y no vuelve por un rato. */
+  despedir(de: Vec3): void {
+    const [x, z] = hacia(de, this.cuerpo.pos);
+    this.animo = 'huye'; this.dir = [x, z]; this.reloj = 99; this.queda = 3.5;
+  }
   /** Un golpe o un ruido fuerte: se va para siempre. */
   espantar(): void { this.sustos = SUSTOS; this.queda = 0; }
 

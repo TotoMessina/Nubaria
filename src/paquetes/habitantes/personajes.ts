@@ -24,9 +24,15 @@ export interface Personaje {
   id: string;
   nombre: string;
   bioma: string;
-  capa: Color;
+  /** Color de la prenda principal. */
+  ropa: Color;
+  piel: Color;
+  pelo: Color;
+  ojos: Color;
+  /** Color de su lámpara y de su nombre al hablar. */
   llama: Color;
-  adorno: 'hojas' | 'ala' | 'sombrero' | 'pluma';
+  /** Cómo se viste. Cada una está en `persona.ts`. */
+  pinta: 'pollera' | 'farero' | 'mameluco' | 'tapado';
   /** Tono de la voz, en Hz. */
   voz: number;
   /** De qué se hace el techo de su refugio. */
@@ -38,13 +44,13 @@ export interface Personaje {
 
 export const personajes: Personaje[] = [
   {
-    id: 'tila', nombre: 'Tila', bioma: 'bosque', capa: '#5fae7c', llama: '#ffd36b', adorno: 'hojas', voz: 520, techo: 'base:fronda',
+    id: 'tila', nombre: 'Tila', bioma: 'bosque', ropa: '#4f7f5c', piel: '#d6a07c', pelo: '#5b3722', ojos: '#5a7a4a', llama: '#ffd36b', pinta: 'pollera', voz: 520, techo: 'base:fronda',
     misiones: [
       {
         id: 'tila-lena', meta: { tipo: 'traer', pide: { 'base:tronco': 6 } }, premio: { cosas: { 'base:lampara': 3 } },
-        pedido: ['¡Una cara nueva! Soy Tila, y soy candil: mientras me arda la cabeza, sigo de buen humor.', 'La bruma subió hace tanto que ya nadie viene de visita. Traeme 6 troncos y te preparo lámparas. De noche las vas a querer.'],
+        pedido: ['¡Una cara nueva! Soy Tila. Hago dulces, lámparas y preguntas, en ese orden.', 'La bruma subió hace tanto que ya nadie viene de visita. Traeme 6 troncos y te preparo lámparas. De noche las vas a querer.'],
         espera: 'Los troncos son esos palos claros que sostienen las copas. Con 6 me arreglo.',
-        gracias: ['Perfectos, sequitos. Tomá tres lámparas.', 'Poné una donde duermas. Los jirones no soportan la luz: son pedazos de bruma que se olvidaron de qué eran.'],
+        gracias: ['Perfectos, sequitos. Tomá tres lámparas.', 'Poné una donde duermas. Los murciélagos no soportan la luz, y los de acá son grandes y vienen con hambre.'],
       },
       {
         id: 'tila-bayas', meta: { tipo: 'traer', pide: { 'jardin:baya': 4 } }, premio: { cosas: { 'jardin:semilla-nabo': 2, 'jardin:semilla-soplo': 2 } },
@@ -54,9 +60,9 @@ export const personajes: Personaje[] = [
       },
       {
         id: 'tila-noche', nocturna: true, meta: { tipo: 'vencer', cuantos: 2 }, premio: { corazon: true },
-        pedido: ['Anoche los jirones rondaron el refugio hasta el amanecer. Se me achicó la llama del susto.', '¿Te animás a deshacer 2? Se frenan justo antes de embestir: ese es tu momento.'],
+        pedido: ['Anoche los murciélagos rondaron el refugio hasta el amanecer. No pegué un ojo.', '¿Te animás a espantar 2? Se frenan justo antes de embestir: ese es tu momento.'],
         espera: 'Salen de noche, lejos de las luces. No vayas con la vida baja.',
-        gracias: ['Esta noche voy a dormir. Te paso un poco de mi fuego: a mí me vuelve a crecer.', 'Ahora tenés un corazón más.'],
+        gracias: ['Esta noche voy a dormir. Tomá este caldo, que levanta a cualquiera.', 'Ahora tenés un corazón más.'],
       },
       {
         id: 'tila-guiso', meta: { tipo: 'traer', pide: { 'pesca:guiso': 1 } }, premio: { cosas: { 'jardin:semilla-nabo': 3, 'base:esquirla': 5 } },
@@ -68,7 +74,7 @@ export const personajes: Personaje[] = [
     despedida: ['El dulce quedó riquísimo. Pasá cuando quieras, que siempre hay luz.'],
   },
   {
-    id: 'ormo', nombre: 'Ormo', bioma: 'escarcha', capa: '#5a7fc0', llama: '#bfe6fb', adorno: 'ala', voz: 230, techo: 'escarcha:hielo',
+    id: 'ormo', nombre: 'Ormo', bioma: 'escarcha', ropa: '#2f4766', piel: '#d8a88c', pelo: '#dcdad4', ojos: '#5f8fae', llama: '#ffe2ad', pinta: 'farero', voz: 230, techo: 'escarcha:hielo',
     misiones: [
       {
         id: 'ormo-faro', meta: { tipo: 'faros', cuantos: 1 }, premio: { cosas: { 'escarcha:farol': 4 } },
@@ -80,25 +86,25 @@ export const personajes: Personaje[] = [
         id: 'ormo-hielo', meta: { tipo: 'traer', pide: { 'escarcha:hielo': 8, 'base:esquirla': 2 } }, premio: { cosas: { 'clima:pararrayos': 1, 'jardin:compota': 2 } },
         pedido: ['Los faros necesitan lentes, y las mías se rajaron con la última tormenta.', '8 bloques de hielo y 2 esquirlas. Yo las pulo, tengo tiempo.'],
         espera: 'Hielo hay por todos lados. Fijate de no patinar hasta el borde.',
-        gracias: ['Buen hielo, sin burbujas. Tomá un pararrayos: con esto no se te arruina nada.', 'Te cuento algo que no le dije a Tila. La bruma no es humo. Es aliento.'],
+        gracias: ['Buen hielo, sin burbujas. Tomá un pararrayos: con esto no se te arruina nada.', 'Te cuento algo que no le dije a Tila. La bruma no es humo. Es aliento. Algo respira ahí abajo.'],
       },
       {
         id: 'ormo-tres', meta: { tipo: 'faros', cuantos: 3 }, premio: { corazon: true },
-        pedido: ['Abajo de todo duerme algo muy grande. La bruma es lo que respira.', 'Los faros le marcaban el ritmo, como quien acuna. Sin ellos sueña mal, y los jirones son eso: pesadillas sueltas. Encendé 3 faros y vamos a ver si se calma.'],
+        pedido: ['Abajo de todo duerme algo muy grande. La bruma es lo que respira.', 'Los faros le marcaban el ritmo, como quien acuna. Sin ellos se pierde y se enreda, y con tanta oscuridad los murciélagos se adueñaron de la noche. Encendé 3 faros y vamos a ver si se calma.'],
         espera: 'Tres faros encendidos. Contalos arriba a la izquierda, que para eso están.',
         gracias: ['¿Sentís? Respira más parejo. Hiciste un trabajo de farero, y de los buenos.', 'Esto es tuyo: un corazón más. Lo vas a necesitar cuando estén los cinco.'],
       },
       {
-        id: 'ormo-topon', nocturna: true, meta: { tipo: 'hazana', hazana: 'criaturas:topon', sistema: 'criaturas', que: 'topón burlado', cuantos: 1 }, premio: { cosas: { 'cofres:engranaje': 2 } },
-        pedido: ['Anoche un topón me tiró abajo media pared. Son piedra con mal genio, y a la piedra no se le gana a golpes.', 'Se le gana con maña. Hacelo chocar contra algo y vencelo, o dejá que se pase del borde. Uno solo, para que corra la voz.'],
+        id: 'ormo-topon', nocturna: true, meta: { tipo: 'hazana', hazana: 'criaturas:topon', sistema: 'criaturas', que: 'jabalí burlado', cuantos: 1 }, premio: { cosas: { 'cofres:engranaje': 2 } },
+        pedido: ['Anoche un jabalí me tiró abajo media pared. Son puro músculo y mal genio, y a eso no se le gana a golpes.', 'Se le gana con maña. Hacelo chocar contra algo y vencelo, o dejá que se pase del borde. Uno solo, para que corra la voz.'],
         espera: 'Sale de noche. Parate delante de una pared de dos bloques, que uno solo lo salta. Cuando patee el suelo, corréte. Si no choca, no vale.',
         gracias: ['Lo escuché desde acá. Un golpe seco, y después silencio. Lindo silencio.', 'Eran de la lente del faro viejo. A vos te van a servir más que a mí.'],
       },
     ],
-    despedida: ['Cuando estén los cinco encendidos, quizá abra los ojos. No sé si eso es bueno.'],
+    despedida: ['Cuando estén los cinco encendidos, quizá suba. No sé si eso es bueno.'],
   },
   {
-    id: 'pipa', nombre: 'Pipa', bioma: 'hongos', capa: '#8a5fb0', llama: '#c8ff9e', adorno: 'sombrero', voz: 700, techo: 'hongos:sombrero',
+    id: 'pipa', nombre: 'Pipa', bioma: 'hongos', ropa: '#43608a', piel: '#7d5136', pelo: '#1d1512', ojos: '#3a2314', llama: '#ffcf7a', pinta: 'mameluco', voz: 700, techo: 'hongos:sombrero',
     misiones: [
       {
         id: 'pipa-resorte', meta: { tipo: 'traer', pide: { 'hongos:laminilla': 4, 'hongos:tallo': 4 } }, premio: { cosas: { 'base:nubita': 8 } },
@@ -122,7 +128,7 @@ export const personajes: Personaje[] = [
     despedida: ['Estoy diseñando una silla que no necesita piso. No te sientes todavía.'],
   },
   {
-    id: 'lirio', nombre: 'Lirio', bioma: 'prisma', capa: '#d9709f', llama: '#ffc4ef', adorno: 'pluma', voz: 390, techo: 'prisma:arenisca',
+    id: 'lirio', nombre: 'Lirio', bioma: 'prisma', ropa: '#9c4a62', piel: '#bd8560', pelo: '#17120f', ojos: '#4a2d1a', llama: '#ffc9a0', pinta: 'tapado', voz: 390, techo: 'prisma:arenisca',
     misiones: [
       {
         id: 'lirio-notas', meta: { tipo: 'traer', pide: { 'prisma:cristal': 5 } }, premio: { cosas: { 'prisma:nucleo': 2 } },
@@ -137,8 +143,8 @@ export const personajes: Personaje[] = [
         gracias: ['Así era. Tres notas que bajan y una que se queda esperando.', 'Llevátela puesta: es un corazón más. Y si algún día eso despierta, tocásela.'],
       },
       {
-        id: 'lirio-albor', meta: { tipo: 'hazana', hazana: 'criaturas:albor', sistema: 'criaturas', que: 'albor acariciado', cuantos: 1 }, premio: { cosas: { 'prisma:nucleo': 3, 'jardin:compota': 1 } },
-        pedido: ['A veces, de día, viene un ciervo hecho de luz. Un albor. No hace ningún ruido, y por eso lo escucho.', 'Nunca pude acercarme: me tiemblan las plumas. ¿Irías vos? Tocalo, nada más, y contame cómo suena.'],
+        id: 'lirio-albor', meta: { tipo: 'hazana', hazana: 'criaturas:albor', sistema: 'criaturas', que: 'ciervo acariciado', cuantos: 1 }, premio: { cosas: { 'prisma:nucleo': 3, 'jardin:compota': 1 } },
+        pedido: ['A veces, de día, viene un ciervo a pastar. No hace ningún ruido, y por eso lo escucho.', 'Nunca pude acercarme: me tiemblan las manos. ¿Irías vos? Acaricialo, nada más, y contame cómo es.'],
         espera: 'Sólo aparece de día, y cada tanto. Agachate antes de que te vea y caminá como si no quisieras llegar.',
         gracias: ['¿Tibio? ¿Como una nota que recién termina? Sí. Así me lo imaginaba.', 'Gracias por prestarme tus manos. Esto es para tu camino.'],
       },

@@ -19,7 +19,7 @@ export default {
     let llamadores: Interactuable[] = [];
 
     r.bloque({
-      id: 'hondo:sueno', nombre: 'Sueño bueno', arriba: '#ece2c4', lado: '#c3b8e2', textura: 'cristal', pisada: 'cristal', dureza: 0.5, brillo: 0.9, rebote: 0.9,
+      id: 'hondo:sueno', nombre: 'Ámbar gris', arriba: '#ece2c4', lado: '#c3b8e2', textura: 'cristal', pisada: 'cristal', dureza: 0.5, brillo: 0.9, rebote: 0.9,
       luz: { color: [0.75, 0.65, 1], radio: 14 },
     });
 
@@ -47,7 +47,7 @@ export default {
     const llamar = (j: Juego, f: Vec3) => j.hablar({
       nombre: 'El faro', color: LLAMA,
       parrafos: ['La luz late despacio, como si esperara a alguien. Abajo, muy abajo, algo late igual.',
-        est.rotos ? `Todavía le quedan ${NUDOS - est.rotos} nudos de pesadilla.` : 'Si lo llamás, va a subir. Conviene tener la vida llena, algo para curarte y una buena herramienta.'],
+        est.rotos ? `Todavía le quedan ${NUDOS - est.rotos} nudos de red.` : 'Si lo llamás, va a subir. Conviene tener la vida llena, algo para curarte y una buena herramienta: viene enredada, dolorida y de mal humor.'],
       opciones: [{
         texto: 'Llamarlo', accion() {
           j.jugador.nacer = [...j.jugador.pos];
@@ -61,8 +61,8 @@ export default {
       const elegir = (sinJirones: boolean) => () => { est.sinJirones = sinJirones; aplicar(j); j.guardar(); };
       j.hablar({
         nombre: 'El Hondo', color: '#b9a8ff',
-        parrafos: [...antes, 'Los jirones eran sus pesadillas. ¿Qué le pedís que sueñe de noche?'],
-        opciones: [{ texto: 'Noches tranquilas', accion: elegir(true) }, { texto: 'Que sigan los jirones', accion: elegir(false) }],
+        parrafos: [...antes, 'Donde ella canta, los murciélagos no salen de sus cuevas. ¿Qué le pedís para las noches?'],
+        opciones: [{ texto: 'Noches tranquilas', accion: elegir(true) }, { texto: 'Que sigan los murciélagos', accion: elegir(false) }],
       });
     };
     const cantar = (j: Juego) => {
@@ -72,9 +72,9 @@ export default {
       j.inventario.sumar(r.num('hondo:sueno'), 6);
       encuentro?.irse();
       aplicar(j);
-      preguntar(j, ['Cantás tres notas que bajan y una que se queda esperando. El Hondo la completa, tan grave que la sentís en los pies.',
-        'Hacía mucho que nadie lo acunaba. La bruma se afina hasta volverse aire, y las luces de los faros se tocan entre sí por primera vez en años.',
-        'Los lumis, que siempre fueron sus sueños buenos, suben a recibirlo. Te deja un corazón más y 6 bloques de sueño bueno.']);
+      preguntar(j, ['Cantás tres notas que bajan y una que se queda esperando. La ballena la completa, tan grave que la sentís en los pies.',
+        'Hacía años que arrastraba esas redes. La bruma se afina hasta volverse aire, y las luces de los faros se tocan entre sí por primera vez en años.',
+        'Las mariposas suben a posársele en el lomo. Te deja un corazón más y 6 bloques de ámbar gris.']);
     };
 
     r.nota({

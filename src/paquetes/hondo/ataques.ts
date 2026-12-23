@@ -4,6 +4,7 @@ import { ANCHO } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { Vec3 } from '../../motor/tipos';
 import { materialModelo } from '../../render/materiales';
+import { boya } from './cuerpo';
 
 const AVISO = 1.35, RADIO = 1.9, DANO = 2, DESDE = 22;
 
@@ -16,11 +17,11 @@ export function liberar(o: THREE.Object3D): void {
   o.traverse((m) => { if (m instanceof THREE.Mesh) { m.geometry.dispose(); for (const k of [m.material].flat()) (k as THREE.Material).dispose(); } });
 }
 
-/** Un mal sueño que cae donde marcó. */
+/** Una boya de la red, que cae donde marcó. */
 export class Lagrima {
   readonly objeto = new THREE.Group();
   private marca = anillo(RADIO, '#ff9f8a');
-  private gota = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 1), materialModelo({ color: '#4a3f86', emissive: '#ff5a3c', emissiveIntensity: 0.35, flatShading: true }));
+  private gota = new THREE.Mesh(boya(0.6), materialModelo({ vertexColors: true, roughness: 0.45 }, 0.4));
   private seg: number;
 
   constructor(private pos: Vec3, demora: number) {
@@ -40,9 +41,9 @@ export class Lagrima {
     this.gota.rotation.y += dt * 5;
     if (t < 1) return true;
     const [x, y, z] = this.pos, p = j.jugador.pos, dx = p[0] - x, dz = p[2] - z, l = Math.hypot(dx, dz);
-    j.render.particulas.estallar([x - 0.5, y, z - 0.5], { arriba: '#8f7bd6', lado: '#ff7d61' }, 16);
+    j.render.particulas.estallar([x - 0.5, y, z - 0.5], { arriba: '#d9532c', lado: '#c9a66a' }, 16);
     sonar({ tono: 150, hasta: 60, dura: 0.25, onda: 'triangle', volumen: 0.09 });
-    if (l < RADIO && Math.abs(p[1] - y) < 2) j.herir(DANO, 'Te cayó encima un mal sueño del Hondo.', { empuje: [(dx / (l || 1)) * 4, 4, (dz / (l || 1)) * 4] });
+    if (l < RADIO && Math.abs(p[1] - y) < 2) j.herir(DANO, 'Te cayó encima una boya de la red.', { empuje: [(dx / (l || 1)) * 4, 4, (dz / (l || 1)) * 4] });
     liberar(this.objeto);
     return false;
   }

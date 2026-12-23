@@ -19,7 +19,7 @@ src/
   paquetes/   El contenido. Cada carpeta es una pieza que se enchufa sola
 ```
 
-El motor no conoce ningún paquete. Regla práctica: si nombra algo del juego (musgo, faro, lumi), va en un paquete.
+El motor no conoce ningún paquete. Regla práctica: si nombra algo del juego (musgo, faro, mariposa), va en un paquete.
 
 El movimiento se ajusta con las constantes del principio de `motor/jugador.ts` (peso, velocidades, inercia) y de `render/cuerpo.ts` (balanceo de la cámara).
 
@@ -78,7 +78,11 @@ Para dejar algo desde un paquete: `juego.soltar('base:esquirla', 2, pos)`. Para 
 
 ## Criaturas
 
-`paquetes/criaturas` tiene tres, cada una con su lógica sin dibujo en un archivo (`topon.ts`, `pizpa.ts`, `albor.ts`) y sus modelos en `dibujo.ts`. `andante.ts` es el cuerpo que camina, sube escalones y cuida los bordes: sirve para cualquier bicho de suelo. Cada cuánto aparecen y qué dejan está en `index.ts`.
+`paquetes/criaturas` tiene tres, cada una con su lógica sin dibujo en un archivo (el jabalí en `topon.ts`, la urraca en `pizpa.ts` y el ciervo en `albor.ts`) y sus modelos en `dibujo.ts`. `andante.ts` es el cuerpo que camina, sube escalones y cuida los bordes: sirve para cualquier bicho de suelo. Cada cuánto aparecen y qué dejan está en `index.ts`.
+
+Las mariposas están en `paquetes/lumis` y los murciélagos en `paquetes/jirones`. Los nombres de carpetas e ids son los originales porque quedan escritos en las partidas guardadas.
+
+Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes (`lomo`, `torso`), patas y brazos (`miembro`), alas y aletas (`paño`) y pintura punto por punto (`piel`).
 
 ## Pesca
 
@@ -93,13 +97,13 @@ Para dejar algo desde un paquete: `juego.soltar('base:esquirla', 2, pos)`. Para 
 
 ## Habitantes y misiones
 
-Los personajes y sus misiones son una tabla en `paquetes/habitantes/personajes.ts`. Una misión pide traer cosas, vencer jirones, encender faros o lograr una hazaña (lo que un sistema avisa con `juego.eventos.emitir('hazana', { id })`), y da objetos, un corazón o el manto. Si falta el paquete del que depende (un bioma, el jardín), esa misión o ese personaje no aparece.
+Los personajes y sus misiones son una tabla en `paquetes/habitantes/personajes.ts`. Cómo se ve cada persona está en `persona.ts`: colores en la tabla, y la ropa en `PINTAS`. Una misión pide traer cosas, vencer murciélagos, encender faros o lograr una hazaña (lo que un sistema avisa con `juego.eventos.emitir('hazana', { id })`), y da objetos, un corazón o el manto. Si falta el paquete del que depende (un bioma, el jardín), esa misión o ese personaje no aparece.
 
 Para tu propio personaje u objeto que responda al clic derecho, agregalo a `juego.interactuables` y abrí la charla con `juego.hablar({ … })`.
 
 ## El Hondo
 
-El encuentro final está en `paquetes/hondo`. `combate.ts` tiene las fases, los tiempos y la resistencia de los nudos, sin dibujo; `cuerpo.ts` es el modelo, y `ataques.ts` lo que cae. Si borrás la carpeta, los cinco faros siguen siendo el final del juego.
+El encuentro final, una ballena enredada en redes viejas, está en `paquetes/hondo`. `combate.ts` tiene las fases, los tiempos y la resistencia de los nudos, sin dibujo; `cuerpo.ts` es el modelo, y `ataques.ts` lo que cae. Si borrás la carpeta, los cinco faros siguen siendo el final del juego.
 
 ## Jardín
 

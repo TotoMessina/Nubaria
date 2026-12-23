@@ -3,21 +3,20 @@ import { choca, rayo } from '../../motor/fisica';
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Golpe, Golpeable, Vec3 } from '../../motor/tipos';
-import { materialModelo } from '../../render/materiales';
+import { FiguraMurcielago } from './murcielago';
 
 const VIDA = 3, DANO = 2, LEJOS = 45;
 const RONDA = 3.4, EMBISTE = 11, HUYE = 5;
-const COLORES = { arriba: '#77748a', lado: '#2b2a35' } as const;
+const COLORES = { arriba: '#7a5232', lado: '#241c1a' } as const;
 
 type Animo = 'acecha' | 'avisa' | 'embiste' | 'retrocede' | 'seVa';
 
-/** Una cinta de bruma con una ranura encendida. Avisa antes de embestir. */
+/** Murciélago gigante que ronda de noche. Avisa antes de embestir. */
 export class Jiron implements Golpeable {
   readonly cuerpo = new THREE.Group();
   readonly radio = 0.75;
-  private pedazos: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
+  private figura = new FiguraMurcielago();
   private helado = 0;
-  private ranura: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private vel = new THREE.Vector3();
   private rumbo = new THREE.Vector3();
   private animo: Animo = 'acecha';
@@ -28,15 +27,7 @@ export class Jiron implements Golpeable {
   private lado = Math.random() < 0.5 ? 1 : -1;
 
   constructor(pos: Vec3) {
-    const m = materialModelo({ color: '#2b2a35', emissive: '#4b4a66', emissiveIntensity: 0.12, transparent: true, opacity: 0.82, roughness: 1 });
-    for (let i = 0; i < 6; i++) {
-      const t = 1 - i / 7, p = new THREE.Mesh(new THREE.OctahedronGeometry(0.5 * t), m);
-      p.scale.set(1, 0.75, 0.45);
-      this.pedazos.push(p);
-    }
-    this.ranura = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.06), new THREE.MeshBasicMaterial({ color: '#ff7d61', fog: false }));
-    this.ranura.position.set(0, 0, 0.27);
-    this.cuerpo.add(...this.pedazos, this.ranura);
+    this.cuerpo.add(this.figura.objeto);
     this.cuerpo.position.set(...pos);
     this.cuerpo.scale.setScalar(0.01);
   }
@@ -60,7 +51,7 @@ export class Jiron implements Golpeable {
     sonar({ tono: 700, hasta: 180, dura: 0.5, volumen: 0.1 });
     if (Math.random() < 0.5) {
       j.inventario.sumar(j.registro.num('base:esquirla'));
-      j.avisar('El jirón se deshizo y dejó una esquirla.', 2000);
+      j.avisar('El murciélago dejó caer una esquirla.', 2000);
     }
   }
 
@@ -74,7 +65,7 @@ export class Jiron implements Golpeable {
     this.presencia = Math.max(0, Math.min(1, this.presencia + (this.animo === 'seVa' ? -dt : dt) * 0.8));
     if (this.animo === 'seVa' && !this.presencia) return false;
 
-    this.pedazos[0]!.material.emissive.set(this.helado > 0 ? '#9fd4f2' : '#5a48b0');
+    this.figura.helar(this.helado > 0);
     if (this.helado > 0) { this.helado -= dt; this.cuerpo.scale.setScalar(Math.max(0.01, this.presencia)); return true; }
 
     const luz = j.mundo.luzFuerte(this.centro());
@@ -108,7 +99,7 @@ export class Jiron implements Golpeable {
       case 'embiste':
         this.vel.copy(this.rumbo).multiplyScalar(EMBISTE);
         if (dist < 1.15 && this.ve(j)) {
-          j.herir(DANO, 'Un jirón te alcanzó.', { empuje: [this.rumbo.x * 7, 4, this.rumbo.z * 7] });
+          j.herir(DANO, 'Un murciélago te mordió.', { empuje: [this.rumbo.x * 7, 4, this.rumbo.z * 7] });
           this.cambiar('retrocede', 1.6);
         } else if (this.reloj <= 0) this.cambiar('retrocede', 1);
         break;
@@ -149,14 +140,9 @@ export class Jiron implements Golpeable {
     if (choque && this.animo === 'acecha') this.vel.y = 3;
   }
   private animar(dt: number, x: number, z: number): void {
-    const p = this.cuerpo.position, tenso = this.animo === 'avisa' || this.animo === 'embiste';
-    this.cuerpo.rotation.y = Math.atan2(x - p.x, z - p.z);
-    this.cuerpo.scale.setScalar(Math.max(0.01, this.presencia * (this.animo === 'avisa' ? 1.12 + Math.sin(this.seg * 40) * 0.05 : 1)));
-    this.pedazos.forEach((m, i) => {
-      m.position.set(Math.sin(this.seg * 3 - i * 0.7) * 0.09 * i, -i * 0.27, -i * (tenso ? 0.26 : 0.1));
-      m.rotation.y += dt * (i % 2 ? 1.4 : -1.1) * (i ? 1 : 0);
-    });
-    this.ranura.scale.set(tenso ? 2.2 : 1, tenso ? 1.35 : 1, 1);
-    this.ranura.material.color.set(tenso ? '#ffd36b' : '#ff7d61');
+    const p = this.cuerpo.position, va = Math.hypot(this.vel.x, this.vel.z), mira = this.animo === 'seVa' ? Math.atan2(this.vel.x, this.vel.z) : Math.atan2(x - p.x, z - p.z);
+    this.cuerpo.rotation.y = mira;
+    this.cuerpo.scale.setScalar(Math.max(0.01, this.presencia));
+    this.figura.animar(dt, this.animo === 'avisa' || this.animo === 'embiste' ? this.animo : 'vuela', va);
   }
 }

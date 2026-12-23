@@ -55,9 +55,9 @@ export function retocar<M extends THREE.Material>(m: M, clave: string, uniforms:
   return m;
 }
 
-/** Material para criaturas, plantas y herramientas: agrega grano y pequeñas irregularidades a cualquier modelo. */
-export function materialModelo(p: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
-  return retocar(new THREE.MeshStandardMaterial({ roughness: 0.72, ...p }), 'modelo', comunes, [
+/** Material para criaturas, plantas y herramientas: agrega grano y pequeñas irregularidades a cualquier modelo. `grano` 0 es liso. */
+export function materialModelo(p: THREE.MeshStandardMaterialParameters = {}, grano = 1): THREE.MeshStandardMaterial {
+  return retocar(new THREE.MeshStandardMaterial({ roughness: 0.72, ...p }), 'modelo', { ...comunes, uGrano: { value: grano } }, [
     ['common', '@\nvarying vec3 vProp,vLugar;'],
     ['project_vertex', `@
       vProp=position;vec4 lugar=vec4(transformed,1.);
@@ -66,12 +66,12 @@ export function materialModelo(p: THREE.MeshStandardMaterialParameters = {}): TH
       #endif
       vLugar=(modelMatrix*lugar).xyz;`],
   ], [
-    ['common', `@\nvarying vec3 vProp,vLugar;uniform mat3 normalMatrix;${RUIDO}${LAMPARAS}`],
+    ['common', `@\nvarying vec3 vProp,vLugar;uniform mat3 normalMatrix;uniform float uGrano;${RUIDO}${LAMPARAS}`],
     ['color_fragment', `@
-      float grano=vn(vProp*11.+50.)*.5+vn(vProp*27.+90.)*.3+vn(vProp*71.+200.)*.2;diffuseColor.rgb*=.66+.68*grano;`],
+      float grano=vn(vProp*11.+50.)*.5+vn(vProp*27.+90.)*.3+vn(vProp*71.+200.)*.2;diffuseColor.rgb*=mix(1.,.66+.68*grano,uGrano);`],
     ['normal_fragment_maps', `@
       {vec3 a=vProp*11.+50.,b=vProp*27.+90.;vec2 e=vec2(.35,0);
-      vec3 g=vec3(vn(a+e.xyy),vn(a+e.yxy),vn(a+e.yyx))-vn(a)+.6*(vec3(vn(b+e.xyy),vn(b+e.yxy),vn(b+e.yyx))-vn(b));
+      vec3 g=vec3(vn(a+e.xyy),vn(a+e.yxy),vn(a+e.yyx))-vn(a)+.6*(vec3(vn(b+e.xyy),vn(b+e.yxy),vn(b+e.yyx))-vn(b));g*=uGrano;
       normal=normalize(normal-.8*normalize(normalMatrix[0])*g.x-.8*normalize(normalMatrix[1])*g.y-.8*normalize(normalMatrix[2])*g.z);}`],
     ['aomap_fragment', `@
       reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamparas(vLugar,normalize((vec4(normal,0.)*viewMatrix).xyz));`],

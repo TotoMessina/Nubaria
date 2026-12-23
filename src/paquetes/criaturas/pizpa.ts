@@ -13,7 +13,7 @@ const MEDIO = 0.22, ALTO = 0.45;
 
 export type Suceso = 'roba' | 'asusta' | 'escapa' | 'seFue';
 
-/** Pájaro ladrón: baja a buscar algo del piso, se lo lleva y da vueltas bajito antes de perderse. */
+/** Urraca ladrona: baja a buscar algo del piso, se lo lleva y da vueltas bajito antes de perderse. */
 export class Pizpa {
   animo: 'baja' | 'huye' | 'sube' = 'baja';
   botin: { num: number; cantidad: number } | null = null;

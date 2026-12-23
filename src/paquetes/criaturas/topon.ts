@@ -14,7 +14,7 @@ export type Animo = 'ronda' | 'avisa' | 'embiste' | 'aturdido';
 export type Suceso = 'avisa' | 'embiste' | 'choca' | 'golpea' | 'cae' | 'seVa';
 export interface Presa { pos: Vec3; /** Está cerca de una luz fuerte: no la ataca. */ aSalvo: boolean }
 
-/** Bicho de piedra que embiste en línea recta. Contra una pared se aturde; por un borde, se cae. */
+/** Jabalí que embiste en línea recta. Contra una pared se aturde; por un borde, se cae. */
 export class Topon {
   animo: Animo = 'ronda';
   vida = VIDA;
