@@ -1,0 +1,72 @@
+import * as THREE from 'three';
+import type { Registro } from '../motor/registro';
+import { TEXTURAS } from '../motor/tipos';
+import { comunes, LAMPARAS, retocar, RUIDO } from './materiales';
+
+/** El material de todos los bloques. Los datos de cada uno salen de una tabla y las texturas, de dos pilas. */
+export function materialTerreno(registro: Registro, t: { color: THREE.Texture; relieve: THREE.Texture }): THREE.MeshStandardMaterial {
+  const k = (n: (typeof TEXTURAS)[number]) => `${TEXTURAS.indexOf(n)}.`;
+  const uniforms = { ...comunes, uBloques: { value: tabla(registro) }, uColor: { value: t.color }, uRelieve: { value: t.relieve } };
+  return retocar(new THREE.MeshStandardMaterial(), 'terreno', uniforms, [
+    ['common', `@
+      attribute float aCara;attribute vec4 aDat;varying vec3 vPos,vLugar;varying vec2 vTapa;flat varying int vId,vCara,vBorde;`],
+    ['beginnormal_vertex', `vCara=int(aCara+.5);vec3 objectNormal=vec3(0);objectNormal[vCara/2]=vCara%2==0?1.:-1.;`],
+    ['begin_vertex', `@
+      vPos=position.xyz;vLugar=(modelMatrix*vec4(position.xyz,1.)).xyz;vTapa=vec2(aDat.x/3.,aDat.z/4.);vId=int(aDat.y+.5);vBorde=int(aDat.w+.5);`],
+  ], [
+    ['common', `@
+      varying vec3 vPos,vLugar;varying vec2 vTapa;flat varying int vId,vCara,vBorde;
+      uniform sampler2D uBloques;uniform highp sampler2DArray uColor,uRelieve;uniform vec3 uHor,uCen;uniform float uSombra;uniform mat3 normalMatrix;${RUIDO}${LAMPARAS}`],
+    ['map_fragment', `
+      int eje=vCara/2;vec3 N=vec3(0);N[eje]=vCara%2==0?1.:-1.;
+      vec3 qq=vPos-N*.002;vec2 uv=eje==0?qq.zy:eje==1?qq.xz:qq.xy;
+      vec4 bA=texelFetch(uBloques,ivec2(vId,0),0),bL=texelFetch(uBloques,ivec2(vId,1),0),bX=texelFetch(uBloques,ivec2(vId,2),0);
+      bool cima=vCara==2;float capa=cima?bX.x:bX.y;vec3 tinte=cima?bA.rgb:bL.rgb;
+      // El pasto y la nieve cuelgan un poco sobre los costados cuando arriba no hay nada.
+      int arriba=eje==0?2:8;
+      if(eje!=1&&bX.x==${k('hierba')}&&(vBorde&arriba)!=0){
+        float cae=texture(uColor,vec3(uv*vec2(.5,.2),${k('hierba')})).a*.34+vn(vPos*7.)*.16-.05;
+        if(1.-fract(qq.y)<cae){capa=bX.x;tinte=bA.rgb*.85;}
+      }
+      vec4 tC=texture(uColor,vec3(uv*.5,capa)),tR=texture(uRelieve,vec3(uv*.5,capa));
+      // Manchas grandes, para que no se note que la textura se repite.
+      float mancha=vn(vPos*.19+7.)*.6+vn(vPos*.83+31.)*.4;
+      diffuseColor.rgb=tinte*tC.rgb*tC.rgb*2.*(.72+.56*mancha);
+      if(capa==${k('hojas')})diffuseColor.rgb*=.5;
+      if(capa==${k('hierba')})diffuseColor.rgb*=mix(vec3(1.),vec3(1.35,1.02,.7),smoothstep(.45,.8,vn(vPos*.09+3.)));
+      // Cantos gastados: donde termina el bloque, la superficie se redondea.
+      vec3 Nw=N;float gasta=0.;
+      {int eu=(eje+1)%3,ev=(eje+2)%3;float r=.05+.09*vn(vPos*6.+11.);vec3 f=fract(qq);
+      float a=(vBorde&1)!=0?smoothstep(r,0.,f[eu]):0.,b=(vBorde&2)!=0?smoothstep(r,0.,1.-f[eu]):0.,c=(vBorde&4)!=0?smoothstep(r,0.,f[ev]):0.,d=(vBorde&8)!=0?smoothstep(r,0.,1.-f[ev]):0.;
+      Nw[eu]+=b-a;Nw[ev]+=d-c;gasta=max(max(a,b),max(c,d));}
+      diffuseColor.rgb*=1.+.16*gasta;
+      {vec2 n=tR.xy*2.-1.;n/=sqrt(max(.2,1.-dot(n,n)));Nw+=(eje==0?vec3(0,n.y,n.x):eje==1?vec3(n.x,0,n.y):vec3(n,0));}
+      Nw=normalize(Nw);`],
+    ['roughnessmap_fragment', 'float roughnessFactor=clamp(tR.z,.06,1.);'],
+    ['normal_fragment_maps', 'normal=normalize(normalMatrix*Nw);'],
+    ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*bA.a*bA.a*2.;'],
+    ['aomap_fragment', `
+      float tapado=mix(.28,1.,vTapa.x),cielo=mix(.22,1.,vTapa.y);
+      reflectedLight.indirectDiffuse*=tapado*cielo;reflectedLight.directDiffuse*=mix(.7,1.,vTapa.x);
+      vec3 Nm=normalize((vec4(normal,0.)*viewMatrix).xyz);
+      // Más allá de donde llegan las sombras, alcanza con saber si hay techo.
+      float lejos=smoothstep(uSombra*.8,uSombra,length(vLugar-cameraPosition));
+      reflectedLight.directDiffuse*=mix(1.,smoothstep(.2,.9,vTapa.y),lejos);reflectedLight.directSpecular*=1.-lejos;
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamparas(vLugar,Nm)*mix(.5,1.,vTapa.x);
+      {vec3 V=normalize(cameraPosition-vLugar),R=reflect(-V,Nm);float s=1.-roughnessFactor;
+      reflectedLight.indirectSpecular+=mix(uHor,uCen,clamp(R.y,0.,1.))*(.04+.96*pow(1.-max(dot(Nm,V),0.),5.))*s*s*cielo*step(-.3,R.y);}`],
+  ]);
+}
+
+/** Fila 0: color de arriba y brillo; fila 1: color del costado; fila 2: qué textura lleva cada uno. */
+function tabla(r: Registro): THREE.DataTexture {
+  const d = new Float32Array(256 * 3 * 4), c = new THREE.Color();
+  for (const b of r.bloques) if (b) {
+    c.set(b.arriba); d.set([c.r, c.g, c.b, b.brillo], b.num * 4);
+    c.set(b.lado); d.set([c.r, c.g, c.b, 0], (256 + b.num) * 4);
+    d.set(b.texturas.map((t) => TEXTURAS.indexOf(t)), (512 + b.num) * 4);
+  }
+  const t = new THREE.DataTexture(d, 256, 3, THREE.RGBAFormat, THREE.FloatType);
+  t.needsUpdate = true;
+  return t;
+}

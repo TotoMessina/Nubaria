@@ -1,0 +1,181 @@
+import type { BufferGeometry } from 'three';
+import type { Impacto } from './fisica';
+import type { Juego } from './juego';
+import type { Mundo } from './mundo';
+import type { Registro } from './registro';
+
+export type Vec3 = [number, number, number];
+export type Color = `#${string}`;
+
+/** Materiales con textura y relieve. Para sumar uno: agregalo acá y en render/texturas.ts. */
+export const TEXTURAS = ['liso', 'hierba', 'tierra', 'roca', 'corteza', 'anillos', 'hojas', 'tablas', 'ladrillo', 'nieve', 'hielo', 'arena', 'arenisca', 'cristal', 'seta', 'laminas', 'farol', 'lana'] as const;
+export type Textura = (typeof TEXTURAS)[number];
+
+export type Pisada = 'blanda' | 'dura' | 'madera' | 'cristal';
+
+export interface Golpe { dano: number; /** 1 es lo normal. */ empuje: number; /** Segundos. */ congela: number }
+
+export interface Herramienta {
+  /** Cómo se ve en la mano: parada, con el mango en el origen y la punta hacia arriba. */
+  modelo(): BufferGeometry;
+  gesto?: 'golpe' | 'estocada';
+  /** Cuántas veces más rápido pica cada tipo de material. */
+  pica?: Partial<Record<Pisada, number>>;
+  golpe?: Partial<Golpe>;
+  /** Metros a los que llega a pegar. */
+  alcance?: number;
+  /** Metros alrededor de la criatura golpeada en los que también pega. */
+  barrido?: number;
+  /** Después de romper un bloque con ella. */
+  alRomper?(juego: Juego, pos: Vec3, bloque: Bloque): void;
+}
+
+export interface DefBloque {
+  /** Único y permanente: es lo que se escribe en las partidas guardadas. */
+  id: `${string}:${string}`;
+  nombre: string;
+  arriba: Color;
+  lado?: Color;
+  /** De qué está hecho: una textura para todo o [arriba, costados]. El color la tiñe. */
+  textura?: Textura | readonly [arriba: Textura, lado: Textura];
+  /** Pasto que crece encima u hojas que asoman alrededor. */
+  follaje?: 'hierba' | 'hojas';
+  /** Segundos para picarlo. Infinity = no se puede. */
+  dureza?: number;
+  /** Brillo propio, de 0 a 1. */
+  brillo?: number;
+  /** Luz que echa sobre lo que lo rodea. */
+  luz?: { color: Vec3; radio: number };
+  /** Fuerza con la que rebota quien le cae encima. */
+  rebote?: number;
+  /** Parte del golpe que absorbe al caerle encima: 0 nada, 1 todo. */
+  amortigua?: number;
+  /** Cómo suenan las pisadas. */
+  pisada?: Pisada;
+  /** Cuánto agarra al caminar: 1 es normal, cerca de 0 resbala. */
+  agarre?: number;
+  /** false = se junta pero no se coloca (materiales). */
+  colocable?: boolean;
+  /**
+   * Forma propia en lugar de un cubo, con colores por vértice y apoyada en y = 0.
+   * Se puede atravesar caminando.
+   */
+  modelo?(): BufferGeometry;
+  /** Forma en la mano, en el piso y en la mochila de lo que no es un cubo. Mide unos 0,3 y va centrada cerca del origen. */
+  miniatura?(): BufferGeometry;
+  /** Explicación corta para el taller y la mochila. */
+  detalle?: string;
+  /** Si está, no se coloca: se usa. Alcanza con tener una. */
+  herramienta?: Herramienta;
+  /** Qué deja en el piso al romperlo; si no se aclara, se deja a sí mismo. */
+  suelta?: Record<string, number>;
+  /**
+   * Clic derecho con esto en la mano, en lugar de colocarlo. `apuntado` es el bloque en la mira.
+   * Devolvé true para gastar uno.
+   */
+  enMano?(juego: Juego, apuntado: Impacto | null): boolean;
+  /** Clic derecho sobre el bloque. Devolvé true si ya hizo algo, para que no se coloque otro. */
+  alUsar?(juego: Juego, pos: Vec3): boolean;
+}
+export type Bloque = DefBloque & Required<Pick<DefBloque, 'lado' | 'dureza' | 'brillo' | 'rebote' | 'agarre' | 'pisada' | 'colocable'>> & { num: number; texturas: readonly [arriba: Textura, lado: Textura] };
+
+export interface DefReceta { da: string; cantidad: number; pide: Record<string, number> }
+
+export interface Isla { x: number; y: number; z: number; r: number; tipo: string; /** Lo asigna la etapa "biomas". */ bioma?: DefBioma }
+
+export interface DefBioma {
+  id: string;
+  nombre: string;
+  /** Ids de los bloques que forman la isla, de arriba hacia abajo. */
+  suelo: { cima: string; relleno: string; fondo: string };
+  /** Color de las motas que flotan en el aire. */
+  aire: Color;
+  /** Qué cae cuando llueve; si no se aclara, lluvia común. */
+  precipitacion?: { nombre: string; color: Color; /** m/s */ caida: number; tamano: number };
+  /** Cuántas islas le tocan respecto de los demás (1 si no se aclara). */
+  peso?: number;
+  /** Pone cosas sobre una isla. ctx.azar es propio de esa isla. */
+  decorar(ctx: ContextoGeneracion, isla: Isla): void;
+}
+
+export interface ContextoGeneracion {
+  mundo: Mundo;
+  semilla: number;
+  /** Azar propio de la etapa: sumar otra etapa no cambia el resultado de esta. */
+  azar: () => number;
+  num: (id: string) => number;
+  islas: Isla[];
+  biomas: readonly DefBioma[];
+  /** Lo que una etapa quiera dejarle al juego (queda en juego.datos). */
+  datos: Record<string, unknown>;
+}
+export interface EtapaGeneracion { id: string; orden: number; generar(ctx: ContextoGeneracion): void }
+
+/** Lógica que corre durante la partida. */
+export interface Sistema {
+  id: string;
+  /** Cada vez que se carga un mundo. */
+  iniciar?(juego: Juego): void;
+  /** Cada cuadro, sólo mientras se juega. */
+  actualizar?(juego: Juego, dt: number): void;
+  /** Datos propios para la partida guardada (tienen que poder pasarse a JSON). */
+  guardar?(juego: Juego): unknown;
+  /** Se llama antes de iniciar, sólo si había datos guardados. */
+  cargar?(juego: Juego, datos: unknown): void;
+}
+
+export interface Contador { id: string; etiqueta: string; color: Color; valor(juego: Juego): string | number }
+
+export interface Paquete {
+  id: string;
+  /** Paquetes que tienen que instalarse antes. */
+  requiere?: string[];
+  instalar(registro: Registro): void;
+}
+
+export type Estado = 'menu' | 'juego' | 'taller' | 'caido' | 'dialogo';
+
+/** Alguien o algo que responde al clic derecho. Agregalo a juego.interactuables. */
+export interface Interactuable {
+  centro(): Vec3;
+  radio: number;
+  /** Lo que se lee al apuntarle, por ejemplo "Hablar con Tila". */
+  rotulo: string;
+  alUsar(juego: Juego): void;
+}
+
+export interface Dialogo {
+  nombre: string;
+  color: Color;
+  parrafos: string[];
+  /** Si la acción no abre otro diálogo, se vuelve al juego. */
+  opciones: { texto: string; accion?(): void }[];
+}
+
+/** Renglones que se ven bajo los corazones, por ejemplo las misiones en curso. */
+export interface Nota { id: string; renglones(juego: Juego): { titulo: string; detalle: string; listo: boolean }[] }
+
+/** Algo vivo a lo que se le puede pegar. Agregalo a juego.golpeables. */
+export interface Golpeable {
+  centro(): Vec3;
+  radio: number;
+  /** `direccion` apunta desde quien juega hacia la criatura. */
+  alGolpear(juego: Juego, direccion: Vec3, golpe: Golpe): void;
+}
+
+export interface MapaEventos {
+  aviso: { texto: string; ms: number };
+  inventario: undefined;
+  /** Cambió algo que muestra un contador. */
+  contadores: undefined;
+  estado: Estado;
+  'mundo:listo': undefined;
+  'bloque:romper': { pos: Vec3; bloque: Bloque };
+  'bloque:poner': { pos: Vec3; bloque: Bloque };
+  salud: undefined;
+  dialogo: Dialogo;
+  'criatura:vencida': { tipo: string };
+  'jugador:herido': { dano: number; causa: string };
+  'jugador:caido': { causa: string };
+  'jugador:reaparece': undefined;
+}

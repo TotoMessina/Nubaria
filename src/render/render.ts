@@ -1,0 +1,252 @@
+import * as THREE from 'three';
+import { Ajuste } from '../motor/ajustes';
+import type { Juego } from '../motor/juego';
+import { TROZOS } from '../motor/mundo';
+import type { Registro } from '../motor/registro';
+import type { Vec3 } from '../motor/tipos';
+import { Acabado } from './acabado';
+import { DibujoCaidos } from './caidos';
+import { Iconos } from './iconos';
+import { ambiente, type Tiempo } from './ambiente';
+import { Mano } from './mano';
+import { Cuerpo } from './cuerpo';
+import { geometriaDe, mallar } from './mallador';
+import { comunes, LUCES } from './materiales';
+import { Modelos } from './modelos';
+import { Particulas } from './particulas';
+import { Sueltos } from './sueltos';
+import { cieloF } from './shaders';
+import { materialTerreno } from './terreno';
+import { completa, hornear } from './texturas';
+import { Vegetacion } from './vegetacion';
+
+/** Grados de visión, de arriba a abajo, con los que está pensado el juego. */
+export const FOV = 71;
+const CALIDAD = 'nubaria-graficos';
+const CALIDADES = {
+  alta: { sombra: 2048, radio: 44, pasto: 40, muestras: 2, pixeles: 1.6e6, rayos: 1 },
+  liviana: { sombra: 1024, radio: 30, pasto: 20, muestras: 0, pixeles: 0.6e6, rayos: 0 },
+};
+export type Calidad = keyof typeof CALIDADES;
+const v3 = () => ({ value: new THREE.Vector3() });
+
+export class Render {
+  readonly escena = new THREE.Scene();
+  readonly camara = new THREE.PerspectiveCamera(FOV, 1, 0.05, 400);
+  /** Lo cambia el paquete de clima. */
+  readonly tiempo: Tiempo = { nubes: 0, alcance: 1, destello: 0 };
+  /** Campo de visión elegido, en grados. */
+  readonly vision = new Ajuste('nubaria-fov', FOV, 50, 110);
+  /** No abre la visión al ir rápido. */
+  readonly visionFija = new Ajuste('nubaria-fov-fijo', 0, 0, 1);
+  readonly cuerpo = new Cuerpo();
+  readonly particulas = new Particulas();
+  /** Poné acá los objetos 3D de tu paquete: se vacía solo al cambiar de mundo. */
+  readonly objetos = new THREE.Group();
+  private mano: Mano;
+  private sueltos: Sueltos;
+  private caidos: DibujoCaidos;
+  private iconos: Iconos;
+  private gl: THREE.WebGLRenderer;
+  private trozos: (THREE.Mesh | undefined)[] = [];
+  private contorno = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.006, 1.006, 1.006)), new THREE.LineBasicMaterial({ color: '#000000', transparent: true, opacity: 0.45, fog: false }));
+  private solLuz = new THREE.DirectionalLight();
+  private cieloLuz = new THREE.HemisphereLight();
+  private bruma = new THREE.Fog('#ffffff');
+  private acabado = new Acabado();
+  private rayos = new THREE.Vector3();
+  private vegetacion: Vegetacion;
+  private terreno: THREE.MeshStandardMaterial;
+  private niebla = 0;
+  private esperaLuces = 0;
+  private cuadro = 0;
+  private medida = '';
+  private ritmo = 1 / 60;
+  private escala = 0.8;
+  private paciencia = 3;
+  private desdeBaja = 0;
+  private esperaRitmo = 2;
+  private nivel: Calidad = localStorage.getItem(CALIDAD) === 'liviana' ? 'liviana' : 'alta';
+  private u = { ...comunes, uOjo: v3(), uR: v3(), uU: v3(), uF: v3(), uT: { value: new THREE.Vector2() }, uNoche: { value: 0 }, uNubes: { value: 0 } };
+
+  constructor(lienzo: HTMLCanvasElement, registro: Registro) {
+    this.gl = new THREE.WebGLRenderer({ canvas: lienzo, powerPreference: 'high-performance' });
+    this.gl.setClearColor(0, 0);
+    this.gl.shadowMap.enabled = true;
+    this.gl.shadowMap.type = THREE.PCFShadowMap;
+    this.gl.shadowMap.autoUpdate = false;
+    this.camara.rotation.order = 'YXZ';
+    this.terreno = materialTerreno(registro, hornear(this.gl));
+    // Se dibuja después de lo opaco, sólo donde no hay nada adelante.
+    const cielo = completa(cieloF, this.u, { depthTest: true, depthFunc: THREE.LessEqualDepth }).malla;
+    cielo.renderOrder = 100;
+    this.escena.fog = this.bruma;
+    this.vegetacion = new Vegetacion(registro, this.escena);
+    const modelos = new Modelos(registro);
+    this.mano = new Mano(registro, modelos, this.terreno);
+    this.caidos = new DibujoCaidos(registro, modelos, this.terreno);
+    this.iconos = new Iconos(registro, modelos, this.terreno);
+    this.sueltos = new Sueltos(registro);
+    this.solLuz.castShadow = true;
+    this.solLuz.shadow.bias = -0.0004;
+    this.solLuz.shadow.normalBias = 0.05;
+    this.solLuz.shadow.radius = 2.5;
+    this.escena.add(this.mano.ancla, this.sueltos.objeto, this.caidos.objeto, cielo, this.objetos, this.contorno, this.particulas.objeto, this.solLuz, this.solLuz.target, this.cieloLuz);
+    this.aplicarCalidad();
+  }
+
+  /** Imagen de un objeto para los menús. */
+  icono(num: number): string { return this.iconos.de(this.gl, num); }
+
+  get calidad(): Calidad { return this.nivel; }
+  elegirCalidad(c: Calidad): void {
+    this.nivel = c;
+    localStorage.setItem(CALIDAD, c);
+    this.aplicarCalidad();
+  }
+  private aplicarCalidad(): void {
+    const c = CALIDADES[this.nivel], s = this.solLuz.shadow;
+    comunes.uPasto.value = c.pasto; comunes.uSombra.value = c.radio;
+    s.mapSize.set(c.sombra, c.sombra);
+    s.map?.dispose(); s.map = null;
+    Object.assign(s.camera, { left: -c.radio, right: c.radio, top: c.radio, bottom: -c.radio, near: 1, far: 220 });
+    s.camera.updateProjectionMatrix();
+    this.escala = 0.8; this.paciencia = 3; this.esperaRitmo = 2;
+  }
+
+  nuevoMundo(): void {
+    this.objetos.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      for (const m of [o.material].flat()) (m as THREE.Material).dispose();
+    });
+    this.objetos.clear();
+    this.particulas.vaciar();
+    this.cuerpo.reiniciar();
+    Object.assign(this.tiempo, { nubes: 0, alcance: 1, destello: 0 });
+    this.niebla = 0;
+    this.esperaLuces = 0;
+  }
+
+  dibujar(j: Juego, dt: number): void {
+    const w = innerWidth, h = innerHeight;
+    if (!w || !h) return;
+    comunes.uSeg.value += dt;
+    this.regular(dt);
+    this.ajustar(w, h);
+    for (const k of j.mundo.sucios) this.rehacer(j, k);
+    j.mundo.sucios.clear();
+    this.sueltos.actualizar(j.mundo);
+    const lejos = j.visibilidad * this.tiempo.alcance;
+    this.niebla = this.niebla ? this.niebla + (lejos - this.niebla) * Math.min(1, dt * 0.6) : lejos;
+
+    const { camara: c, cuerpo, u } = this, a = ambiente(j.hora, this.tiempo);
+    if (j.estado === 'juego') cuerpo.actualizar(j.jugador, dt);
+    const [x, y, z] = j.jugador.ojos, { yaw, pitch } = j.jugador;
+    const ojo: Vec3 = [x + Math.cos(yaw) * cuerpo.lateral, y + cuerpo.vertical, z + Math.sin(yaw) * cuerpo.lateral];
+    c.position.set(...ojo);
+    c.rotation.set(pitch, -yaw, cuerpo.giro);
+    const fov = this.vision.valor + (this.visionFija.activo ? 0 : cuerpo.apertura);
+    if (Math.abs(c.fov - fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); }
+    c.updateMatrixWorld();
+    c.matrixWorld.extractBasis(u.uR.value, u.uU.value, u.uF.value);
+    u.uF.value.negate();
+    const ty = Math.tan(THREE.MathUtils.degToRad(c.fov / 2));
+    u.uT.value.set(ty * c.aspect, ty);
+    u.uOjo.value.set(...ojo);
+    u.uHor.value.set(...a.horizonte); u.uCen.value.set(...a.cenit);
+    u.uSol.value.set(...a.sol); u.uSolCol.value.set(...a.colorSol);
+    u.uNoche.value = a.estrellas; u.uNubes.value = this.tiempo.nubes; u.uViento.value = 0.7 + this.tiempo.nubes * 1.3;
+    this.bruma.color.setRGB(...a.horizonte);
+    this.bruma.far = this.niebla * 1.25;
+    this.iluminar(a, ojo);
+    this.caidos.actualizar(j.caidos, comunes.uSeg.value, ojo, Math.min(60, this.niebla * 1.25));
+    this.vegetacion.recortar(ojo[0], ojo[2]);
+
+    if ((this.esperaLuces -= dt) <= 0) this.elegirLuces(j);
+    this.contorno.visible = !!j.blanco && j.estado !== 'menu';
+    if (j.blanco) this.contorno.position.set(...j.blanco.pos).addScalar(0.5);
+    this.particulas.actualizar(dt, comunes.uSeg.value, ojo, 1 - a.dia, h * this.gl.getPixelRatio());
+    this.mano.actualizar(j, dt, c);
+    this.gl.setRenderTarget(this.acabado.escena);
+    this.gl.render(this.escena, c);
+    // Los rayos salen del sol sólo si está delante de la cámara.
+    const p = this.rayos.set(...a.sol).multiplyScalar(100).add(c.position).project(c), frente = Math.max(0, u.uF.value.dot(u.uSol.value));
+    p.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, CALIDADES[this.nivel].rayos * frente ** 3 * Math.min(1, a.colorSol[0] * 1.5));
+    this.acabado.dibujar(this.gl, a.exposicion, p);
+  }
+
+  /** Sol o luna con sombras, siguiendo a quien juega, y la luz pareja del cielo. */
+  private iluminar(a: ReturnType<typeof ambiente>, ojo: Vec3): void {
+    const { solLuz: l, cieloLuz: h } = this, deSol = a.colorSol[0] > 0.02, { radio, sombra } = CALIDADES[this.nivel];
+    h.color.setRGB(...a.cenit).lerp(this.bruma.color, 0.55);
+    h.groundColor.copy(this.bruma.color).multiplyScalar(0.42);
+    h.intensity = 4.2;
+    if (deSol) { l.color.setRGB(...a.colorSol); l.intensity = 5; } else { l.color.setRGB(0.62, 0.71, 0.95); l.intensity = 0.32 * a.luna; }
+    // La sombra se corre de a un punto entero: si no, los bordes titilan al caminar.
+    const dir = new THREE.Vector3(...a.sol).multiplyScalar(deSol ? 1 : -1), lado = new THREE.Vector3(0, 0, 1).cross(dir).normalize(), sube = dir.clone().cross(lado), paso = (radio * 2) / sombra;
+    const o = new THREE.Vector3(...ojo), encajar = (e: THREE.Vector3) => Math.round(o.dot(e) / paso) * paso;
+    l.target.position.set(0, 0, 0).addScaledVector(lado, encajar(lado)).addScaledVector(sube, encajar(sube)).addScaledVector(dir, o.dot(dir));
+    l.position.copy(l.target.position).addScaledVector(dir, 110);
+    l.shadow.camera.up.copy(sube);
+    if (this.cuadro++ % 3 === 0) this.gl.shadowMap.needsUpdate = true;
+  }
+
+  /** Baja la resolución interna si el juego va lento y la vuelve a subir si sobra. Los textos no cambian. */
+  private regular(dt: number): void {
+    if (dt <= 0 || document.hidden) return;
+    this.ritmo += (dt - this.ritmo) * 0.06;
+    if ((this.esperaRitmo -= dt) > 0) return;
+    if (this.ritmo > 0.0205 && this.escala > 0.6) {
+      // Si subir no funcionó, tarda más en volver a probar.
+      this.paciencia = Math.min(60, this.paciencia * 1.6);
+      this.escala = Math.max(0.6, this.escala * Math.max(0.8, Math.sqrt(0.0175 / this.ritmo)));
+      this.desdeBaja = 0;
+      this.esperaRitmo = 0.8;
+    } else if (this.ritmo < 0.0178 && this.escala < 1) {
+      this.desdeBaja += 0.5;
+      this.esperaRitmo = 0.5;
+      if (this.desdeBaja >= this.paciencia) { this.escala = Math.min(1, this.escala * 1.08); this.desdeBaja = 0; }
+    } else this.esperaRitmo = 0.5;
+  }
+
+  private ajustar(w: number, h: number): void {
+    const c = CALIDADES[this.nivel], pr = Math.min(devicePixelRatio, 1.5), clave = [w, h, pr, this.escala, this.nivel].join();
+    if (clave === this.medida) return;
+    this.medida = clave;
+    this.gl.setPixelRatio(pr);
+    this.gl.setSize(w, h, false);
+    const W = w * pr, H = h * pr, k = Math.min(1, Math.sqrt(c.pixeles / (W * H))) * this.escala;
+    this.acabado.medir(Math.round(W * k), Math.round(H * k), c.muestras);
+    this.camara.aspect = w / h;
+    this.camara.updateProjectionMatrix();
+  }
+
+  private rehacer(j: Juego, k: number): void {
+    const viejo = this.trozos[k], esfera = new THREE.Sphere(new THREE.Vector3((k % TROZOS) * 16 + 8, 32, Math.floor(k / TROZOS) * 16 + 8), 35);
+    if (viejo) { this.escena.remove(viejo); viejo.geometry.dispose(); this.trozos[k] = undefined; }
+    this.vegetacion.rehacer(j.mundo, k, esfera);
+    const datos = mallar(j.mundo, k);
+    if (!datos.length) return;
+    const g = geometriaDe(datos), m = new THREE.Mesh(g, this.terreno);
+    g.boundingSphere = esfera;
+    m.castShadow = m.receiveShadow = true;
+    this.escena.add((this.trozos[k] = m));
+  }
+
+  /** El shader admite 12 luces: usa las más cercanas. */
+  private elegirLuces(j: Juego): void {
+    this.esperaLuces = 0.25;
+    // Las criaturas y objetos de los paquetes también echan sombra.
+    this.objetos.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) { o.receiveShadow = true; o.castShadow = !o.material.transparent; } });
+    const [x, y, z] = j.jugador.ojos;
+    const cerca = [...j.mundo.luces.values()]
+      .map((l) => ({ l, d: Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) - l.radio })).sort((a, b) => a.d - b.d);
+    comunes.uLuces.value = Math.min(LUCES, cerca.filter((c) => c.d < 40).length);
+    for (let i = 0; i < LUCES; i++) {
+      const l = cerca[i]?.l;
+      this.u.uLuzPos.value[i]!.set(...(l?.pos ?? [0, 0, 0]), l?.radio ?? 0);
+      this.u.uLuzCol.value[i]!.set(...(l?.color ?? [0, 0, 0]));
+    }
+  }
+}

@@ -1,0 +1,98 @@
+import type { Registro } from './registro';
+import type { Vec3 } from './tipos';
+
+export const ANCHO = 160, ALTO = 64, TROZO = 16, TROZOS = ANCHO / TROZO;
+/** Radio desde el que una luz protege y cura. Las esquirlas sueltas no llegan. */
+export const LUZ_FUERTE = 8;
+export interface Luz { pos: Vec3; color: Vec3; radio: number }
+
+/** Grilla de bloques. No sabe nada de dibujo ni del DOM. */
+export class Mundo {
+  readonly celdas = new Uint8Array(ANCHO * ANCHO * ALTO);
+  /** Altura del cubo más alto de cada columna (-1 si está vacía). */
+  readonly techo = new Int16Array(ANCHO * ANCHO).fill(-1);
+  readonly luces = new Map<number, Luz>();
+  /** Celdas con bloques de forma propia (plantas), y un contador que sube cuando cambian. */
+  readonly sueltos = new Map<number, number>();
+  versionSueltos = 0;
+  /** Lo que cambió respecto del mundo generado. */
+  readonly cambios = new Map<number, number>();
+  readonly sucios = new Set<number>();
+
+  constructor(private registro: Registro) {}
+
+  indice(x: number, y: number, z: number): number { return x + ANCHO * (z + ANCHO * y); }
+  dentro(x: number, y: number, z: number): boolean { return x >= 0 && y >= 0 && z >= 0 && x < ANCHO && y < ALTO && z < ANCHO; }
+  get(x: number, y: number, z: number): number { return this.dentro(x, y, z) ? this.celdas[this.indice(x, y, z)]! : 0; }
+
+  solido(x: number, y: number, z: number): boolean { return this.registro.solidos[this.get(x, y, z)] === 1; }
+  posicion(i: number): Vec3 { return [i % ANCHO, Math.floor(i / (ANCHO * ANCHO)), Math.floor(i / ANCHO) % ANCHO]; }
+
+  /** Hasta `max` bloques iguales conectados con una celda, sin alejarse más de `lejos` en cada eje. */
+  vecinosIguales([x, y, z]: Vec3, num: number, max: number, lejos = 1): Vec3[] {
+    const lista: Vec3[] = [], vistos = new Set([this.indice(x, y, z)]), cola: Vec3[] = [[x, y, z]];
+    for (let c = cola.shift(); c && lista.length < max; c = cola.shift())
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const) {
+        const p: Vec3 = [c[0] + dx, c[1] + dy, c[2] + dz], i = this.indice(...p);
+        if (Math.max(Math.abs(p[0] - x), Math.abs(p[1] - y), Math.abs(p[2] - z)) > lejos || vistos.has(i) || this.get(...p) !== num) continue;
+        vistos.add(i);
+        cola.push(p);
+        if (lista.length < max) lista.push(p);
+      }
+    return lista;
+  }
+
+  /** Una luz fuerte (lámpara, faro…) que alcance ese punto, o null. */
+  luzFuerte([x, y, z]: Vec3, margen = 0): Luz | null {
+    for (const l of this.luces.values())
+      if (l.radio >= LUZ_FUERTE && Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) < l.radio + margen) return l;
+    return null;
+  }
+
+  /** Escritura directa para la generación: no actualiza luces ni mallas. */
+  poner(x: number, y: number, z: number, b: number): void { if (this.dentro(x, y, z)) this.celdas[this.indice(x, y, z)] = b; }
+
+  /** Cambio durante la partida. */
+  cambiar(x: number, y: number, z: number, b: number): void {
+    if (!this.dentro(x, y, z)) return;
+    const i = this.indice(x, y, z), cubos = this.registro.solidos[this.celdas[i]!]! | this.registro.solidos[b]!;
+    this.celdas[i] = b;
+    this.cambios.set(i, b);
+    this.cima(x, z);
+    this.iluminar(i, x, y, z);
+    if (!cubos) return; // una planta que crece no cambia la malla
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
+      const cx = Math.floor((x + dx) / TROZO), cz = Math.floor((z + dz) / TROZO);
+      if (cx >= 0 && cz >= 0 && cx < TROZOS && cz < TROZOS) this.sucios.add(cx + cz * TROZOS);
+    }
+  }
+
+  /** Recalcula y devuelve la altura de una columna. */
+  cima(x: number, z: number): number {
+    if (!this.dentro(x, 0, z)) return -1;
+    let y = ALTO - 1;
+    while (y >= 0 && !this.registro.solidos[this.celdas[this.indice(x, y, z)]!]) y--;
+    this.techo[x + ANCHO * z] = y;
+    return y;
+  }
+
+  /** Recalcula alturas y luces de todo el mundo y marca todo para dibujar. */
+  indexar(): void {
+    this.luces.clear();
+    this.sueltos.clear();
+    this.versionSueltos++;
+    for (let z = 0; z < ANCHO; z++) for (let x = 0; x < ANCHO; x++) this.cima(x, z);
+    for (let y = 0, i = 0; y < ALTO; y++) for (let z = 0; z < ANCHO; z++) for (let x = 0; x < ANCHO; x++, i++)
+      if (this.celdas[i]) this.iluminar(i, x, y, z);
+    for (let k = 0; k < TROZOS * TROZOS; k++) this.sucios.add(k);
+  }
+
+  private iluminar(i: number, x: number, y: number, z: number): void {
+    const num = this.celdas[i]!;
+    if (num && !this.registro.solidos[num]) { this.sueltos.set(i, num); this.versionSueltos++; }
+    else if (this.sueltos.delete(i)) this.versionSueltos++;
+    const luz = this.registro.bloques[this.celdas[i]!]?.luz;
+    if (luz) this.luces.set(i, { pos: [x + 0.5, y + 0.5, z + 0.5], ...luz });
+    else this.luces.delete(i);
+  }
+}

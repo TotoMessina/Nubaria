@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nubaria</title>
+</head>
+<body>
+<canvas></canvas>
+<div id="hud">
+  <div id="dano"></div><div id="metas"></div><div id="vida" role="img"></div>
+  <div id="mira"></div><div id="punto"></div><div id="notas"></div><div id="pista"></div><div id="barra"></div><div id="teclas"><b data-t="mochila">E</b> mochila <b data-t="tirar">Q</b> tirar</div><div id="aviso" role="status"></div>
+</div>
+<div id="menu" class="capa on"><div>
+  <h1>Nubaria</h1>
+  <p>La bruma se tragó el archipiélago. Juntá esquirlas de luz, tendé puentes entre las islas y encendé los cinco faros para despejarla.</p>
+  <div class="acc"><button id="jugar">Jugar</button><button id="nuevo">Mundo nuevo</button><button id="pantalla"></button><button id="configurar" aria-expanded="false" aria-controls="ajustes">Configuración</button></div>
+  <div id="ajustes" hidden>
+    <label for="sensibilidad">Sensibilidad del mouse</label><output id="sensibilidad-valor" for="sensibilidad"></output>
+    <input id="sensibilidad" type="range" step="5">
+    <label for="fov">Campo de visión (FOV)</label><output id="fov-valor" for="fov"></output>
+    <input id="fov" type="range" step="1">
+    <label for="volumen">Volumen</label><output id="volumen-valor" for="volumen"></output>
+    <input id="volumen" type="range" step="5">
+    <p>Doble clic en una barra para volver al valor original.</p>
+    <div class="acc"><button id="toque-agacha"></button><button id="toque-corre"></button><button id="invertir"></button><button id="fov-fijo"></button><button id="balanceo"></button><button id="graficos"></button></div>
+    <h2>Teclas</h2>
+    <div id="mapa"></div>
+    <p id="mapa-aviso" role="status"></p>
+    <div class="acc"><button id="restablecer">Volver a las teclas originales</button></div>
+  </div>
+  <dl id="controles">
+    <dt><span data-t="avanzar">W</span> <span data-t="izquierda">A</span> <span data-t="atras">S</span> <span data-t="derecha">D</span></dt><dd>Moverse (Ctrl, doble <span data-t="avanzar">W</span> o <span data-t="correr">R</span> para correr; con Ctrl conviene la pantalla completa)</dd>
+    <dt><span data-t="agacharse">Shift</span></dt><dd>Agacharte: no te caés de los bordes</dd>
+    <dt><span data-t="saltar">Espacio</span></dt><dd>Saltar; mantenelo en el aire para planear. En una corriente de aire, te sube</dd>
+    <dt>Mouse / flechas</dt><dd>Mirar</dd>
+    <dt>Clic izquierdo</dt><dd>Mantener para picar; también ataca. Acercate a lo que cae para recogerlo</dd>
+    <dt>Clic derecho</dt><dd>Colocar, cosechar, hablar, encender un faro o usar lo que llevás</dd>
+    <dt>Rueda / 1–9</dt><dd>Elegir bloque</dd>
+    <dt><span data-t="tirar">Q</span></dt><dd>Tirar uno de lo que llevás en la mano (mantenela para tirar todo)</dd>
+    <dt><span data-t="mochila">E</span> / Tab</dt><dd>Abrir la mochila y el taller</dd>
+    <dt>Esc</dt><dd>Pausa (se guarda solo)</dd>
+  </dl>
+</div></div>
+<div id="caido" class="capa"><div><h2>Te apagaste</h2><p id="causa"></p><p>Volvés al último faro que encendiste. Perdiste la mitad de tus esquirlas.</p><button id="levantarse">Volver a encenderte</button></div></div>
+<div id="dialogo" class="capa"><div role="dialog" aria-labelledby="quien"><h2 id="quien"></h2><div id="dicho"></div><div id="opciones"></div></div></div>
+<div id="taller" class="capa"><div class="panel" role="dialog" aria-label="Mochila y taller">
+  <button id="cerrar" aria-label="Cerrar">×</button>
+  <section><h2>Mochila</h2><div id="mochila"></div><h3>Barra rápida</h3><div id="ranuras"></div><div id="ficha"></div></section>
+  <section><h2>Taller</h2><div id="recetas"></div></section>
+  <p>Arrastrá a la barra, o apuntá a algo y apretá un número. Para tirar, arrastralo fuera del panel o apretá <span data-t="tirar">Q</span> (mantenela para tirar todo).</p>
+</div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

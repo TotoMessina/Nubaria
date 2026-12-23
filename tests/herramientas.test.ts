@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { Eventos } from '../src/motor/eventos';
+import { Inventario } from '../src/motor/inventario';
+import { Mundo } from '../src/motor/mundo';
+import { crearRegistro } from '../src/motor/registro';
+import { paquetes } from '../src/paquetes';
+
+const registro = crearRegistro(paquetes), n = (id: string) => registro.num(id);
+const herramientas = registro.bloques.filter((b) => b?.herramienta).map((b) => b!);
+
+it('todas se pueden fabricar, se explican y tienen un modelo que entra en la mano', () => {
+  expect(herramientas).toHaveLength(6);
+  for (const h of herramientas) {
+    expect(registro.recetas.some((r) => r.da === h.id), h.id).toBe(true);
+    expect(h.detalle).toBeTruthy();
+    const g = h.herramienta!.modelo();
+    g.computeBoundingBox();
+    expect(g.boundingBox!.max.y).toBeLessThan(1.2);
+    expect(g.boundingBox!.min.y).toBeGreaterThan(-0.5);
+  }
+});
+
+it('no se fabrica dos veces la misma ni gasta materiales', () => {
+  const inv = new Inventario(registro, new Eventos()), r = registro.recetas.find((x) => x.da === 'herramientas:cincel')!;
+  inv.sumar(n('base:tronco'), 10);
+  inv.sumar(n('base:pizarra'), 10);
+  expect([inv.fabricar(r), inv.fabricar(r)]).toEqual([true, false]);
+  expect([inv.cuentaDe('base:tronco'), inv.cuentaDe(r.da)]).toEqual([8, 1]);
+});
+
+describe('bloques iguales conectados', () => {
+  const m = new Mundo(registro);
+  for (let x = 0; x < 9; x++) for (let y = 0; y < 9; y++) for (let z = 0; z < 9; z++) m.poner(x, y, z, 1);
+  it('respeta el máximo y la distancia', () => {
+    expect(m.vecinosIguales([4, 4, 4], 1, 8)).toHaveLength(8);
+    const todos = m.vecinosIguales([4, 4, 4], 1, 99);
+    expect(todos).toHaveLength(26);
+    expect(new Set(todos.map(String)).size).toBe(26);
+  });
+  it('no toca otros materiales ni bloques sueltos', () => {
+    const q = new Mundo(registro);
+    q.poner(4, 4, 4, 1); q.poner(5, 4, 4, 2); q.poner(4, 5, 5, 1);
+    expect(q.vecinosIguales([4, 4, 4], 1, 8)).toEqual([]);
+  });
+});
+
+it('al sacar un bioma se va también su herramienta', () => {
+  const r = crearRegistro(paquetes.filter((p) => p.id !== 'bioma-prisma'));
+  expect(r.existe('prisma:resonador')).toBe(false);
+  expect(r.existe('herramientas:cincel')).toBe(true);
+});

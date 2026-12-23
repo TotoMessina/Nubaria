@@ -1,0 +1,55 @@
+import { ANCHO, type Mundo } from '../../motor/mundo';
+import type { Registro } from '../../motor/registro';
+import { plantas, type DefPlanta } from './plantas';
+
+/** Cuánto se multiplica la velocidad en cada situación. */
+const CON_LLUVIA = 3, SUELO_IDEAL = 1.5, DE_NOCHE = 0.35;
+
+export const idEtapa = (p: DefPlanta, e: 1 | 2 | 3) => `jardin:${p.id}-${e}` as const;
+export const idFruto = (p: DefPlanta) => `jardin:${p.id}` as const;
+export const idSemilla = (p: DefPlanta) => `jardin:semilla-${p.id}` as const;
+
+/** Se puede sembrar en la capa de arriba de cualquier isla. */
+export function esFertil(r: Registro, num: number): boolean {
+  const id = r.bloques[num]?.id;
+  return !!id && r.biomas.some((b) => b.suelo.cima === id);
+}
+
+export interface Entorno { mundo: Mundo; registro: Registro; esNoche: boolean; lluvia: number }
+
+/** Lleva la cuenta de lo que creció cada planta. No dibuja. */
+export class Cultivo {
+  readonly avance = new Map<number, number>();
+  private etapas = new Map<number, { planta: DefPlanta; etapa: 1 | 2 | 3 }>();
+
+  constructor(private registro: Registro) {
+    for (const planta of plantas) for (const etapa of [1, 2, 3] as const) this.etapas.set(registro.num(idEtapa(planta, etapa)), { planta, etapa });
+  }
+  esPlanta(num: number): boolean { return this.etapas.has(num); }
+
+  ritmo(p: DefPlanta, { mundo, esNoche, lluvia }: Entorno, i: number): number {
+    const pos = mundo.posicion(i), [x, y, z] = pos, suelo = this.registro.bloques[mundo.get(x, y - 1, z)]?.id;
+    let r = this.registro.biomas.some((b) => b.id in p.silvestre && b.suelo.cima === suelo) ? SUELO_IDEAL : 1;
+    if (lluvia > 0.2 && mundo.techo[x + ANCHO * z]! < y) r *= CON_LLUVIA;
+    if (esNoche && !mundo.luzFuerte(pos)) r *= DE_NOCHE;
+    return r;
+  }
+  crecer(e: Entorno, dt: number): void {
+    for (const i of this.avance.keys()) if (!this.etapas.has(e.mundo.celdas[i]!)) this.avance.delete(i);
+    for (const [i, num] of [...e.mundo.sueltos]) {
+      const p = this.etapas.get(num);
+      if (!p || p.etapa === 3) continue;
+      const a = (this.avance.get(i) ?? 0) + (dt * this.ritmo(p.planta, e, i)) / p.planta.tarda;
+      if (a < 1) { this.avance.set(i, a); continue; }
+      this.avance.delete(i);
+      e.mundo.cambiar(...e.mundo.posicion(i), this.registro.num(idEtapa(p.planta, p.etapa === 1 ? 2 : 3)));
+    }
+  }
+  /** Saca las que quedaron en el aire, por ejemplo si en una partida vieja ya habías cavado ahí. */
+  limpiar(m: Mundo): void {
+    for (const [i, num] of [...m.sueltos]) {
+      const [x, y, z] = m.posicion(i);
+      if (this.esPlanta(num) && !m.solido(x, y - 1, z)) m.cambiar(x, y, z, 0);
+    }
+  }
+}

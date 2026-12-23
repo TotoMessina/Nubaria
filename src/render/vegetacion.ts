@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { hash2 } from '../motor/azar';
+import { ALTO, TROZO, TROZOS, type Mundo } from '../motor/mundo';
+import type { Registro } from '../motor/registro';
+import { comunes, LAMPARAS, retocar } from './materiales';
+
+const VECINOS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const;
+const SECO = new THREE.Color('#8a6a2c'), OTONO = new THREE.Color('#a8622a');
+
+/** Ramas de hojas sobre las copas y pasto sobre el suelo, que se mueven con el viento. */
+export class Vegetacion {
+  private hoja = materialVerde('hojas', { map: dibujarHojas(), alphaTest: 0.4 }, 'float mece=.05;');
+  private pasto = materialVerde('pasto', { vertexColors: true }, 'float mece=position.y*position.y*1.1;transformed*=1.-smoothstep(.7,1.,distance((instanceMatrix*vec4(0,0,0,1)).xyz,cameraPosition)/uPasto);');
+  private ramo = ramoDeHojas();
+  private mata = mataDePasto();
+  private mallas = new Map<number, { hojas?: THREE.InstancedMesh; pasto?: THREE.InstancedMesh }>();
+
+  constructor(private registro: Registro, private escena: THREE.Scene) {}
+
+  rehacer(m: Mundo, k: number, esfera: THREE.Sphere): void {
+    const v = this.mallas.get(k);
+    for (const x of [v?.hojas, v?.pasto]) if (x) { this.escena.remove(x); x.dispose(); }
+    const x0 = (k % TROZOS) * TROZO, z0 = Math.floor(k / TROZOS) * TROZO, hojas: number[][] = [], pasto: number[][] = [];
+    for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) for (let x = x0; x < x0 + TROZO; x++) {
+      const num = m.get(x, y, z), f = num && this.registro.bloques[num]?.follaje;
+      if (!f) continue;
+      if (f === 'hierba') { if (!m.solido(x, y + 1, z)) for (let i = 0; i < 3; i++) pasto.push([x, y, z, i, num]); }
+      // Una rama por cada cara al aire, corrida hacia afuera: así se pierde la forma de cubo.
+      else VECINOS.forEach(([a, b, c], i) => { if (!m.solido(x + a, y + b, z + c)) hojas.push([x, y, z, i, num]); });
+    }
+    const armar = (lista: number[][], g: THREE.BufferGeometry, mat: THREE.Material, poner: (o: THREE.Object3D, c: THREE.Color, x: number, y: number, z: number, i: number) => void) => {
+      if (!lista.length) return undefined;
+      const malla = new THREE.InstancedMesh(g, mat, lista.length), o = new THREE.Object3D(), c = new THREE.Color();
+      lista.forEach(([x, y, z, i, num], n) => {
+        c.set(this.registro.def(num!).arriba);
+        poner(o, c, x!, y!, z!, i!);
+        o.updateMatrix();
+        malla.setMatrixAt(n, o.matrix);
+        malla.setColorAt(n, c);
+      });
+      malla.boundingSphere = esfera;
+      malla.receiveShadow = true;
+      this.escena.add(malla);
+      return malla;
+    };
+    const h = armar(hojas, this.ramo, this.hoja, (o, c, x, y, z, i) => {
+      const a = hash2(x, z, y + i * 64), b = hash2(z, x, y + 99 + i * 64), [dx, dy, dz] = VECINOS[i]!;
+      o.position.set(x + 0.5 + dx * 0.42 + (a - 0.5) * 0.4, y + 0.5 + dy * 0.34 + (b - 0.5) * 0.35, z + 0.5 + dz * 0.42 + (hash2(x, z, y + 7 + i) - 0.5) * 0.4);
+      o.rotation.set((b - 0.5) * 0.7 + dy * 0.9, a * 6.28, 0);
+      o.scale.setScalar(0.7 + b * 0.4);
+      // El tono cambia de un árbol a otro, y un poco de una rama a otra.
+      c.lerp(OTONO, Math.max(0, hash2(x >> 3, z >> 3, 5) - 0.55) * 1.5).multiplyScalar(0.8 + a * 0.45);
+    });
+    if (h) h.castShadow = true;
+    const p = armar(pasto, this.mata, this.pasto, (o, c, x, y, z, i) => {
+      const a = hash2(x, z, i + 11), b = hash2(x, z, i + 23), s = hash2(x, z, i + 41);
+      o.position.set(x + a, y + 0.98, z + b);
+      o.rotation.set(0, s * 6.28, 0);
+      o.scale.set(0.8 + s * 0.5, 0.45 + hash2(x >> 2, z >> 2, 3) * 0.5 + s * 0.35, 0.8 + s * 0.5);
+      c.lerp(SECO, Math.max(0, a * b * 1.6 - 0.25)).multiplyScalar(1 + s * 0.5);
+    });
+    this.mallas.set(k, { hojas: h, pasto: p });
+  }
+
+  /** Lejos, el pasto no se dibuja. */
+  recortar(x: number, z: number): void {
+    for (const { pasto } of this.mallas.values()) if (pasto) {
+      const c = pasto.boundingSphere!.center;
+      pasto.visible = Math.hypot(c.x - x, c.z - z) < comunes.uPasto.value + 12;
+    }
+  }
+}
+
+function materialVerde(clave: string, p: THREE.MeshStandardMaterialParameters, mece: string): THREE.MeshStandardMaterial {
+  return retocar(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.75, ...p }), clave, comunes, [
+    ['common', '@\nuniform float uSeg,uViento,uPasto;varying vec3 vLugar;'],
+    ['begin_vertex', `@
+      {${mece}vec3 l=(instanceMatrix*vec4(position,1.)).xyz;float o=sin(uSeg*1.6+l.x*.55+l.z*.4)+.5*sin(uSeg*3.7+l.x*1.7-l.z*1.3+l.y);
+      transformed.x+=o*mece*uViento;transformed.z+=o*.6*mece*uViento;vLugar=l;}`],
+  ], [
+    ['common', `@\nvarying vec3 vLugar;uniform vec3 uSol,uSolCol;${LAMPARAS}`],
+    ['normal_fragment_maps', 'normal=normalize(vNormal);'],
+    ['aomap_fragment', `@
+      // A contraluz, las hojas dejan pasar el sol.
+      {float c=pow(max(dot(normalize(vViewPosition),-normalize((viewMatrix*vec4(uSol,0.)).xyz)),0.),4.);
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*(uSolCol*c*.55+lamparas(vLugar,vec3(0,1,0)));}`],
+  ]);
+}
+
+function ramoDeHojas(): THREE.BufferGeometry {
+  const g = mergeGeometries([0, 1, 2].map((i) => new THREE.PlaneGeometry(1.75, 1.75).rotateX((i - 1) * 0.45).rotateY((i / 3) * Math.PI)));
+  // La luz las toma como una copa redonda y no como láminas.
+  const p = g.getAttribute('position'), n = g.getAttribute('normal'), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).setY(p.getY(i) + 0.55).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+  return g;
+}
+
+function mataDePasto(): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i * 2.4, r = 0.03 + (i % 4) * 0.055, alto = 0.26 + ((i * 7) % 5) * 0.05, w = 0.013, cx = Math.cos(a), cz = Math.sin(a), abre = 0.05 + (i % 3) * 0.05;
+    const p = (t: number, s: number): number[] => [cx * (r + abre * t * t) - cz * w * s * (1 - t * 0.5), alto * t, cz * (r + abre * t * t) + cx * w * s * (1 - t * 0.5)];
+    const punta = p(1, 0), b = [p(0, -1), p(0, 1), p(0.55, -1), p(0.55, 1)] as const;
+    for (const [v, t] of [[b[0], 0], [b[1], 0], [b[2], 0.55], [b[2], 0.55], [b[1], 0], [b[3], 0.55], [b[2], 0.55], [b[3], 0.55], [punta, 1]] as const) {
+      pos.push(...v); nor.push(cx * 0.25, 1, cz * 0.25); col.push(0.4 + t * 0.85, 0.4 + t * 0.85, 0.36 + t * 0.6);
+    }
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    .setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+}
+
+/** Hojas sueltas con nervadura, en grises: el color lo pone cada bloque. */
+function dibujarHojas(): THREE.Texture {
+  const lienzo = document.createElement('canvas'), n = 512;
+  lienzo.width = lienzo.height = n;
+  const c = lienzo.getContext('2d')!;
+  for (let i = 0; i < 210; i++) {
+    const a = i * 2.39996, r = Math.sqrt(hash2(i, 1, 1)) * n * 0.44, l = 24 + hash2(i, 2, 1) * 20, tono = Math.round(95 + (i / 210) * 90 + hash2(i, 3, 1) * 65);
+    c.save();
+    c.translate(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r);
+    c.rotate(hash2(i, 4, 1) * 6.28);
+    c.fillStyle = `rgb(${tono},${tono},${Math.round(tono * 0.9)})`;
+    c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(-l * 0.1, -l * 0.62, l, 0); c.quadraticCurveTo(-l * 0.1, l * 0.62, -l, 0); c.fill();
+    c.strokeStyle = `rgba(0,0,0,.28)`; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(-l, 0); c.lineTo(l * 0.9, 0); c.stroke();
+    c.restore();
+  }
+  const t = new THREE.CanvasTexture(lienzo);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}

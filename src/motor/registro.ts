@@ -1,0 +1,85 @@
+import type { Bloque, Contador, DefBioma, DefBloque, DefReceta, EtapaGeneracion, Nota, Paquete, Sistema } from './tipos';
+
+/** Todo el contenido del juego. Los paquetes escriben acá y el motor sólo lee. */
+export class Registro {
+  /** El índice es el número de bloque; 0 es aire. */
+  readonly bloques: (Bloque | null)[] = [null];
+  readonly recetas: DefReceta[] = [];
+  readonly biomas: DefBioma[] = [];
+  readonly etapas: EtapaGeneracion[] = [];
+  readonly sistemas: Sistema[] = [];
+  readonly contadores: Contador[] = [];
+  readonly notas: Nota[] = [];
+  readonly inicio: Record<string, number> = {};
+  /** 1 si el bloque es un cubo que choca y tapa, 0 si es aire o tiene forma propia. */
+  readonly solidos = new Uint8Array(256);
+  private porId = new Map<string, number>();
+
+  bloque(def: DefBloque): void {
+    if (this.porId.has(def.id)) throw Error(`El bloque "${def.id}" ya existe.`);
+    const num = this.bloques.length;
+    if (num > 255) throw Error('El mundo admite hasta 255 bloques distintos.');
+    this.porId.set(def.id, num);
+    this.solidos[num] = def.modelo ? 0 : 1;
+    this.bloques.push({ lado: def.arriba, dureza: 0.5, brillo: 0, rebote: 0, agarre: 1, pisada: 'blanda', colocable: true, ...def, num, texturas: typeof def.textura === 'object' ? def.textura : [def.textura ?? 'liso', def.textura ?? 'liso'] });
+  }
+  receta(def: DefReceta): void { this.recetas.push(def); }
+  bioma(def: DefBioma): void { this.biomas.push(def); }
+  etapa(def: EtapaGeneracion): void { this.etapas.push(def); this.etapas.sort((a, b) => a.orden - b.orden); }
+  sistema(def: Sistema): void { this.sistemas.push(def); }
+  nota(def: Nota): void { this.notas.push(def); }
+  contador(def: Contador): void { this.contadores.push(def); }
+  /** Cosas con las que arranca una partida nueva. */
+  darAlInicio(id: string, cantidad: number): void { this.inicio[id] = (this.inicio[id] ?? 0) + cantidad; }
+
+  existe(id: string): boolean { return this.porId.has(id); }
+  num(id: string): number {
+    const n = this.porId.get(id);
+    if (n === undefined) throw Error(`No existe el bloque "${id}". ¿Falta un paquete en "requiere"?`);
+    return n;
+  }
+  def(n: number): Bloque {
+    const b = this.bloques[n];
+    if (!b) throw Error(`No hay un bloque número ${n}.`);
+    return b;
+  }
+
+  /** Detecta errores de tipeo al arrancar y no en medio de la partida. */
+  validar(): void {
+    for (const r of this.recetas) [r.da, ...Object.keys(r.pide)].forEach((id) => this.num(id));
+    for (const b of this.bloques) Object.keys(b?.suelta ?? {}).forEach((id) => this.num(id));
+    Object.keys(this.inicio).forEach((id) => this.num(id));
+    for (const b of this.biomas) Object.values(b.suelo).forEach((id) => this.num(id));
+    for (const lista of [this.biomas, this.etapas, this.sistemas, this.contadores, this.notas]) {
+      const vistos = new Set<string>();
+      for (const { id } of lista) { if (vistos.has(id)) throw Error(`"${id}" está registrado dos veces.`); vistos.add(id); }
+    }
+  }
+}
+
+/** Ordena los paquetes para que cada uno se instale después de los que requiere. */
+export function ordenar(paquetes: Paquete[]): Paquete[] {
+  const mapa = new Map(paquetes.map((p) => [p.id, p]));
+  const listos: Paquete[] = [], abiertos = new Set<string>();
+  const visitar = (p: Paquete) => {
+    if (listos.includes(p)) return;
+    if (abiertos.has(p.id)) throw Error(`Los paquetes se requieren en círculo: ${[...abiertos, p.id].join(' → ')}`);
+    abiertos.add(p.id);
+    for (const id of p.requiere ?? []) {
+      const q = mapa.get(id);
+      if (!q) throw Error(`El paquete "${p.id}" requiere "${id}", que no está.`);
+      visitar(q);
+    }
+    abiertos.delete(p.id);
+    listos.push(p);
+  };
+  [...paquetes].sort((a, b) => a.id.localeCompare(b.id)).forEach(visitar);
+  return listos;
+}
+
+export function crearRegistro(paquetes: Paquete[]): Registro {
+  const r = new Registro();
+  for (const p of ordenar(paquetes)) p.instalar(r);
+  r.validar();
+  return r;
+}
