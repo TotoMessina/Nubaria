@@ -70,7 +70,7 @@ export default {
             sonar({ tono: aturdido ? 330 : 210, hasta: 110, dura: 0.12, onda: 'square', volumen: 0.05 });
             if (t.vida) return;
             sonar({ tono: 190, hasta: 45, dura: 0.6, onda: 'triangle', volumen: 0.13 });
-            regar(juego, t.centro, [['base:pizarra', 3 + Math.floor(Math.random() * 3)], ['base:esquirla', 2], ['cofres:engranaje', Math.random() < 0.25 ? 1 : 0]]);
+            regar(juego, t.centro, [['hongos:turba', 3 + Math.floor(Math.random() * 3)], ['base:esquirla', 2], ['cofres:engranaje', Math.random() < 0.25 ? 1 : 0]]);
             juego.eventos.emitir('criatura:vencida', { tipo: 'topon' });
             if (t.choco) juego.eventos.emitir('hazana', { id: BURLADO });
           },
