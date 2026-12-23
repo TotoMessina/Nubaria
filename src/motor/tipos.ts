@@ -58,9 +58,15 @@ export interface DefBloque {
   colocable?: boolean;
   /**
    * Forma propia en lugar de un cubo, con colores por vértice y apoyada en y = 0.
-   * Se puede atravesar caminando.
+   * Se puede atravesar caminando, salvo que tenga `choca`.
    */
   modelo?(): BufferGeometry;
+  /** Con `modelo`: frena el paso como un cubo y cuenta como pared, por ejemplo una ventana. */
+  choca?: boolean;
+  /** Con `modelo`: la parte transparente, con color y opacidad por vértice (ver `render/vidrio.ts`). Si el bloque da luz, brilla. */
+  vidrio?(): BufferGeometry;
+  /** Hacia dónde mira ese modelo una vez puesto, en radianes. Si no está, cada uno sale girado al azar. */
+  giro?(mundo: Mundo, pos: Vec3): number;
   /** Forma en la mano, en el piso y en la mochila de lo que no es un cubo. Mide unos 0,3 y va centrada cerca del origen. */
   miniatura?(): BufferGeometry;
   /** Explicación corta para el taller y la mochila. */

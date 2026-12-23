@@ -92,6 +92,14 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 
 `paquetes/fauna` son los animales de todos los días: gallinas, conejos, gaviotas y abejas. `suelo.ts` (los que caminan) y `aire.ts` (los que vuelan) no dibujan nada; `lugares.ts` elige dónde vive cada grupo. Cuántos hay y cada cuánto ponen huevos está en las constantes de `index.ts`; velocidades y sustos, en las de `suelo.ts`. Sólo existen los que están cerca de quien juega. Las abejas van a las plantas del jardín que ya crecieron, y no salen de noche ni con lluvia.
 
+## Muebles
+
+`paquetes/muebles`: ventanas, faroles, mesa, silla, estante, hogar a leña y adornos. `modelos.ts` son las formas, siempre mirando hacia +z; `rumbos.ts` decide hacia dónde queda cada una según las paredes y lo que tenga al lado; `asiento.ts` es sentarse a descansar.
+
+- `choca`, en un bloque con `modelo`, hace que frene el paso y cuente como pared. `mundo.solido` pregunta si algo frena; `mundo.cubo`, si además tapa la vista.
+- `vidrio` es la parte transparente de un modelo y se pinta con `vidriar` (`render/vidrio.ts`). Si el bloque da luz, esa parte brilla sola: así se hacen las llamas.
+- Los faroles y el hogar tienen radio suficiente para proteger, curar y contar como la luz de una casa del pueblo.
+
 ## Gráficos
 
 - `render/texturas.ts` genera al arrancar todas las texturas con su relieve; no hay imágenes. Un bloque elige la suya con `textura: 'roca'` o `textura: ['anillos', 'corteza']` (arriba y costados), y su color la tiñe.

@@ -26,6 +26,8 @@ export class Mundo {
   get(x: number, y: number, z: number): number { return this.dentro(x, y, z) ? this.celdas[this.indice(x, y, z)]! : 0; }
 
   solido(x: number, y: number, z: number): boolean { return this.registro.solidos[this.get(x, y, z)] === 1; }
+  /** Como `solido`, pero sólo para lo que tapa la vista. */
+  cubo(x: number, y: number, z: number): boolean { return this.registro.cubos[this.get(x, y, z)] === 1; }
   posicion(i: number): Vec3 { return [i % ANCHO, Math.floor(i / (ANCHO * ANCHO)), Math.floor(i / ANCHO) % ANCHO]; }
 
   /** Hasta `max` bloques iguales conectados con una celda, sin alejarse más de `lejos` en cada eje. */
@@ -61,6 +63,8 @@ export class Mundo {
     this.cima(x, z);
     this.iluminar(i, x, y, z);
     if (!cubos) return; // una planta que crece no cambia la malla
+    // Una puerta o una cama al lado puede tener que girar.
+    if ([[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => this.sueltos.has(this.indice(x + a!, y + b!, z + c!)))) this.versionSueltos++;
     for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
       const cx = Math.floor((x + dx) / TROZO), cz = Math.floor((z + dz) / TROZO);
       if (cx >= 0 && cz >= 0 && cx < TROZOS && cz < TROZOS) this.sucios.add(cx + cz * TROZOS);
@@ -89,7 +93,7 @@ export class Mundo {
 
   private iluminar(i: number, x: number, y: number, z: number): void {
     const num = this.celdas[i]!;
-    if (num && !this.registro.solidos[num]) { this.sueltos.set(i, num); this.versionSueltos++; }
+    if (num && !this.registro.cubos[num]) { this.sueltos.set(i, num); this.versionSueltos++; }
     else if (this.sueltos.delete(i)) this.versionSueltos++;
     const luz = this.registro.bloques[this.celdas[i]!]?.luz;
     if (luz) this.luces.set(i, { pos: [x + 0.5, y + 0.5, z + 0.5], ...luz });

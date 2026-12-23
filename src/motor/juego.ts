@@ -93,6 +93,7 @@ export class Juego {
     this.mundo.indexar();
     j.nacer = p?.jugador.nacer ?? [c + 0.5, this.mundo.cima(c, c) + 1, c + 0.5];
     j.pos = p?.jugador.pos ?? [...j.nacer];
+    j.montura = null;
     j.liberar(this.mundo);
     j.vel = [0, 0, 0];
     j.yaw = p?.jugador.yaw ?? 0;

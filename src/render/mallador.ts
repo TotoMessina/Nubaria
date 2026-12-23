@@ -8,7 +8,7 @@ export const BYTES = 8;
 /** Convierte un trozo del mundo en caras visibles. Cada cara son 4 vértices. */
 export function mallar(m: Mundo, k: number): Uint8Array<ArrayBuffer> {
   const x0 = (k % TROZOS) * TROZO, z0 = Math.floor(k / TROZOS) * TROZO, out: number[] = [];
-  const lleno = (p: number[]) => (m.solido(p[0]!, p[1]!, p[2]!) ? 1 : 0);
+  const lleno = (p: number[]) => (m.cubo(p[0]!, p[1]!, p[2]!) ? 1 : 0);
   const abierto = (p: number[]) => {
     const [x, y, z] = p as [number, number, number];
     return x < 0 || z < 0 || x >= ANCHO || z >= ANCHO || y > m.techo[x + ANCHO * z]! ? 1 : 0;
@@ -16,7 +16,7 @@ export function mallar(m: Mundo, k: number): Uint8Array<ArrayBuffer> {
   const c = [0, 0, 0], p = [0, 0, 0], t = [0, 0, 0], ao = [0, 0, 0, 0], cielo = [0, 0, 0, 0];
   for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) for (let x = x0; x < x0 + TROZO; x++) {
     const num = m.celdas[m.indice(x, y, z)]!;
-    if (!num || !m.solido(x, y, z)) continue;
+    if (!num || !m.cubo(x, y, z)) continue;
     c[0] = x; c[1] = y; c[2] = z;
     for (let cara = 0; cara < 6; cara++) {
       const d = cara >> 1, s = cara & 1 ? -1 : 1, u = (d + 1) % 3, v = (d + 2) % 3;

@@ -11,8 +11,10 @@ export class Registro {
   readonly contadores: Contador[] = [];
   readonly notas: Nota[] = [];
   readonly inicio: Record<string, number> = {};
-  /** 1 si el bloque es un cubo que choca y tapa, 0 si es aire o tiene forma propia. */
+  /** 1 si el bloque frena el paso. */
   readonly solidos = new Uint8Array(256);
+  /** 1 si se dibuja como un cubo que tapa lo de atrás, 0 si es aire o tiene forma propia. */
+  readonly cubos = new Uint8Array(256);
   private porId = new Map<string, number>();
 
   bloque(def: DefBloque): void {
@@ -20,7 +22,8 @@ export class Registro {
     const num = this.bloques.length;
     if (num > 255) throw Error('El mundo admite hasta 255 bloques distintos.');
     this.porId.set(def.id, num);
-    this.solidos[num] = def.modelo ? 0 : 1;
+    this.cubos[num] = def.modelo ? 0 : 1;
+    this.solidos[num] = def.modelo && !def.choca ? 0 : 1;
     this.bloques.push({ lado: def.arriba, dureza: 0.5, brillo: 0, rebote: 0, agarre: 1, pisada: 'blanda', colocable: true, ...def, num, texturas: typeof def.textura === 'object' ? def.textura : [def.textura ?? 'liso', def.textura ?? 'liso'] });
   }
   receta(def: DefReceta): void { this.recetas.push(def); }

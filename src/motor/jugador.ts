@@ -5,6 +5,11 @@ import { sonar } from './sonido';
 import type { Bloque, Vec3 } from './tipos';
 
 export interface Intencion { lateral: number; avance: number; salta: boolean; corre: boolean; agacha?: boolean }
+/** Algo que lleva a quien juega: un animal, un barco. Mientras está puesto, reemplaza a caminar. */
+export interface Montura {
+  /** Se mueve y deja a quien juega en su lugar: `pos`, `vel` y `enSuelo`. */
+  llevar(j: Jugador, m: Mundo, i: Intencion, dt: number): void;
+}
 export const MEDIO = 0.3, ESTATURA = 1.72, OJOS = 1.55;
 const GRAVEDAD = 24, SALTO = 8.4, CAMINA = 4.6, CORRE = 7.2, PLANEA = 7.5;
 export const CAIDA_PLANEO = 2.1;
@@ -31,6 +36,7 @@ export class Jugador {
   pitch = 0;
   enSuelo = false;
   planeando = false;
+  montura: Montura | null = null;
   /** Agachado no se cae de los bordes, va lento y no hace ruido al pisar. */
   agachado = false;
   /** Metros por segundo que se bajan al planear. */
@@ -64,6 +70,7 @@ export class Jugador {
     return x + 1 > a - MEDIO && x < a + MEDIO && z + 1 > c - MEDIO && z < c + MEDIO && y + 1 > b + 0.001 && y < b + ESTATURA;
   }
   reaparecer(m: Mundo): void {
+    this.montura = null;
     this.pos = [...this.nacer];
     this.liberar(m);
     this.vel = [0, 0, 0];
@@ -79,6 +86,13 @@ export class Jugador {
 
   /** Avanza en pasos cortos para no atravesar bloques. */
   mover(m: Mundo, r: Registro, i: Intencion, dt: number): void {
+    if (this.montura) {
+      this.planeando = this.agachado = this.subiendo = this.enSuelo = false;
+      this.bajada = 0;
+      // Al bajarse con la tecla apretada no salta.
+      this.apretaba = i.salta;
+      return this.montura.llevar(this, m, i, dt);
+    }
     const n = Math.max(1, Math.ceil(dt * 120));
     for (let k = 0; k < n; k++) this.paso(m, r, i, dt / n);
   }
