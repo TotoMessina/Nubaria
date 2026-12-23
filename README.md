@@ -128,3 +128,7 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 - `src/motor/teclas.ts` tiene la lista de acciones con su tecla de fábrica. Quien juega las cambia en Configuración; quedan en `nubaria-teclas`. Para sumar una acción, agregala a `ACCIONES` y consultala en `entrada.ts` con `hace('accion')`.
 - En los textos de `index.html`, `<span data-t="tirar">` muestra la tecla elegida.
 - El volumen general (`nubaria-volumen`) está en `src/motor/sonido.ts`. Todo sonido nuevo tiene que conectarse a `salida`, no a los parlantes.
+
+## Copia de la partida
+
+En Configuración se descarga la partida como archivo y se vuelve a cargar. `deArchivo` (`src/motor/guardado.ts`) revisa el archivo antes de aceptarlo; si agregás un campo a `Partida`, sumalo también ahí.

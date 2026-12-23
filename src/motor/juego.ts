@@ -4,7 +4,7 @@ import { Entrada } from './entrada';
 import { Eventos } from './eventos';
 import { rayo, rayoEsfera, type Impacto } from './fisica';
 import { generar } from './generador';
-import { desempacar, empacar, escribir, leer, VERSION, type Partida } from './guardado';
+import { aArchivo, deArchivo, desempacar, empacar, escribir, leer, VERSION, type Partida } from './guardado';
 import { Inventario } from './inventario';
 import { CAIDA_PLANEO, Jugador } from './jugador';
 import { ANCHO, type Mundo } from './mundo';
@@ -120,15 +120,28 @@ export class Juego {
     this.eventos.emitir('mundo:listo', undefined);
     this.eventos.emitir('inventario', undefined);
   }
-  guardar(): void {
+  /** Todo lo que hace falta para seguir después. */
+  private partida(): Partida {
     const j = this.jugador, sistemas: Record<string, unknown> = {};
     for (const s of this.registro.sistemas) if (s.guardar) sistemas[s.id] = s.guardar(this);
-    const bien = escribir({
+    return {
       version: VERSION, semilla: this.semilla, ...empacar(this.registro, this.mundo, this.inventario),
       jugador: { pos: j.pos, yaw: j.yaw, pitch: j.pitch, nacer: j.nacer }, hora: this.hora, vida: this.salud.vida, vidaMax: this.salud.max, sistemas,
       caidos: [...this.caidos.lista].map((c) => [this.registro.def(c.num).id, c.cantidad, c.pos]),
-    });
-    if (!bien) this.avisar('No se pudo guardar la partida en este navegador.');
+    };
+  }
+  guardar(): void { if (!escribir(this.partida())) this.avisar('No se pudo guardar la partida en este navegador.'); }
+  /** El texto de un archivo con la partida actual. */
+  exportar(): string { return aArchivo(this.partida()); }
+  /** Reemplaza la partida por la de un archivo. Si algo falla, avisa con un error y deja la que estaba. */
+  importar(texto: string): void {
+    const nueva = deArchivo(texto), actual = JSON.stringify(this.partida());
+    try { this.cargar(nueva); } catch (e) {
+      console.error(e);
+      this.cargar(JSON.parse(actual) as Partida);
+      throw Error('Esa partida no se pudo abrir. Seguís con la que tenías.');
+    }
+    this.guardar();
   }
   ir(estado: Estado): void {
     this.estado = estado;

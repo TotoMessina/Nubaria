@@ -50,6 +50,7 @@ export class Interfaz {
     eventos.on('dialogo', (d) => this.pintarDialogo(d));
     $('jugar').onclick = () => juego.ir('juego');
     $('nuevo').onclick = () => this.nuevo();
+    this.prepararCopia();
     const pantalla = $('pantalla'), nombrar = () => { pantalla.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; };
     pantalla.onclick = () => void juego.entrada.pantallaCompleta();
     document.addEventListener('fullscreenchange', nombrar);
@@ -181,6 +182,37 @@ export class Interfaz {
     $('taller').classList.remove('tirando');
     $('hud').style.display = e === 'menu' ? 'none' : '';
     this.pendiente = true;
+  }
+  /** Descargar la partida y volver a cargarla desde un archivo. */
+  private prepararCopia(): void {
+    const { juego } = this, archivo = $('archivo') as HTMLInputElement, confirmar = $('reemplazar'), decir = (t: string) => { $('copia-aviso').textContent = t; };
+    let texto = '';
+    const olvidar = () => { texto = ''; confirmar.hidden = true; };
+    $('descargar').onclick = () => {
+      olvidar();
+      const a = document.createElement('a'), f = new Date(), dos = (n: number) => String(n).padStart(2, '0');
+      a.href = URL.createObjectURL(new Blob([juego.exportar()], { type: 'application/json' }));
+      a.download = `nubaria-${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}-${dos(f.getHours())}${dos(f.getMinutes())}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      decir(`Descargada como ${a.download}.`);
+    };
+    $('cargar').onclick = () => archivo.click();
+    archivo.onchange = async () => {
+      const f = archivo.files?.[0];
+      archivo.value = ''; // para poder elegir el mismo otra vez
+      olvidar();
+      if (!f) return;
+      if (f.size > 30e6) return decir('Ese archivo es demasiado grande para ser una partida.');
+      try { texto = await f.text(); } catch { return decir('No se pudo leer ese archivo.'); }
+      decir(`${f.name} va a reemplazar la partida que tenés ahora.`);
+      confirmar.hidden = false;
+      confirmar.focus();
+    };
+    confirmar.onclick = () => {
+      try { juego.importar(texto); this.listo(true); decir('Partida cargada. Apretá Continuar para jugar.'); } catch (e) { decir((e as Error).message); }
+      olvidar();
+    };
   }
   private nuevo(): void {
     const b = $('nuevo');

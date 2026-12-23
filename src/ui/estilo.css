@@ -114,5 +114,7 @@ dt{color:var(--ambar)}
 #mapa{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 18px;font-size:16px}
 #mapa button{min-width:96px;padding:7px 14px;border-radius:9px;background:#ffffff24;color:var(--ambar)}
 #mapa button:hover{background:#ffffff3d}#mapa .oye{background:var(--ambar);color:var(--noche)}
-#menu #mapa-aviso{min-height:20px;margin:4px 0 0;color:var(--coral)}
-#menu #ajustes #restablecer{background:#ffffff24;color:inherit;font-size:15px;font-weight:normal;padding:9px 18px}
+#menu #mapa-aviso,#menu #copia-aviso{min-height:20px;margin:4px 0 0;color:var(--coral)}
+#ajustes [hidden]{display:none}
+#menu #ajustes #reemplazar{background:var(--coral);color:var(--noche);font-weight:bold}
+#menu #ajustes :is(#restablecer,#descargar,#cargar){background:#ffffff24;color:inherit;font-size:15px;font-weight:normal;padding:9px 18px}

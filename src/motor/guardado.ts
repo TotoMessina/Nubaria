@@ -1,5 +1,5 @@
-import type { Inventario } from './inventario';
-import type { Mundo } from './mundo';
+import { LUGARES, type Inventario } from './inventario';
+import { ALTO, ANCHO, type Mundo } from './mundo';
 import type { Registro } from './registro';
 import type { Vec3 } from './tipos';
 
@@ -51,4 +51,34 @@ export function leer(): Partida | null {
 }
 export function escribir(p: Partida): boolean {
   try { localStorage.setItem(CLAVE, JSON.stringify(p)); return true; } catch { return false; }
+}
+
+/* ---- Copia en un archivo ---- */
+export const aArchivo = (p: Partida): string => JSON.stringify({ juego: 'nubaria', partida: p });
+
+type Suelto = Record<string, unknown>;
+const esObjeto = (v: unknown): v is Suelto => typeof v === 'object' && v !== null && !Array.isArray(v);
+const esNumero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const esEntero = (v: unknown, tope = Infinity): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < tope;
+const esLugar = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every(esNumero);
+const falta = (v: unknown, bien: (v: unknown) => boolean) => v === undefined || bien(v);
+
+/** Revisa todo antes de aceptarlo: el archivo puede estar cortado, tocado a mano o ser de otra cosa. Si algo no va, explica qué. */
+export function deArchivo(texto: string): Partida {
+  let d: unknown;
+  try { d = JSON.parse(texto); } catch { throw Error('Ese archivo está dañado o no es una partida.'); }
+  if (!esObjeto(d) || d.juego !== 'nubaria' || !esObjeto(d.partida)) throw Error('Ese archivo no es una partida de Nubaria.');
+  const p = d.partida, j = p.jugador;
+  if (p.version !== VERSION) throw Error('Esa partida es de otra versión del juego.');
+  const paleta = p.paleta, bien =
+    esNumero(p.semilla) && esNumero(p.hora) && esObjeto(p.sistemas)
+    && Array.isArray(paleta) && paleta.every((v) => typeof v === 'string')
+    && Array.isArray(p.cambios) && p.cambios.every((c) => Array.isArray(c) && c.length === 2 && esEntero(c[0], ANCHO * ANCHO * ALTO) && esEntero(c[1], paleta.length))
+    && esObjeto(p.inventario) && Object.values(p.inventario).every((k) => esEntero(k))
+    && Array.isArray(p.barra) && p.barra.length === LUGARES && p.barra.every((v) => v === null || typeof v === 'string')
+    && esObjeto(j) && esLugar(j.pos) && esLugar(j.nacer) && esNumero(j.yaw) && esNumero(j.pitch)
+    && falta(p.vidaMax, (v) => esNumero(v) && v > 0 && v <= 100) && falta(p.vida, (v) => esNumero(v) && v >= 0 && v <= 100)
+    && falta(p.caidos, (v) => Array.isArray(v) && v.every((c) => Array.isArray(c) && typeof c[0] === 'string' && esEntero(c[1]) && esLugar(c[2])));
+  if (!bien) throw Error('Ese archivo está dañado: le faltan datos.');
+  return p as unknown as Partida;
 }
