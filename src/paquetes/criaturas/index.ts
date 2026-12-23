@@ -12,6 +12,8 @@ const TOPONES = 2, CADA_TOPON = 14, DANO_TOPON = 3;
 const TIENTA = 8, CADA_PIZPA = 80;
 /** Segundos entre un albor y el siguiente. */
 const CADA_ALBOR = 170;
+/** Hazañas que avisa: un topón vencido después de chocar, o que se pasó del borde, y un albor que se dejó tocar. */
+export const BURLADO = 'criaturas:topon', ACARICIADO = 'criaturas:albor';
 
 type Bicho<L, F> = { logica: L; figura: F; blanco: Golpeable; charla?: Interactuable };
 
@@ -70,6 +72,7 @@ export default {
             sonar({ tono: 190, hasta: 45, dura: 0.6, onda: 'triangle', volumen: 0.13 });
             regar(juego, t.centro, [['base:pizarra', 3 + Math.floor(Math.random() * 3)], ['base:esquirla', 2], ['cofres:engranaje', Math.random() < 0.25 ? 1 : 0]]);
             juego.eventos.emitir('criatura:vencida', { tipo: 'topon' });
+            if (t.choco) juego.eventos.emitir('hazana', { id: BURLADO });
           },
         },
       };
@@ -107,6 +110,7 @@ export default {
             regar(juego, c, [['cofres:engranaje', 1], ['base:esquirla', 4], ['jardin:compota', 1], ['base:lampara', 2]]);
             juego.curar(juego.salud.max);
             juego.avisar('El albor te confía su luz y se deshace en el aire.', 4500);
+            juego.eventos.emitir('hazana', { id: ACARICIADO });
             sacar(juego, albor!);
             albor = null;
             esperaAlbor = CADA_ALBOR * (1 + Math.random());
@@ -154,7 +158,7 @@ export default {
             const [x, z] = [Math.sin(t.cuerpo.rumbo), Math.cos(t.cuerpo.rumbo)];
             j.herir(DANO_TOPON, 'Un topón te pasó por encima.', { empuje: [x * 9, 6, z * 9] });
           } else if (s) {
-            if (s === 'cae') sonar({ tono: 400, hasta: 70, dura: 0.9, volumen: 0.07 });
+            if (s === 'cae') { sonar({ tono: 400, hasta: 70, dura: 0.9, volumen: 0.07 }); j.eventos.emitir('hazana', { id: BURLADO }); }
             else if (t.vida) polvo(j, t.centro, '#77748a', '#4b4a57', 18);
             sacar(j, b);
             return false;

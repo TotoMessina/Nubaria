@@ -175,6 +175,8 @@ export interface MapaEventos {
   salud: undefined;
   dialogo: Dialogo;
   'criatura:vencida': { tipo: string };
+  /** Algo difícil o raro que se logró, por ejemplo "criaturas:albor". Lo escuchan las misiones. */
+  hazana: { id: string };
   'jugador:herido': { dano: number; causa: string };
   'jugador:caido': { causa: string };
   'jugador:reaparece': undefined;

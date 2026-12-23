@@ -1,11 +1,11 @@
 import type { Juego } from '../../motor/juego';
 import type { Registro } from '../../motor/registro';
 import type { Vec3 } from '../../motor/tipos';
-import { personajes, type Mision, type Personaje } from './personajes';
+import { personajes, type Meta, type Mision, type Personaje } from './personajes';
 
 /** Lo que las misiones necesitan del juego. */
 export type Entorno = Pick<Juego, 'registro' | 'inventario' | 'mundo' | 'datos'>;
-export interface Avance { hechas: string[]; aceptada: string | null; vencidos: number }
+export interface Avance { hechas: string[]; aceptada: string | null; /** Lo que se contó desde que se aceptó: jirones o hazañas. */ vencidos: number }
 
 const ENCENDIDO = 'faros:encendido';
 
@@ -13,7 +13,7 @@ const ENCENDIDO = 'faros:encendido';
 export function disponibles(r: Registro): Personaje[] {
   const existen = (cosas: Record<string, number> = {}) => Object.keys(cosas).every((id) => r.existe(id));
   const posible = ({ meta, premio }: Mision) => existen(premio.cosas) && (
-    meta.tipo === 'traer' ? existen(meta.pide) : meta.tipo === 'faros' ? r.existe(ENCENDIDO) : r.sistemas.some((s) => s.id === 'jirones'));
+    meta.tipo === 'traer' ? existen(meta.pide) : meta.tipo === 'faros' ? r.existe(ENCENDIDO) : r.sistemas.some((s) => s.id === (meta.tipo === 'hazana' ? meta.sistema : 'jirones')));
   return personajes.filter((p) => r.biomas.some((b) => b.id === p.bioma) && r.existe(p.techo)).map((p) => ({ ...p, misiones: p.misiones.filter(posible) }));
 }
 
@@ -37,7 +37,10 @@ export class Misiones {
     a.vencidos = 0;
   }
   /** Suma a todas las misiones aceptadas que piden vencer jirones. */
-  vencer(): void { for (const p of this.gente) if (this.aceptada(p) && this.actual(p)!.meta.tipo === 'vencer') this.avances.get(p.id)!.vencidos++; }
+  vencer(): void { this.contar((m) => m.tipo === 'vencer'); }
+  /** Suma a las que esperan esa hazaña. */
+  lograr(hazana: string): void { this.contar((m) => m.tipo === 'hazana' && m.hazana === hazana); }
+  private contar(cual: (m: Meta) => boolean): void { for (const p of this.gente) if (this.aceptada(p) && cual(this.actual(p)!.meta)) this.avances.get(p.id)!.vencidos++; }
 
   /** Cada parte del pedido, con lo que hay y lo que hace falta. */
   progreso(e: Entorno, p: Personaje): { que: string; hay: number; pide: number }[] {
@@ -46,6 +49,7 @@ export class Misiones {
     switch (m.meta.tipo) {
       case 'traer': return Object.entries(m.meta.pide).map(([id, k]) => ({ que: e.registro.def(e.registro.num(id)).nombre.toLowerCase(), hay: Math.min(k, e.inventario.cuentaDe(id)), pide: k }));
       case 'vencer': return [{ que: 'jirones', hay: Math.min(m.meta.cuantos, this.avances.get(p.id)!.vencidos), pide: m.meta.cuantos }];
+      case 'hazana': return [{ que: m.meta.que, hay: Math.min(m.meta.cuantos, this.avances.get(p.id)!.vencidos), pide: m.meta.cuantos }];
       case 'faros': {
         const on = ((e.datos.faros as Vec3[] | undefined) ?? []).filter((f) => e.mundo.get(...f) === e.registro.num(ENCENDIDO)).length;
         return [{ que: 'faros', hay: Math.min(m.meta.cuantos, on), pide: m.meta.cuantos }];

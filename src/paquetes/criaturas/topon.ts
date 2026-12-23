@@ -18,6 +18,8 @@ export interface Presa { pos: Vec3; /** Está cerca de una luz fuerte: no la ata
 export class Topon {
   animo: Animo = 'ronda';
   vida = VIDA;
+  /** Lo hicieron chocar alguna vez. */
+  choco = false;
   helado = 0;
   /** Se va al amanecer. */
   seVa = false;
@@ -69,7 +71,7 @@ export class Topon {
         const antes = Math.hypot(c.vel[0], c.vel[2]), corte = c.andar(m, ...this.dir, CORRE, dt, false);
         if (hacia(p, presa.pos)[2] < 1.15 && presa.pos[1] < p[1] + 0.95 && presa.pos[1] + 1.7 > p[1]) { this.pasar('ronda', 1.8); return 'golpea'; }
         // De costado puede rozar una pared: sólo cuenta si se frenó de golpe.
-        if (corte && antes > CHOQUE && Math.hypot(c.vel[0], c.vel[2]) < antes * 0.6) { this.pasar('aturdido', ATURDIDO); return 'choca'; }
+        if (corte && antes > CHOQUE && Math.hypot(c.vel[0], c.vel[2]) < antes * 0.8) { this.choco = true; this.pasar('aturdido', ATURDIDO); return 'choca'; }
         if (this.reloj <= 0 && c.enSuelo) this.pasar('ronda', 1.4);
         return null;
       }

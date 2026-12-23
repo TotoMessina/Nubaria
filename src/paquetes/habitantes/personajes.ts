@@ -3,7 +3,9 @@ import type { Color } from '../../motor/tipos';
 export type Meta =
   | { tipo: 'traer'; pide: Record<string, number> }
   | { tipo: 'vencer'; cuantos: number }
-  | { tipo: 'faros'; cuantos: number };
+  | { tipo: 'faros'; cuantos: number }
+  /** Algo que un sistema avisa con el evento `hazana`. `que` es lo que se lee en la lista. */
+  | { tipo: 'hazana'; hazana: string; sistema: string; que: string; cuantos: number };
 
 export interface Mision {
   /** Único y permanente: queda en las partidas guardadas. */
@@ -13,6 +15,8 @@ export interface Mision {
   espera: string;
   gracias: string[];
   meta: Meta;
+  /** Depende de criaturas que no salen si las noches están en calma. */
+  nocturna?: true;
   premio: { cosas?: Record<string, number>; corazon?: true; manto?: true };
 }
 
@@ -49,10 +53,16 @@ export const personajes: Personaje[] = [
         gracias: ['¡Mirá cómo tiran para arriba! Te cambio el favor por semillas de otras islas.', 'Ormo cultivaba nabos de brasa en la nieve. Si lo encontrás, decile que su huerta sigue acá.'],
       },
       {
-        id: 'tila-noche', meta: { tipo: 'vencer', cuantos: 2 }, premio: { corazon: true },
+        id: 'tila-noche', nocturna: true, meta: { tipo: 'vencer', cuantos: 2 }, premio: { corazon: true },
         pedido: ['Anoche los jirones rondaron el refugio hasta el amanecer. Se me achicó la llama del susto.', '¿Te animás a deshacer 2? Se frenan justo antes de embestir: ese es tu momento.'],
         espera: 'Salen de noche, lejos de las luces. No vayas con la vida baja.',
         gracias: ['Esta noche voy a dormir. Te paso un poco de mi fuego: a mí me vuelve a crecer.', 'Ahora tenés un corazón más.'],
+      },
+      {
+        id: 'tila-guiso', meta: { tipo: 'traer', pide: { 'pesca:guiso': 1 } }, premio: { cosas: { 'jardin:semilla-nabo': 3, 'base:esquirla': 5 } },
+        pedido: ['Mi abuela hacía un guiso con peces de la bruma. Hace años que no huelo uno.', '¿Me traés un guiso de bruma? Lleva 2 bruminas y 1 baya nube. La caña de pescar se arma en el taller; después es pararse en un borde y tener paciencia.'],
+        espera: 'Cuando el corcho se hunda, tirá. Y si el pez hace fuerza, aflojá: la línea se corta de puro apuro.',
+        gracias: ['Mmm. Igualito. Le falta sal, pero a ella también le faltaba.', 'Tomá, para que tu huerta tenga de todo.'],
       },
     ],
     despedida: ['El dulce quedó riquísimo. Pasá cuando quieras, que siempre hay luz.'],
@@ -78,6 +88,12 @@ export const personajes: Personaje[] = [
         espera: 'Tres faros encendidos. Contalos arriba a la izquierda, que para eso están.',
         gracias: ['¿Sentís? Respira más parejo. Hiciste un trabajo de farero, y de los buenos.', 'Esto es tuyo: un corazón más. Lo vas a necesitar cuando estén los cinco.'],
       },
+      {
+        id: 'ormo-topon', nocturna: true, meta: { tipo: 'hazana', hazana: 'criaturas:topon', sistema: 'criaturas', que: 'topón burlado', cuantos: 1 }, premio: { cosas: { 'cofres:engranaje': 2 } },
+        pedido: ['Anoche un topón me tiró abajo media pared. Son piedra con mal genio, y a la piedra no se le gana a golpes.', 'Se le gana con maña. Hacelo chocar contra algo y vencelo, o dejá que se pase del borde. Uno solo, para que corra la voz.'],
+        espera: 'Sale de noche. Parate delante de una pared de dos bloques, que uno solo lo salta. Cuando patee el suelo, corréte. Si no choca, no vale.',
+        gracias: ['Lo escuché desde acá. Un golpe seco, y después silencio. Lindo silencio.', 'Eran de la lente del faro viejo. A vos te van a servir más que a mí.'],
+      },
     ],
     despedida: ['Cuando estén los cinco encendidos, quizá abra los ojos. No sé si eso es bueno.'],
   },
@@ -96,6 +112,12 @@ export const personajes: Personaje[] = [
         espera: '6 sombreros y 2 flores de soplo. Las flores se dan en las islas rosas.',
         gracias: ['Probátelo. No, no te lo saques nunca más, lo cosí con vos adentro.', 'Desde ahora, cuando planees, vas a bajar mucho más despacio.'],
       },
+      {
+        id: 'pipa-farolito', meta: { tipo: 'traer', pide: { 'pesca:farolito': 1 } }, premio: { cosas: { 'corrientes:respiradero': 1, 'cofres:engranaje': 1 } },
+        pedido: ['¡Llegás justo! Necesito una lámpara que no se apague, no se rompa y, si puede ser, que nade.', 'O sea, un pez farolito. Andan por la bruma, pero sólo de noche. ¡No te lo comas en el camino!'],
+        espera: 'Un farolito. De noche, con caña, desde un borde. De día duermen, como la gente sensata.',
+        gracias: ['¡Hola, preciosura! Le voy a decir Tornillo. Va a vivir en un frasco enorme, con vista.', 'Tomá: un respiradero, que sopla para arriba, y un engranaje que me sobró. Creo que me sobró.'],
+      },
     ],
     despedida: ['Estoy diseñando una silla que no necesita piso. No te sientes todavía.'],
   },
@@ -113,6 +135,12 @@ export const personajes: Personaje[] = [
         pedido: ['Antes los fareros le tocaban a lo que duerme abajo. Quiero recordar cómo sonaba.', 'Para el eco necesito algo de cada isla: 1 núcleo, 5 de nieve y 5 de turba.'],
         espera: '1 núcleo, 5 de nieve y 5 de turba. La nieve hace los silencios, la turba los graves.',
         gracias: ['Así era. Tres notas que bajan y una que se queda esperando.', 'Llevátela puesta: es un corazón más. Y si algún día eso despierta, tocásela.'],
+      },
+      {
+        id: 'lirio-albor', meta: { tipo: 'hazana', hazana: 'criaturas:albor', sistema: 'criaturas', que: 'albor acariciado', cuantos: 1 }, premio: { cosas: { 'prisma:nucleo': 3, 'jardin:compota': 1 } },
+        pedido: ['A veces, de día, viene un ciervo hecho de luz. Un albor. No hace ningún ruido, y por eso lo escucho.', 'Nunca pude acercarme: me tiemblan las plumas. ¿Irías vos? Tocalo, nada más, y contame cómo suena.'],
+        espera: 'Sólo aparece de día, y cada tanto. Agachate antes de que te vea y caminá como si no quisieras llegar.',
+        gracias: ['¿Tibio? ¿Como una nota que recién termina? Sí. Así me lo imaginaba.', 'Gracias por prestarme tus manos. Esto es para tu camino.'],
       },
     ],
     despedida: ['Estoy buscando la quinta nota. Creo que la tiene la bruma.'],

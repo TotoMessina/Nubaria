@@ -93,7 +93,7 @@ Para dejar algo desde un paquete: `juego.soltar('base:esquirla', 2, pos)`. Para 
 
 ## Habitantes y misiones
 
-Los personajes y sus misiones son una tabla en `paquetes/habitantes/personajes.ts`. Una misión pide traer cosas, vencer jirones o encender faros, y da objetos, un corazón o el manto. Si falta el paquete del que depende (un bioma, el jardín), esa misión o ese personaje no aparece.
+Los personajes y sus misiones son una tabla en `paquetes/habitantes/personajes.ts`. Una misión pide traer cosas, vencer jirones, encender faros o lograr una hazaña (lo que un sistema avisa con `juego.eventos.emitir('hazana', { id })`), y da objetos, un corazón o el manto. Si falta el paquete del que depende (un bioma, el jardín), esa misión o ese personaje no aparece.
 
 Para tu propio personaje u objeto que responda al clic derecho, agregalo a `juego.interactuables` y abrí la charla con `juego.hablar({ … })`.
 

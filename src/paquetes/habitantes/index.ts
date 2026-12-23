@@ -8,6 +8,8 @@ import { construir } from './refugio';
 
 /** Bajada al planear con el manto de Pipa. */
 const CON_MANTO = 1.2, MANTO = 'pipa-manto';
+/** Lo que se agrega cuando un encargo necesita algo que ya no sale. */
+const EN_CALMA = 'Claro que, con las noches en calma, no va a salir ninguno. Tocá un faro encendido y pedile al Hondo que vuelvan.';
 
 export default {
   id: 'habitantes',
@@ -47,7 +49,7 @@ export default {
       };
       if (!m) return decir(p.despedida, [{ texto: 'Hasta luego' }]);
       if (!ms.aceptada(p)) return decir(m.pedido, [{ texto: 'Contá conmigo', accion: () => { ms.aceptar(p); refrescar(j); } }, { texto: 'Ahora no' }]);
-      if (!ms.lista(j, p)) return decir([m.espera], [{ texto: 'Sigo en eso' }]);
+      if (!ms.lista(j, p)) return decir([m.espera, ...(m.nocturna && j.nocheEnCalma ? [EN_CALMA] : [])], [{ texto: 'Sigo en eso' }]);
       ms.entregar(j, p);
       premiar(j, m);
       refrescar(j);
@@ -71,6 +73,7 @@ export default {
         if (oyendo) return;
         oyendo = true;
         j.eventos.on('criatura:vencida', ({ tipo }) => { if (tipo === 'jiron') { misiones!.vencer(); refrescar(j); } });
+        j.eventos.on('hazana', ({ id }) => { misiones!.lograr(id); refrescar(j); });
       },
       actualizar(j, dt) {
         for (const c of candiles) c.actualizar(j, dt);

@@ -6,6 +6,7 @@ import { Inventario } from '../src/motor/inventario';
 import { crearRegistro } from '../src/motor/registro';
 import type { Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
+import { ACARICIADO, BURLADO } from '../src/paquetes/criaturas';
 import { Misiones } from '../src/paquetes/habitantes/misiones';
 import { personajes } from '../src/paquetes/habitantes/personajes';
 
@@ -21,7 +22,7 @@ it('con todo instalado no se pierde ninguna misión, y los ids no se repiten', (
 it('sin un bioma no está su gente ni las misiones que dependen de él', () => {
   const m = new Misiones(crearRegistro(paquetes.filter((p) => p.id !== 'bioma-hongos')));
   expect(m.gente.map((p) => p.id)).toEqual(['tila', 'ormo', 'lirio']);
-  expect(m.gente.find((p) => p.id === 'lirio')!.misiones.map((x) => x.id)).toEqual(['lirio-notas']);
+  expect(m.gente.find((p) => p.id === 'lirio')!.misiones.map((x) => x.id)).toEqual(['lirio-notas', 'lirio-albor']);
 });
 
 it('cada personaje tiene lugar para pararse, con piso y luz, en todos los mundos', () => {
@@ -64,6 +65,25 @@ describe('misiones', () => {
     expect(m.lista(en, ormo)).toBe(false);
     mundo.poner(...(datos.faros as Vec3[])[2]!, registro.num('faros:encendido'));
     expect(m.lista(en, ormo)).toBe(true);
+  });
+  it('hazaña: cuenta sólo la que se pidió, y desde que se aceptó', () => {
+    const { e } = armar(), m = new Misiones(registro, { lirio: { hechas: ['lirio-notas', 'lirio-cancion'] } }), lirio = m.gente.find((p) => p.id === 'lirio')!;
+    m.lograr(ACARICIADO);
+    m.aceptar(lirio);
+    m.lograr(BURLADO); m.vencer();
+    expect(m.lista(e, lirio)).toBe(false);
+    m.lograr(ACARICIADO);
+    expect(m.entregar(e, lirio)!.id).toBe('lirio-albor');
+    expect(e.inventario.cuentaDe('prisma:nucleo')).toBe(3);
+  });
+  it('quien ya había terminado todo recibe el encargo nuevo', () => {
+    const viejas: Record<string, string[]> = { tila: ['tila-lena', 'tila-bayas', 'tila-noche'], ormo: ['ormo-faro', 'ormo-hielo', 'ormo-tres'], pipa: ['pipa-resorte', 'pipa-manto'], lirio: ['lirio-notas', 'lirio-cancion'] };
+    const m = new Misiones(registro, Object.fromEntries(Object.entries(viejas).map(([id, hechas]) => [id, { hechas, aceptada: null, vencidos: 2 }])));
+    expect(m.gente.map((p) => m.actual(p)?.id)).toEqual(['tila-guiso', 'ormo-topon', 'pipa-farolito', 'lirio-albor']);
+  });
+  it('sin la pesca ni las criaturas, esos encargos no aparecen', () => {
+    const ids = new Misiones(crearRegistro(paquetes.filter((p) => !['pesca', 'criaturas'].includes(p.id)))).gente.flatMap((p) => p.misiones.map((x) => x.id));
+    expect(ids).toHaveLength(personajes.flatMap((p) => p.misiones).length - 4);
   });
   it('el avance sobrevive a guardar y cargar', () => {
     const { e, m } = armar(), tila = m.gente[0]!;

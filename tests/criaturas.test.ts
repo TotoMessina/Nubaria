@@ -48,8 +48,17 @@ describe('topón', () => {
     pared(m, 28);
     const s = correr(m, t, presa, 3, (a) => { if (a === 'embiste') presa.pos = [31, 11, 24]; });
     expect(s).toEqual(['avisa', 'embiste', 'choca']);
+    expect(t.choco).toBe(true);
     t.golpear(1, [0, 0, 1], 1, 0);
     expect(t.vida).toBe(VIDA - 2);
+  });
+  it('en diagonal también choca, y un escalón de un bloque lo sube', () => {
+    for (const alto of [1, 2]) {
+      const m = isla(), t = new Topon([18, 11, 20], crearAzar(1)), presa = { pos: [23.5, 11, 25.5] as Vec3, aSalvo: false };
+      for (let x = 10; x < 40; x++) for (let y = 11; y < 11 + alto; y++) m.poner(x, y, 27, 1);
+      const s = correr(m, t, presa, 3.2, (a) => { if (a === 'embiste') presa.pos = [35, 11, 15]; });
+      expect(s.includes('choca'), `pared de ${alto}`).toBe(alto === 2);
+    }
   });
   it('si lo esquivan en un borde, se cae', () => {
     const m = isla(), t = new Topon([25, 11, 30], crearAzar(1)), presa = { pos: [25, 11, 38] as Vec3, aSalvo: false };
