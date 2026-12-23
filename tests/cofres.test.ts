@@ -71,6 +71,6 @@ it('el botín se repite, existe y siempre alcanza para varios respiraderos', () 
     expect(suma(LATIDO)).toBe(ANTIGUOS);
     expect(suma(ENGRANAJE)).toBeGreaterThan(5);
   }
-  const solo = crearRegistro(paquetes.filter((p) => !['jardin', 'habitantes', 'bioma-prisma', 'bioma-hongos'].includes(p.id)));
+  const solo = crearRegistro(paquetes.filter((p) => !['jardin', 'pesca', 'habitantes', 'bioma-prisma', 'bioma-hongos'].includes(p.id)));
   for (let i = 0; i < 20; i++) for (const [id] of botin(solo, 5, i, false)) expect(solo.existe(id)).toBe(true);
 });

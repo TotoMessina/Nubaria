@@ -54,7 +54,7 @@ export default {
         seg += dt;
         if ((espera -= dt) <= 0) { espera = 0.4; buscar(j); }
         const p = j.jugador.pos, f = (j.jugador.ascenso = empuje(todas, p));
-        dibujo.actualizar(todas, seg, p);
+        dibujo.actualizar(todas, seg, p, Math.max(0, Math.min(1, Math.sin(j.hora * Math.PI * 2) * 3 + 0.4)));
         const cerca = todas.reduce((m, c) => (p[1] > c.base - 6 && p[1] < c.tope + 6 ? Math.min(m, Math.hypot(c.x - p[0], c.z - p[2]) - c.radio) : m), Infinity);
         aire(f ? 0.12 : Math.max(0, 0.06 * (1 - cerca / 9)), 500 + (f / FUERZA) * 350);
         if (sabe || cerca > 5) return;
