@@ -76,6 +76,10 @@ Para dejar algo desde un paquete: `juego.soltar('base:esquirla', 2, pos)`. Para 
 - `paquetes/gancho`: `tiro.ts` tiene el alcance, la velocidad y cuándo se suelta, sin dibujo. Se arma con engranajes de los cofres.
 - `gancho` necesita `cofres`, y `cofres` necesita `corrientes`: se pueden borrar en ese orden.
 
+## Criaturas
+
+`paquetes/criaturas` tiene tres, cada una con su lógica sin dibujo en un archivo (`topon.ts`, `pizpa.ts`, `albor.ts`) y sus modelos en `dibujo.ts`. `andante.ts` es el cuerpo que camina, sube escalones y cuida los bordes: sirve para cualquier bicho de suelo. Cada cuánto aparecen y qué dejan está en `index.ts`.
+
 ## Gráficos
 
 - `render/texturas.ts` genera al arrancar todas las texturas con su relieve; no hay imágenes. Un bloque elige la suya con `textura: 'roca'` o `textura: ['anillos', 'corteza']` (arriba y costados), y su color la tiñe.
