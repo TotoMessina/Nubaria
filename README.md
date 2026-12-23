@@ -88,6 +88,10 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 
 `paquetes/pesca`: `linea.ts` es la línea sin dibujo (vuelo, espera, pique y el tira y afloja), con los tiempos y las fuerzas en las constantes del principio. `captura.ts` es la tabla de lo que sale: para sumar algo alcanza con un renglón. Si es un pez nuevo, su modelo va en `modelos.ts` y se anota en `dibujo.ts`. El corcho flota a la altura en la que `cieloF` dibuja la bruma: si cambia una, hay que cambiar la otra. Necesita `jardin`; lo que es de otros paquetes sale sólo si están.
 
+## Fauna
+
+`paquetes/fauna` son los animales de todos los días: gallinas, conejos, gaviotas y abejas. `suelo.ts` (los que caminan) y `aire.ts` (los que vuelan) no dibujan nada; `lugares.ts` elige dónde vive cada grupo. Cuántos hay y cada cuánto ponen huevos está en las constantes de `index.ts`; velocidades y sustos, en las de `suelo.ts`. Sólo existen los que están cerca de quien juega. Las abejas van a las plantas del jardín que ya crecieron, y no salen de noche ni con lluvia.
+
 ## Gráficos
 
 - `render/texturas.ts` genera al arrancar todas las texturas con su relieve; no hay imágenes. Un bloque elige la suya con `textura: 'roca'` o `textura: ['anillos', 'corteza']` (arriba y costados), y su color la tiñe.
