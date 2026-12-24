@@ -161,6 +161,7 @@ export class Juego {
    * `empuje` mueve al personaje; `siempre` ignora el instante de protección que deja cada golpe.
    */
   herir(dano: number, causa: string, { empuje, siempre = false }: { empuje?: Vec3; siempre?: boolean } = {}): boolean {
+    if (!siempre) dano = Math.ceil(dano * this.jugador.aguante);
     if (this.estado !== 'juego' || !this.salud.herir(dano, siempre)) return false;
     const j = this.jugador;
     if (empuje) {

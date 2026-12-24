@@ -253,7 +253,7 @@ export class Interfaz {
         nodo('span', 'n', b?.nombre ?? 'Vacío'), nodo('span', 'c', b && (!b.herramienta || cant > 1) ? String(cant) : ''), color);
     }));
     $('notas').replaceChildren(...registro.notas.flatMap((n) => n.renglones(this.juego)).map((n) => nodo('div', n.listo ? 'listo' : '', nodo('b', '', n.titulo), ` ${n.detalle}`)));
-    $('metas').replaceChildren(...registro.contadores.map((c) => {
+    $('metas').replaceChildren(...registro.contadores.filter((c) => c.valor(this.juego) !== '').map((c) => {
       const valor = nodo('b', '', String(c.valor(this.juego)));
       valor.style.color = c.color;
       return nodo('span', '', valor, ` ${c.etiqueta}`);

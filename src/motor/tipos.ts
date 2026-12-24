@@ -130,6 +130,7 @@ export interface Sistema {
   cargar?(juego: Juego, datos: unknown): void;
 }
 
+/** Si `valor` da un texto vacío, no se muestra. */
 export interface Contador { id: string; etiqueta: string; color: Color; valor(juego: Juego): string | number }
 
 export interface Paquete {

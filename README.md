@@ -128,6 +128,13 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - `vidrio` es la parte transparente de un modelo y se pinta con `vidriar` (`render/vidrio.ts`). Si el bloque da luz, esa parte brilla sola: así se hacen las llamas.
 - Los faroles y el hogar tienen radio suficiente para proteger, curar y contar como la luz de una casa del pueblo.
 
+## Cocina
+
+`paquetes/cocina`: cada hogar a leña tiene una sartén. Clic derecho con un ingrediente lo agrega, y el cartel dice qué plato saldría. `platos.ts` es la tabla de ingredientes, platos y efectos; `fogon.ts`, la cocción, sin dibujo. Para sumar un plato, agregá un renglón en `PLATOS` y su forma en `COMIDAS` (`modelos.ts`). A cada plato se llega agregando de a una cosa, así que los pasos del medio también tienen que ser platos.
+
+- Los efectos multiplican `brio`, `planeo` y `aguante` del jugador, y se ven como contadores mientras duran: un contador con el valor vacío no se muestra.
+- La tortilla, la compota y el guiso también se arman en el taller, pero al fuego llevan menos cosas.
+
 ## Gráficos
 
 - `render/texturas.ts` genera al arrancar todas las texturas con su relieve; no hay imágenes. Un bloque elige la suya con `textura: 'roca'` o `textura: ['anillos', 'corteza']` (arriba y costados), y su color la tiñe.

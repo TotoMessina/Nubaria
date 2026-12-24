@@ -47,6 +47,10 @@ export class Jugador {
   agachado = false;
   /** Metros por segundo que se bajan al planear. */
   caidaPlaneo = CAIDA_PLANEO;
+  /** Cambios por un rato, por ejemplo al comer: multiplican lo que camina, lo que baja al planear y el daño que recibe. */
+  brio = 1;
+  planeo = 1;
+  aguante = 1;
   /** Metros por segundo que empuja el aire: entero al planear, un poco al saltar, nada en el piso. */
   viento: Vec3 = [0, 0, 0];
   /** Metros por segundo que levanta el aire a quien planea; 0 si no hay corriente. */
@@ -120,7 +124,7 @@ export class Jugador {
     const corre = i.corre && i.avance > 0 && !this.agachado;
     this.pesadez = Math.max(0, this.pesadez - dt);
 
-    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * (this.pesadez ? 0.45 : 1);
+    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * (this.pesadez ? 0.45 : 1);
     const mx = (i.lateral / l) * DE_COSTADO * v, mz = (i.avance / l) * (i.avance < 0 ? HACIA_ATRAS : 1) * v;
     const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
     const ritmo = this.enSuelo ? (camina ? ARRANQUE : FRENADO) * (this.piso(m, r)?.agarre ?? 1) : camina ? EN_AIRE : INERCIA_AIRE;
@@ -143,7 +147,7 @@ export class Jugador {
     // Soltar la tecla antes de tiempo corta el salto.
     const peso = this.subiendo && !i.salta ? 2.2 : 1;
     if (this.planeando && this.ascenso > 0) vel[1] += (this.ascenso - vel[1]) * (1 - Math.exp(-dt * SUSTENTO));
-    else vel[1] = Math.max(vel[1] - GRAVEDAD * peso * dt, this.planeando ? -this.caidaPlaneo : -38);
+    else vel[1] = Math.max(vel[1] - GRAVEDAD * peso * dt, this.planeando ? -this.caidaPlaneo * this.planeo : -38);
 
     const antes: Vec3 = [...pos], apoyado = this.enSuelo;
     for (const e of [0, 2] as const) {

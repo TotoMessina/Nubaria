@@ -21,6 +21,8 @@ const MIRA_ABAJO = -0.45, DE_COSTADO = 0.8;
 const tangente = (grados: number) => Math.tan(THREE.MathUtils.degToRad(grados / 2));
 /** Sale rápido y vuelve despacio. */
 const envion = (fase: number) => Math.sin(Math.PI * fase ** 0.7);
+/** Lo que ocupa un bloque en la mano. */
+const CUBO = new THREE.Box3(new THREE.Vector3(-0.15, -0.15, -0.15), new THREE.Vector3(0.15, 0.15, 0.15));
 const ADELANTE = new THREE.Vector3(0, 0, 1), codo = new THREE.Vector3();
 
 /** Una mano con su brazo. */
@@ -201,6 +203,8 @@ export class Mano {
     // Con lo que apunta hacia adelante, la muñeca queda al costado.
     if (def!.herramienta && tieneMango(g)) return d.vestir('puno', 1.15, 0, -0.07, 0, def!.herramienta.gesto === 'estocada' ? 0.9 : 0);
     if (suelto && !g.boundingBox) g.computeBoundingBox();
-    d.vestir('palma', 1.35, 0.03, suelto ? g.boundingBox!.min.y : -0.15, 0.05);
+    // Lo chato y ancho, como un plato, se apoya en las puntas de los dedos.
+    const { min, max } = suelto ? g.boundingBox! : CUBO, chato = max.y - min.y < 0.13 && max.x - min.x > 0.26;
+    d.vestir('palma', 1.35, 0.03, min.y - (chato ? 0.05 : 0), 0.05);
   }
 }

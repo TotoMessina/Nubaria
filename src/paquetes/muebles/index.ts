@@ -16,6 +16,9 @@ const LIBROS = [
   'Caer sobre hojas duele menos. Con una capa alcanza.',
   'Las gallinas ponen más rápido si comen semillas.',
   'Descansar en una silla cura despacio. Al lado del fuego, más.',
+  'Huevo y arándanos a la sartén: panqueques, y se planea mucho más lejos.',
+  'Antes de una pelea, pescado con zanahoria. Los golpes duelen la mitad.',
+  'La cazuela de la casa lleva huevo, zanahoria y pescado. En ese orden sale bien.',
 ];
 
 /** Lo que hace falta para armar una casa: ventanas, faroles y muebles. */
@@ -49,7 +52,7 @@ export default {
       sonar({ tono: 420, hasta: 300, dura: 0.08, onda: 'triangle', volumen: 0.04 });
       return true;
     } });
-    r.bloque({ id: HOGAR, nombre: 'Hogar a leña', arriba: '#7d7a75', lado: '#6b6864', pisada: 'dura', dureza: 0.9, luz: { color: [0.75, 0.37, 0.13], radio: 10 }, choca: true, modelo: M.hogar, vidrio: M.fuego, giro: rumboFrente, miniatura: M.hogarChico, detalle: 'Da luz y calor. Arriba le podés armar la chimenea' });
+    r.bloque({ id: HOGAR, nombre: 'Hogar a leña', arriba: '#7d7a75', lado: '#6b6864', pisada: 'dura', dureza: 0.9, luz: { color: [0.75, 0.37, 0.13], radio: 10 }, choca: true, modelo: M.hogar, vidrio: M.fuego, giro: rumboFrente, miniatura: M.hogarChico, detalle: 'Da luz y sirve para cocinar. Arriba le podés armar la chimenea' });
     r.bloque({ id: 'muebles:alfombra', nombre: 'Alfombra', arriba: '#8a3a33', lado: '#d9c79c', dureza: 0.2, modelo: M.alfombra, giro: () => 0, miniatura: M.alfombraChica });
     r.bloque({ id: 'muebles:cuadro', nombre: 'Cuadro', arriba: '#e9a071', lado: '#b8924a', pisada: 'madera', dureza: 0.2, modelo: M.cuadro, giro: rumboFrente, miniatura: M.cuadroChico, detalle: 'Ponelo contra una pared' });
     r.bloque({ id: 'muebles:maceta', nombre: 'Maceta', arriba: '#64863f', lado: '#a9603d', dureza: 0.2, modelo: M.maceta, miniatura: M.macetaChica });
