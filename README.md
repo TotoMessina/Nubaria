@@ -113,6 +113,8 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - `paquetes/barco`: `nave.ts` tiene velocidad, giro, límites y choques, sin dibujo. Necesita `cofres` por los engranajes.
 - `paquetes/botes`: `bote.ts` tiene las reglas, sin dibujo. `superficie` dice dónde hay agua para flotar; en un canal el bote va por el medio (`porCanal`), y cargado lo lleva la corriente (`DERIVA`).
 - El casco no puede pasar de 0,36 a cada lado por debajo del borde de un canal: si no, lo atraviesa. Entran `CUPO` cosas en el cajón.
+- `paquetes/muelles`: `grua.ts` tiene las reglas de la grúa. Cada cuadro pone `amarrado` en el bote que atiende; al vaciarlo le pone `vuelve`, y el bote sube solo hasta donde empieza el canal. Los botes del mundo están en `flota` (`botes/bote.ts`).
+- La grúa que carga suelta el bote lleno o tras `PACIENCIA` segundos sin nada nuevo. Con las máquinas se une por `enchufes`, si ese paquete está; si no, se usa a mano.
 
 ## Pesca
 

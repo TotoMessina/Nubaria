@@ -5,10 +5,10 @@ import { cuanto, CUPO, type Carga } from './bote';
 type Opcion = Dialogo['opciones'][number];
 
 /** Lo que se lleva encima y se puede guardar: todo menos las herramientas, que se usan. En modo creativo hay de todo, así que sólo cuenta la barra. */
-const llevo = (j: Juego): string[] => j.registro.bloques.flatMap((b) => (b && !b.herramienta && !b.liquido && j.inventario.cuenta(b.num) > 0 && (!j.creativo || j.inventario.barra.includes(b.num)) ? [b.id] : []));
+export const llevo = (j: Juego): string[] => j.registro.bloques.flatMap((b) => (b && !b.herramienta && !b.liquido && j.inventario.cuenta(b.num) > 0 && (!j.creativo || j.inventario.barra.includes(b.num)) ? [b.id] : []));
 
-export function guardarEn(j: Juego, c: Carga, id: string): void {
-  const k = Math.min(CUPO - cuanto(c), j.inventario.cuentaDe(id));
+export function guardarEn(j: Juego, c: Carga, id: string, lugar = CUPO - cuanto(c)): void {
+  const k = Math.min(lugar, j.inventario.cuentaDe(id));
   if (k > 0 && j.inventario.gastar(j.registro.num(id), k)) c[id] = (c[id] ?? 0) + k;
 }
 export function sacarDe(j: Juego, c: Carga, id: string): void {

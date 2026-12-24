@@ -19,8 +19,11 @@ const SENTADO = 0.5;
 /** Cosas que entran. */
 export const CUPO = 300;
 export type Carga = Record<string, number>;
-export interface Guardado { pos: Vec3; rumbo: number; abordo: boolean; carga: Carga }
+export interface Guardado { pos: Vec3; rumbo: number; abordo: boolean; carga: Carga; vuelve?: boolean }
 export const cuanto = (c: Carga): number => Object.values(c).reduce((s, k) => s + k, 0);
+
+/** Los botes del mundo en el que se está, para que otros paquetes los encuentren. */
+export const flota = new Set<Bote>();
 
 /** Altura del agua en la que puede flotar cerca de esa altura, o null. Con `alguien`, tiene que entrar también quien rema. */
 export function superficie(m: Mundo, x: number, y: number, z: number, alguien = false): number | null {
@@ -40,6 +43,10 @@ export class Bote implements Montura {
   pideBajar = false;
   flota = true;
   enCanal = false;
+  /** Alguien lo retiene, por ejemplo un muelle. Se borra solo en cada cuadro. */
+  amarrado = false;
+  /** Va solo canal arriba, hasta donde empieza. */
+  vuelve = false;
   /** Avance de la remada: sube remando hacia adelante y baja hacia atrás. */
   remada = 0;
   /** Los otros botes, para no encimarse. */
@@ -71,7 +78,7 @@ export class Bote implements Montura {
     j.mojado = null; // va adentro, aunque los pies queden más abajo que el agua
   }
   /** Sin nadie: vacío se queda donde está, y cargado se deja llevar. */
-  esperar(m: Mundo, dt: number): void { this.mover(m, [0, 0], false, dt); }
+  esperar(m: Mundo, dt: number): void { this.mover(m, [0, 0], false, dt); this.amarrado = false; }
 
   private mover(m: Mundo, meta: [number, number], atras: boolean, dt: number): void {
     const n = Math.max(1, Math.ceil(dt * 60)), h = dt / n;
@@ -85,7 +92,10 @@ export class Bote implements Montura {
     vel[1] = 0;
     const a = Math.floor(pos[0]), b = Math.floor(agua), c = Math.floor(pos[2]), cauce = m.cauces.get(m.indice(a, b, c));
     this.enCanal = !!cauce;
-    if (this.abordo || cuanto(this.carga)) { const f = cauce?.corre ?? empuje(m, a, b, c); mx += f[0] * DERIVA; mz += f[2] * DERIVA; }
+    if (this.abordo) this.vuelve = false;
+    // Antes de salir a la laguna se queda: ahí la corriente ya no lo traería de nuevo.
+    if (this.vuelve && (!cauce || !this.sigueArriba(m, a, b, c, cauce.corre))) this.vuelve = false;
+    if (this.abordo || (!this.amarrado && (this.vuelve || cuanto(this.carga)))) { const f = cauce?.corre ?? empuje(m, a, b, c), v = this.vuelve ? -DERIVA : DERIVA; mx += f[0] * v; mz += f[2] * v; }
     const antes: [number, number] = [pos[0], pos[2]];
     if (cauce) this.porCanal(m, cauce.lados, [a, b, c], mx, mz, h);
     else {
@@ -101,6 +111,10 @@ export class Bote implements Montura {
     if (v < 0.15) return;
     const falta = Math.atan2(dx, -dz) + (atras ? Math.PI : 0) - this.rumbo, gira = Math.atan2(Math.sin(falta), Math.cos(falta));
     this.rumbo += Math.max(-GIRA * h, Math.min(GIRA * h, gira * Math.min(1, h * 7)));
+  }
+  /** ¿Hay más canal del lado de donde viene el agua? */
+  private sigueArriba(m: Mundo, a: number, b: number, c: number, [fx, , fz]: Readonly<Vec3>): boolean {
+    return LADOS.some(([x, z]) => x * fx + z * fz < -0.25 && m.dentro(a + x, b, c + z) && m.cauces.has(m.indice(a + x, b, c + z)));
   }
   /** ¿Se puede estar en ese lugar, llegando por ese lado? Un canal sólo se toma por donde está abierto. */
   private entra(m: Mundo, e: 0 | 2, va: number, lado: number): boolean {

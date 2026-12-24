@@ -2,7 +2,7 @@ import type { Juego } from '../../motor/juego';
 import { rayo } from '../../motor/fisica';
 import { sonar } from '../../motor/sonido';
 import type { Golpeable, Interactuable, Paquete, Vec3 } from '../../motor/tipos';
-import { Bote, cuanto, orilla, superficie, type Guardado } from './bote';
+import { Bote, cuanto, flota, orilla, superficie, type Guardado } from './bote';
 import { abrirCarga } from './carga';
 import { DibujoBote, maqueta } from './dibujo';
 
@@ -21,11 +21,13 @@ export default {
   instalar(r) {
     const botes = new Set<Puesto>();
     let guardados: Guardado[] = [];
-    const lista = () => [...botes].map((p) => p.b);
+    const lista = () => flota;
 
     const poner = (j: Juego, g: Pick<Guardado, 'pos' | 'rumbo'> & Partial<Guardado>): Bote => {
       const b = new Bote([...g.pos], g.rumbo, Object.fromEntries(Object.entries(g.carga ?? {}).filter(([id]) => r.existe(id))));
       b.otros = lista;
+      b.vuelve = !!g.vuelve;
+      flota.add(b);
       const p: Puesto = {
         b, dibujo: new DibujoBote(), golpes: 0, olvido: 0, palada: 0,
         blanco: {
@@ -56,6 +58,7 @@ export default {
     /** Lo saca y deja el bote y su carga en el piso, en `donde`. */
     const quitar = (j: Juego, p: Puesto, donde: Vec3) => {
       botes.delete(p);
+      flota.delete(p.b);
       if (j.jugador.montura === p.b) j.jugador.montura = null;
       j.render.objetos.remove(p.dibujo.objeto);
       j.golpeables.delete(p.blanco);
@@ -72,7 +75,7 @@ export default {
         if (j.jugador.montura) return false;
         const [x, y, z] = a?.pos ?? [0, 0, 0], agua = a && superficie(j.mundo, x + 0.5, y + 0.9, z + 0.5);
         if (!agua) { j.avisar('Va en el agua: una laguna o un canal lleno.', 2000); return false; }
-        if (lista().some((b) => Math.hypot(b.pos[0] - x - 0.5, b.pos[1] - agua, b.pos[2] - z - 0.5) < 1.6)) { j.avisar('Ahí ya hay un bote.', 1800); return false; }
+        if ([...flota].some((b) => Math.hypot(b.pos[0] - x - 0.5, b.pos[1] - agua, b.pos[2] - z - 0.5) < 1.6)) { j.avisar('Ahí ya hay un bote.', 1800); return false; }
         const corre = j.mundo.cauces.get(j.mundo.indice(x, y, z))?.corre;
         poner(j, { pos: [x + 0.5, agua, z + 0.5], rumbo: corre && (corre[0] || corre[2]) ? Math.atan2(corre[0], -corre[2]) : j.jugador.yaw });
         chapotear(0.12);
@@ -85,11 +88,12 @@ export default {
 
     r.sistema({
       id: 'botes',
-      guardar: (): Guardado[] => lista().map((b) => ({ pos: [...b.pos], rumbo: b.rumbo, abordo: b.abordo, carga: { ...b.carga } })),
+      guardar: (): Guardado[] => [...flota].map((b) => ({ pos: [...b.pos], rumbo: b.rumbo, abordo: b.abordo, carga: { ...b.carga }, ...(b.vuelve ? { vuelve: true } : {}) })),
       cargar(_, d) { guardados = (d as Guardado[] | null) ?? []; },
       iniciar(j) {
         for (const p of botes) j.render.objetos.remove(p.dibujo.objeto);
         botes.clear();
+        flota.clear();
         for (const g of guardados) { const b = poner(j, g); if (g.abordo && j.salud.vida) b.subir(j.jugador); }
         guardados = [];
       },
