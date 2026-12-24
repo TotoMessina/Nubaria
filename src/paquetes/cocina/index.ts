@@ -118,7 +118,7 @@ export default {
       j.jugador.aguante = de('aguante');
     };
 
-    const COMUN = { huevo: 'huevo', pescado: 'pescado', zanahoria: 'zanahoria', arandano: 'arándano', miel: 'miel', trigo: 'trigo', papa: 'papa' };
+    const COMUN = { huevo: 'huevo', pescado: 'pescado', zanahoria: 'zanahoria', arandano: 'arándano', miel: 'miel', trigo: 'trigo', papa: 'papa', harina: 'harina' };
     r.ficha(...PLATOS.map(({ id, lleva }) => {
       const b = r.def(r.num(id)), [primero, ...resto] = lleva.map((x) => COMUN[x]);
       return {

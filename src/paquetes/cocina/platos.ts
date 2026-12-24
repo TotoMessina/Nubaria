@@ -1,11 +1,11 @@
 import type { Color } from '../../motor/tipos';
 
 /** Con qué se puede cocinar. Los peces comunes valen todos lo mismo. */
-export type Ingrediente = 'huevo' | 'pescado' | 'zanahoria' | 'arandano' | 'miel' | 'trigo' | 'papa';
+export type Ingrediente = 'huevo' | 'pescado' | 'zanahoria' | 'arandano' | 'miel' | 'trigo' | 'papa' | 'harina';
 export const INGREDIENTES: Readonly<Record<string, Ingrediente>> = {
   'fauna:huevo': 'huevo',
   'pesca:brumina': 'pescado', 'pesca:farolito': 'pescado', 'pesca:manta': 'pescado',
-  'jardin:nabo': 'zanahoria', 'jardin:baya': 'arandano', 'corral:miel': 'miel', 'jardin:trigo': 'trigo', 'jardin:papa': 'papa',
+  'jardin:nabo': 'zanahoria', 'jardin:baya': 'arandano', 'corral:miel': 'miel', 'jardin:trigo': 'trigo', 'jardin:papa': 'papa', 'molienda:harina': 'harina',
 };
 
 /** Lo que da un plato durante un rato, además de curar. */
@@ -45,6 +45,11 @@ export const PLATOS: readonly Plato[] = [
   { id: 'cocina:guiso-verduras', lleva: ['zanahoria', 'papa'], nuevo: { nombre: 'Guiso de verduras', arriba: '#c9772f', cura: 12, efectos: ['aguante'], dura: 240 } },
   { id: 'cocina:pescado-papas', lleva: ['pescado', 'papa'], nuevo: { nombre: 'Pescado con papas', arriba: '#d9a75c', cura: 14, efectos: ['aguante'], dura: 180 } },
   { id: 'cocina:torta', lleva: ['huevo', 'arandano', 'trigo'], nuevo: { nombre: 'Torta de arándanos', arriba: '#d9a55c', cura: 12, efectos: ['brio', 'aire'], dura: 300 } },
+  { id: 'cocina:pan-campo', lleva: ['harina'], nuevo: { nombre: 'Pan de campo', arriba: '#d9ab68', cura: 10, efectos: ['brio'], dura: 60 } },
+  { id: 'cocina:medialunas', lleva: ['harina', 'miel'], nuevo: { nombre: 'Medialunas', arriba: '#d08a34', cura: 10, efectos: ['brio', 'aire'], dura: 240 } },
+  { id: 'cocina:empanadas', lleva: ['harina', 'pescado'], nuevo: { nombre: 'Empanadas de pescado', arriba: '#d99f52', cura: 14, efectos: ['aguante'], dura: 240 } },
+  { id: 'cocina:noquis', lleva: ['harina', 'papa'], nuevo: { nombre: 'Ñoquis', arriba: '#efd9a0', cura: 14, efectos: ['brio'], dura: 240 } },
+  { id: 'cocina:pastafrola', lleva: ['huevo', 'harina', 'arandano'], nuevo: { nombre: 'Pastafrola de arándanos', arriba: '#cf9448', cura: 14, efectos: ['brio', 'aire'], dura: 360 } },
 ];
 
 const clave = (l: readonly Ingrediente[]) => [...l].sort().join('+');
@@ -52,5 +57,7 @@ const PORLLEVA = new Map(PLATOS.map((p) => [clave(p.lleva), p]));
 /** El plato que sale con esos ingredientes, en cualquier orden. */
 export const platoCon = (ids: readonly string[]): Plato | null => {
   const l = ids.map((id) => INGREDIENTES[id]);
-  return l.every((x) => x) ? PORLLEVA.get(clave(l as Ingrediente[])) ?? null : null;
+  if (!l.every((x) => x)) return null;
+  // La harina también va donde iba trigo.
+  return PORLLEVA.get(clave(l as Ingrediente[])) ?? PORLLEVA.get(clave(l.map((x) => (x === 'harina' ? 'trigo' : x!)))) ?? null;
 };

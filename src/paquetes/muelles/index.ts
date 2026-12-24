@@ -1,21 +1,17 @@
 import type { Juego } from '../../motor/juego';
-import { RUMBOS } from '../../motor/formas';
 import { sonar } from '../../motor/sonido';
 import type { Dialogo, Paquete, Vec3 } from '../../motor/tipos';
 import { cuanto, flota, type Carga } from '../botes/bote';
 import { guardarEn, llevo, sacarDe } from '../botes/carga';
+import { aLaCinta, enchufar } from './cinta';
 import { chica, DibujoGrua, pie } from './dibujo';
 import { Grua, GUARDA, sumar, type Guardado } from './grua';
 
 export const CARGA = 'muelles:grua', DESCARGA = 'muelles:grua-descarga';
-/** Segundos entre cosa y cosa que sale a una cinta, y cuántas puede haber juntas en cada una. */
-const SUELTA = 0.25, EN_CINTA = 3, BANDA = 0.1;
+/** Segundos entre cosa y cosa que sale a una cinta. */
+const SUELTA = 0.25;
 /** Metros a los que se la ve moverse. */
 const LEJOS = 60;
-
-/** Lo que las máquinas piden para dejar y sacar cosas de un bloque ajeno. Si no están instaladas, la grúa anda igual a mano. */
-interface Enchufe { meter(pos: Vec3, id: string, k: number): number; hay(pos: Vec3): string[]; sacar(pos: Vec3, id: string): void }
-const maquinas = import.meta.glob<{ enchufes?: Map<string, Enchufe> }>('../maquinas/extension.ts', { eager: true });
 
 /** Grúas que cargan y descargan botes solas. Las reglas están en `grua.ts`. */
 export default {
@@ -46,24 +42,6 @@ export default {
         j.render.objetos.add(x.dibujo.objeto);
       }
       guardados = [];
-    };
-
-    /** Lo descargado sale por las cintas que tenga al lado, salvo las que vienen hacia ella. */
-    const aLaCinta = (j: Juego, g: Grua): boolean => {
-      const id = Object.keys(g.cosas)[0], [x, y, z] = g.pos;
-      if (!id) return false;
-      for (const [dx, dz] of RUMBOS) {
-        const cinta = /^maquinas:cinta(?:-(\d))?$/.exec(r.bloques[j.mundo.get(x + dx, y, z + dz)]?.id ?? '');
-        if (!cinta) continue;
-        const [fx, fz] = RUMBOS[Number(cinta[1] ?? 0)]!;
-        if (fx === -dx && fz === -dz) continue;
-        const hay = [...j.caidos.lista].filter((c) => Math.floor(c.pos[0]) === x + dx && Math.floor(c.pos[2]) === z + dz && Math.abs(c.pos[1] - y) < 0.9).length;
-        if (hay >= EN_CINTA) continue;
-        j.caidos.soltar(r.num(id), 1, [x + dx + 0.5, y + BANDA, z + dz + 0.5], [0, 0, 0], 0.4);
-        sumar(g.cosas, id, -1);
-        return true;
-      }
-      return false;
     };
 
     const abrir = (j: Juego, g: Grua): void => {
@@ -102,10 +80,8 @@ export default {
     r.receta({ da: CARGA, cantidad: 1, pide: { 'base:tabla': 6, 'base:tronco': 3, 'base:pizarra': 4 } });
     r.ficha({ id: 'muelles:grua', capitulo: 'Viajes', nombre: 'Muelles', objeto: CARGA, detalle: 'Una grúa que carga al comienzo de un canal y otra que descarga al final hacen que un bote vaya y vuelva solo.', pista: 'Se arma con tablas, troncos y piedra.' });
 
-    for (const { enchufes } of Object.values(maquinas)) {
-      enchufes?.set(CARGA, { meter: (pos, id, k) => en(pos)?.meter(id, k) ?? 0, hay: () => [], sacar() {} });
-      enchufes?.set(DESCARGA, { meter: () => 0, hay: (pos) => Object.keys(en(pos)?.cosas ?? {}), sacar(pos, id) { const g = en(pos); if (g) sumar(g.cosas, id, -1); } });
-    }
+    enchufar(CARGA, { meter: (pos, id, k) => en(pos)?.meter(id, k) ?? 0, hay: () => [], sacar() {} });
+    enchufar(DESCARGA, { meter: () => 0, hay: (pos) => Object.keys(en(pos)?.cosas ?? {}), sacar(pos, id) { const g = en(pos); if (g) sumar(g.cosas, id, -1); } });
 
     r.sistema({
       id: 'muelles',
@@ -123,7 +99,7 @@ export default {
         for (const x of gruas.values()) {
           const { g } = x, antes = g.ciclo, d = Math.hypot(g.pos[0] - px, g.pos[2] - pz);
           g.actualizar(dt, flota);
-          if (g.descarga && (x.espera -= dt) <= 0) x.espera = aLaCinta(j, g) ? SUELTA : 0.1;
+          if (g.descarga && (x.espera -= dt) <= 0) x.espera = aLaCinta(j, g.pos, g.cosas) ? SUELTA : 0.1;
           if (antes < 0.5 && g.ciclo >= 0.5 && d < 14) sonar({ tono: 150, hasta: 90, dura: 0.12, onda: 'triangle', volumen: 0.08 * (1 - d / 14) });
           x.dibujo.objeto.visible = d < Math.min(LEJOS, j.visibilidad);
           if (x.dibujo.objeto.visible) x.dibujo.actualizar(g);

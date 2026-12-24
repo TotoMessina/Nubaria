@@ -63,6 +63,17 @@ export const COMIDAS: Readonly<Record<string, () => G>> = {
   ),
   'cocina:cazuela': () => unir(caldo('#b3502a'), pez(-0.02, 0.4).scale(0.7, 0.9, 0.7).translate(0, 0.012, 0), ...rodajas(5, 0.08, 0.026), piel(en(esfera(0.022, 12), [0.05, 0.028, 0.05], [1, 0.6, 1]), '#f7f2e6', 0.04), piel(en(esfera(0.012, 10), [0.05, 0.04, 0.05], [1, 0.5, 1]), '#f2a21f', 0.03), ...hojitas(6, 0.07, 0.036)),
   'cocina:pan': hogaza,
+  'cocina:pan-campo': () => unir(...[0, 1, 2].map((i) => piel(en(esfera(0.05, 16), [-0.065 + i * 0.065, 0.034, (i % 2) * 0.012], [0.85, 0.72, 1.5], [0, 0.15, 0]), (x, y, z) => (y > 0.058 && Math.abs(z) < 0.045 ? '#f6e8c4' : y < 0.012 ? '#9a6430' : manchas(x, z, 50) > 0.4 ? '#c48a44' : '#d9ab68'), 0.12))),
+  'cocina:medialunas': () => unir(...[[-0.05, -0.045, 0.3], [0.05, -0.01, 2.4], [-0.03, 0.06, -0.6]].map(([x, z, g]) => piel(miembro([0, 1, 2, 3, 4, 5, 6].map((k) => { const a = (k / 6) * 3.5; return [Math.cos(a) * 0.045, 0.02, Math.sin(a) * 0.045, 0.006 + Math.sin((k / 6) * Math.PI) * 0.017] as [number, number, number, number]; }), 9, 22), (q, y, w) => (y > 0.03 && Math.sin(Math.atan2(w, q) * 11) > 0.3 ? '#a8621e' : y < 0.008 ? '#8a5220' : '#d9943a'), 0.12).rotateY(g!).translate(x!, 0, z!))),
+  'cocina:empanadas': () => unir(...[[-0.045, -0.05, 0.2], [0.05, 0, 2.2], [-0.04, 0.055, -0.4]].map(([x, z, g]) => unir(
+    piel(new THREE.SphereGeometry(0.056, 18, 10, 0, Math.PI, 0, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.62, 1.05), (a, y, b) => (manchas(a, b, 80) > 0.45 ? '#a8642a' : y > 0.026 ? '#cf9040' : '#e2b468'), 0.12),
+    ...vuelta(16, (c, s, _a, i) => (s < -0.05 ? [] : [piel(en(esfera(0.0085, 6), [c * 0.058, 0.006 + (i % 2) * 0.002, -s * 0.06]), '#e6bb72', 0.08)])).flat(),
+  ).rotateY(g!).translate(x!, 0, z!))),
+  'cocina:noquis': () => unir(piel(disco(0.1, 0.01), '#b8442a', 0.12), ...vuelta(17, (c, s, a, i) => { const q = 0.25 + (i % 4) * 0.25; return piel(en(esfera(0.018, 9), [c * 0.085 * q, 0.02 + (i % 4 ? 0 : 0.012), s * 0.085 * q], [1.35, 0.85, 0.95], [0, a * 3, 0]), (x) => (Math.sin(x * 420) > 0.55 ? '#d9bb78' : '#f1dfae'), 0.08); }), ...hojitas(5, 0.05, 0.04)),
+  'cocina:pastafrola': () => unir(
+    piel(disco(0.115, 0.028), (x, y, z) => (Math.hypot(x, z) > 0.098 || y < 0.02 ? '#cf9448' : '#54468f'), 0.1),
+    ...[0, 1].flatMap((g) => [-0.06, -0.02, 0.02, 0.06].map((x) => piel(en(new THREE.BoxGeometry(0.013, 0.007, 2 * Math.sqrt(0.103 ** 2 - x * x), 1, 1, 6), [x, 0.031 + g * 0.003, 0]), '#dfab5e', 0.1).rotateY(0.4 + (g * Math.PI) / 2))),
+  ),
   'cocina:papa-asada': () => unir(papaAsada(-0.035, -0.045, 0.4), papaAsada(0.045, 0.03, 2), papaAsada(-0.05, 0.055, -0.5)),
   'cocina:fideos': () => unir(...fideos(), piel(en(disco(0.035, 0.012), [0, 0.036, 0]), '#b8442a', 0.12), ...hojitas(5, 0.03, 0.052)),
   'cocina:tortilla-papas': () => unir(
