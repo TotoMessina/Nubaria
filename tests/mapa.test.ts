@@ -32,10 +32,11 @@ describe('el borde del mundo', () => {
   it('no cambia nada del centro', () => {
     const solo = crearRegistro(paquetes);
     solo.etapas.splice(0, solo.etapas.length, ...solo.etapas.filter((e) => e.borde !== 'solo'));
-    for (const { s, mundo } of hechos) {
-      const m = generar(solo, s).mundo;
+    for (const { s, mundo, datos } of hechos) {
+      // Las ciudades del borde pueden entrar un poco; sus pruebas controlan que se puedan sacar sin dejar rastro.
+      const m = generar(solo, s).mundo, propias = new Set((datos.ciudades as { antes: [number, number][] }[]).flatMap((c) => c.antes.map(([i]) => i)));
       let distintas = 0;
-      for (let y = 0; y < ALTO; y++) for (let z = 0; z < NUCLEO; z++) for (let x = 0; x < NUCLEO; x++) if (m.get(x, y, z) !== mundo.get(x, y, z)) distintas++;
+      for (let y = 0; y < ALTO; y++) for (let z = 0; z < NUCLEO; z++) for (let x = 0; x < NUCLEO; x++) if (m.get(x, y, z) !== mundo.get(x, y, z) && !propias.has(m.indice(x, y, z))) distintas++;
       expect(distintas, `semilla ${s}`).toBe(0);
     }
   });

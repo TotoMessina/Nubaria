@@ -8,19 +8,19 @@ import type { Personaje } from './personajes';
 type G = THREE.BufferGeometry;
 
 /** Cabeza de abajo hacia arriba, con el cuello en y = 0: [alto, adelante, medio ancho, medio fondo]. */
-const CABEZA: Corte[] = [[-0.012, 0.05, 0.02, 0.018], [0.008, 0.038, 0.044, 0.05], [0.045, 0.022, 0.059, 0.07], [0.09, 0.012, 0.07, 0.083], [0.14, 0.004, 0.076, 0.093], [0.19, -0.004, 0.074, 0.092], [0.232, -0.01, 0.05, 0.064], [0.252, -0.012, 0.004, 0.005]];
+export const CABEZA: Corte[] = [[-0.012, 0.05, 0.02, 0.018], [0.008, 0.038, 0.044, 0.05], [0.045, 0.022, 0.059, 0.07], [0.09, 0.012, 0.07, 0.083], [0.14, 0.004, 0.076, 0.093], [0.19, -0.004, 0.074, 0.092], [0.232, -0.01, 0.05, 0.064], [0.252, -0.012, 0.004, 0.005]];
 /** Dónde está la piel de la cara a esa altura y ese costado. */
-const cara = (x: number, y: number) => { const [, z, an, fo] = corteEn(CABEZA, y); return z + fo * Math.sqrt(Math.max(0, 1 - (x / an) ** 2)); };
+export const cara = (x: number, y: number) => { const [, z, an, fo] = corteEn(CABEZA, y); return z + fo * Math.sqrt(Math.max(0, 1 - (x / an) ** 2)); };
 
 /** Pelo que nace en la coronilla y baja hasta `borde(ángulo)`, con 0 adelante y π en la nuca. */
-const pelo = (borde: (a: number) => number, grueso: number, mechas = 17) => paño(16, 64, (u, v) => {
+export const pelo = (borde: (a: number) => number, grueso: number, mechas = 17) => paño(16, 64, (u, v) => {
   const a = (v - 0.5) * Math.PI * 2, baja = 0.252 - (0.252 - borde(Math.abs(a))) * u ** 1.7, [, z, an, fo] = corteEn(CABEZA, Math.max(0.09, baja));
   const cae = Math.max(0, 0.09 - baja), g = (grueso + cae * 0.12) * (1 + 0.2 * Math.sin(a * mechas) * u + 0.12 * Math.sin(a * 41 + 1) * u) * Math.min(1, u * 4);
   return [Math.sin(a) * (an + g), baja + grueso * Math.max(0, Math.min(1, (baja - 0.13) / 0.1)), z + Math.cos(a) * (fo + g)];
 });
 /** Mechas más claras y más oscuras del mismo pelo. */
-const mechado = (c: string) => { const claro = new THREE.Color(c).multiplyScalar(1.55).getStyle(), oscuro = new THREE.Color(c).multiplyScalar(0.7).getStyle(); return (x: number, _y: number, z: number) => { const k = Math.sin(Math.atan2(x, z) * 37 + z * 60) + Math.sin(Math.atan2(x, z) * 13); return k > 1 ? claro : k < -0.9 ? oscuro : c; }; };
-const frente = (alto: number, sien: number, nuca: number) => (a: number) => {
+export const mechado = (c: string) => { const claro = new THREE.Color(c).multiplyScalar(1.55).getStyle(), oscuro = new THREE.Color(c).multiplyScalar(0.7).getStyle(); return (x: number, _y: number, z: number) => { const k = Math.sin(Math.atan2(x, z) * 37 + z * 60) + Math.sin(Math.atan2(x, z) * 13); return k > 1 ? claro : k < -0.9 ? oscuro : c; }; };
+export const frente = (alto: number, sien: number, nuca: number) => (a: number) => {
   const t = Math.min(1, a / 1.15), s = Math.min(1, Math.max(0, (a - 1.15) / 0.75));
   return alto + (sien - alto) * t ** 3 + (nuca - sien) * s * s * (3 - 2 * s);
 };
@@ -81,10 +81,10 @@ export class Persona {
   private largoPaso: number;
   private paso = 0;
 
-  constructor(p: Personaje) {
+  constructor(p: Omit<Personaje, 'pinta'> & { pinta: Personaje['pinta'] | ((p: Personaje) => Ropa) }) {
     const suave = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62 }, 0.12), tela = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.92 }, 0.6);
     const poner = (a: THREE.Object3D, m: THREE.Material, ...g: G[]) => { const x = new THREE.Mesh(unir(...g), m); a.add(x); return x; };
-    const { cabeza, ropa, piernas, manga, puno } = PINTAS[p.pinta](p);
+    const { cabeza, ropa, piernas, manga, puno } = (typeof p.pinta === 'function' ? p.pinta : PINTAS[p.pinta])(p as Personaje);
     // Las dos últimas piezas son las piernas, que giran desde la cadera; el resto es la pollera.
     if (piernas.length > 2) this.pollera = poner(this.objeto, tela, ...piernas.slice(0, -2));
     this.largoPaso = piernas.length > 2 ? 0.3 : 0.5;
@@ -94,7 +94,7 @@ export class Persona {
 
     this.cabeza.position.set(0, 1.44, 0);
     this.tronco.add(this.cabeza);
-    poner(this.cabeza, suave, rostro(p));
+    poner(this.cabeza, suave, rostro(p as Personaje));
     poner(this.cabeza, tela, ...cabeza);
     this.parpados = poner(this.cabeza, suave, ...par(piel(en(esfera(0.0148, 12), [0.03, 0.118, cara(0.03, 0.118) - 0.0065], [1.1, 0.8, 1]), p.piel, 0.03)));
 
@@ -180,28 +180,28 @@ export class Persona {
   }
 }
 
-interface Ropa { cabeza: G[]; ropa: G[]; piernas: G[]; manga: string; puno: string }
-const oscurecer = (c: string, k: number): Color => `#${new THREE.Color(c).multiplyScalar(k).getHexString()}`;
+export interface Ropa { cabeza: G[]; ropa: G[]; piernas: G[]; manga: string; puno: string }
+export const oscurecer = (c: string, k: number): Color => `#${new THREE.Color(c).multiplyScalar(k).getHexString()}`;
 const CADERA = 0.9;
-const TRONCO: Corte[] = [[0.82, 0, 0.13, 0.1], [0.88, 0, 0.158, 0.115], [0.98, 0, 0.145, 0.105], [1.1, 0.004, 0.146, 0.108], [1.22, 0.008, 0.158, 0.114], [1.31, 0, 0.16, 0.1], [1.365, -0.006, 0.125, 0.08], [1.4, -0.006, 0.066, 0.064]];
-const pecho = (x: number, y: number, afuera: number) => { const [, z, an, fo] = corteEn(TRONCO, y); return z + (fo + afuera) * Math.sqrt(Math.max(0, 1 - (x / (an + afuera)) ** 2)); };
+export const TRONCO: Corte[] = [[0.82, 0, 0.13, 0.1], [0.88, 0, 0.158, 0.115], [0.98, 0, 0.145, 0.105], [1.1, 0.004, 0.146, 0.108], [1.22, 0.008, 0.158, 0.114], [1.31, 0, 0.16, 0.1], [1.365, -0.006, 0.125, 0.08], [1.4, -0.006, 0.066, 0.064]];
+export const pecho = (x: number, y: number, afuera: number) => { const [, z, an, fo] = corteEn(TRONCO, y); return z + (fo + afuera) * Math.sqrt(Math.max(0, 1 - (x / (an + afuera)) ** 2)); };
 /** Prenda que sigue el tronco, un poco más afuera. */
-const prenda = (color: Parameters<typeof piel>[1], afuera = 0, abajo = 0) => piel(torso(TRONCO.slice(abajo).map(([y, z, a, f]) => [y, z, a + afuera, f + afuera]), 60, 34), color, 0.07);
-const pantalon = (color: string, bota: string, alta = 0.12) => par(unir(
+export const prenda = (color: Parameters<typeof piel>[1], afuera = 0, abajo = 0) => piel(torso(TRONCO.slice(abajo).map(([y, z, a, f]) => [y, z, a + afuera, f + afuera]), 60, 34), color, 0.07);
+export const pantalon = (color: string, bota: string, alta = 0.12) => par(unir(
   piel(miembro([[0.07, 0.93, 0, 0.08], [0.082, 0.84, 0, 0.088], [0.09, 0.5, 0.008, 0.06], [0.092, 0.3, -0.004, 0.056], [0.094, 0.08, -0.01, 0.052]], 14, 18), (_x, y) => (y < alta ? bota : color), 0.08),
   piel(en(lomo([[-0.075, 0.045, 0.03, 0.035], [-0.05, 0.05, 0.043, 0.05], [0.03, 0.043, 0.045, 0.043], [0.1, 0.032, 0.05, 0.032], [0.155, 0.028, 0.03, 0.022]], 14, 18), [0.094, 0, 0]), (_x, y) => (y < 0.014 ? '#1b1614' : bota), 0.08),
 ));
 /** Tela que cae en pliegues: angosta arriba, ancha y despareja abajo. */
-const falda = (arriba: number, abajo: number, alto: number, pliegues: number) => paño(10, pliegues * 6, (u, v) => {
+export const falda = (arriba: number, abajo: number, alto: number, pliegues: number) => paño(10, pliegues * 6, (u, v) => {
   const a = v * Math.PI * 2, onda = Math.cos(a * pliegues + Math.sin(a * 2) * 0.8), r = (arriba + (abajo - arriba) * u ** 0.8) * (1 + onda * 0.07 * u);
   return [Math.cos(a) * r, -u * alto, Math.sin(a) * r * 0.8];
 });
-const bufanda = (color: Color) => [
+export const bufanda = (color: Color) => [
   pieza(new THREE.TorusGeometry(0.072, 0.03, 8, 22), color, [0, 1.405, 0.004], [1.1, 1, 0.9], [Math.PI / 2 + 0.12, 0, 0]),
   pieza(new THREE.TorusGeometry(0.068, 0.026, 8, 22), color, [0.004, 1.44, 0.002], [1.05, 1, 0.8], [Math.PI / 2 - 0.05, 0.08, 0]),
   piel(en(paño(12, 6, (u, v) => [(v - 0.5) * 0.085, -u * 0.3, Math.sin(v * 9 + u * 3) * 0.005 + Math.sin(u * 2.6) * 0.045]), [0.05, 1.4, 0.106]), (_x, y) => (Math.sin(y * 130) > 0.75 ? oscurecer(color, 0.6) : color), 0.08),
 ];
-const boton = (y: number, z: number, x = 0) => piel(en(esfera(0.009, 8), [x, y, z], [1, 1, 0.4]), '#e9dcc0', 0);
+export const boton = (y: number, z: number, x = 0) => piel(en(esfera(0.009, 8), [x, y, z], [1, 1, 0.4]), '#e9dcc0', 0);
 
 const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
   /** Saco de lana abierto sobre camisa clara, pollera larga y rodete. */

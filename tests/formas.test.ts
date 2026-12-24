@@ -144,7 +144,7 @@ describe('apuntar y poner', () => {
       expect(registro.def(registro.num(id!)).colocable).toBe(true);
       expect(registro.def(registro.num(id!)).nombre).toBe(b.nombre);
     }
-    expect(registro.bloques.filter((b) => b?.forma)).toHaveLength(30);
+    expect(registro.bloques.filter((b) => b?.forma && !b.id.startsWith('ciudades:'))).toHaveLength(30);
     expect(BLOQUES - registro.bloques.length).toBeGreaterThan(60);
   });
 });

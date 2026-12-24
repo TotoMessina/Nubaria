@@ -17,7 +17,7 @@ import * as M from './modelos';
 
 const VELLON = 'altura:vellon', PLUMA = 'altura:pluma', VACIO = 'altura:nido-vacio', FAROL = 'altura:farol', PIOLET = 'altura:piolet', CELESTE = '#8fc4f2';
 /** Lo que da calor si está cerca, y a cuántos bloques. */
-const CALIENTAN = ['muebles:hogar', FOGATA, FAROL, 'liquidos:lava'], CALOR = 4;
+const CALIENTAN = ['muebles:hogar', FOGATA, FAROL, 'liquidos:lava', 'ciudades:fuego-eterno', 'ciudades:fogon', 'ciudades:brasa'], CALOR = 4;
 /** Metros a los que aparecen y se van los animales, y cuántas cabras hay por montaña. */
 const APARECE = 60, OLVIDA = 75, CABRAS = 4;
 /** Segundos hasta que a una cabra le vuelve a crecer el vellón y hasta que el águila deja otra pluma, y días hasta que alguien repone la alacena. */

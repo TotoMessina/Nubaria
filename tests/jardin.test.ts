@@ -60,8 +60,9 @@ it('crecen silvestres, apoyadas, en todos los mundos', () => {
     const { mundo } = generar(registro, s);
     mundo.indexar();
     for (const p of plantas.filter((q) => !q.labrada)) expect([...mundo.sueltos.values()].filter((b) => b === n(idEtapa(p, 3))).length, p.id).toBeGreaterThan(3);
-    // Las estalactitas cuelgan del techo.
-    for (const [i, b] of mundo.sueltos) if (b !== n('cuevas:estalactita')) { const [x, y, z] = mundo.posicion(i); expect(mundo.solido(x, y - 1, z)).toBe(true); }
+    // Las estalactitas, las campanas y los faroles cuelgan del techo o de las paredes, igual que los estandartes.
+    const cuelgan = ['cuevas:estalactita', 'ciudades:campana', 'ciudades:estandarte-norte', 'muebles:farol-colgante', 'muebles:farol-pared'].map(n);
+    for (const [i, b] of mundo.sueltos) if (!cuelgan.includes(b)) { const [x, y, z] = mundo.posicion(i); expect(mundo.solido(x, y - 1, z)).toBe(true); }
   }
 });
 

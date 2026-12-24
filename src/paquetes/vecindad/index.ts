@@ -13,7 +13,7 @@ import { BANCO, BARRIL, BRASERO, FUENTE } from './gentes';
 import { pueblosVecinos } from './extension';
 import { banco, barril, brasero, chico, fuente } from './modelos';
 import { amanecer, estadoNuevo, ROTURA, type Estado } from './trato';
-import { CAMA, instalar, MUELLE, pisado, poblar, PUERTA, PUESTO, quitar, reparar, type Poblado } from './trazado';
+import { CAMA, claveDe, instalar, MUELLE, pisado, poblar, PUERTA, PUESTO, quitar, reparar, type Poblado } from './trazado';
 import { CELESTE, Vecino } from './vecino';
 
 /** Metros a la plaza para que cuente como haber llegado, para fundar, y desde los que se arregla lo roto sin que se vea. */
@@ -32,7 +32,7 @@ export default {
   instalar(r) {
     let vecinos: Vecino[] = [], g: Guardado = { sin: [], dia: 0, estados: {}, rutas: [], viaje: null }, cargado = false, oyendo = false, antes = 0, reloj = 0, aviso = 0;
     let flota: Flota | null = null, puertas = new Puertas(), obra = new Map<number, Vecino>();
-    const clave = (t: Poblado) => t.centro.join();
+    const clave = claveDe;
     pueblosVecinos.lista = () => vecinos;
 
     const vecinoEn = (p: Vec3): Vecino | undefined => vecinos.find((v) => v.lejos(p) < SEPARACION);

@@ -5,7 +5,7 @@ import { claro } from '../fauna/lugares';
 import type { Cosas } from '../pueblo/economia';
 import { alguienNuevo, type Datos } from '../pueblo/gente';
 import { GENTES } from '../vecindad/gentes';
-import type { Poblado } from '../vecindad/trazado';
+import { claveDe, type Poblado } from '../vecindad/trazado';
 
 /** Cuántas se pueden llevar a la vez, días que dura una propuesta y mañanas hasta que ese pueblo tenga otra. */
 export const A_LA_VEZ = 3, DURA = 3, DESCANSO = 1;
@@ -54,7 +54,7 @@ export interface Guardado {
   historia: { titulo: string; pueblo: string }[];
 }
 export const nuevo = (): Guardado => ({ dia: 0, numero: 0, curso: [], propone: {}, espera: {}, usados: [], hechas: 0, historia: [] });
-export const claveDe = (t: Pick<Poblado, 'centro'>): string => t.centro.join();
+export { claveDe };
 
 /** Lo que hay en el mundo para elegir a dónde mandar. */
 export interface Entorno { mundo: Mundo; registro: Registro; islas: readonly Isla[]; datos: Record<string, unknown>; pueblos: readonly Poblado[]; conocido(clave: string): boolean }

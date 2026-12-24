@@ -17,6 +17,8 @@ export interface Poblado {
   bioma: string;
   /** El medio de la plaza, a la altura de los pies. Ahí está el farol. */
   centro: Vec3;
+  /** Dónde estaba el medio de la plaza antes de que el pueblo creciera. Con esto se lo reconoce en lo guardado. */
+  origen?: Vec3;
   camas: Vec3[];
   puesto: Vec3;
   muelle: Vec3;
@@ -24,6 +26,9 @@ export interface Poblado {
   antes: [celda: number, num: number][];
   obra: [celda: number, num: number][];
 }
+
+/** Con qué nombre se guarda lo de cada pueblo. */
+export const claveDe = (t: Pick<Poblado, 'centro' | 'origen'>): string => (t.origen ?? t.centro).join();
 
 /** Con qué se construye en cada tierra. */
 const MATERIAL: Record<string, { pared: string; poste: string; techo: string }> = {

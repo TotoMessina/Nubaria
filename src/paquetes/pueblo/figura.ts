@@ -22,8 +22,9 @@ export class FiguraPoblador {
   private acostado = false;
   private sentado = false;
 
-  constructor(p: Visible) {
-    this.persona = new Persona(aspecto(p.datos));
+  /** `visto` es cómo se ve, si no sale de su semilla. */
+  constructor(p: Visible, visto: ConstructorParameters<typeof Persona>[0] = aspecto(p.datos)) {
+    this.persona = new Persona(visto);
     this.sombrilla.position.set(0.2, 1, 0.12);
     this.frazada.visible = false;
     this.objeto.add(this.persona.objeto, this.sombrilla, this.frazada);

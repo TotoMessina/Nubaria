@@ -12,7 +12,7 @@ import { ABRIR, type Puerto } from '../pueblo/rutas';
 import { soles } from '../pueblo/tratos';
 import { CORAZONES, dibujados, POR_CORAZON } from '../pueblo/vida';
 import { GENTES, type Gente } from './gentes';
-import { pueblosVecinos } from './extension';
+import { pueblosVecinos, type Propio, type Vida } from './extension';
 import { ABRE_RUTA, amanecer, CAMBIO, comprar, corazonesDe, ENCARGO, mandar, PRECIO_ARTE, puntosDe, querer, quiereDe, SALUDO, VENDE_ARTE, type Estado } from './trato';
 import { CAMA, MUELLE, PUESTO, type Poblado } from './trazado';
 
@@ -50,7 +50,7 @@ export class Vecino implements Escala {
   revisar(): void {}
 
   /** Los que están caminando, para que se les abran las puertas. */
-  get caminan(): Vec3[] { return this.vecinos.filter((v) => v.p.animo === 'camina').map((v) => v.p.cuerpo.pos); }
+  get caminan(): Vec3[] { return this.vida?.caminan ?? this.vecinos.filter((v) => v.p.animo === 'camina').map((v) => v.p.cuerpo.pos); }
 
   /* ---- Días ---- */
   amanecer(j: Juego, dia: number, conRuta: boolean): void {
@@ -81,9 +81,12 @@ export class Vecino implements Escala {
       j.interactuables.add(charla);
     });
   }
-  private voz(semilla: number): void { const v = 280 + (semilla % 13) * 24; [1, 1.15, 0.9].forEach((k, i) => sonar({ tono: v * k, dura: 0.07, onda: 'triangle', volumen: 0.05, demora: i * 0.09 })); }
+  voz(semilla: number): void { const v = 280 + (semilla % 13) * 24; [1, 1.15, 0.9].forEach((k, i) => sonar({ tono: v * k, dura: 0.07, onda: 'triangle', volumen: 0.05, demora: i * 0.09 })); }
   lejos([x, , z]: Vec3): number { return Math.hypot(this.t.centro[0] + 0.5 - x, this.t.centro[2] + 0.5 - z); }
+  private get vida(): Vida | undefined { return pueblosVecinos.vida?.(this.t); }
   actualizar(j: Juego, dt: number): void {
+    const { vida } = this;
+    if (vida) return vida.actualizar(j, dt, this);
     const { pos, ojos } = j.jugador, seVe = this.lejos(pos) < SE_VE, m = j.mundo;
     if (!seVe) { for (const v of this.vecinos) v.figura.objeto.visible = false; return; }
     if (!this.vecinos.length) this.poblar(j);
@@ -99,7 +102,7 @@ export class Vecino implements Escala {
 
   /* ---- Charlas ---- */
   private get avance(): Dialogo['avance'] { return { texto: `${dibujados(this.corazones)} Amistad con ${this.t.nombre}`, parte: this.e.amistad / (CORAZONES * POR_CORAZON) }; }
-  private decir(j: Juego, parrafos: string[], opciones: Opcion[], tratos: Trato[] = []): void { j.hablar({ nombre: this.t.nombre, color: CELESTE, avance: this.avance, parrafos: parrafos.filter(Boolean), opciones, tratos }); }
+  private decir(j: Juego, parrafos: string[], opciones: Opcion[], tratos: Trato[] = [], como: Pick<Dialogo, 'nombre' | 'oficio'> = { nombre: this.t.nombre }): void { j.hablar({ ...como, color: CELESTE, avance: this.avance, parrafos: parrafos.filter(Boolean), opciones, tratos }); }
   private nombre(j: Juego, id: string): string { return j.registro.def(j.registro.num(id)).nombre; }
   private lista(j: Juego, c: Cosas): string { return Object.entries(c).map(([id, k]) => `${k} × ${this.nombre(j, id)}`).join(', '); }
   private piezas(c: Cosas, j?: Juego): Pieza[] { return Object.entries(c).map(([id, cantidad]) => ({ id, cantidad, ...(j ? { hay: j.inventario.cuentaDe(id) } : {}) })); }
@@ -121,20 +124,20 @@ export class Vecino implements Escala {
     for (const [color, dx] of [['#ffd36b', -2], ['#ff7d8f', 2], [CELESTE, 0]] as const) j.render.particulas.estallar([x + dx, y + 5, z], { arriba: color, lado: color }, 60);
     j.avisar(`En ${this.t.nombre} ya sos de la familia. Te regalaron: ${premios.map(([id, k]) => `${k} × ${this.nombre(j, id)}`).join(', ')}.`, 9000);
   }
-  charlar(j: Juego, quien: string): void {
+  charlar(j: Juego, quien: string, propio?: Propio): void {
     const { e } = this, primera = !e.saludo;
     if (primera) { e.saludo = true; this.querer(j, SALUDO); j.guardar(); }
     const falta = LOGROS[this.corazones + 1], dice = this.gente.dice, gusto = quiereDe(j.registro, this.gente)[0];
     this.decir(j, [
-      `${quien}: ${primera && e.amistad <= SALUDO ? `Te damos la bienvenida a ${this.t.nombre}. No pasa mucha gente por acá.` : dice[Math.floor(Math.random() * dice.length)]!}`,
+      `${propio ? '' : `${quien}: `}${primera && e.amistad <= SALUDO ? `Te damos la bienvenida a ${this.t.nombre}. No pasa mucha gente por acá.` : propio?.dice ?? dice[Math.floor(Math.random() * dice.length)]!}`,
       this.corazones >= 1 && gusto && !e.regalo ? `Lo que más nos gusta recibir es ${this.nombre(j, gusto).toLowerCase()}.` : '',
       falta || this.corazones >= CORAZONES ? '' : 'Un poco más y sos de la familia.',
     ], [
-      { texto: 'Hasta luego' }, { texto: 'Ver los trueques', accion: () => this.comerciar(j) }, { texto: '¿Necesitan algo?', accion: () => this.encargo(j) },
+      { texto: 'Hasta luego' }, ...(propio?.opciones ?? []), { texto: 'Ver los trueques', accion: () => this.comerciar(j) }, { texto: '¿Necesitan algo?', accion: () => this.encargo(j) },
       ...(pueblosVecinos.charla?.(j, this) ?? []),
       ...(e.regalo ? [] : [{ texto: 'Hacerles un regalo', accion: () => this.regalar(j) }]),
       ...(this.corazones >= ABRE_RUTA ? [{ texto: 'Hablar de barcos', accion: () => this.barcos(j) }] : []),
-    ]);
+    ], [], propio && { nombre: quien, oficio: propio.oficio });
   }
   comerciar(j: Juego): void {
     const { e } = this, r = j.registro, { arte } = this.gente, arca = this.arca(), quedan = e.trueques.filter((t) => !t.hecho), vende = this.corazones >= VENDE_ARTE && e.arte > 0;

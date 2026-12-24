@@ -149,9 +149,11 @@ describe('golpes', () => {
 });
 
 describe('minerales', () => {
+  // Las ciudades nivelan el suelo, y ahí alguno puede quedar más arriba.
+  registro.etapas.splice(0, registro.etapas.length, ...registro.etapas.filter((e) => e.id !== 'ciudades'));
   const mundos = [1, 2, 7].map((s) => { const g = generar(registro, s); return { s, ...g }; });
   const sin = crearRegistro(paquetes);
-  sin.etapas.splice(0, sin.etapas.length, ...sin.etapas.filter((e) => e.id !== 'minerales'));
+  sin.etapas.splice(0, sin.etapas.length, ...sin.etapas.filter((e) => e.id !== 'minerales' && e.id !== 'ciudades'));
   it('cada uno aparece desde su profundidad y todos salen en cada mundo', () => {
     for (const { s, mundo: m } of mundos) {
       const hay = new Map<number, number>();
