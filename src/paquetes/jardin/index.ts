@@ -6,6 +6,7 @@ import { lugar } from '../archipielago/decoracion';
 import { Cultivo, esFertil, idEtapa, idFruto, idSemilla, plaga } from './cultivo';
 import { desentierra, esLabrada, Labranza, MOJADA, SECA } from './labranza';
 import { azada, frasco, semillas } from './modelos';
+import { sale } from '../../motor/dotes';
 import { comer, plantas, type DefPlanta } from './plantas';
 
 const COSECHA = 2, COSECHA_LABRADA = 3;
@@ -36,7 +37,7 @@ export default {
         ...comun, id: idEtapa(p, 3), nombre: `Planta de ${p.nombre}`, lado: p.color, modelo: () => p.dibujo(3, p.hoja, p.color), suelta: { [fruto]: rinde(p), [semilla]: p.labrada ? 2 : 1 },
         alUsar(j, pos) {
           j.ponerBloque(pos, idEtapa(p, vuelveA(p)));
-          j.inventario.sumar(j.registro.num(fruto), rinde(p));
+          j.inventario.sumar(j.registro.num(fruto), rinde(p) + Number(sale(j.dotes.cosecha)));
           // De lo labrado sobra para sembrar otra.
           if (p.labrada) j.inventario.sumar(j.registro.num(semilla), 1);
           j.render.particulas.estallar(pos, { arriba: p.color, lado: p.hoja }, 10);

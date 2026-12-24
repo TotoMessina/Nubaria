@@ -12,6 +12,7 @@ export const ACCIONES = {
   tirar: ['Tirar (mantener: todo)', 'KeyQ'],
   mochila: ['Mochila', 'KeyE'],
   mapa: ['Mapa y cuaderno', 'KeyM'],
+  habilidades: ['Habilidades', 'KeyH'],
 } as const;
 export type Accion = keyof typeof ACCIONES;
 const TODAS = Object.keys(ACCIONES) as Accion[];
@@ -42,7 +43,7 @@ export class Teclas {
       const m = this.fabrica(), elegidas = new Set<Accion>();
       for (const a of TODAS) { const c = g?.[a]; if (typeof c === 'string' && !RESERVADAS.test(c)) { m[a] = normal(c); elegidas.add(a); } }
       // Lo guardado es de antes de que existiera esta acción: que no le saque la tecla a otra.
-      if (elegidas.size && !elegidas.has('mapa')) m.mapa = ['KeyM', ...LIBRES].find((c) => TODAS.every((a) => a === 'mapa' || m[a] !== c))!;
+      if (elegidas.size) for (const n of ['mapa', 'habilidades'] as const) if (!elegidas.has(n)) m[n] = [ACCIONES[n][1], ...LIBRES].find((c) => TODAS.every((a) => a === n || m[a] !== c))!;
       // Si lo guardado dejó dos acciones en una tecla, se vuelve a las de fábrica.
       if (new Set(Object.values(m)).size === TODAS.length) this.mapa = m;
     } catch { /* sin almacenamiento o datos rotos */ }

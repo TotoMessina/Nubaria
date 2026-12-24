@@ -1,5 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { Caidos } from '../src/motor/caidos';
+import { Dotes } from '../src/motor/dotes';
 import { Juego } from '../src/motor/juego';
 import { Mundo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
@@ -14,7 +15,7 @@ const bicho = (z: number, radio = 0.5): Golpeable => ({ nombre: 'Gallina', radio
 beforeEach(() => {
   j = Object.assign(Object.create(Juego.prototype) as object, {
     registro: r, mundo: new Mundo(r), caidos: new Caidos(), golpeables: new Set<Golpeable>(), interactuables: new Set(),
-    jugador: { ojos: [50.5, 20.5, 50.5], mirada: [0, 0, -1] },
+    jugador: { ojos: [50.5, 20.5, 50.5], mirada: [0, 0, -1], dotes: new Dotes() },
   }) as unknown as typeof j;
   nombre = () => (j as unknown as Juego).mirado?.nombre;
 });

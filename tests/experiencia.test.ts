@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { Caidos } from '../src/motor/caidos';
+import { Dotes } from '../src/motor/dotes';
 import { Eventos } from '../src/motor/eventos';
 import { Experiencia } from '../src/motor/experiencia';
 import { Inventario } from '../src/motor/inventario';
@@ -66,7 +67,7 @@ describe('jugando', () => {
     dialogo = null;
     const eventos = new Eventos(), mundo = new Mundo(r), inventario = new Inventario(r, eventos);
     j = {
-      registro: r, eventos, mundo, inventario, experiencia: new Experiencia(), caidos: new Caidos(), creativo: false, enMira: null, avisar: vi.fn(), guardar: vi.fn(), soltar: vi.fn(),
+      registro: r, eventos, mundo, inventario, experiencia: new Experiencia(), caidos: new Caidos(), creativo: false, dotes: new Dotes(), jugador: {}, enMira: null, avisar: vi.fn(), guardar: vi.fn(), soltar: vi.fn(),
       hablar: (d: Dialogo) => { dialogo = d; }, render: { objetos: new THREE.Group(), particulas: { estallar() {} } },
     } as unknown as Juego;
   });

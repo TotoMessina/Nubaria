@@ -24,6 +24,8 @@ export class Salud {
     this.vida = Math.min(this.max, vida || this.max);
     this.calma = this.cura = this.protegida = 0;
   }
+  /** Un golpe lo iba a vencer y queda con un corazón. */
+  resistir(): void { this.vida = Math.min(this.max, 2); }
   /** Recién lo golpearon: el próximo golpe no cuenta. */
   get aSalvo(): boolean { return this.protegida > 0; }
   proteger(): void { this.protegida = PROTECCION; }
@@ -40,11 +42,11 @@ export class Salud {
     return true;
   }
   /** Devuelve true si se curó algo. Cerca de una luz fuerte es más rápido. */
-  actualizar(dt: number, enLuz: boolean): boolean {
+  actualizar(dt: number, enLuz: boolean, prisa = 1): boolean {
     this.protegida = Math.max(0, this.protegida - dt);
-    this.calma += dt;
+    this.calma += dt * prisa;
     if (this.vida === this.max || this.calma < (enLuz ? CALMA_EN_LUZ : CALMA)) return false;
-    this.cura += dt / (enLuz ? RITMO_EN_LUZ : RITMO);
+    this.cura += (dt * prisa) / (enLuz ? RITMO_EN_LUZ : RITMO);
     if (this.cura < 1) return false;
     this.cura = 0;
     return this.curar(1);

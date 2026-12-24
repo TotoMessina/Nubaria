@@ -86,7 +86,7 @@ export default {
         const p = j.jugador, lleva = j.inventario.actual === r.num(CANA) && j.inventario.cuenta(j.inventario.actual) > 0, luchaba = linea.estado === 'lucha';
         if (!lleva) linea.volver();
         linea.nivel = aguas.nivel;
-        const s = linea.actualizar(j.mundo, p.ojos, j.entrada.coloca, (1 + j.lluvia * LLUVIA) * aguas.prisa * aguas.atraccion, dt);
+        const s = linea.actualizar(j.mundo, p.ojos, j.entrada.coloca, (1 + j.lluvia * LLUVIA) * aguas.prisa * aguas.atraccion * j.dotes.pesca, dt);
         apretado = j.entrada.coloca;
         const avisos: Partial<Record<Suceso, () => void>> = {
           cae() {

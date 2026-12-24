@@ -77,6 +77,10 @@ Todo vive en `paquetes/supervivencia`; si borrás la carpeta, el resto sigue and
 - **Equipo** (`equipo.ts`): hacha, pico, arco, flechas, escudo y armadura de cobre, hierro o diamante. Cada punto de defensa ataja un 4 % del golpe, hasta un 80 %. Las caídas no se atajan. Ahí también está cuánto dura cada herramienta de los demás paquetes.
 - **Monstruos** (`monstruo.ts`, `aparicion.ts`): errante, esqueleto y gólem. Salen de noche o bajo tierra, siempre lejos de la luz y nunca sobre lo construido. El gólem sólo sale en lo hondo. Todos avisan antes de pegar, así da tiempo a cubrirse o correrse.
 
+### Árbol de habilidades
+
+La experiencia total (`juego.experiencia.total`, que no baja al encantar) da puntos, que se reparten en `paquetes/habilidades`. Las ramas, los costos y lo que hace cada una están en `ramas.ts`: para sumar una habilidad alcanza con un renglón. Los efectos viven en `juego.dotes` (`motor/dotes.ts`), que el motor y los demás paquetes leen sin saber de dónde salen; sin el paquete, todo vale lo de siempre. Los `id` no se cambian. Si una habilidad se borra, sus puntos vuelven solos.
+
 ### El cartel de lo que se mira
 
 `juego.mirado` dice qué hay en la mira y `ui/interfaz.ts` lo muestra arriba. Los bloques y lo tirado usan su `nombre`; para una criatura o alguien, poné `nombre` en su `Golpeable` o `Interactuable`. Sin nombre, el cartel dice lo que hay detrás.

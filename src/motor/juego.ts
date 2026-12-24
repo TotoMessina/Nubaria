@@ -4,6 +4,7 @@ import { Caidos } from './caidos';
 import { Entrada } from './entrada';
 import { Eventos } from './eventos';
 import { Experiencia } from './experiencia';
+import { sale, type Dotes } from './dotes';
 import { rayo, rayoEsfera, type Impacto } from './fisica';
 import * as deposito from './deposito';
 import { generar, generarLejos } from './generador';
@@ -77,6 +78,10 @@ export class Juego {
   /** Queda guardado: al volver a abrir el juego se sigue en el mismo modo. */
   private readonly modo = new Ajuste('nubaria-modo-creativo', 0, 0, 1);
   private esperaColocar = 0;
+  /** Hay un paquete que muestra las habilidades. */
+  dotado = false;
+  /** Segundos que faltan para poder resistir otro golpe final. */
+  sinAire = 0;
   /** Con quienes se puede hablar. Se vacía al cambiar de mundo. */
   readonly interactuables = new Set<Interactuable>();
   /** A quién se está apuntando. */
@@ -87,13 +92,16 @@ export class Juego {
   private esperaLuz = 0;
   private enLuz = false;
 
+  /** Lo que quien juega aprendió a hacer mejor. */
+  get dotes(): Dotes { return this.jugador.dotes; }
+
   constructor(readonly registro: Registro, lienzo: HTMLCanvasElement) {
     this.render = new Render(lienzo, registro);
     this.entrada = new Entrada(this, lienzo);
     this.jugador.alPisar = (bloque, caida) => {
       pisar(bloque?.pisada ?? 'blanda', caida ? 0.8 + caida / 12 : 0.6);
       if (caida) this.render.cuerpo.golpear(caida);
-      const dano = danoPorCaida(caida, bloque?.amortigua);
+      const dano = Math.round(danoPorCaida(caida, bloque?.amortigua) * this.dotes.caida);
       if (dano) this.herir(dano, 'Caíste de muy alto.', { siempre: true });
       if (caida > 11 && bloque) {
         const [x, y, z] = this.jugador.pos;
@@ -192,6 +200,7 @@ export class Juego {
     this.hora = p?.hora ?? 0.12;
     this.salud.max = p?.vidaMax ?? VIDA_INICIAL;
     this.salud.reiniciar(p?.vida);
+    this.sinAire = 0;
     j.caidaPlaneo = CAIDA_PLANEO;
     this.interactuables.clear();
     this.aQuien = this.dialogo = null;
@@ -265,6 +274,12 @@ export class Juego {
     if (!siempre) {
       dano = Math.ceil(dano * j.aguante);
       if (dano <= 0 || this.salud.aSalvo) return false;
+      if (sale(this.dotes.esquiva)) {
+        this.salud.proteger();
+        sonar({ tono: 700, hasta: 1100, dura: 0.12, onda: 'triangle', volumen: 0.06 });
+        this.avisar('¡Lo esquivaste!', 900);
+        return false;
+      }
       const { inventario: inv } = this, entero = dano;
       if (this.frena(empuje)) { dano = 0; this.desgastar(inv.escudo, entero); }
       else if (inv.defensa) { dano = inv.amortiguar(dano); inv.puesto.forEach((n) => { if (n && n !== inv.escudo) this.desgastar(n); }); }
@@ -277,6 +292,12 @@ export class Juego {
       }
     }
     if (!this.salud.herir(dano, siempre)) return false;
+    if (!this.salud.vida && this.dotes.segundoAire && this.sinAire <= 0) {
+      this.salud.resistir();
+      this.sinAire = this.dotes.segundoAire;
+      [262, 392, 523].forEach((tono, i) => sonar({ tono, dura: 0.5, onda: 'triangle', volumen: 0.1, demora: i * 0.07 }));
+      this.avisar('¡Segundo aire! Aguantaste con un corazón: alejate y recuperate.', 4500);
+    }
     if (empuje) {
       j.empujar(empuje);
       this.render.cuerpo.sacudir(empuje[0] * Math.cos(j.yaw) + empuje[2] * Math.sin(j.yaw));
@@ -294,6 +315,7 @@ export class Juego {
   }
   /** Gasta una herramienta o algo puesto, y avisa si se rompe. */
   desgastar(num: number, k = 1): void {
+    if (sale(this.dotes.cuida)) return;
     if (!this.inventario.desgastar(num, k)) return;
     const { nombre } = this.registro.def(num), mas = this.inventario.cuenta(num);
     [520, 330].forEach((tono, i) => sonar({ tono, hasta: tono * 0.4, dura: 0.16, onda: 'square', volumen: 0.07, demora: i * 0.07 }));
@@ -421,7 +443,7 @@ export class Juego {
     sonar({ tono: 260, hasta: 330, dura: 0.08, onda: 'triangle', volumen: 0.1 });
     this.eventos.emitir('bloque:poner', { pos, bloque: this.registro.def(puesto) });
   }
-  private apuntar(): Impacto | null { return rayo(this.mundo, this.jugador.ojos, this.jugador.mirada, ALCANCE); }
+  private apuntar(): Impacto | null { return rayo(this.mundo, this.jugador.ojos, this.jugador.mirada, ALCANCE + this.dotes.alcance); }
 
   /* ---- Ciclo ---- */
   cuadro(dt: number): void {
@@ -454,7 +476,8 @@ export class Juego {
     }, (c) => { const k = this.inventario.lugar(c.num); if (!k) this.avisarLlena(); return k; });
     for (const s of this.registro.sistemas) s.actualizar?.(this, dt);
     if ((this.esperaLuz -= dt) <= 0) { this.esperaLuz = 0.3; this.enLuz = !!this.mundo.luzFuerte(j.pos); }
-    if (this.salud.actualizar(dt, this.enLuz)) this.eventos.emitir('salud', undefined);
+    this.sinAire -= dt;
+    if (this.salud.actualizar(dt, this.enLuz, this.dotes.cura)) this.eventos.emitir('salud', undefined);
   }
   private golpear(dt: number): void {
     this.esperaGolpe -= dt;
@@ -472,6 +495,11 @@ export class Juego {
     this.esperaGolpe = ENTRE_GOLPES;
     sonar({ tono: 520, hasta: 160, dura: 0.1, onda: 'triangle', volumen: 0.13 });
     const golpe: Golpe = { dano: 1, empuje: 1, congela: 0, ...h?.golpe }, centro = this.enMira.centro();
+    if (sale(this.dotes.certero)) {
+      golpe.dano *= 2;
+      this.render.particulas.estallar([centro[0] - 0.5, centro[1] - 0.5, centro[2] - 0.5], { arriba: '#ffe08a', lado: '#ff9d5c' }, 14);
+      sonar({ tono: 900, hasta: 300, dura: 0.14, onda: 'square', volumen: 0.05 });
+    }
     for (const g of [...this.golpeables])
       if (g === this.enMira || Math.hypot(...g.centro().map((v, i) => v - centro[i]!)) < (h?.barrido ?? 0)) g.alGolpear(this, d, golpe);
     if (h) this.desgastar(this.inventario.actual);
@@ -489,7 +517,7 @@ export class Juego {
     for (const p of this.interactuables) if (p.radio > 0) probar(p.centro(), p.radio, p.nombre);
     for (const c of this.caidos.lista) if (lejos(c.pos) < ALCANCE) probar(c.pos, 0.3, `${this.registro.def(c.num).nombre}${c.cantidad > 1 ? ` × ${c.cantidad}` : ''}`, c.num);
     if (es) return es;
-    const b = this.apuntar() ?? rayo(this.mundo, o, d, ALCANCE, false, true);
+    const b = this.apuntar() ?? rayo(this.mundo, o, d, ALCANCE + this.dotes.alcance, false, true);
     return b && { nombre: this.registro.def(b.num).nombre, num: b.num };
   }
   /** Lo que hay que saber de lo que se apunta si no se tiene el pico que pide; '' si no hay nada que decir. */
@@ -520,7 +548,7 @@ export class Juego {
       if (this.esperaRomper > 0) return;
       this.esperaRomper = ENTRE_ROTURAS;
       this.picado = 1;
-    } else this.picado += (dt / b.dureza) * (falta ? A_MANO : this.herramienta?.pica?.[b.pisada] ?? 1);
+    } else this.picado += (dt / b.dureza) * (falta ? A_MANO : this.herramienta?.pica?.[b.pisada] ?? 1) * this.dotes.pica;
     if (Math.random() < dt * 14) this.render.particulas.estallar(this.blanco.pos, b, 1);
     if (this.picado >= 1) { 
       this.romper(this.blanco, false, falta);

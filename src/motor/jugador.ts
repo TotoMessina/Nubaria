@@ -1,3 +1,4 @@
+import { Dotes } from './dotes';
 import { choca, tope } from './fisica';
 import { empuje, inmerso, type DefLiquido } from './liquidos';
 import type { Mundo } from './mundo';
@@ -63,6 +64,8 @@ export class Jugador {
   caidaPlaneo = CAIDA_PLANEO;
   /** Cambios por un rato, por ejemplo al comer: multiplican lo que camina, lo que baja al planear y el daño que recibe. */
   brio = 1;
+  /** Lo que aprendió para siempre. */
+  readonly dotes = new Dotes();
   planeo = 1;
   aguante = 1;
   /** Metros por segundo que empuja el aire: entero al planear, un poco al saltar, nada en el piso. */
@@ -180,7 +183,7 @@ export class Jugador {
     const corre = i.corre && i.avance > 0 && !this.agachado;
     this.pesadez = Math.max(0, this.pesadez - dt);
 
-    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * (this.pesadez ? 0.45 : 1) * (!moja ? 1 : nada ? moja.def.suelto : (1 + moja.def.suelto) / 2);
+    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * this.dotes.paso * (this.pesadez ? 0.45 : 1) * (!moja ? 1 : nada ? moja.def.suelto * this.dotes.nado : (1 + moja.def.suelto) / 2);
     const mx = (i.lateral / l) * DE_COSTADO * v, mz = (i.avance / l) * (i.avance < 0 ? HACIA_ATRAS : 1) * v;
     const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
     const ritmo = nada ? 4 : this.enSuelo ? (camina ? ARRANQUE : FRENADO) * (this.piso(m, r)?.agarre ?? 1) : camina ? EN_AIRE : INERCIA_AIRE;
@@ -200,7 +203,7 @@ export class Jugador {
     this.apretaba = i.salta;
     if (nada) this.gracia = 0;
     if (this.gracia > 0 && this.anticipo > 0) {
-      vel[1] = SALTO * (this.pesadez ? 0.85 : 1);
+      vel[1] = SALTO * this.dotes.salto * (this.pesadez ? 0.85 : 1);
       this.gracia = this.anticipo = 0;
       this.enSuelo = false;
       this.subiendo = true;
@@ -213,7 +216,7 @@ export class Jugador {
       const flota = (moja.hondo - FLOTA) * 3, quiere = i.agacha ? -BAJA_NADANDO : i.salta ? Math.min(SUBE_NADANDO, flota + 1) : Math.max(-1, Math.min(1, flota));
       vel[1] += (quiere * Math.min(1, moja.def.suelto * 1.6) - vel[1]) * (1 - Math.exp(-dt * 6));
     } else if (this.planeando && this.ascenso > 0) vel[1] += (this.ascenso - vel[1]) * (1 - Math.exp(-dt * SUSTENTO));
-    else vel[1] = Math.max(vel[1] - GRAVEDAD * peso * dt, this.planeando ? -this.caidaPlaneo * this.planeo : -38);
+    else vel[1] = Math.max(vel[1] - GRAVEDAD * peso * dt, this.planeando ? -this.caidaPlaneo * this.planeo * this.dotes.planeo : -38);
 
     const antes: Vec3 = [...this.pos], apoyado = this.enSuelo;
     let orilla = false;

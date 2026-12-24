@@ -284,7 +284,7 @@ export class Interfaz {
     $('menu').classList.toggle('on', e === 'menu');
     if (e !== 'menu') this.configurar(false); else this.pintarMandos();
     $('taller').classList.toggle('on', e === 'taller');
-    $('hud').classList.toggle('abierta', e === 'taller' || e === 'mapa');
+    $('hud').classList.toggle('abierta', e === 'taller' || e === 'mapa' || e === 'habilidades');
     $('caido').classList.toggle('on', e === 'caido');
     $('dialogo').classList.toggle('on', e === 'dialogo');
     if (e === 'caido') $('levantarse').focus();

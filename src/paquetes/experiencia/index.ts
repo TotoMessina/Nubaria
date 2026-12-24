@@ -1,3 +1,4 @@
+import { sale } from '../../motor/dotes';
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Dialogo, Paquete, Trato, Vec3 } from '../../motor/tipos';
@@ -12,17 +13,17 @@ const LADO = 3, ALTO = 2;
 /** Puntos que da sacar cada mineral de donde creció. Los que se colocaron a mano no dan nada. */
 const MINERALES: Record<string, number> = { [DIAMANTE]: 4, 'horizonte:oro': 5, 'cuevas:cristal': 4, 'volcan:obsidiana': 3, 'prisma:nucleo': 3, 'prisma:cristal': 1 };
 /** Los de `supervivencia` dan sus puntos allá, pero Fortuna también los multiplica. */
-const VETA = 'supervivencia:mineral-', esMineral = (id: string) => id in MINERALES || id.startsWith(VETA);
+const VETA = 'supervivencia:mineral-', VETA_MAX = 12, esMineral = (id: string) => id in MINERALES || id.startsWith(VETA);
 const CRIATURAS: Record<string, number> = { jiron: 4, arana: 5, topon: 8 }, OTRA = 4, HAZANA = 8;
 
-interface Datos { nivel: number; puntos: number; encantos: Record<string, Grados>; /** Minerales colocados a mano en este archipiélago. */ puestos: string[] }
+interface Datos { nivel: number; puntos: number; /** Las primeras partidas no lo tienen. */ total?: number; encantos: Record<string, Grados>; /** Minerales colocados a mano en este archipiélago. */ puestos: string[] }
 
 /** Jugando se suben niveles, y en la mesa de encantamientos se cambian por mejoras para las herramientas. */
 export default {
   id: 'experiencia',
   requiere: ['base'],
   instalar(r) {
-    let encantos: Record<string, Grados> = {}, puestos = new Set<string>(), cargado: Datos | null = null, oyendo = false;
+    let encantos: Record<string, Grados> = {}, puestos = new Set<string>(), cargado: Datos | null = null, oyendo = false, enVeta = false;
     const grado = (j: Juego, encanto: string): number => {
       const n = j.inventario.actual;
       return j.inventario.cuenta(n) ? encantos[r.def(n).id]?.[encanto] ?? 0 : 0;
@@ -39,12 +40,31 @@ export default {
     };
     const ganar = (j: Juego, puntos: number): void => {
       if (j.creativo) return;
-      const antes = j.experiencia.nivel;
-      if (j.experiencia.sumar(puntos)) {
+      const antes = j.experiencia.nivel, justo = puntos * j.dotes.aprende;
+      // Lo que no llega a un punto entero sale algunas veces.
+      if (j.experiencia.sumar(Math.floor(justo) + Number(sale(justo % 1)))) {
         [587, 784, 1175].forEach((tono, i) => sonar({ tono, dura: 0.35, onda: 'triangle', volumen: 0.07, demora: i * 0.08 }));
         if (!antes) j.avisar('¡Nivel 1! Los niveles se gastan en una mesa de encantamientos, para mejorar tus herramientas.', 6000);
       } else sonar({ tono: 1250 + Math.random() * 350, dura: 0.08, onda: 'triangle', volumen: 0.025 });
       j.eventos.emitir('contadores', undefined);
+      j.eventos.emitir('aprendido', undefined);
+    };
+    /** Saca los minerales iguales pegados a ese, con lo mismo que da sacarlos de a uno. Los que se pusieron a mano quedan. */
+    const seguirVeta = (j: Juego, pos: Vec3, num: number): void => {
+      const cola = [pos], van = new Set([pos.join()]), mano = j.inventario.actual;
+      enVeta = true;
+      while (cola.length && van.size <= VETA_MAX) {
+        const [x, y, z] = cola.shift()!;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+          const p: Vec3 = [x + a, y + b, z + c], k = p.join();
+          if (van.has(k) || van.size > VETA_MAX || puestos.has(k) || !j.mundo.dentro(...p) || j.mundo.get(...p) !== num) continue;
+          van.add(k);
+          cola.push(p);
+          j.romper({ pos: p, num }, true);
+          j.desgastar(mano);
+        }
+      }
+      enVeta = false;
     };
 
     const estantes = (j: Juego, [x, y, z]: Vec3): number => {
@@ -106,7 +126,7 @@ export default {
     });
     r.sistema({
       id: 'experiencia',
-      guardar: (j): Datos => ({ nivel: j.experiencia.nivel, puntos: j.experiencia.puntos, encantos, puestos: [...puestos] }),
+      guardar: (j): Datos => ({ nivel: j.experiencia.nivel, puntos: j.experiencia.puntos, total: j.experiencia.total, encantos, puestos: [...puestos] }),
       cargar(_, d) { cargado = d as Datos; },
       // Los niveles y las mejoras van con vos; lo colocado queda allá.
       viaja: (mio, alla) => ({ ...(mio as Datos), puestos: (alla as Datos | undefined)?.puestos ?? [] }),
@@ -114,7 +134,7 @@ export default {
         encantos = { ...cargado?.encantos };
         puestos = new Set(cargado?.puestos);
         j.experiencia.activa = true;
-        j.experiencia.reiniciar(cargado?.nivel, cargado?.puntos);
+        j.experiencia.reiniciar(cargado?.nivel, cargado?.puntos, cargado?.total);
         cargado = null;
         aplicar(j);
         if (oyendo) return;
@@ -123,9 +143,10 @@ export default {
         j.eventos.on('bloque:poner', ({ pos, bloque }) => { if (esMineral(bloque.id)) puestos.add(pos.join()); });
         j.eventos.on('bloque:romper', ({ pos, bloque, perdido }) => {
           if (!esMineral(bloque.id) || puestos.delete(pos.join()) || perdido || j.creativo) return;
-          const puntos = MINERALES[bloque.id], k = deMas(grado(j, 'fortuna'));
+          const puntos = MINERALES[bloque.id], k = deMas(grado(j, 'fortuna')) + Number(sale(j.dotes.veta));
           if (puntos) ganar(j, puntos);
           if (k) for (const [id, n] of Object.entries(bloque.suelta ?? { [bloque.id]: 1 })) j.soltar(id, n * k, pos);
+          if (j.dotes.vetaEntera && !enVeta && !j.jugador.agachado) seguirVeta(j, pos, bloque.num);
         });
         j.eventos.on('criatura:vencida', ({ tipo }) => {
           ganar(j, CRIATURAS[tipo] ?? OTRA);

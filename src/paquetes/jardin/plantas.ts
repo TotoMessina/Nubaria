@@ -33,7 +33,7 @@ export interface DefPlanta {
 /** Cura medios corazones; no se desperdicia con la vida llena. */
 export function comer(juego: Juego, puntos: number): boolean {
   if (juego.salud.vida === juego.salud.max) { juego.avisar('Ya tenés la vida completa.', 1500); return false; }
-  juego.curar(puntos);
+  juego.curar(puntos + juego.dotes.comida);
   sonar({ tono: 420, hasta: 640, dura: 0.12, onda: 'triangle' });
   sonar({ tono: 640, hasta: 860, dura: 0.16, onda: 'triangle', demora: 0.12 });
   return true;

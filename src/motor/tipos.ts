@@ -216,7 +216,7 @@ export interface Paquete {
   instalar(registro: Registro): void;
 }
 
-export type Estado = 'menu' | 'juego' | 'taller' | 'mapa' | 'caido' | 'dialogo';
+export type Estado = 'menu' | 'juego' | 'taller' | 'mapa' | 'habilidades' | 'caido' | 'dialogo';
 
 /** Lo que hacen las manos: comer lo que se lleva, ofrecerlo o acariciar. */
 export type Gesto = 'come' | 'da' | 'acaricia';
@@ -334,6 +334,8 @@ export interface MapaEventos {
   'criatura:vencida': { tipo: string };
   /** Se aprendió algo: suma hacia el nivel siguiente. */
   experiencia: { puntos: number };
+  /** Ya se sumó a `juego.experiencia`. */
+  aprendido: undefined;
   /** Algo difícil o raro que se logró, por ejemplo "criaturas:albor". Lo escuchan las misiones. */
   hazana: { id: string };
   'jugador:herido': { dano: number; causa: string };
