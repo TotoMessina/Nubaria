@@ -1,11 +1,11 @@
 import type { Color } from '../../motor/tipos';
 
 /** Con qué se puede cocinar. Los peces comunes valen todos lo mismo. */
-export type Ingrediente = 'huevo' | 'pescado' | 'zanahoria' | 'arandano';
+export type Ingrediente = 'huevo' | 'pescado' | 'zanahoria' | 'arandano' | 'miel';
 export const INGREDIENTES: Readonly<Record<string, Ingrediente>> = {
   'fauna:huevo': 'huevo',
   'pesca:brumina': 'pescado', 'pesca:farolito': 'pescado', 'pesca:manta': 'pescado',
-  'jardin:nabo': 'zanahoria', 'jardin:baya': 'arandano',
+  'jardin:nabo': 'zanahoria', 'jardin:baya': 'arandano', 'corral:miel': 'miel',
 };
 
 /** Lo que da un plato durante un rato, además de curar. */
@@ -34,6 +34,9 @@ export const PLATOS: readonly Plato[] = [
   { id: 'cocina:pescado-verduras', lleva: ['pescado', 'zanahoria'], nuevo: { nombre: 'Pescado con verduras', arriba: '#c98f55', cura: 10, efectos: ['aguante'], dura: 180 } },
   { id: 'pesca:guiso', lleva: ['pescado', 'arandano'] },
   { id: 'jardin:compota', lleva: ['zanahoria', 'arandano'] },
+  { id: 'cocina:caramelos', lleva: ['miel'], nuevo: { nombre: 'Caramelos de miel', arriba: '#e09a24', cura: 2, efectos: ['aguante'], dura: 60 } },
+  { id: 'cocina:zanahorias-miel', lleva: ['zanahoria', 'miel'], nuevo: { nombre: 'Zanahorias con miel', arriba: '#e8862c', cura: 10, efectos: ['brio'], dura: 180 } },
+  { id: 'cocina:bizcochuelo', lleva: ['huevo', 'miel'], nuevo: { nombre: 'Bizcochuelo de miel', arriba: '#dda04a', cura: 8, efectos: ['brio', 'aire'], dura: 180 } },
   { id: 'cocina:cazuela', lleva: ['huevo', 'pescado', 'zanahoria'], nuevo: { nombre: 'Cazuela de la casa', arriba: '#c4612f', cura: 12, efectos: ['brio', 'aire', 'aguante'], dura: 180 } },
 ];
 

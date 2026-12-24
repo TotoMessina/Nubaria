@@ -29,7 +29,7 @@ describe('platos', () => {
     expect(new Set(PLATOS.map((p) => [...p.lleva].sort().join())).size).toBe(PLATOS.length);
   });
   it('se llega a todos agregando de a uno', () => {
-    const ejemplo = { huevo: HUEVO, pescado: SARDINA, zanahoria: ZANAHORIA, arandano: ARANDANO };
+    const ejemplo = { huevo: HUEVO, pescado: SARDINA, zanahoria: ZANAHORIA, arandano: ARANDANO, miel: 'corral:miel' };
     for (const p of PLATOS) {
       const f = new Fogon([0, 0, 0]), l = p.lleva.map((i) => ejemplo[i]);
       const ordenes = l.length < 3 ? [l] : [[l[0]!, l[2]!, l[1]!]];

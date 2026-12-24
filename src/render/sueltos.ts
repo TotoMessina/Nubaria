@@ -21,13 +21,14 @@ export class Sueltos {
     this.mundo = m;
     this.version = m.versionSueltos;
     const porNum = new Map<number, number[]>();
-    for (const [i, num] of m.sueltos) { const l = porNum.get(num); if (l) l.push(i); else porNum.set(num, [i]); }
+    // Los que cambian según lo que tienen al lado van aparte por cada forma: el número de bloque, más 256 por la variante.
+    for (const [i, b] of m.sueltos) { const num = b + 256 * (this.registro.def(b).variante?.(m, m.posicion(i)) ?? 0), l = porNum.get(num); if (l) l.push(i); else porNum.set(num, [i]); }
     for (const [num, malla] of this.mallas) if (!porNum.has(num)) { malla.count = 0; const v = this.vidrios.get(num); if (v) v.count = 0; }
     const matriz = new THREE.Matrix4(), giro = new THREE.Quaternion(), eje = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), tam = new THREE.Vector3();
     for (const [num, celdas] of porNum) {
-      const malla = this.malla(num, celdas.length);
+      const malla = this.malla(num, celdas.length), def = this.registro.def(num % 256);
       celdas.forEach((i, k) => {
-        const [x, y, z] = m.posicion(i), h = hash2(x, z, y), mira = this.registro.def(num).giro?.(m, [x, y, z]);
+        const [x, y, z] = m.posicion(i), h = hash2(x, z, y), mira = def.giro?.(m, [x, y, z]);
         // Cada una girada y de un tamaño apenas distinto, para que no parezcan copias.
         matriz.compose(pos.set(x + 0.5, y, z + 0.5), giro.setFromAxisAngle(eje, mira ?? h * Math.PI * 2), tam.setScalar(mira === undefined ? 0.9 + h * 0.2 : 1));
         malla.setMatrixAt(k, matriz);
@@ -42,7 +43,7 @@ export class Sueltos {
   private malla(num: number, hacen: number): THREE.InstancedMesh {
     const vieja = this.mallas.get(num);
     if (vieja && vieja.instanceMatrix.count >= hacen) return vieja;
-    const nueva = new THREE.InstancedMesh(vieja?.geometry ?? this.registro.def(num).modelo!(), this.material, Math.max(32, hacen * 2));
+    const nueva = new THREE.InstancedMesh(vieja?.geometry ?? this.registro.def(num % 256).modelo!(Math.floor(num / 256)), this.material, Math.max(32, hacen * 2));
     nueva.frustumCulled = false;
     nueva.castShadow = nueva.receiveShadow = true;
     if (vieja) { this.objeto.remove(vieja); vieja.dispose(); }
@@ -53,7 +54,7 @@ export class Sueltos {
   }
   /** La parte transparente usa los mismos lugares que el resto del modelo. */
   private ponerVidrio(num: number, de: THREE.InstancedMesh): void {
-    const def = this.registro.def(num), viejo = this.vidrios.get(num);
+    const def = this.registro.def(num % 256), viejo = this.vidrios.get(num);
     if (!def.vidrio) return;
     const nuevo = new THREE.InstancedMesh(viejo?.geometry ?? def.vidrio(), materialVidrio(!!def.luz), 1);
     nuevo.instanceMatrix = de.instanceMatrix;

@@ -44,6 +44,12 @@ export const COMIDAS: Readonly<Record<string, () => G>> = {
   'cocina:pescado-verduras': () => unir(pez(-0.03, 0.12), ...rodajas(5, 0.05, 0.007).map((g) => g.translate(0, 0, 0.055)), ...hojitas(4, 0.05, 0.02).map((g) => g.translate(0, 0, 0.05))),
   'pesca:guiso': () => unir(caldo('#c47a3c'), ...arandanos(6, 0.07, 0.026), ...hojitas(6, 0.08, 0.028)),
   'jardin:compota': () => unir(caldo('#a8485a', 80), ...rodajas(4, 0.06, 0.024), ...arandanos(6, 0.08, 0.026)),
+  'cocina:caramelos': () => unir(...vuelta(7, (c, s, a, i) => piel(en(new THREE.IcosahedronGeometry(0.021, 1), [i ? c * 0.055 : 0, 0.016, i ? s * 0.055 : 0], [1.2, 0.8, 1], [0, a, 0]), i % 2 ? '#e8a028' : '#d08416', 0.1))),
+  'cocina:zanahorias-miel': () => unir(piel(disco(0.1, 0.007), '#e0a02c', 0.06), zanahoria(0, -0.045, 0.15), zanahoria(0.005, 0, 3.3), zanahoria(-0.005, 0.045, 0.1), ...vuelta(5, (c, s) => piel(en(esfera(0.013, 8), [c * 0.05, 0.03, s * 0.04], [1.5, 0.5, 1]), '#f3bd4a', 0.04)), ...hojitas(5, 0.06, 0.036)),
+  'cocina:bizcochuelo': () => unir(
+    piel(new THREE.CylinderGeometry(0.1, 0.105, 0.075, 28, 3, false, 0, Math.PI * 1.75).translate(0, 0.0375, 0), (x, y, z) => (y > 0.07 ? '#c07a30' : manchas(x + y, z, 90) > 0.4 ? '#d9a552' : '#efc97a'), 0.08),
+    piel(en(disco(0.075, 0.009), [0, 0.075, 0]), '#e8a02a', 0.05), ...vuelta(6, (c, s, _a, i) => piel(en(esfera(0.012, 7), [c * 0.088, 0.062 - (i % 3) * 0.008, s * 0.092], [0.8, 1.7, 0.8]), '#e8a02a', 0.05)),
+  ),
   'cocina:cazuela': () => unir(caldo('#b3502a'), pez(-0.02, 0.4).scale(0.7, 0.9, 0.7).translate(0, 0.012, 0), ...rodajas(5, 0.08, 0.026), piel(en(esfera(0.022, 12), [0.05, 0.028, 0.05], [1, 0.6, 1]), '#f7f2e6', 0.04), piel(en(esfera(0.012, 10), [0.05, 0.04, 0.05], [1, 0.5, 1]), '#f2a21f', 0.03), ...hojitas(6, 0.07, 0.036)),
 };
 export const quemado = (): G => unir(...vuelta(7, (c, s, a, i) => { const k = i ? 0.05 : 0; return piel(en(new THREE.IcosahedronGeometry(0.034, 1), [c * k, 0.02 + (i % 2) * 0.008, s * k], [1.2, 0.75, 1], [a, a * 2, 0]), (x, _y, z) => (manchas(x, z, 90) > 0.5 ? '#4a3a30' : '#211c1a'), 0.25); }));

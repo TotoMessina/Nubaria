@@ -15,6 +15,8 @@ export class Registro {
   readonly solidos = new Uint8Array(256);
   /** 1 si se dibuja como un cubo que tapa lo de atrás, 0 si es aire o tiene forma propia. */
   readonly cubos = new Uint8Array(256);
+  /** 1 si no se trepa caminando. */
+  readonly cercas = new Uint8Array(256);
   private porId = new Map<string, number>();
 
   bloque(def: DefBloque): void {
@@ -24,6 +26,7 @@ export class Registro {
     this.porId.set(def.id, num);
     this.cubos[num] = def.modelo ? 0 : 1;
     this.solidos[num] = def.modelo && !def.choca ? 0 : 1;
+    this.cercas[num] = def.cerca ? 1 : 0;
     this.bloques.push({ lado: def.arriba, dureza: 0.5, brillo: 0, rebote: 0, agarre: 1, pisada: 'blanda', colocable: true, ...def, num, texturas: typeof def.textura === 'object' ? def.textura : [def.textura ?? 'liso', def.textura ?? 'liso'] });
   }
   receta(def: DefReceta): void { this.recetas.push(def); }

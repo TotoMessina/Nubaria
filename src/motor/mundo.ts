@@ -39,6 +39,8 @@ export class Mundo {
   solido(x: number, y: number, z: number): boolean { return this.registro.solidos[this.get(x, y, z)] === 1; }
   /** Como `solido`, pero sólo para lo que tapa la vista. */
   cubo(x: number, y: number, z: number): boolean { return this.registro.cubos[this.get(x, y, z)] === 1; }
+  /** Algo que no se puede trepar caminando. */
+  cerca(x: number, y: number, z: number): boolean { return this.registro.cercas[this.get(x, y, z)] === 1; }
   posicion(i: number): Vec3 { return [DESDE + (i % ANCHO), Math.floor(i / (ANCHO * ANCHO)), DESDE + (Math.floor(i / ANCHO) % ANCHO)]; }
 
   /** Hasta `max` bloques iguales conectados con una celda, sin alejarse más de `lejos` en cada eje. */

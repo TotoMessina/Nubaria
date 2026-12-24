@@ -60,9 +60,13 @@ export interface DefBloque {
    * Forma propia en lugar de un cubo, con colores por vértice y apoyada en y = 0.
    * Se puede atravesar caminando, salvo que tenga `choca`.
    */
-  modelo?(): BufferGeometry;
+  modelo?(variante?: number): BufferGeometry;
+  /** Con `modelo`: cuál de sus formas va en cada lugar, según lo que tenga al lado. Un número de 0 a 255 que recibe `modelo`. */
+  variante?(mundo: Mundo, pos: Vec3): number;
   /** Con `modelo`: frena el paso como un cubo y cuenta como pared, por ejemplo una ventana. */
   choca?: boolean;
+  /** Con `choca`: los que caminan no lo trepan como a un escalón. Quien juega sí puede saltarlo. */
+  cerca?: boolean;
   /** Con `modelo`: la parte transparente, con color y opacidad por vértice (ver `render/vidrio.ts`). Si el bloque da luz, brilla. */
   vidrio?(): BufferGeometry;
   /** Hacia dónde mira ese modelo una vez puesto, en radianes. Si no está, cada uno sale girado al azar. */

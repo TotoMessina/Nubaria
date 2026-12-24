@@ -19,6 +19,12 @@ export class Andante {
     return false;
   }
 
+  /** ¿Lo que hay adelante, a la altura de los pies, es una cerca? */
+  private cercado(m: Mundo, [x, y, z]: Vec3): boolean {
+    const e = this.medio, b = Math.floor(y);
+    return [-e, e].some((a) => [-e, e].some((c) => m.cerca(Math.floor(x + a), b, Math.floor(z + c))));
+  }
+
   /** Avanza hacia (dx, dz), de largo 1, a `rapidez`. Devuelve true si algo le cortó el paso. */
   andar(m: Mundo, dx: number, dz: number, rapidez: number, dt: number, cuidaBorde: boolean): boolean {
     const { pos, vel } = this, k = 1 - Math.exp(-dt * (this.enSuelo ? 9 : 1.5));
@@ -35,7 +41,7 @@ export class Andante {
         if (cuidaBorde && this.enSuelo && !Andante.piso(m, p, 2)) { vel[e] = 0; corte = true; continue; }
         if (!this.toca(m, p)) { pos[e] = p[e]; continue; }
         const q: Vec3 = [p[0], Math.floor(pos[1]) + 1.001, p[2]];
-        if (this.enSuelo && !this.toca(m, q) && !this.toca(m, [pos[0], q[1], pos[2]])) { pos[1] = q[1]; pos[e] = p[e]; } else { vel[e] = 0; corte = true; }
+        if (this.enSuelo && !this.cercado(m, p) && !this.toca(m, q) && !this.toca(m, [pos[0], q[1], pos[2]])) { pos[1] = q[1]; pos[e] = p[e]; } else { vel[e] = 0; corte = true; }
       }
       vel[1] = Math.max(-CAIDA_MAX, vel[1] - GRAVEDAD * h);
       const y = pos[1] + vel[1] * h;

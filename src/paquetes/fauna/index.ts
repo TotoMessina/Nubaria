@@ -4,6 +4,7 @@ import { sonar } from '../../motor/sonido';
 import type { Golpeable, Interactuable, Isla, Paquete, Vec3 } from '../../motor/tipos';
 import { idSemilla } from '../jardin/cultivo';
 import { comer, plantas } from '../jardin/plantas';
+import { adopcion, gusta } from './adopcion';
 import { Abeja, Gaviota } from './aire';
 import { FiguraAbeja, FiguraConejo, FiguraGallina, FiguraGaviota, FiguraNido, GALLO, huevo, tortilla } from './dibujo';
 import { apoyar, claro, hogares, type Hogar } from './lugares';
@@ -18,6 +19,8 @@ const JARDIN = 14;
 const CADA_HUEVO = 75, CONVITE = 40, NIDO = 3;
 /** Segundos hasta que un conejo vuelve a tener ganas de cavar. */
 const CAVA = 120;
+/** Segundos hasta que vienen otros conejos si te quedaste con todos los de un lugar. */
+const VUELVEN = 240;
 
 const lejos = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 /** Un sonido que se oye menos cuanto más lejos está; `demora` va en segundos. */
@@ -48,7 +51,8 @@ export default {
     let huevos: Record<string, number> = {}, puesta = 0, vistos = new Set<string>(), cargado = false, revisar = 0, eraNoche = false, flores: Vec3[] = [], voz = 5;
 
     const enMano = (j: Juego) => { const n = j.inventario.actual; return j.inventario.cuenta(n) > 0 ? r.def(n).id : ''; };
-    const gusta = { gallinas: (id: string) => id.startsWith('jardin:semilla-'), conejos: (id: string) => id === 'jardin:nabo' || id === 'jardin:baya' };
+    /** Lugares que se quedaron sin animales, y cuánto falta para que vuelva a haber. */
+    const vacios = new Map<string, number>();
     const presentar = (j: Juego, cual: string, texto: string) => { if (!vistos.has(cual)) { vistos.add(cual); j.avisar(texto, 6000); } };
     const corazones = (j: Juego, [x, y, z]: Vec3) => j.render.particulas.estallar([x - 0.5, y - 0.1, z - 0.5], { arriba: '#ff9f9a', lado: '#ffd9cf' }, 10);
     const dist = (j: Juego, p: readonly number[]) => lejos(p, j.jugador.pos);
@@ -57,7 +61,7 @@ export default {
       const gallina = h.tipo === 'gallinas', a = i * 2.4 + 0.5, d = 1.2 + i * 0.35;
       const cerca = apoyar(j.mundo, [h.pos[0] + Math.cos(a) * d, h.pos[1], h.pos[2] + Math.sin(a) * d]);
       const logica = new DeTierra(gallina ? GALLINA : CONEJO, cerca && Math.abs(cerca[1] - h.pos[1]) < 3 ? cerca : h.pos, h.pos);
-      const figura = gallina ? new FiguraGallina(i ? (i - 1) % GALLO : GALLO) : new FiguraConejo(h.bioma === 'escarcha' ? 1 : i % 2 ? 2 : 0);
+      const variante = gallina ? (i ? (i - 1) % GALLO : GALLO) : h.bioma === 'escarcha' ? 1 : i % 2 ? 2 : 0, figura = gallina ? new FiguraGallina(variante) : new FiguraConejo(variante);
       const animal: Animal = {
         logica, figura, cavo: 0,
         // No se los puede lastimar: salen corriendo.
@@ -69,6 +73,15 @@ export default {
           get gesto() { return gallina || gusta.conejos(enMano(j)) ? 'da' : 'acaricia'; },
           alUsar(juego) {
             corazones(juego, logica.centro);
+            // El que come de tu mano se queda con vos. En un gallinero siempre queda alguna.
+            const g = grupos.get(h.id)!;
+            if (gusta[h.tipo](enMano(juego)) && g.animales.length > (gallina ? 1 : 0) && adopcion.recibir?.(juego, { tipo: h.tipo, variante, pos: [...logica.cuerpo.pos], rumbo: logica.cuerpo.rumbo })) {
+              juego.inventario.gastar(juego.inventario.actual);
+              sacarAnimal(juego, animal);
+              g.animales = g.animales.filter((a) => a !== animal);
+              if (!g.animales.length) vacios.set(h.id, VUELVEN);
+              return;
+            }
             if (gallina) {
               juego.inventario.gastar(juego.inventario.actual);
               puesta += CONVITE;
@@ -135,6 +148,8 @@ export default {
       const noche = j.esNoche, [px, py, pz] = j.jugador.pos;
       for (const h of casas) {
         const g = grupos.get(h.id), d = dist(j, h.pos);
+        const falta = (vacios.get(h.id) ?? 0) - 0.5;
+        if (falta > 0) { vacios.set(h.id, falta); continue; }
         if (!g && d < APARECE && !(noche && h.tipo === 'conejos')) grupos.set(h.id, nuevoGrupo(j, h));
         else if (g && d > OLVIDA) { sacarGrupo(j, g); grupos.delete(h.id); }
         else if (g?.nido) {
@@ -171,6 +186,7 @@ export default {
         if (!casas.length) casas = hogares(j.mundo, r, j.islas, j.semilla);
         // Una partida de antes de que hubiera islas en el borde.
         else if (casas.every((h) => enNucleo(h.pos[0], h.pos[2]))) casas = [...casas, ...hogares(j.mundo, r, j.islas, j.semilla).filter((h) => !enNucleo(h.pos[0], h.pos[2]))];
+        vacios.clear();
         grupos = new Map(); gaviotas = []; abejas = []; flores = [];
         puesta = 0; revisar = 0; voz = 5; eraNoche = j.esNoche;
       },

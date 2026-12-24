@@ -143,6 +143,14 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - Los efectos multiplican `brio`, `planeo` y `aguante` del jugador, y se ven como contadores mientras duran: un contador con el valor vacío no se muestra.
 - La tortilla, la compota y el guiso también se arman en el taller, pero al fuego llevan menos cosas.
 
+## Corral
+
+`paquetes/corral`: cercas, animales propios y colmenas. `cria.ts` son las reglas y los tiempos, sin dibujo; `cercas.ts`, cómo se unen. Un animal silvestre que come de la mano pasa de `fauna` a `corral` (por `fauna/adopcion.ts`) y desde ahí se guarda con la partida. Hay un tope por tipo porque cada uno se dibuja aparte.
+
+- `cerca`, en un bloque con `choca`, hace que los que caminan no lo trepen. Quien juega sí puede saltarlo.
+- `variante` elige una de varias formas del mismo bloque según lo que tenga al lado, sin gastar números de bloque.
+- Las colmenas aceleran las plantas cercanas por medio de `polen` (`jardin/cultivo.ts`).
+
 ## Gráficos
 
 - `render/texturas.ts` genera al arrancar todas las texturas con su relieve; no hay imágenes. Un bloque elige la suya con `textura: 'roca'` o `textura: ['anillos', 'corteza']` (arriba y costados), y su color la tiñe.

@@ -20,7 +20,7 @@ interface Datos { fogones: Guardado[]; efectos: Partial<Record<Efecto, number>>;
 /** Cocinar en el hogar a leña. Los platos dan, además de vida, algo por un rato. */
 export default {
   id: 'cocina',
-  requiere: ['base', 'muebles', 'fauna', 'jardin', 'pesca'],
+  requiere: ['base', 'muebles', 'fauna', 'jardin', 'pesca', 'corral'],
   instalar(r) {
     let vivos = new Map<string, Vivo>(), queda: Partial<Record<Efecto, number>> = {}, guardado: Datos | null = null, visto = false, busca = 0, segundo = 0, chispa = 0, oyendo = false;
     const efectos = Object.keys(EFECTOS) as Efecto[], num = r.num(HOGAR), nombre = (id: string) => minuscula(r.def(r.num(id)).nombre);
@@ -103,7 +103,7 @@ export default {
         const { pos } = v.fogon, hay = j.mundo.get(...pos) === num;
         if (hay && lejos(j, pos) <= CERCA) {
           v.dibujo!.objeto.rotation.y = r.def(num).giro!(j.mundo, pos);
-          if (!visto && lejos(j, pos) < 4) { visto = true; j.avisar('En el hogar se puede cocinar: clic derecho con un huevo, un pescado, zanahorias o arándanos. Sacalo antes de que se queme.', 7000); }
+          if (!visto && lejos(j, pos) < 4) { visto = true; j.avisar('En el hogar se puede cocinar: clic derecho con un huevo, un pescado, zanahorias, arándanos o miel. Sacalo antes de que se queme.', 7000); }
           continue;
         }
         esconder(j, v);

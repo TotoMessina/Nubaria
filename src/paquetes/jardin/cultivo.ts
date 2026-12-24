@@ -1,9 +1,12 @@
 import { type Mundo } from '../../motor/mundo';
 import type { Registro } from '../../motor/registro';
+import type { Vec3 } from '../../motor/tipos';
 import { plantas, type DefPlanta } from './plantas';
 
 /** Cuánto se multiplica la velocidad en cada situación. */
-const CON_LLUVIA = 3, SUELO_IDEAL = 1.5, DE_NOCHE = 0.35;
+const CON_LLUVIA = 3, SUELO_IDEAL = 1.5, DE_NOCHE = 0.35, CON_ABEJAS = 1.5;
+/** Lo completa el paquete que tenga colmenas: si hay una cerca de ese lugar. */
+export const polen: { hay: (pos: Vec3) => boolean } = { hay: () => false };
 
 export const idEtapa = (p: DefPlanta, e: 1 | 2 | 3) => `jardin:${p.id}-${e}` as const;
 export const idFruto = (p: DefPlanta) => `jardin:${p.id}` as const;
@@ -32,6 +35,7 @@ export class Cultivo {
     let r = this.registro.biomas.some((b) => b.id in p.silvestre && b.suelo.cima === suelo) ? SUELO_IDEAL : 1;
     if (lluvia > 0.2 && mundo.techo[mundo.columna(x, z)]! < y) r *= CON_LLUVIA;
     if (esNoche && !mundo.luzFuerte(pos)) r *= DE_NOCHE;
+    if (polen.hay(pos)) r *= CON_ABEJAS;
     return r;
   }
   crecer(e: Entorno, dt: number): void {
