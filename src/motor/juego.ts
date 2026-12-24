@@ -302,7 +302,7 @@ export class Juego {
     if (!num) return this.avisar('Este lugar está vacío. Elegí un bloque con la rueda o los números.', 1800);
     const bloque = this.registro.def(num), pos = r.pos.map((v, i) => v + r.normal[i]!) as Vec3;
     if (!this.mundo.dentro(...pos)) return this.avisar('Ahí termina el archipiélago.', 1500);
-    if (this.mundo.get(...pos) || this.jugador.ocupa(pos)) return;
+    if ((this.mundo.get(...pos) && !this.mundo.liquido(...pos)) || this.jugador.ocupa(pos)) return;
     if (!this.inventario.gastar(num)) return this.avisar(`No te queda ${bloque.nombre.toLowerCase()}.`, 1500);
     const puesto = bloque.alColocar?.(this, r) ?? num;
     this.mundo.cambiar(...pos, puesto);

@@ -144,6 +144,17 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - Para lo demás son bloques sólidos: cierran una casa como cualquier pared. `choca` y `rayo` cuentan sólo la parte llena.
 - Quien juega sube solo hasta `ESCALON` (`motor/jugador.ts`), algo más de medio bloque. Para apoyar algo en el piso, usá `tope` (`motor/fisica.ts`) en vez de redondear la altura.
 
+## Líquidos
+
+`paquetes/liquidos`: agua, lava, balde, lagunas, cascadas y nado. Para sumar otro líquido alcanza con un renglón en `LIQUIDOS`; usa `alcance` + 2 números de bloque, uno por cada nivel, y así se guarda solo con la partida.
+
+- `motor/liquidos.ts` son las reglas, sin dibujo: `Corriente` hace correr, `inmerso` dice cuánto moja a algo, `empuje` hacia dónde lo lleva y `regado` si una planta tiene agua a menos de 4 bloques.
+- Lo que puede caer, cae; si no, va hacia el desnivel más cercano (hasta `OLFATO` bloques) o se desparrama perdiendo alto. Sólo se revisan las celdas con algo cambiado cerca, así que lo quieto no gasta.
+- Un líquido no es `solido` ni `cubo`, y `rayo` lo pasa de largo salvo que se lo pidan. No arrastra plantas ni muebles: los rodea.
+- `render/liquidos.ts` lo dibuja aparte del terreno, para no rehacer los cubos cada vez que corre.
+- `lagunas.ts` los reparte al generar. En partidas de antes, `respetar` saca los que quedan cerca de algo que cambió quien juega.
+- Para un cultivo que necesite agua, usá `regado(mundo, pos)`. La huerta ya crece el doble con riego (`CON_RIEGO`, en `jardin/cultivo.ts`).
+
 ## Cocina
 
 `paquetes/cocina`: cada hogar a leña tiene una sartén. Clic derecho con un ingrediente lo agrega, y el cartel dice qué plato saldría. `platos.ts` es la tabla de ingredientes, platos y efectos; `fogon.ts`, la cocción, sin dibujo. Para sumar un plato, agregá un renglón en `PLATOS` y su forma en `COMIDAS` (`modelos.ts`). A cada plato se llega agregando de a una cosa, así que los pasos del medio también tienen que ser platos.

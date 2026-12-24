@@ -10,7 +10,7 @@ const corazon = (clase: string) => `<svg class="${clase}" viewBox="0 0 30 30"><p
 
 const $ = (id: string) => document.getElementById(id)!;
 const CLASES = ['Herramientas', 'Bloques', 'Comida y semillas', 'Materiales'] as const;
-const clase = (b: Bloque): (typeof CLASES)[number] => (b.herramienta ? 'Herramientas' : b.enMano ? 'Comida y semillas' : b.colocable ? 'Bloques' : 'Materiales');
+const clase = (b: Bloque): (typeof CLASES)[number] => (b.herramienta || b.utensilio ? 'Herramientas' : b.enMano ? 'Comida y semillas' : b.colocable ? 'Bloques' : 'Materiales');
 /** Lo que se arrastra: un número de bloque y, si salió de la barra, de qué lugar. */
 type Arrastre = { num: number; lugar: number | null };
 

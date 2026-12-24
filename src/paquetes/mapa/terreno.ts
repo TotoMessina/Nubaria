@@ -21,7 +21,7 @@ export function pintar(m: Mundo, r: Registro, b: Bitacora, datos: Uint8ClampedAr
     }
     // Más claro donde sube hacia el sudeste y más oscuro donde baja: así se nota el relieve.
     const norte = v ? m.techo[u + ANCHO * (v - 1)]! : alto, oeste = u ? m.techo[u - 1 + ANCHO * v]! : alto;
-    const luz = 1 + Math.max(-3, Math.min(3, alto - norte + alto - oeste)) * 0.075 + (alto - 28) * 0.006, color = colores[m.get(x, alto, z)]!;
+    const luz = 1 + Math.max(-3, Math.min(3, alto - norte + alto - oeste)) * 0.075 + (alto - 28) * 0.006, color = colores[m.liquido(x, alto + 1, z) ? m.get(x, alto + 1, z) : m.get(x, alto, z)]!;
     for (let e = 0; e < 3; e++) datos[i + e] = color[e]! * luz;
     datos[i + 3] = claro * 255;
   }

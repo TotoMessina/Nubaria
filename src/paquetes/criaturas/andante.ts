@@ -1,4 +1,5 @@
 import { choca, tope } from '../../motor/fisica';
+import { empuje, inmerso } from '../../motor/liquidos';
 import type { Mundo } from '../../motor/mundo';
 import type { Vec3 } from '../../motor/tipos';
 
@@ -43,9 +44,13 @@ export class Andante {
         const q: Vec3 = [p[0], tope(m, ...p, this.medio) + 0.001, p[2]];
         if (this.enSuelo && !this.cercado(m, p) && !this.toca(m, q) && !this.toca(m, [pos[0], q[1], pos[2]])) { pos[1] = q[1]; pos[e] = p[e]; } else { vel[e] = 0; corte = true; }
       }
-      vel[1] = Math.max(-CAIDA_MAX, vel[1] - GRAVEDAD * h);
+      // En agua honda flota, y desde ahí puede salir por la orilla.
+      const moja = inmerso(m, pos), flota = moja && moja.hondo > this.alto * 0.55;
+      if (moja) { const [fx, , fz] = empuje(m, Math.floor(pos[0]), Math.floor(pos[1]), Math.floor(pos[2])); vel[0] += fx * h * 3; vel[2] += fz * h * 3; }
+      if (flota) vel[1] += (Math.min(1.5, (moja.hondo - this.alto * 0.6) * 4) - vel[1]) * Math.min(1, h * 6);
+      else vel[1] = Math.max(-CAIDA_MAX, vel[1] - GRAVEDAD * h);
       const y = pos[1] + vel[1] * h;
-      this.enSuelo = false;
+      this.enSuelo = !!flota;
       if (!this.toca(m, [pos[0], y, pos[2]])) { pos[1] = y; continue; }
       if (vel[1] < 0) { pos[1] = tope(m, pos[0], y, pos[2], this.medio); this.enSuelo = true; }
       vel[1] = 0;

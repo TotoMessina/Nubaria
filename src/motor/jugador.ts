@@ -1,4 +1,5 @@
 import { choca, tope } from './fisica';
+import { empuje, inmerso, type DefLiquido } from './liquidos';
 import type { Mundo } from './mundo';
 import type { Registro } from './registro';
 import { sonar } from './sonido';
@@ -31,6 +32,10 @@ const ARRANQUE = 8, FRENADO = 11, EN_AIRE = 2.5, INERCIA_AIRE = 0.8;
 const GRACIA = 0.1, ANTICIPO = 0.12;
 /** Volar, en modo creativo: velocidad, corriendo, al subir o bajar, y segundos entre los dos toques de salto. */
 const VUELA = 11, VUELA_RAPIDO = 22, SUBE = 9, RESPUESTA_VUELO = 8, DOBLE_SALTO = 0.3;
+/** Metros de líquido desde los que se nada, cuánto queda hundido quien flota quieto, y velocidades al subir, bajar y con la corriente. */
+const NADA = 0.95, FLOTA = 1.3, SUBE_NADANDO = 3.2, BAJA_NADANDO = 3, ARRASTRE = 1.6;
+/** Impulso para salir del agua por una orilla. */
+const TREPA = 6.4;
 /** Lo más alto que se sube sin saltar: medio bloque. */
 const ESCALON = 0.55;
 /** Metros entre pisadas. */
@@ -50,6 +55,8 @@ export class Jugador {
   /** En modo creativo, tocar salto dos veces empieza o termina el vuelo. */
   puedeVolar = false;
   volando = false;
+  /** El líquido que lo moja y cuántos metros tiene por encima de los pies. */
+  mojado: { def: DefLiquido; hondo: number } | null = null;
   /** Agachado no se cae de los bordes, va lento y no hace ruido al pisar. */
   agachado = false;
   /** Metros por segundo que se bajan al planear. */
@@ -104,6 +111,7 @@ export class Jugador {
 
   /** Avanza en pasos cortos para no atravesar bloques. */
   mover(m: Mundo, r: Registro, i: Intencion, dt: number): void {
+    this.mojado = inmerso(m, this.pos);
     if (this.montura) {
       this.volando = false;
       this.planeando = this.agachado = this.subiendo = this.enSuelo = false;
@@ -116,6 +124,10 @@ export class Jugador {
     for (let k = 0; k < n; k++) this.paso(m, r, i, dt / n);
   }
   private toca(m: Mundo, p: Vec3): boolean { return choca(m, ...p, MEDIO, ESTATURA); }
+
+  get nadando(): boolean { return !!this.mojado && this.mojado.hondo > NADA && !this.volando && !this.montura; }
+  /** Con la cabeza abajo del agua. */
+  get sumergido(): boolean { return !!this.mojado && this.mojado.hondo > OJOS - this.bajada; }
 
   /** ¿Hay algo donde apoyarse justo debajo de `p`, o medio bloque más abajo? */
   private sostiene(m: Mundo, p: Vec3): boolean { return this.toca(m, [p[0], p[1] - 0.05, p[2]]) || this.toca(m, [p[0], p[1] - ESCALON, p[2]]); }
@@ -161,25 +173,32 @@ export class Jugador {
     }
     if (this.volando) { this.apretaba = i.salta; return this.volar(m, i, dt); }
     const { vel } = this, l = Math.hypot(i.lateral, i.avance) || 1, camina = !!(i.lateral || i.avance);
-    this.planeando = !this.enSuelo && i.salta && (vel[1] < 0 || this.ascenso > 0);
-    this.agachado = !!i.agacha && !this.planeando;
+    const moja = (this.mojado = inmerso(m, this.pos)), nada = !!moja && moja.hondo > NADA;
+    this.planeando = !this.enSuelo && !moja && i.salta && (vel[1] < 0 || this.ascenso > 0);
+    this.agachado = !!i.agacha && !this.planeando && !nada;
     this.bajada += ((this.agachado ? BAJA_VISTA : 0) - this.bajada) * (1 - Math.exp(-dt * RAPIDEZ_AGACHE));
     const corre = i.corre && i.avance > 0 && !this.agachado;
     this.pesadez = Math.max(0, this.pesadez - dt);
 
-    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * (this.pesadez ? 0.45 : 1);
+    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * (this.pesadez ? 0.45 : 1) * (!moja ? 1 : nada ? moja.def.suelto : (1 + moja.def.suelto) / 2);
     const mx = (i.lateral / l) * DE_COSTADO * v, mz = (i.avance / l) * (i.avance < 0 ? HACIA_ATRAS : 1) * v;
     const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
-    const ritmo = this.enSuelo ? (camina ? ARRANQUE : FRENADO) * (this.piso(m, r)?.agarre ?? 1) : camina ? EN_AIRE : INERCIA_AIRE;
+    const ritmo = nada ? 4 : this.enSuelo ? (camina ? ARRANQUE : FRENADO) * (this.piso(m, r)?.agarre ?? 1) : camina ? EN_AIRE : INERCIA_AIRE;
     const k = 1 - Math.exp(-dt * ritmo);
     const sopla = this.enSuelo ? 0 : this.planeando ? 1 : 0.35;
     vel[0] += (mx * cs + mz * sn + this.viento[0] * sopla - vel[0]) * k;
     vel[2] += (mx * sn - mz * cs + this.viento[2] * sopla - vel[2]) * k;
 
+    if (moja) {
+      const [fx, , fz] = empuje(m, Math.floor(this.pos[0]), Math.floor(this.pos[1]), Math.floor(this.pos[2]));
+      vel[0] += fx * ARRASTRE * k; vel[2] += fz * ARRASTRE * k;
+    }
+
     // El salto responde a apretar la tecla, no a tenerla apretada: así se aterriza de un planeo sin rebotar.
     this.gracia = this.enSuelo ? GRACIA : this.gracia - dt;
     this.anticipo = i.salta && !this.apretaba ? ANTICIPO : this.anticipo - dt;
     this.apretaba = i.salta;
+    if (nada) this.gracia = 0;
     if (this.gracia > 0 && this.anticipo > 0) {
       vel[1] = SALTO * (this.pesadez ? 0.85 : 1);
       this.gracia = this.anticipo = 0;
@@ -189,17 +208,23 @@ export class Jugador {
     if (vel[1] <= 0) this.subiendo = false;
     // Soltar la tecla antes de tiempo corta el salto.
     const peso = this.subiendo && !i.salta ? 2.2 : 1;
-    if (this.planeando && this.ascenso > 0) vel[1] += (this.ascenso - vel[1]) * (1 - Math.exp(-dt * SUSTENTO));
+    if (nada) {
+      // Quieto flota con la cabeza afuera; salto sube y agacharse baja.
+      const flota = (moja.hondo - FLOTA) * 3, quiere = i.agacha ? -BAJA_NADANDO : i.salta ? Math.min(SUBE_NADANDO, flota + 1) : Math.max(-1, Math.min(1, flota));
+      vel[1] += (quiere * Math.min(1, moja.def.suelto * 1.6) - vel[1]) * (1 - Math.exp(-dt * 6));
+    } else if (this.planeando && this.ascenso > 0) vel[1] += (this.ascenso - vel[1]) * (1 - Math.exp(-dt * SUSTENTO));
     else vel[1] = Math.max(vel[1] - GRAVEDAD * peso * dt, this.planeando ? -this.caidaPlaneo * this.planeo : -38);
 
     const antes: Vec3 = [...this.pos], apoyado = this.enSuelo;
+    let orilla = false;
     for (const e of [0, 2] as const) {
       const p: Vec3 = [...this.pos];
       p[e] += vel[e] * dt;
       if (apoyado && this.toca(m, p) && this.subir(m, p)) continue;
-      if (this.toca(m, p) || (this.agachado && apoyado && !this.sostiene(m, p))) vel[e] = 0; else this.pos[e] = p[e];
+      if (this.toca(m, p) || (this.agachado && apoyado && !this.sostiene(m, p))) { vel[e] = 0; orilla = true; } else this.pos[e] = p[e];
     }
     const { pos } = this;
+    if (orilla && i.salta && moja && moja.hondo < FLOTA + 0.35) vel[1] = Math.max(vel[1], TREPA);
     if (apoyado && camina) {
       const pie = Math.floor(this.marcha);
       this.marcha += Math.hypot(pos[0] - antes[0], pos[2] - antes[2]) / (corre ? ZANCADA_CORRIENDO : ZANCADA);
@@ -230,7 +255,7 @@ export class Jugador {
     const caida = -vel[1];
     vel[1] = 0;
     this.enSuelo = true;
-    if (apoyado || caida < 1.5) return;
+    if (apoyado || caida < 1.5 || (moja && moja.hondo > 0.5)) return;
     if (caida > GOLPE) {
       this.pesadez = Math.min(0.6, (caida - GOLPE) * 0.04 + 0.12);
       vel[0] *= 0.6; vel[2] *= 0.6;

@@ -1,4 +1,5 @@
 import type { DefForma } from './formas';
+import type { DefLiquido, Nivel, Tipo } from './liquidos';
 import type { Bloque, Contador, DefBioma, DefBloque, DefLugares, DefReceta, EtapaGeneracion, Ficha, Mando, Nota, Paquete, Sistema } from './tipos';
 
 /** Todo el contenido del juego. Los paquetes escriben acá y el motor sólo lee. */
@@ -21,6 +22,9 @@ export class Registro {
   readonly cubos = new Uint8Array(256);
   /** Los que no llenan su celda pero se dibujan como los cubos. */
   readonly formas: (DefForma | undefined)[] = [];
+  /** Qué líquido es cada bloque y cuánto, y la lista de los que hay. */
+  readonly niveles: (Nivel | undefined)[] = [];
+  readonly liquidos: Tipo[] = [];
   /** 1 si no se trepa caminando. */
   readonly cercas = new Uint8Array(256);
   private porId = new Map<string, number>();
@@ -31,10 +35,19 @@ export class Registro {
     if (num > 255) throw Error('El mundo admite hasta 255 bloques distintos.');
     this.porId.set(def.id, num);
     this.formas[num] = def.forma;
-    this.cubos[num] = def.modelo || def.forma ? 0 : 1;
-    this.solidos[num] = def.modelo && !def.choca ? 0 : 1;
+    this.cubos[num] = def.modelo || def.forma || def.liquido ? 0 : 1;
+    this.niveles[num] = def.liquido;
+    this.solidos[num] = (def.modelo && !def.choca) || def.liquido ? 0 : 1;
     this.cercas[num] = def.cerca ? 1 : 0;
     this.bloques.push({ lado: def.arriba, dureza: 0.5, brillo: 0, rebote: 0, agarre: 1, pisada: 'blanda', colocable: true, ...def, num, texturas: typeof def.textura === 'object' ? def.textura : [def.textura ?? 'liso', def.textura ?? 'liso'] });
+  }
+  /** Un líquido: un bloque para la fuente, otro para lo que cae y uno por cada nivel de lo que corre. */
+  liquido(def: DefLiquido): void {
+    const comun = { nombre: def.nombre, arriba: def.color, brillo: def.brillo ?? 0, luz: def.luz, colocable: false, dureza: Infinity, suelta: {} }, lleno = def.alcance + 1;
+    this.bloque({ ...comun, id: def.id, liquido: { def, clase: 'fuente', valor: lleno } });
+    this.bloque({ ...comun, id: `${def.id}-cae`, liquido: { def, clase: 'cae', valor: lleno } });
+    for (let v = 1; v <= def.alcance; v++) this.bloque({ ...comun, id: `${def.id}-${v}`, liquido: { def, clase: 'corre', valor: v } });
+    this.liquidos.push({ def, fuente: this.num(def.id), cae: this.num(`${def.id}-cae`), corre: Array.from({ length: def.alcance }, (_, i) => this.num(`${def.id}-${i + 1}`)) });
   }
   receta(def: DefReceta): void { this.recetas.push(def); }
   bioma(def: DefBioma): void { this.biomas.push(def); }
@@ -64,6 +77,7 @@ export class Registro {
   validar(): void {
     for (const r of this.recetas) [r.da, ...Object.keys(r.pide)].forEach((id) => this.num(id));
     for (const b of this.bloques) Object.keys(b?.suelta ?? {}).forEach((id) => this.num(id));
+    for (const { def } of this.liquidos) if (def.endurece) { this.num(def.endurece.con); this.num(def.endurece.queda); }
     Object.keys(this.inicio).forEach((id) => this.num(id));
     for (const f of this.fichas) if (f.objeto) this.num(f.objeto);
     for (const b of this.biomas) Object.values(b.suelo).forEach((id) => this.num(id));

@@ -6,8 +6,8 @@ import { paquetes } from '../src/paquetes';
 import { botin, ENGRANAJE, LATIDO } from '../src/paquetes/cofres/botin';
 import { ANTIGUO, ANTIGUOS, CERRADO, retirar, type Ruina } from '../src/paquetes/cofres/ruinas';
 
-// Las cuevas se cavan después de las ruinas y tienen sus propias pruebas.
-const conCofres = paquetes.filter((p) => p.id !== 'cuevas'), registro = crearRegistro(conCofres), SEMILLAS = [1, 2, 3, 99, 12345];
+// Las cuevas y el agua se hacen después de las ruinas y tienen sus propias pruebas.
+const conCofres = paquetes.filter((p) => !['cuevas', 'liquidos'].includes(p.id)), registro = crearRegistro(conCofres), SEMILLAS = [1, 2, 3, 99, 12345];
 const sinCofres = crearRegistro(conCofres.filter((p) => !['cofres', 'gancho', 'barco'].includes(p.id)));
 const armar = (s: number) => { const g = generar(registro, s); return { ...g, ruinas: g.datos.ruinas as Ruina[] }; };
 
@@ -72,6 +72,6 @@ it('el botín se repite, existe y siempre alcanza para varios respiraderos', () 
     expect(suma(LATIDO)).toBe(ANTIGUOS);
     expect(suma(ENGRANAJE)).toBeGreaterThan(5);
   }
-  const solo = crearRegistro(paquetes.filter((p) => !['jardin', 'pesca', 'cocina', 'corral', 'habitantes', 'pueblo', 'bioma-prisma', 'bioma-hongos'].includes(p.id)));
+  const solo = crearRegistro(paquetes.filter((p) => !['jardin', 'pesca', 'cocina', 'corral', 'habitantes', 'pueblo', 'liquidos', 'bioma-prisma', 'bioma-hongos'].includes(p.id)));
   for (let i = 0; i < 20; i++) for (const [id] of botin(solo, 5, i, false)) expect(solo.existe(id)).toBe(true);
 });

@@ -1,5 +1,6 @@
 import { choca, tope } from './fisica';
 import { ESTATURA } from './jugador';
+import { empuje, inmerso } from './liquidos';
 import type { Mundo } from './mundo';
 import type { Vec3 } from './tipos';
 
@@ -8,6 +9,8 @@ const MEDIO = 0.13, ALTO = 0.26;
 const GRAVEDAD = 18, CAIDA_MAX = 16;
 /** Metros desde los que un objeto va hacia quien juega, desde los que se junta, y a qué velocidad va. */
 const IMAN = 1.4, TOMA = 0.4, VUELO = 7;
+/** Metros por segundo a los que lo lleva la corriente. */
+const ARRASTRE = 1.3;
 /** Metros a los que dos montones iguales se hacen uno. */
 const JUNTA = 0.8;
 /** Metros que hay que alejarse de algo tirado a propósito para poder volver a recogerlo. */
@@ -76,6 +79,13 @@ export class Caidos {
       p[e] += vel[e] * dt;
       if (toca(p)) vel[e] = 0; else pos[e] = p[e];
     }
+    const moja = inmerso(m, pos);
+    if (moja) {
+      // Flota y se lo lleva la corriente.
+      const [fx, fy, fz] = empuje(m, Math.floor(pos[0]), Math.floor(pos[1]), Math.floor(pos[2])), k = 1 - Math.exp(-dt * 4);
+      vel[0] += (fx * ARRASTRE - vel[0]) * k; vel[2] += (fz * ARRASTRE - vel[2]) * k;
+      vel[1] += ((fy ? fy * 4 : Math.min(1.5, (moja.hondo - 0.2) * 5)) - vel[1]) * k;
+    } else
     // Sobre el vacío no cae: queda flotando, para que la bruma no se trague lo que se juntó.
     if (this.hayPiso(m, pos)) vel[1] = Math.max(-CAIDA_MAX, vel[1] - GRAVEDAD * dt);
     else { const k = Math.exp(-dt * 5); vel[0] *= k; vel[1] *= k; vel[2] *= k; }

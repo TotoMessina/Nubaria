@@ -8,6 +8,7 @@ import type { Gesto, Vec3 } from '../motor/tipos';
 import { Acabado } from './acabado';
 import { DibujoCaidos } from './caidos';
 import { Iconos } from './iconos';
+import { DibujoLiquidos } from './liquidos';
 import { ambiente, type Tiempo } from './ambiente';
 import { Mano } from './mano';
 import { Cuerpo } from './cuerpo';
@@ -52,6 +53,7 @@ export class Render {
   readonly objetos = new THREE.Group();
   private mano: Mano;
   private sueltos: Sueltos;
+  private liquidos = new DibujoLiquidos();
   private caidos: DibujoCaidos;
   private iconos: Iconos;
   private gl: THREE.WebGLRenderer;
@@ -106,7 +108,7 @@ export class Render {
     this.solLuz.shadow.bias = -0.0004;
     this.solLuz.shadow.normalBias = 0.05;
     this.solLuz.shadow.radius = 2.5;
-    this.escena.add(this.mano.ancla, this.sueltos.objeto, this.caidos.objeto, cielo, this.objetos, this.contorno, this.particulas.objeto, this.solLuz, this.solLuz.target, this.cieloLuz);
+    this.escena.add(this.mano.ancla, this.sueltos.objeto, this.liquidos.objeto, this.caidos.objeto, cielo, this.objetos, this.contorno, this.particulas.objeto, this.solLuz, this.solLuz.target, this.cieloLuz);
     this.aplicarCalidad();
   }
 
@@ -145,6 +147,7 @@ export class Render {
     for (const t of this.trozos) if (t) { this.escena.remove(t); t.geometry.dispose(); }
     this.trozos.length = 0;
     this.vegetacion.vaciar();
+    this.liquidos.vaciar();
     this.luces.clear();
     this.encierro = this.encierroMeta = 0;
     this.particulas.vaciar();
@@ -186,6 +189,7 @@ export class Render {
     this.iluminar(a, ojo);
     this.caidos.actualizar(j.caidos, comunes.uSeg.value, ojo, Math.min(60, this.niebla * 1.25));
     this.recortar(ojo);
+    this.liquidos.actualizar(j.mundo, ojo, this.encierro > 0.02 ? Infinity : this.bruma.far * TAPADO);
     this.sueltos.actualizar(j.mundo, c, this.bruma.far * 1.3);
 
     if ((this.esperaLuces -= dt) <= 0) this.elegirLuces(j);

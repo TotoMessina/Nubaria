@@ -2,6 +2,7 @@ import type { BufferGeometry, Object3D } from 'three';
 import type { Impacto } from './fisica';
 import type { DefForma } from './formas';
 import type { Juego } from './juego';
+import type { Nivel } from './liquidos';
 import type { Mundo } from './mundo';
 import type { Registro } from './registro';
 
@@ -64,6 +65,8 @@ export interface DefBloque {
   modelo?(variante?: number): BufferGeometry;
   /** En lugar de un cubo entero: medio bloque, escalera o techo, con la misma textura y choque a medida (ver `motor/formas.ts`). */
   forma?: DefForma;
+  /** Lo completa `registro.liquido`: no hace falta escribirlo a mano. */
+  liquido?: Nivel;
   /** Con `modelo`: cuál de sus formas va en cada lugar, según lo que tenga al lado. Un número de 0 a 255 que recibe `modelo`. */
   variante?(mundo: Mundo, pos: Vec3): number;
   /** Con `modelo`: frena el paso como un cubo y cuenta como pared, por ejemplo una ventana. */
@@ -78,6 +81,8 @@ export interface DefBloque {
   miniatura?(): BufferGeometry;
   /** Explicación corta para el taller y la mochila. */
   detalle?: string;
+  /** En la mochila va con las herramientas aunque se use con `enMano`, por ejemplo un balde. */
+  utensilio?: boolean;
   /** Si está, no se coloca: se usa. Alcanza con tener una. */
   herramienta?: Herramienta;
   /** Qué deja en el piso al romperlo; si no se aclara, se deja a sí mismo. */

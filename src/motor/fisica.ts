@@ -59,15 +59,15 @@ function entrada(o: Vec3, d: Vec3, [x, y, z]: Vec3, q: Caja): [t: number, eje: n
   return entra > sale || sale < 0 ? null : [Math.max(0, entra), eje];
 }
 
-/** Primer bloque que encuentra un rayo. Con `soloCubos` las plantas no lo frenan. */
-export function rayo(m: Mundo, o: Vec3, d: Vec3, max: number, soloCubos = false): Impacto | null {
+/** Primer bloque que encuentra un rayo. Con `soloCubos` las plantas no lo frenan. Los líquidos sólo cuentan si se los pide. */
+export function rayo(m: Mundo, o: Vec3, d: Vec3, max: number, soloCubos = false, liquidos = false): Impacto | null {
   const p = o.map(Math.floor) as Vec3, n: Vec3 = [0, 0, 0];
   const paso = d.map((v) => Math.abs(1 / v));
   const t = d.map((v, i) => (v === 0 ? Infinity : (v > 0 ? p[i]! + 1 - o[i]! : o[i]! - p[i]!) * paso[i]!));
   let recorrido = 0;
   for (;;) {
     const num = m.get(...p);
-    if (num && (!soloCubos || m.solido(...p))) {
+    if (num && (!soloCubos || m.solido(...p)) && (liquidos || !m.liquido(...p))) {
       const en = (k: number) => o.map((v, i) => v + d[i]! * k) as Vec3;
       if (!m.forma(...p)) return { pos: p, normal: n, num, punto: en(recorrido) };
       // De una forma sólo cuenta la parte llena: por el hueco se puede apuntar a lo de atrás.

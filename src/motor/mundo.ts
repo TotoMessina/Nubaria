@@ -1,4 +1,5 @@
 import type { DefForma } from './formas';
+import type { Nivel } from './liquidos';
 import type { Registro } from './registro';
 import type { Vec3 } from './tipos';
 
@@ -25,6 +26,10 @@ export class Mundo {
   /** Celdas con bloques de forma propia (plantas), y un contador que sube cuando cambian. */
   readonly sueltos = new Map<number, number>();
   versionSueltos = 0;
+  /** Celdas con líquido, los trozos donde hay que volver a dibujarlo y las celdas que cambiaron desde la última vez que corrió. */
+  readonly liquidos = new Map<number, number>();
+  readonly liquidosSucios = new Set<number>();
+  readonly alterados = new Set<number>();
   /** Lo que cambió respecto del mundo generado. */
   readonly cambios = new Map<number, number>();
   readonly sucios = new Set<number>();
@@ -44,6 +49,7 @@ export class Mundo {
   cerca(x: number, y: number, z: number): boolean { return this.registro.cercas[this.get(x, y, z)] === 1; }
   /** Su forma, si no es un cubo entero ni tiene modelo propio. */
   forma(x: number, y: number, z: number): DefForma | undefined { return this.registro.formas[this.get(x, y, z)]; }
+  liquido(x: number, y: number, z: number): Nivel | undefined { return this.registro.niveles[this.get(x, y, z)]; }
   posicion(i: number): Vec3 { return [DESDE + (i % ANCHO), Math.floor(i / (ANCHO * ANCHO)), DESDE + (Math.floor(i / ANCHO) % ANCHO)]; }
 
   /** Hasta `max` bloques iguales conectados con una celda, sin alejarse más de `lejos` en cada eje. */
@@ -78,10 +84,19 @@ export class Mundo {
     this.cambios.set(i, b);
     this.cima(x, z);
     this.iluminar(i, x, y, z);
+    if (this.registro.liquidos.length) this.mojar(i, x, y, z);
     if (!cubos) return; // una planta que crece no cambia la malla
     // Una puerta o una cama al lado puede tener que girar.
     if ([[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => this.sueltos.has(this.indice(x + a!, y + b!, z + c!)))) this.versionSueltos++;
     for (const dx of [-1, 1]) for (const dz of [-1, 1]) if (this.dentro(x + dx, 0, z + dz)) this.sucios.add(trozoEn(x + dx, z + dz));
+  }
+
+  private mojar(i: number, x: number, y: number, z: number): void {
+    this.alterados.add(i);
+    // El alto y la luz de cada celda dependen de las de al lado.
+    if (!this.liquidos.size) { this.liquidosSucios.add(trozoEn(x, z)); return; }
+    for (const [dx, dz] of [[1, 0], [0, 1]] as const) if (this.liquido(x + dx, y, z + dz)) this.iluminar(this.indice(x + dx, y, z + dz), x + dx, y, z + dz);
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) if (this.dentro(x + dx, 0, z + dz)) this.liquidosSucios.add(trozoEn(x + dx, z + dz));
   }
 
   /** Recalcula y devuelve la altura de una columna. */
@@ -98,18 +113,24 @@ export class Mundo {
     this.luces.clear();
     this.sueltos.clear();
     this.versionSueltos++;
+    this.liquidos.clear();
+    this.alterados.clear();
     for (let z = DESDE; z < HASTA; z++) for (let x = DESDE; x < HASTA; x++) this.cima(x, z);
     for (let y = 0, i = 0; y < ALTO; y++) for (let z = DESDE; z < HASTA; z++) for (let x = DESDE; x < HASTA; x++, i++)
       if (this.celdas[i]) this.iluminar(i, x, y, z);
-    for (let k = 0; k < TROZOS * TROZOS; k++) this.sucios.add(k);
+    for (let k = 0; k < TROZOS * TROZOS; k++) { this.sucios.add(k); this.liquidosSucios.add(k); }
   }
 
   private iluminar(i: number, x: number, y: number, z: number): void {
     const num = this.celdas[i]!;
-    if (num && !this.registro.cubos[num] && !this.registro.formas[num]) { this.sueltos.set(i, num); this.versionSueltos++; }
+    const nivel = this.registro.niveles[num];
+    if (nivel) this.liquidos.set(i, num); else this.liquidos.delete(i);
+    if (num && !nivel && !this.registro.cubos[num] && !this.registro.formas[num]) { this.sueltos.set(i, num); this.versionSueltos++; }
     else if (this.sueltos.delete(i)) this.versionSueltos++;
     const luz = this.registro.bloques[this.celdas[i]!]?.luz;
-    if (luz) this.luces.set(i, { pos: [x + 0.5, y + 0.5, z + 0.5], ...luz });
+    // Un charco que alumbra lo hace desde sus esquinas: una luz por celda taparía a todas las demás.
+    const repetida = nivel && (this.liquido(x - 1, y, z)?.def === nivel.def || this.liquido(x, y, z - 1)?.def === nivel.def || nivel.clase === 'cae');
+    if (luz && !repetida) this.luces.set(i, { pos: [x + 0.5, y + 0.5, z + 0.5], ...luz });
     else this.luces.delete(i);
   }
 }
