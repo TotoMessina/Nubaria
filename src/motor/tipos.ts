@@ -10,7 +10,7 @@ export type Vec3 = [number, number, number];
 export type Color = `#${string}`;
 
 /** Materiales con textura y relieve. Para sumar uno: agregalo acá y en render/texturas.ts. */
-export const TEXTURAS = ['liso', 'hierba', 'tierra', 'roca', 'corteza', 'anillos', 'hojas', 'tablas', 'ladrillo', 'nieve', 'hielo', 'arena', 'arenisca', 'cristal', 'seta', 'laminas', 'farol', 'lana'] as const;
+export const TEXTURAS = ['liso', 'hierba', 'tierra', 'roca', 'corteza', 'anillos', 'hojas', 'tablas', 'ladrillo', 'nieve', 'hielo', 'arena', 'arenisca', 'cristal', 'seta', 'laminas', 'farol', 'lana', 'surcos'] as const;
 export type Textura = (typeof TEXTURAS)[number];
 
 export type Pisada = 'blanda' | 'dura' | 'madera' | 'cristal';

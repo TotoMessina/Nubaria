@@ -32,6 +32,17 @@ const tostada = () => piel(en(new THREE.BoxGeometry(0.17, 0.028, 0.14, 10, 2, 10
 const revuelto = () => vuelta(13, (c, s, a, i) => piel(en(esfera(0.026, 9), [c * 0.06 * (0.3 + (i % 3) * 0.4), 0.014 + (i % 3 ? 0 : 0.012), s * 0.06 * (0.3 + (i % 3) * 0.4)], [1.2, 0.65, 1], [0, a, 0]), i % 2 ? '#f0c650' : '#e6b23c', 0.14));
 const caldo = (tono: string, k = 60) => piel(disco(0.112, 0.024), (x, y, z) => (y > 0.02 && manchas(x, z, k) > 0.55 ? '#f0b060' : tono), 0.1);
 
+const papas = (n: number, r: number, y: number, k = 1) => vuelta(n, (c, s, a, i) => { const q = 0.55 + (i % 3) * 0.22; return piel(en(new THREE.BoxGeometry(0.036, 0.024, 0.028, 2, 2, 2), [c * r * q, y + (i % 2) * 0.006, s * r * q], [k, k, k], [0.15, a * 2.3, 0.1]), (_x, h) => (h > y + 0.013 ? '#e8b95a' : '#d49a3e'), 0.14); });
+const hogaza = () => piel(en(esfera(0.1, 22), [0, 0.036, 0], [1.12, 0.62, 0.8]), (x, y, z) => (y > 0.07 && Math.abs(((x + z * 0.35) * 17 + 40.5) % 1 - 0.5) < 0.13 ? '#f0d8a4' : y < 0.012 ? '#8f5a2a' : manchas(x, z, 40) > 0.35 ? '#b06c2c' : '#c98a45'), 0.13);
+const papaAsada = (x: number, z: number, giro: number) => unir(
+  piel(en(esfera(0.045, 14), [0, 0.032, 0], [1.4, 0.75, 1]), (a, y) => (y > 0.052 && Math.abs(a) < 0.05 ? '#f3dfa0' : manchas(a, y, 90) > 0.3 ? '#8a5c30' : '#b07c44'), 0.13),
+  piel(en(new THREE.BoxGeometry(0.02, 0.01, 0.02), [0.004, 0.068, 0], [1, 1, 1], [0, 0.4, 0]), '#f6e27a', 0.03),
+).rotateY(giro).translate(x, 0, z);
+const fideos = () => vuelta(16, (_c, _s, a, i) => {
+  const r = 0.03 + (i % 4) * 0.017, x = Math.cos(a) * 0.025, z = Math.sin(a) * 0.025, y = 0.008 + (i % 5) * 0.007;
+  return piel(miembro([0, 1, 2, 3, 4].map((k) => { const b = a + k * 1.1; return [x + Math.cos(b) * r, y + Math.sin(k * 2 + i) * 0.004, z + Math.sin(b) * r, 0.0048] as [number, number, number, number]; }), 5, 12), i % 3 ? '#ecd28a' : '#e2c272', 0.07);
+});
+
 /** Lo que se ve en la sartén, y en el plato si no es de otro paquete. */
 export const COMIDAS: Readonly<Record<string, () => G>> = {
   'cocina:huevo-frito': huevoFrito,
@@ -51,6 +62,20 @@ export const COMIDAS: Readonly<Record<string, () => G>> = {
     piel(en(disco(0.075, 0.009), [0, 0.075, 0]), '#e8a02a', 0.05), ...vuelta(6, (c, s, _a, i) => piel(en(esfera(0.012, 7), [c * 0.088, 0.062 - (i % 3) * 0.008, s * 0.092], [0.8, 1.7, 0.8]), '#e8a02a', 0.05)),
   ),
   'cocina:cazuela': () => unir(caldo('#b3502a'), pez(-0.02, 0.4).scale(0.7, 0.9, 0.7).translate(0, 0.012, 0), ...rodajas(5, 0.08, 0.026), piel(en(esfera(0.022, 12), [0.05, 0.028, 0.05], [1, 0.6, 1]), '#f7f2e6', 0.04), piel(en(esfera(0.012, 10), [0.05, 0.04, 0.05], [1, 0.5, 1]), '#f2a21f', 0.03), ...hojitas(6, 0.07, 0.036)),
+  'cocina:pan': hogaza,
+  'cocina:papa-asada': () => unir(papaAsada(-0.035, -0.045, 0.4), papaAsada(0.045, 0.03, 2), papaAsada(-0.05, 0.055, -0.5)),
+  'cocina:fideos': () => unir(...fideos(), piel(en(disco(0.035, 0.012), [0, 0.036, 0]), '#b8442a', 0.12), ...hojitas(5, 0.03, 0.052)),
+  'cocina:tortilla-papas': () => unir(
+    piel(new THREE.CylinderGeometry(0.1, 0.102, 0.05, 28, 3, false, 0, Math.PI * 1.7).translate(0, 0.025, 0), (x, y, z) => (y > 0.046 ? (manchas(x, z) > 0.2 ? '#b0702a' : '#e2b04a') : manchas(x + y, z, 80) > 0.3 ? '#f3e2ac' : '#e6bf5e'), 0.1),
+    ...papas(5, 0.06, 0.045, 0.6),
+  ),
+  'cocina:guiso-verduras': () => unir(caldo('#c06a2a'), ...papas(7, 0.08, 0.024, 0.85), ...rodajas(6, 0.075, 0.026), ...hojitas(7, 0.08, 0.036)),
+  'cocina:pescado-papas': () => unir(pez(-0.035, 0.12), ...papas(8, 0.06, 0.013).map((g) => g.translate(0, 0, 0.055)), ...hojitas(4, 0.05, 0.034).map((g) => g.translate(0, 0, 0.05))),
+  'cocina:torta': () => unir(
+    ...[0, 1].map((i) => piel(new THREE.CylinderGeometry(0.095, 0.097, 0.034, 28, 2, false, 0, Math.PI * 1.72).translate(0, 0.017 + i * 0.045, 0), (x, _y, z) => (manchas(x, z, 90) > 0.4 ? '#d09a4c' : '#e6c078'), 0.08)),
+    piel(new THREE.CylinderGeometry(0.092, 0.092, 0.012, 28, 1, false, 0, Math.PI * 1.72).translate(0, 0.0395, 0), '#5a4c94', 0.05),
+    piel(new THREE.CylinderGeometry(0.098, 0.096, 0.012, 28, 1, false, 0, Math.PI * 1.72).translate(0, 0.084, 0), '#f6efe4', 0.04), ...arandanos(9, 0.072, 0.098),
+  ),
 };
 export const quemado = (): G => unir(...vuelta(7, (c, s, a, i) => { const k = i ? 0.05 : 0; return piel(en(new THREE.IcosahedronGeometry(0.034, 1), [c * k, 0.02 + (i % 2) * 0.008, s * k], [1.2, 0.75, 1], [a, a * 2, 0]), (x, _y, z) => (manchas(x, z, 90) > 0.5 ? '#4a3a30' : '#211c1a'), 0.25); }));
 

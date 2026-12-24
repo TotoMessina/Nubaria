@@ -59,7 +59,7 @@ it('crecen silvestres, apoyadas, en todos los mundos', () => {
   for (const s of [1, 2, 3, 4]) {
     const { mundo } = generar(registro, s);
     mundo.indexar();
-    for (const p of plantas) expect([...mundo.sueltos.values()].filter((b) => b === n(idEtapa(p, 3))).length, p.id).toBeGreaterThan(3);
+    for (const p of plantas.filter((q) => !q.labrada)) expect([...mundo.sueltos.values()].filter((b) => b === n(idEtapa(p, 3))).length, p.id).toBeGreaterThan(3);
     // Las estalactitas cuelgan del techo.
     for (const [i, b] of mundo.sueltos) if (b !== n('cuevas:estalactita')) { const [x, y, z] = mundo.posicion(i); expect(mundo.solido(x, y - 1, z)).toBe(true); }
   }

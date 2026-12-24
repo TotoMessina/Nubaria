@@ -5,7 +5,7 @@ import type { Hogar } from './lugares';
 export type Tipo = Hogar['tipo'];
 /** Lo que le gusta comer a cada uno. */
 export const gusta: Record<Tipo, (id: string) => boolean> = {
-  gallinas: (id) => id.startsWith('jardin:semilla-'),
+  gallinas: (id) => id.startsWith('jardin:semilla-') || id === 'jardin:trigo',
   conejos: (id) => id === 'jardin:nabo' || id === 'jardin:baya',
 };
 export interface Adoptado { tipo: Tipo; variante: number; pos: Vec3; rumbo: number }

@@ -2,7 +2,7 @@ import type { Juego } from '../../motor/juego';
 import { enNucleo } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { Golpeable, Interactuable, Isla, Paquete, Vec3 } from '../../motor/tipos';
-import { idSemilla } from '../jardin/cultivo';
+import { idSemilla, plaga } from '../jardin/cultivo';
 import { comer, plantas } from '../jardin/plantas';
 import { adopcion, gusta } from './adopcion';
 import { Abeja, Gaviota } from './aire';
@@ -21,6 +21,8 @@ const CADA_HUEVO = 75, CONVITE = 40, NIDO = 3;
 const CAVA = 120;
 /** Segundos hasta que vienen otros conejos si te quedaste con todos los de un lugar. */
 const VUELVEN = 240;
+/** Metros desde los que un conejo ve un cultivo, a los que lo alcanza, y mordidas por segundo cuando está al lado. */
+const HUELE = 14, MUERDE = 1, HAMBRE = 0.12;
 
 const lejos = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 /** Un sonido que se oye menos cuanto más lejos está; `demora` va en segundos. */
@@ -69,7 +71,7 @@ export default {
         charla: {
           centro: () => logica.centro,
           get radio() { return logica.animo !== 'huye' && (!gallina || gusta.gallinas(enMano(j))) ? 0.45 : 0; },
-          get rotulo() { return gallina ? 'Darle semillas' : gusta.conejos(enMano(j)) ? 'Convidarle al conejo' : 'Acariciar al conejo'; },
+          get rotulo() { return gallina ? 'Darle de comer' : gusta.conejos(enMano(j)) ? 'Convidarle al conejo' : 'Acariciar al conejo'; },
           get gesto() { return gallina || gusta.conejos(enMano(j)) ? 'da' : 'acaricia'; },
           alUsar(juego) {
             corazones(juego, logica.centro);
@@ -162,6 +164,12 @@ export default {
       if (I && !noche && gaviotas.filter((g) => !g.figura.seVa).length < GAVIOTAS && Math.random() < 0.3) nuevaGaviota(j, I);
       for (const g of gaviotas) if (noche || dist(j, g.logica.pos) > 130) g.figura.seVa = true;
 
+      const rico = noche ? [] : plaga.comestibles();
+      for (const g of grupos.values()) if (g.hogar.tipo === 'conejos') for (const { logica: l } of g.animales) {
+        const [cerca] = rico.filter((p) => Math.abs(p[1] - l.cuerpo.pos[1]) < 3).map((p) => ({ pos: [p[0] + 0.5, p[1], p[2] + 0.5] as Vec3, d: lejos([p[0] + 0.5, p[1], p[2] + 0.5], l.cuerpo.pos) })).filter((c) => c.d < HUELE).sort((a, b) => a.d - b.d);
+        l.antojo = cerca?.pos ?? null;
+      }
+
       flores = [];
       if (!noche && j.lluvia < 0.25) for (const [i, num] of j.mundo.sueltos) {
         const p = j.mundo.posicion(i);
@@ -219,6 +227,7 @@ export default {
             const { logica: l, figura: f } = a;
             a.cavo = Math.max(0, a.cavo - dt);
             if (l.actualizar(j.mundo, visita, noche, dt) === 'asusta' && esGallinero) cacarear(dist(j, l.cuerpo.pos));
+            if (l.antojo && l.animo !== 'huye' && lejos(l.antojo, l.cuerpo.pos) < MUERDE && Math.random() < dt * HAMBRE) { plaga.comer(l.antojo.map(Math.floor) as Vec3); l.antojo = null; }
             // Los conejos pasan la noche en la madriguera.
             if (l.cuerpo.pos[1] < -14 || (noche && !esGallinero)) f.seVa = true;
             f.actualizar(l, dt);

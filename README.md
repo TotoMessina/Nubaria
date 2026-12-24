@@ -217,6 +217,10 @@ El encuentro final, una ballena enredada en redes viejas, está en `paquetes/hon
 
 Cada planta es una entrada de `paquetes/jardin/plantas.ts`: colores, cuánto tarda, dónde aparece silvestre y qué hace su fruto. Tiene tres etapas, y cada una es un bloque con su `modelo`. Los tiempos de crecimiento están en `cultivo.ts`.
 
+- Con `labrada`, la planta sólo va en tierra trabajada con la azada y sin agua casi no crece (`SIN_AGUA`). `aparece` dice en qué suelos sale su semilla al labrar; las primeras no dependen de la suerte (`SEGURAS`, en `labranza.ts`).
+- `labranza.ts` son las reglas de la tierra: se moja con `regado` o con lluvia, y seca y vacía vuelve a ser suelo común después de `SE_PIERDE` segundos.
+- Los conejos sueltos van a los cultivos por medio de `plaga` (`cultivo.ts`), que `fauna` consulta. No pasan las cercas.
+
 ## Vida y combate
 
 - `juego.herir(2, 'Te picó un cardo.')` saca vida (2 = un corazón). El texto se muestra si esa herida te derrota. `juego.curar(2)` la devuelve.

@@ -29,12 +29,12 @@ export const PROPIOS: Record<string, { oficio: string; da: Cosas }> = {
   hongos: { oficio: 'huerta', da: { 'hongos:espora': 1 } }, prisma: { oficio: 'cantera', da: { 'prisma:cristal': 1 } },
 };
 /** Porciones que da cada comida. */
-export const COMIDA: Cosas = { 'jardin:baya': 1, 'jardin:nabo': 1, 'pesca:brumina': 1, 'fauna:huevo': 1, 'jardin:compota': 2, 'fauna:tortilla': 3, 'pesca:guiso': 3 };
+export const COMIDA: Cosas = { 'jardin:baya': 1, 'jardin:nabo': 1, 'pesca:brumina': 1, 'fauna:huevo': 1, 'jardin:compota': 2, 'fauna:tortilla': 3, 'pesca:guiso': 3, 'jardin:papa': 1, 'cocina:pan': 3 };
 
 /** Lo que paga el mercado: tantos soles por cada lote. Lo que no está acá no se compra ni entra en el almacén. */
 export const PRECIOS: Record<string, readonly [lote: number, soles: number]> = {
   'base:tronco': [3, 1], 'base:tabla': [3, 1], 'base:pizarra': [3, 1], 'base:arcilla': [3, 1], 'base:ladrillo': [2, 1], 'base:nubita': [1, 1], 'base:esquirla': [1, 2], 'base:lampara': [1, 2],
-  'jardin:baya': [1, 1], 'jardin:nabo': [1, 1], 'jardin:soplo': [1, 1], 'jardin:compota': [1, 4], 'fauna:huevo': [1, 1], 'fauna:tortilla': [1, 4],
+  'jardin:baya': [1, 1], 'jardin:nabo': [1, 1], 'jardin:soplo': [1, 1], 'jardin:compota': [1, 4], 'jardin:trigo': [2, 1], 'jardin:papa': [1, 1], 'cocina:pan': [1, 3], 'fauna:huevo': [1, 1], 'fauna:tortilla': [1, 4],
   'pesca:brumina': [1, 2], 'pesca:farolito': [1, 3], 'pesca:guiso': [1, 5], 'pesca:manta': [1, 6], 'pesca:cometa': [1, 10], 'pesca:luna': [1, 15],
   'prisma:cristal': [1, 2], 'escarcha:hielo': [2, 1], 'hongos:espora': [1, 2], 'cuevas:cristal': [1, 2],
 };

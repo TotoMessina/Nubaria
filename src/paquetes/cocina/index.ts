@@ -103,7 +103,7 @@ export default {
         const { pos } = v.fogon, hay = j.mundo.get(...pos) === num;
         if (hay && lejos(j, pos) <= CERCA) {
           v.dibujo!.objeto.rotation.y = r.def(num).giro!(j.mundo, pos);
-          if (!visto && lejos(j, pos) < 4) { visto = true; j.avisar('En el hogar se puede cocinar: clic derecho con un huevo, un pescado, zanahorias, arándanos o miel. Sacalo antes de que se queme.', 7000); }
+          if (!visto && lejos(j, pos) < 4) { visto = true; j.avisar('En el hogar se puede cocinar: clic derecho con un huevo, un pescado, zanahorias, papas, trigo, arándanos o miel. Sacalo antes de que se queme.', 7000); }
           continue;
         }
         esconder(j, v);
@@ -118,7 +118,7 @@ export default {
       j.jugador.aguante = de('aguante');
     };
 
-    const COMUN = { huevo: 'huevo', pescado: 'pescado', zanahoria: 'zanahoria', arandano: 'arándano', miel: 'miel' };
+    const COMUN = { huevo: 'huevo', pescado: 'pescado', zanahoria: 'zanahoria', arandano: 'arándano', miel: 'miel', trigo: 'trigo', papa: 'papa' };
     r.ficha(...PLATOS.map(({ id, lleva }) => {
       const b = r.def(r.num(id)), [primero, ...resto] = lleva.map((x) => COMUN[x]);
       return {

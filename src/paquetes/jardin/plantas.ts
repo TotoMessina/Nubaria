@@ -1,7 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Color } from '../../motor/tipos';
-import { baya, frutoBaya, frutoNabo, frutoSoplo, nabo, soplo, type Dibujo, type Fruto } from './modelos';
+import { baya, frutoBaya, frutoNabo, frutoPapa, frutoSoplo, frutoTrigo, nabo, papa, papaBrotada, soplo, trigo, type Dibujo, type Fruto } from './modelos';
 
 export interface DefPlanta {
   id: string;
@@ -12,11 +12,17 @@ export interface DefPlanta {
   dibujo: Dibujo;
   /** El fruto ya cosechado. */
   miniatura: Fruto;
+  /** Si no está, tres semillas del color del fruto. */
+  semilla?: Fruto;
   detalle: string;
   /** Segundos por etapa en condiciones normales. */
   tarda: number;
   /** Bioma → cuántas silvestres por isla. En el suelo de esos biomas crece mejor. */
   silvestre: Record<string, number>;
+  /** Sólo se siembra en tierra labrada, y sin agua casi no crece. Al cosecharla vuelve a empezar de brote. */
+  labrada?: boolean;
+  /** Bioma → probabilidad de encontrar su semilla al labrar; '*' es cualquier otro. */
+  aparece?: Record<string, number>;
   /** Qué hace el fruto. Devolvé false si no se gasta. */
   usar(juego: Juego): boolean;
 }
@@ -49,5 +55,13 @@ export const plantas: DefPlanta[] = [
       sonar({ tono: 220, hasta: 900, dura: 0.45, volumen: 0.1 });
       return true;
     },
+  },
+  {
+    id: 'trigo', nombre: 'trigo', fruto: 'Trigo', hoja: '#86a446', color: '#d9b04e', dibujo: trigo, miniatura: frutoTrigo, detalle: 'En el hogar se hace pan. También les gusta a las gallinas', tarda: 70,
+    silvestre: {}, labrada: true, aparece: { bosque: 0.25, '*': 0.08 }, usar: (j) => { j.avisar('Crudo no se come: llevalo al hogar a leña y hacé pan.', 2500); return false; },
+  },
+  {
+    id: 'papa', nombre: 'papa', fruto: 'Papa', hoja: '#5f8c46', color: '#c19a5f', dibujo: papa, miniatura: frutoPapa, semilla: papaBrotada, detalle: 'Se come: cura un corazón. Asada rinde mucho más', tarda: 90,
+    silvestre: {}, labrada: true, aparece: { hongos: 0.25, escarcha: 0.18, '*': 0.08 }, usar: (j) => comer(j, 2),
   },
 ];

@@ -24,6 +24,8 @@ export class DeTierra {
   readonly cuerpo: Andante;
   /** 0 a 1 dentro de cada salto; 0 si está quieto. */
   fase = 0;
+  /** Algo rico que vio: va hacia ahí en vez de pasear por cualquier lado. */
+  antojo: Vec3 | null = null;
   private reloj: number;
   private dir: [number, number] = [0, 1];
 
@@ -88,6 +90,7 @@ export class DeTierra {
   private pasar(a: Animo, reloj: number): void { this.animo = a; this.reloj = reloj; }
   /** Rumbo al azar, o de vuelta si se alejó de su casa. */
   private elegir(): void {
+    if (this.antojo) { const [ax, az] = hacia(this.cuerpo.pos, this.antojo); this.dir = [ax, az]; return; }
     const [cx, cz, lejos] = hacia(this.cuerpo.pos, this.casa), a = lejos > this.e.ronda ? Math.atan2(cx, cz) + this.azar() - 0.5 : this.azar() * Math.PI * 2;
     this.dir = [Math.sin(a), Math.cos(a)];
   }

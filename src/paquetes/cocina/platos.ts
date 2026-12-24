@@ -1,11 +1,11 @@
 import type { Color } from '../../motor/tipos';
 
 /** Con qué se puede cocinar. Los peces comunes valen todos lo mismo. */
-export type Ingrediente = 'huevo' | 'pescado' | 'zanahoria' | 'arandano' | 'miel';
+export type Ingrediente = 'huevo' | 'pescado' | 'zanahoria' | 'arandano' | 'miel' | 'trigo' | 'papa';
 export const INGREDIENTES: Readonly<Record<string, Ingrediente>> = {
   'fauna:huevo': 'huevo',
   'pesca:brumina': 'pescado', 'pesca:farolito': 'pescado', 'pesca:manta': 'pescado',
-  'jardin:nabo': 'zanahoria', 'jardin:baya': 'arandano', 'corral:miel': 'miel',
+  'jardin:nabo': 'zanahoria', 'jardin:baya': 'arandano', 'corral:miel': 'miel', 'jardin:trigo': 'trigo', 'jardin:papa': 'papa',
 };
 
 /** Lo que da un plato durante un rato, además de curar. */
@@ -38,6 +38,13 @@ export const PLATOS: readonly Plato[] = [
   { id: 'cocina:zanahorias-miel', lleva: ['zanahoria', 'miel'], nuevo: { nombre: 'Zanahorias con miel', arriba: '#e8862c', cura: 10, efectos: ['brio'], dura: 180 } },
   { id: 'cocina:bizcochuelo', lleva: ['huevo', 'miel'], nuevo: { nombre: 'Bizcochuelo de miel', arriba: '#dda04a', cura: 8, efectos: ['brio', 'aire'], dura: 180 } },
   { id: 'cocina:cazuela', lleva: ['huevo', 'pescado', 'zanahoria'], nuevo: { nombre: 'Cazuela de la casa', arriba: '#c4612f', cura: 12, efectos: ['brio', 'aire', 'aguante'], dura: 180 } },
+  { id: 'cocina:pan', lleva: ['trigo'], nuevo: { nombre: 'Pan casero', arriba: '#c98a45', cura: 8 } },
+  { id: 'cocina:papa-asada', lleva: ['papa'], nuevo: { nombre: 'Papa asada', arriba: '#b98848', cura: 8 } },
+  { id: 'cocina:fideos', lleva: ['huevo', 'trigo'], nuevo: { nombre: 'Fideos caseros', arriba: '#ecd28a', cura: 10, efectos: ['brio'], dura: 240 } },
+  { id: 'cocina:tortilla-papas', lleva: ['huevo', 'papa'], nuevo: { nombre: 'Tortilla de papas', arriba: '#e2b04a', cura: 12, efectos: ['aguante'], dura: 180 } },
+  { id: 'cocina:guiso-verduras', lleva: ['zanahoria', 'papa'], nuevo: { nombre: 'Guiso de verduras', arriba: '#c9772f', cura: 12, efectos: ['aguante'], dura: 240 } },
+  { id: 'cocina:pescado-papas', lleva: ['pescado', 'papa'], nuevo: { nombre: 'Pescado con papas', arriba: '#d9a75c', cura: 14, efectos: ['aguante'], dura: 180 } },
+  { id: 'cocina:torta', lleva: ['huevo', 'arandano', 'trigo'], nuevo: { nombre: 'Torta de arándanos', arriba: '#d9a55c', cura: 12, efectos: ['brio', 'aire'], dura: 300 } },
 ];
 
 const clave = (l: readonly Ingrediente[]) => [...l].sort().join('+');

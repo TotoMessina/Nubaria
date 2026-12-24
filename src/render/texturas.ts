@@ -51,6 +51,8 @@ void mat(int k,vec2 u,out vec3 c,out float h,out float ru){
   ${caso('farol', `vec2 p=fract(u*2.),e=min(p,1.-p);float m=min(e.x,e.y),s=max(1.-smoothstep(.085,.1,m),1.-smoothstep(.018,.028,abs(p.x-.5)));
     c=mix(vec3(1.1)*(.8+.4*f),vec3(.05)*(.6+.8*f),s);h=s*.7+f*.08;ru=mix(.22,.5,s);`)}
   ${caso('lana', `float b=1.-abs(2.*fbm(u,ivec2(7),5,140)-1.);c=vec3(.84+.18*b);h=b;ru=1.;`)}
+  ${caso('surcos', `float w=(fbm(u,ivec2(6),3,150)-.5)*.02,s=.5+.5*sin((u.y+w)*6.2832*8.);vec3 v=vor(u+f*.02,19,151,d);float t=smoothstep(.5,.1,v.x)*step(.35,v.z);
+    c=vec3(.5+.6*s)*(.7+.5*f)*(.9+.2*g)*(.9+.22*t);h=s*.72+t*.16+f*.1;ru=.95;`)}
   c=vec3(.86+.28*f);h=f*.4+g*.05;
 }
 void main(){vec3 c;float h,r;mat(CAPA,q*.5+.5,c,h,r);o=uSalida==0?vec4(sqrt(clamp(c*.5,0.,1.)),h):vec4(h,r,0,1);}`;
