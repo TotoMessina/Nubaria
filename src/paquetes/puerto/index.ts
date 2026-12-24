@@ -10,6 +10,8 @@ import { apartado, cargar, cocinar, sitio, type Sitio } from './oficios';
 import { EN_BOTE, entregar, falta, nuevoDia, paga, precio, Puesto, type Encargo, type Guardado, type Libro } from './trato';
 
 export const PUERTO = 'puerto:mercado';
+/** Lo que el puerto comparte con otros paquetes, en `juego.datos.puerto`. */
+export interface PuertoVivo { mercados(): Vec3[]; arca(): { soles: number } }
 interface Datos { libro: Libro | null; puestos: Guardado[]; /** Sólo si no hay pueblos. */ caja?: number }
 /** Quienes encargan, además de los pueblos vecinos. */
 const QUIENES = ['Una posada de la bruma', 'Un barco de paso', 'La gente de las islas altas', 'Un taller de faroleros'];
@@ -159,6 +161,7 @@ export default {
         juego = j; antes = j.hora;
         leer(j);
         sitios.clear();
+        j.datos.puerto = { mercados: () => [...puestos.values()].map((p) => p.pos), arca: () => arca(j) } satisfies PuertoVivo;
         (j.datos.pueblo as Puente | undefined)?.faena.push(faena);
       },
       actualizar(j, dt) {
