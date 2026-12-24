@@ -17,7 +17,7 @@ export default {
     const sonidoLluvia = crearFondo('highpass'), sonidoViento = crearFondo('bandpass');
     const callar = () => { sonidoLluvia(0, 1800); sonidoViento(0, 300); };
 
-    r.bloque({ id: PARARRAYOS, nombre: 'Pararrayos', arriba: '#c9b27a', lado: '#7b828c', textura: 'liso', pisada: 'dura', dureza: 0.6, brillo: 0.3, luz: { color: [0.5, 0.45, 0.25], radio: 3 } });
+    r.bloque({ id: PARARRAYOS, nombre: 'Pararrayos', detalle: 'Los rayos caen en él y no en tu casa', arriba: '#c9b27a', lado: '#7b828c', textura: 'liso', pisada: 'dura', dureza: 0.6, brillo: 0.3, luz: { color: [0.5, 0.45, 0.25], radio: 3 } });
     r.receta({ da: PARARRAYOS, cantidad: 1, pide: { 'base:ladrillo': 2, 'base:esquirla': 2 } });
     r.contador({
       id: 'clima', etiqueta: '', color: '#cfe6f5',

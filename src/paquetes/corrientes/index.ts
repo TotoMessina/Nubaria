@@ -16,8 +16,8 @@ export default {
     const aire = crearFondo('bandpass');
 
     r.bloque({
-      id: RESPIRADERO, nombre: 'Respiradero', arriba: '#cfe9ee', lado: '#7f8f9a', textura: ['laminas', 'roca'], pisada: 'dura', dureza: 0.6, brillo: 0.4,
-      detalle: 'Hace una corriente de aire hacia arriba', luz: { color: [0.3, 0.45, 0.5], radio: 4 },
+      id: RESPIRADERO, nombre: 'Ventilador', arriba: '#cfe9ee', lado: '#7f8f9a', textura: ['laminas', 'roca'], pisada: 'dura', dureza: 0.6, brillo: 0.4,
+      detalle: 'Sopla hacia arriba: saltá adentro y te eleva', luz: { color: [0.3, 0.45, 0.5], radio: 4 },
     });
     r.etapa({ id: 'corrientes', orden: 90, generar(ctx) { ctx.datos.corrientes = trazar(ctx.mundo, ctx.islas).corrientes; } });
 

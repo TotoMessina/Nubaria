@@ -5,7 +5,7 @@ import { bola, cordon, pieza, torno, unir, vuelta } from '../../render/piezas';
 /** No pega más fuerte, pero manda lejos a todo lo que esté junto. */
 export function maza(r: Registro): void {
   r.bloque({
-    id: 'hongos:maza', nombre: 'Maza de sombrero', arriba: '#a5673a', lado: '#a9ba80', detalle: 'Golpea a todos los que estén juntos y los lanza lejos',
+    id: 'hongos:maza', nombre: 'Maza de hongo', arriba: '#a5673a', lado: '#a9ba80', detalle: 'Golpea a todos los que estén juntos y los lanza lejos',
     herramienta: {
       barrido: 4, golpe: { empuje: 2.4 },
       modelo: () => unir(

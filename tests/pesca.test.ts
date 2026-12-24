@@ -6,9 +6,10 @@ import { crearRegistro } from '../src/motor/registro';
 import type { Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
 import { LATIDO } from '../src/paquetes/cofres/botin';
-import { BRUMINA, CAPTURAS, elegir, FAROLITO, MANTA, SEQUIA } from '../src/paquetes/pesca/captura';
+import { BRUMINA, CAPTURAS, COMETA, cuantos, elegir, FAROLITO, LUNA, MANTA, SEQUIA } from '../src/paquetes/pesca/captura';
 import { DibujoPesca } from '../src/paquetes/pesca/dibujo';
-import { BRUMA, Linea, type Suceso } from '../src/paquetes/pesca/linea';
+import { BRUMA } from '../src/paquetes/pesca/aguas';
+import { Linea, type Suceso } from '../src/paquetes/pesca/linea';
 
 const registro = crearRegistro(paquetes), DT = 1 / 60;
 /** Una isla que termina en x = 40, con el suelo en y = 28; se pesca desde el borde, hacia +x. */
@@ -47,6 +48,16 @@ describe('línea', () => {
     expect(l.tiron(() => 1)).toBe(false);
     for (let k = 0; k < 120; k++) l.actualizar(m, BORDE, false, 1, DT);
     expect(l.estado).toBe('libre');
+  });
+  it('con la marea, el corcho sube con la bruma', () => {
+    const m = isla(), l = new Linea(crearAzar(2));
+    l.nivel = 10;
+    l.lanzar(m, BORDE, AFUERA);
+    while (l.estado === 'vuela') l.actualizar(m, BORDE, false, 1, DT);
+    expect(l.punta[1]).toBe(10);
+    l.nivel = 12;
+    l.actualizar(m, BORDE, false, 1, DT);
+    expect(l.punta[1]).toBe(12);
   });
   it('no sale contra una pared, ni sirve desde el medio de la isla', () => {
     const m = isla(), l = new Linea(crearAzar(2));
@@ -87,16 +98,41 @@ describe('capturas', () => {
   };
   it('hay de todo, y el farolito sólo sale de noche', () => {
     const dia = muchas(false), noche = muchas(true);
-    for (const c of CAPTURAS) { expect(registro.existe(c.id), c.id).toBe(true); expect(noche[c.id], c.id).toBeGreaterThan(0); }
+    for (const c of CAPTURAS) { expect(registro.existe(c.id), c.id).toBe(true); if (c.evento) expect(noche[c.id], c.id).toBeUndefined(); else expect(noche[c.id], c.id).toBeGreaterThan(0); }
     expect(dia[FAROLITO]).toBeUndefined();
     expect(dia.pez! / 4000).toBeCloseTo(0.6, 1);
     expect(dia[MANTA]!).toBeLessThan(dia[BRUMINA]! / 2);
+  });
+  it('en la noche de pesca salen los dos peces únicos, y lo de siempre también', () => {
+    const azar = crearAzar(5), n: Record<string, number> = {};
+    for (let k = 0; k < 1000; k++) { const c = elegir(registro, true, 0, new Set(), azar, 'peces'); n[c.id] = (n[c.id] ?? 0) + 1; }
+    expect(n[COMETA]).toBeGreaterThan(n[LUNA]!);
+    expect(n[LUNA]).toBeGreaterThan(20);
+    expect(n[FAROLITO]).toBeGreaterThan(50);
   });
   it('el latido sale una sola vez, y tras una mala racha hay tesoro seguro', () => {
     expect(muchas(false, new Set([LATIDO]))[LATIDO]).toBeUndefined();
     const azar = crearAzar(3);
     for (let k = 0; k < 100; k++) expect(elegir(registro, false, SEQUIA, new Set(), azar).clase).toBe('tesoro');
   });
+});
+
+it('pescar sin parar no reemplaza a los cofres', () => {
+  const azar = crearAzar(9), l = new Linea(azar), m = isla(), n: Record<string, number> = {}, MIN = 200;
+  let sin = 0, c = CAPTURAS[0]!;
+  for (let t = 0; t < MIN * 60; t += 1 / 30) {
+    if (l.estado === 'libre') l.lanzar(m, BORDE, AFUERA);
+    if (l.estado === 'pica') l.tiron(() => (c = elegir(registro, false, sin, new Set(), azar)).fuerza);
+    if (l.actualizar(m, BORDE, l.estado === 'lucha' && habil(l), 1, 1 / 30) !== 'saca') continue;
+    n[c.id] = (n[c.id] ?? 0) + cuantos(c, azar);
+    sin = c.clase === 'tesoro' ? 0 : sin + 1;
+  }
+  const cada10 = (id: string) => ((n[id] ?? 0) / MIN) * 10;
+  // Los cofres de todo un mundo dan unos 10 engranajes; los cinco faros cuestan 20 esquirlas.
+  expect(cada10('cofres:engranaje')).toBeLessThan(1.2);
+  expect(cada10('base:esquirla')).toBeLessThan(9);
+  expect(cada10(LATIDO)).toBeLessThan(0.3);
+  expect(cada10(BRUMINA)).toBeGreaterThan(10);
 });
 
 it('el dibujo sigue a la línea en todos sus estados sin valores rotos', () => {

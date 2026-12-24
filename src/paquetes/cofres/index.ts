@@ -38,12 +38,12 @@ export default {
     };
 
     const comun = { arriba: '#9a6a43', lado: '#c79a4b', colocable: false, pisada: 'madera' } as const;
-    r.bloque({ ...comun, id: CERRADO, nombre: 'Cofre', dureza: Infinity, modelo: () => cofre('#9a6a43', '#c79a4b', '#6fe0cf'), luz: { color: [0.4, 0.32, 0.16], radio: 4 }, alUsar: abrir });
+    r.bloque({ ...comun, id: CERRADO, nombre: 'Cofre', dureza: Infinity, modelo: () => cofre('#9a6a43', '#c79a4b', '#6fe0cf'), detalle: 'Clic derecho para abrirlo', luz: { color: [0.4, 0.32, 0.16], radio: 4 }, alUsar: abrir });
     r.bloque({ ...comun, id: ANTIGUO, nombre: 'Cofre antiguo', arriba: '#ffc65c', lado: '#5d6fa8', dureza: Infinity, modelo: () => cofre('#46568c', '#ffc65c', '#ff7d61'), luz: { color: [0.55, 0.4, 0.2], radio: 6 }, alUsar: abrir });
     r.bloque({ ...comun, id: ABIERTO, nombre: 'Cofre vacío', dureza: 0.5, modelo: () => cofre('#8a6243', '#a5854c', '#4c6f6a', true), suelta: { 'base:tabla': 3 } });
-    r.bloque({ id: ENGRANAJE, nombre: 'Engranaje viejo', arriba: '#c79a4b', lado: '#a87d38', detalle: 'Sale de los cofres. Con él se arma un respiradero', colocable: false, miniatura: engranaje });
+    r.bloque({ id: ENGRANAJE, nombre: 'Engranaje', arriba: '#c79a4b', lado: '#a87d38', detalle: 'Sale de los cofres. Es para armar el ventilador, el gancho y el barco', colocable: false, miniatura: engranaje });
     r.bloque({
-      id: LATIDO, nombre: 'Latido', arriba: '#ff7d61', lado: '#ffe3a6', detalle: 'Se usa: suma un corazón para siempre', miniatura: latido,
+      id: LATIDO, nombre: 'Corazón', arriba: '#ff7d61', lado: '#ffe3a6', detalle: 'Clic derecho: suma un corazón para siempre', miniatura: latido,
       enMano(j) {
         j.sumarCorazon();
         [330, 330, 494].forEach((tono, i) => sonar({ tono, dura: 0.3, volumen: 0.1, demora: i * 0.18 }));

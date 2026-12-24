@@ -82,7 +82,7 @@ describe('misiones', () => {
     expect(m.gente.map((p) => m.actual(p)?.id)).toEqual(['tila-guiso', 'ormo-topon', 'pipa-farolito', 'lirio-albor']);
   });
   it('sin la pesca ni las criaturas, esos encargos no aparecen', () => {
-    const ids = new Misiones(crearRegistro(paquetes.filter((p) => !['pesca', 'criaturas'].includes(p.id)))).gente.flatMap((p) => p.misiones.map((x) => x.id));
+    const ids = new Misiones(crearRegistro(paquetes.filter((p) => !['pesca', 'criaturas', 'cuevas', 'pueblo'].includes(p.id)))).gente.flatMap((p) => p.misiones.map((x) => x.id));
     expect(ids).toHaveLength(personajes.flatMap((p) => p.misiones).length - 4);
   });
   it('el avance sobrevive a guardar y cargar', () => {

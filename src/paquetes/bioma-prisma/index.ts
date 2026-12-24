@@ -10,10 +10,10 @@ export default {
   id: 'bioma-prisma',
   requiere: ['base', 'archipielago'],
   instalar(r) {
-    r.bloque({ id: 'prisma:arena', nombre: 'Arena rosa', arriba: '#cfa893', lado: '#c49c87', textura: 'arena', dureza: 0.3 });
-    r.bloque({ id: 'prisma:arenisca', nombre: 'Arenisca', pisada: 'dura', arriba: '#b4836c', lado: '#a97a64', textura: 'arenisca', dureza: 0.7 });
+    r.bloque({ id: 'prisma:arena', nombre: 'Arena rosa', detalle: 'Se puede sembrar encima', arriba: '#cfa893', lado: '#c49c87', textura: 'arena', dureza: 0.3 });
+    r.bloque({ id: 'prisma:arenisca', nombre: 'Arenisca', detalle: 'Piedra de arena, para construir', pisada: 'dura', arriba: '#b4836c', lado: '#a97a64', textura: 'arenisca', dureza: 0.7 });
     r.bloque({
-      id: 'prisma:cristal', nombre: 'Cristal sonoro', pisada: 'cristal', arriba: '#c9a0c6', lado: '#b98bb8', textura: 'cristal', dureza: 0.6, brillo: 0.35,
+      id: 'prisma:cristal', nombre: 'Cuarzo rosa', detalle: 'Clic derecho: suena. Cuanto más alto está, más aguda es la nota', pisada: 'cristal', arriba: '#c9a0c6', lado: '#b98bb8', textura: 'cristal', dureza: 0.6, brillo: 0.35,
       alUsar(j, pos) {
         const grado = pos[1] % 10, tono = NOTA_BASE * 2 ** ((ESCALA[grado % 5]! + 12 * Math.floor(grado / 5)) / 12);
         sonar({ tono, dura: 1.1, volumen: 0.12 });
@@ -22,7 +22,7 @@ export default {
         return true;
       },
     });
-    r.bloque({ id: 'prisma:nucleo', nombre: 'Núcleo', pisada: 'cristal', arriba: '#ecc3dd', lado: '#e2b0d0', textura: 'cristal', dureza: 0.6, brillo: 0.85, luz: { color: [0.95, 0.4, 0.8], radio: 9 } });
+    r.bloque({ id: 'prisma:nucleo', nombre: 'Cuarzo luminoso', detalle: 'Alumbra con luz rosa', pisada: 'cristal', arriba: '#ecc3dd', lado: '#e2b0d0', textura: 'cristal', dureza: 0.6, brillo: 0.85, luz: { color: [0.95, 0.4, 0.8], radio: 9 } });
     r.receta({ da: 'prisma:nucleo', cantidad: 1, pide: { 'prisma:cristal': 2, 'base:esquirla': 1 } });
     resonador(r);
     r.bioma({

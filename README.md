@@ -21,6 +21,8 @@ src/
 
 El motor no conoce ningún paquete. Regla práctica: si nombra algo del juego (musgo, faro, mariposa), va en un paquete.
 
+Los `id` no cambian nunca, porque están en las partidas guardadas. Lo que se lee en pantalla es `nombre`, y tiene que ser una cosa real que se reconozca (`base:esquirla` se llama Diamante, `base:nubita` es Lana). `detalle` explica en una línea para qué sirve; la mochila agrega sola lo que se puede hacer con cada objeto.
+
 El movimiento se ajusta con las constantes del principio de `motor/jugador.ts` (peso, velocidades, inercia) y de `render/cuerpo.ts` (balanceo de la cámara).
 
 ## Crear un paquete
@@ -71,7 +73,7 @@ Para dejar algo desde un paquete: `juego.soltar('base:esquirla', 2, pos)`. Para 
 
 ## Corrientes, ruinas y cofres
 
-- `paquetes/corrientes`: `trazado.ts` une todas las islas con el recorrido más corto y pone columnas de aire en los huecos; la fuerza, el radio y el alto son las constantes del principio. El respiradero es un bloque que hace su propia corriente. El motor sólo conoce `jugador.ascenso`.
+- `paquetes/corrientes`: `trazado.ts` une todas las islas con el recorrido más corto y pone columnas de aire en los huecos; la fuerza, el radio y el alto son las constantes del principio. El ventilador (`corrientes:respiradero`) es un bloque que hace su propia corriente. El motor sólo conoce `jugador.ascenso`.
 - `paquetes/cofres`: `ruinas.ts` tiene las tres formas de ruina y `botin.ts`, la tabla de lo que sale. En una partida empezada antes de que existieran, las ruinas que caerían cerca de algo que cambiaste no aparecen.
 - `paquetes/gancho`: `tiro.ts` tiene el alcance, la velocidad y cuándo se suelta, sin dibujo. Se arma con engranajes de los cofres.
 - `gancho` necesita `cofres`, y `cofres` necesita `corrientes`: se pueden borrar en ese orden.
@@ -84,9 +86,35 @@ Las mariposas están en `paquetes/lumis` y los murciélagos en `paquetes/jirones
 
 Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes (`lomo`, `torso`), patas y brazos (`miembro`), alas y aletas (`paño`) y pintura punto por punto (`piel`).
 
+### Domesticar
+
+`mansos.ts` junta lo que ya es de quien juega: `ciervo.ts` (sigue, espera y se monta) y `urraca.ts` (trae lo que queda lejos y hace regalos), sin dibujo. A la urraca se le dejan arándanos en el piso; al ciervo se le convidan agachado, con los arándanos en la mano. Cuántas veces y qué comen está en las constantes de `mansos.ts`.
+
+## Cuevas
+
+`paquetes/cuevas`: `trazado.ts` cava una espiral que baja desde la superficie hasta una sala debajo del centro, y descarta las que no se pueden recorrer a pie de ida y vuelta. Van en las islas de radio 8,5 o más, a las que les suma roca por debajo (`RAIZ`). `arana.ts` y `triton.ts` son las criaturas sin dibujo; el botín está en `index.ts`.
+
+- La etapa va última (orden 95) y cada cueva recuerda qué había antes: en las partidas empezadas sin cuevas, `tapar` deja el mundo como estaba. Una etapa nueva que cambie bloques tiene que ir antes.
+- `motor/encierro.ts` mide qué tan bajo tierra está quien juega; con eso `render.encierro` apaga la luz del cielo y la niebla. Vale para cualquier pozo hondo, no sólo para las cuevas.
+- Un bloque con `luz` también alumbra en la mano. Para una luz que se mueve, agregala a `render.luces`.
+- `cuevas` necesita `cofres` y `criaturas`: borrala antes que a ellas.
+
+## Barco y monturas
+
+- Algo que lleva a quien juega implementa `Montura` (`motor/jugador.ts`): se pone en `jugador.montura` y reemplaza a caminar hasta que vuelve a `null`. Lo usan el ciervo y el barco.
+- `paquetes/barco`: `nave.ts` tiene velocidad, giro, límites y choques, sin dibujo. Necesita `cofres` por los engranajes.
+
 ## Pesca
 
 `paquetes/pesca`: `linea.ts` es la línea sin dibujo (vuelo, espera, pique y el tira y afloja), con los tiempos y las fuerzas en las constantes del principio. `captura.ts` es la tabla de lo que sale: para sumar algo alcanza con un renglón. Si es un pez nuevo, su modelo va en `modelos.ts` y se anota en `dibujo.ts`. El corcho flota a la altura en la que `cieloF` dibuja la bruma: si cambia una, hay que cambiar la otra. Necesita `jardin`; lo que es de otros paquetes sale sólo si están.
+
+## Noches especiales
+
+`paquetes/noches`: `calendario.ts` decide qué noche toca y cada cuánto, y hasta dónde sube la marea; `estrellas.ts` es la lluvia sin dibujo; `dibujo.ts`, todo lo que se ve. La primera noche es común, la segunda especial, y después hay una cada dos o tres. Con las noches en calma no hay marea.
+
+- Para cambiar la pesca por un rato, escribí en `aguas` (`paquetes/pesca/aguas.ts`): altura de la bruma, prisa y evento. Una captura con `evento` sólo sale mientras dura.
+- `TOPE` tiene que quedar por debajo de la isla inicial: hay una prueba que lo mira.
+- Si vas a borrar `pesca`, borrá antes `noches`, que usa `aguas.ts`.
 
 ## Fauna
 
@@ -112,6 +140,24 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 Los personajes y sus misiones son una tabla en `paquetes/habitantes/personajes.ts`. Cómo se ve cada persona está en `persona.ts`: colores en la tabla, y la ropa en `PINTAS`. Una misión pide traer cosas, vencer murciélagos, encender faros o lograr una hazaña (lo que un sistema avisa con `juego.eventos.emitir('hazana', { id })`), y da objetos, un corazón o el manto. Si falta el paquete del que depende (un bioma, el jardín), esa misión o ese personaje no aparece.
 
 Para tu propio personaje u objeto que responda al clic derecho, agregalo a `juego.interactuables` y abrí la charla con `juego.hablar({ … })`.
+
+## Pueblo
+
+`paquetes/pueblo`: se planta un estandarte y las casas que haya cerca (`ALCANCE` y `ALTURA`, en `registro.ts`) pasan a ser del pueblo. La primera es de quien juega; cada cama libre en las demás trae a alguien.
+
+- `casas.ts` recorre el aire desde una cama y dice qué falta: paredes o techo, puerta, piso o luz. La puerta es lo que separa adentro de afuera, así que un hueco sin puerta deja la casa abierta.
+- `poblador.ts` es la rutina sin dibujo (pasear de día, dormir de noche) y `caminos.ts` busca por dónde ir. Si no hay camino a la cama, aparece en ella cuando nadie lo ve.
+- `gente.ts` tiene nombres, oficios, lo que trae cada quien y lo que dice. El aspecto sale de una semilla y usa la figura de `paquetes/habitantes/persona.ts`.
+- `registro.ts` tiene las categorías (campamento, caserío, aldea, pueblo, villa) con sus premios, que se dan una sola vez, y `PACIENCIA`: cuánto espera alguien sin casa antes de irse.
+- No cambia las islas: funciona en partidas empezadas.
+- `pueblo.ts` es un pueblo en marcha (gente, casas, trabajo) e `index.ts` sólo registra los bloques y une todo. Lo compartido, como los soles, tu cama y las rutas, está en `DatosReino`, en `reino.ts`, con las reglas para fundar (`SEPARACION`, `PARA_FUNDAR`), los rangos y la lectura de partidas viejas. Cada lugar es del estandarte más cercano.
+- `rutas.ts` son los barcos de carga sin dibujo: cuánto llevan, cuándo salen y por dónde vuelan. `flota.ts` los dibuja con el modelo del barco, lleva a quien viaja y arma las charlas del muelle.
+- `PROPIOS`, en `economia.ts`, es lo que da de más cada bioma. Es la razón para fundar en islas distintas, y los pedidos piden a veces cosas que sólo hace otro pueblo.
+- `vida.ts` son las reglas de lo personal, sin dibujo: puntos de amistad, qué le gusta a cada quien, cuánto tarda en crecer una cría y los títulos (`TITULOS`; para sumar uno alcanza con agregarlo ahí). `familia.ts` arma las charlas, la propuesta, la fiesta y el diario. La familia usa las camas de tu casa: `juntar` la trae y `reserva` evita que un vecino nuevo ocupe la cama que espera.
+- `economia.ts` son las reglas del trabajo, sin dibujo ni diálogos: qué hace cada oficio y qué gasta (`LABORES`), cuánto alimenta cada comida (`COMIDA`), cuánto paga el mercado (`PRECIOS`), los pedidos y lo que trae el mercader (`SURTIDO`). Para sumar un producto alcanza con un renglón. Hay pruebas que cuidan que comprar para revender no dé ganancia.
+- `tratos.ts` son las charlas del almacén, el mercado y las mejoras. Todos los almacenes comparten el contenido: cada uno suma lugar, y romperlo no pierde nada.
+- Se trabaja entre `ENTRA` y `SALE`, sólo si hay almacén y un puesto por persona. Cada mañana comen del almacén; si no alcanza, ese día rinden la mitad y nada más.
+- `giro`, en un bloque con `modelo`, decide hacia dónde mira. Sin eso, cada uno sale girado al azar.
 
 ## El Hondo
 

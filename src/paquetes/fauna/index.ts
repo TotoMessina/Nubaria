@@ -197,7 +197,7 @@ export default {
             return true;
           });
           if (!g.animales.length) { sacarGrupo(j, g); grupos.delete(g.hogar.id); }
-          else if (!esGallinero && dist(j, g.animales[0]!.logica.cuerpo.pos) < 12) presentar(j, 'conejos', 'Hay conejos. Si te ven de pie se escapan: agachate, o acercate con un nabo o una baya en la mano.');
+          else if (!esGallinero && dist(j, g.animales[0]!.logica.cuerpo.pos) < 12) presentar(j, 'conejos', 'Hay conejos. Si te ven de pie se escapan: agachate, o acercate con una zanahoria o un arándano en la mano.');
         }
         if (gallinas && !noche && (puesta += dt) >= CADA_HUEVO) {
           puesta = 0;

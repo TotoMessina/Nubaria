@@ -8,8 +8,8 @@ const v3 = () => ({ value: new THREE.Vector3() });
 const F = THREE.ShaderChunk as unknown as Record<string, string>;
 F.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec2 vAire;\n#endif';
 F.fog_vertex = '#ifdef USE_FOG\nvAire=vec2(length(mvPosition.xyz),dot(viewMatrix[1].xyz,mvPosition.xyz)+cameraPosition.y);\n#endif';
-F.fog_pars_fragment = '#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogNear,fogFar;varying vec2 vAire;\n#endif';
-F.fog_fragment = '#ifdef USE_FOG\n{float a=1.-exp(-pow(vAire.x/fogFar,1.7));a=max(a,.85*smoothstep(17.,0.,vAire.y));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,a);}\n#endif';
+F.fog_pars_fragment = 'uniform float uEncierro;\n#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogNear,fogFar;varying vec2 vAire;\n#endif';
+F.fog_fragment = '#ifdef USE_FOG\n{float a=1.-exp(-pow(vAire.x/fogFar,1.7));a=max(a,.85*smoothstep(17.,0.,vAire.y))*(1.-uEncierro);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,a);}\n#endif';
 
 /** Ruido suave ya calculado: leerlo cuesta mucho menos que hacer la cuenta en cada punto. */
 function cuboDeRuido(): THREE.Data3DTexture {
@@ -25,7 +25,7 @@ function cuboDeRuido(): THREE.Data3DTexture {
 }
 /** Datos de la escena que comparten todos los materiales. Los actualiza Render en cada cuadro. */
 export const comunes = {
-  uHor: v3(), uCen: v3(), uSol: v3(), uSolCol: v3(), uSeg: { value: 0 }, uViento: { value: 1 }, uPasto: { value: 45 }, uSombra: { value: 48 }, uRuido: { value: cuboDeRuido() }, uLuces: { value: 0 },
+  uHor: v3(), uCen: v3(), uSol: v3(), uSolCol: v3(), uSeg: { value: 0 }, uViento: { value: 1 }, uPasto: { value: 45 }, uSombra: { value: 48 }, /** 0 al aire libre, 1 bajo tierra: apaga la luz del cielo y la niebla. */ uEncierro: { value: 0 }, uRuido: { value: cuboDeRuido() }, uLuces: { value: 0 },
   uLuzPos: { value: Array.from({ length: LUCES }, () => new THREE.Vector4()) },
   uLuzCol: { value: Array.from({ length: LUCES }, () => new THREE.Vector3()) },
 };
@@ -74,6 +74,6 @@ export function materialModelo(p: THREE.MeshStandardMaterialParameters = {}, gra
       vec3 g=vec3(vn(a+e.xyy),vn(a+e.yxy),vn(a+e.yyx))-vn(a)+.6*(vec3(vn(b+e.xyy),vn(b+e.yxy),vn(b+e.yyx))-vn(b));g*=uGrano;
       normal=normalize(normal-.8*normalize(normalMatrix[0])*g.x-.8*normalize(normalMatrix[1])*g.y-.8*normalize(normalMatrix[2])*g.z);}`],
     ['aomap_fragment', `@
-      reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamparas(vLugar,normalize((vec4(normal,0.)*viewMatrix).xyz));`],
+      reflectedLight.indirectDiffuse*=1.-.9*uEncierro;reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamparas(vLugar,normalize((vec4(normal,0.)*viewMatrix).xyz));`],
   ]);
 }

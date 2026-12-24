@@ -4,7 +4,7 @@ import { cordon, cristal, lamina, mango, pieza, torno, unir, vuelta } from '../.
 /** Pega de lejos y deja a las criaturas quietas un momento. */
 export function lanza(r: Registro): void {
   r.bloque({
-    id: 'escarcha:lanza', nombre: 'Lanza de escarcha', arriba: '#d6f0ff', lado: '#86bfe6', detalle: 'Llega lejos, pega doble y congela',
+    id: 'escarcha:lanza', nombre: 'Lanza de hielo', arriba: '#d6f0ff', lado: '#86bfe6', detalle: 'Llega lejos, pega doble y congela',
     herramienta: {
       gesto: 'estocada', alcance: 5.5, golpe: { dano: 2, congela: 1.6 },
       modelo: () => unir(

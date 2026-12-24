@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Ajuste } from '../motor/ajustes';
 import type { Juego } from '../motor/juego';
-import { TROZOS } from '../motor/mundo';
+import { encierro } from '../motor/encierro';
+import { TROZOS, type Luz } from '../motor/mundo';
 import type { Registro } from '../motor/registro';
 import type { Vec3 } from '../motor/tipos';
 import { Acabado } from './acabado';
@@ -23,6 +24,8 @@ import { Vegetacion } from './vegetacion';
 /** Grados de visión, de arriba a abajo, con los que está pensado el juego. */
 export const FOV = 71;
 const CALIDAD = 'nubaria-graficos';
+/** Bajo tierra la vista se acostumbra igual de día que de noche. */
+const EXPOSICION_CUEVA = 1.7;
 const CALIDADES = {
   alta: { sombra: 2048, radio: 44, pasto: 40, muestras: 2, pixeles: 1.6e6, rayos: 1 },
   liviana: { sombra: 1024, radio: 30, pasto: 20, muestras: 0, pixeles: 0.6e6, rayos: 0 },
@@ -59,6 +62,14 @@ export class Render {
   private terreno: THREE.MeshStandardMaterial;
   private niebla = 0;
   private esperaLuces = 0;
+  /** Luces que se mueven, por ejemplo de una criatura. Se vacía al cambiar de mundo. */
+  readonly luces = new Set<Luz>();
+  /** Las que está usando el shader ahora. */
+  private elegidas: Luz[] = [];
+  private deMano: Luz = { pos: [0, 0, 0], color: [0, 0, 0], radio: 0 };
+  /** Qué tan bajo tierra está quien juega, de 0 a 1. Cambia de a poco, como la vista. */
+  encierro = 0;
+  private encierroMeta = 0;
   private cuadro = 0;
   private medida = '';
   private ritmo = 1 / 60;
@@ -121,6 +132,8 @@ export class Render {
       for (const m of [o.material].flat()) (m as THREE.Material).dispose();
     });
     this.objetos.clear();
+    this.luces.clear();
+    this.encierro = this.encierroMeta = 0;
     this.particulas.vaciar();
     this.cuerpo.reiniciar();
     Object.assign(this.tiempo, { nubes: 0, alcance: 1, destello: 0 });
@@ -164,6 +177,9 @@ export class Render {
     this.vegetacion.recortar(ojo[0], ojo[2]);
 
     if ((this.esperaLuces -= dt) <= 0) this.elegirLuces(j);
+    this.moverLuces(j, ojo);
+    this.encierro += (this.encierroMeta - this.encierro) * Math.min(1, dt * 1.8);
+    comunes.uEncierro.value = this.encierro;
     this.contorno.visible = !!j.blanco && j.estado !== 'menu';
     if (j.blanco) this.contorno.position.set(...j.blanco.pos).addScalar(0.5);
     this.particulas.actualizar(dt, comunes.uSeg.value, ojo, 1 - a.dia, h * this.gl.getPixelRatio());
@@ -173,7 +189,7 @@ export class Render {
     // Los rayos salen del sol sólo si está delante de la cámara.
     const p = this.rayos.set(...a.sol).multiplyScalar(100).add(c.position).project(c), frente = Math.max(0, u.uF.value.dot(u.uSol.value));
     p.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, CALIDADES[this.nivel].rayos * frente ** 3 * Math.min(1, a.colorSol[0] * 1.5));
-    this.acabado.dibujar(this.gl, a.exposicion, p);
+    this.acabado.dibujar(this.gl, a.exposicion + (EXPOSICION_CUEVA - a.exposicion) * this.encierro, p);
   }
 
   /** Sol o luna con sombras, siguiendo a quien juega, y la luz pareja del cielo. */
@@ -240,11 +256,20 @@ export class Render {
     // Las criaturas y objetos de los paquetes también echan sombra.
     this.objetos.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) { o.receiveShadow = true; o.castShadow = !o.material.transparent; } });
     const [x, y, z] = j.jugador.ojos;
-    const cerca = [...j.mundo.luces.values()]
+    this.encierroMeta = encierro(j.mundo, [x, y, z]);
+    const cerca = [...j.mundo.luces.values(), ...this.luces]
       .map((l) => ({ l, d: Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) - l.radio })).sort((a, b) => a.d - b.d);
-    comunes.uLuces.value = Math.min(LUCES, cerca.filter((c) => c.d < 40).length);
+    // El primer lugar queda para lo que se lleva en la mano.
+    this.elegidas = [this.deMano, ...cerca.filter((c) => c.d < 40).slice(0, LUCES - 1).map((c) => c.l)];
+    comunes.uLuces.value = this.elegidas.length;
+  }
+  /** Un bloque con luz también alumbra en la mano, un poco menos que puesto. */
+  private moverLuces(j: Juego, ojo: Vec3): void {
+    const n = j.inventario.actual, luz = j.inventario.cuenta(n) ? j.registro.bloques[n]?.luz : undefined, d = j.jugador.mirada, m = this.deMano;
+    m.radio = luz ? luz.radio * 0.9 : 0;
+    if (luz) { m.color = luz.color; m.pos = [ojo[0] + d[0] * 0.3, ojo[1] - 0.2, ojo[2] + d[2] * 0.3]; }
     for (let i = 0; i < LUCES; i++) {
-      const l = cerca[i]?.l;
+      const l = this.elegidas[i];
       this.u.uLuzPos.value[i]!.set(...(l?.pos ?? [0, 0, 0]), l?.radio ?? 0);
       this.u.uLuzCol.value[i]!.set(...(l?.color ?? [0, 0, 0]));
     }

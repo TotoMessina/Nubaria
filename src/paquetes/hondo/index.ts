@@ -19,7 +19,7 @@ export default {
     let llamadores: Interactuable[] = [];
 
     r.bloque({
-      id: 'hondo:sueno', nombre: 'Ámbar gris', arriba: '#ece2c4', lado: '#c3b8e2', textura: 'cristal', pisada: 'cristal', dureza: 0.5, brillo: 0.9, rebote: 0.9,
+      id: 'hondo:sueno', nombre: 'Ámbar gris', detalle: 'Regalo de la ballena. Alumbra y rebota', arriba: '#ece2c4', lado: '#c3b8e2', textura: 'cristal', pisada: 'cristal', dureza: 0.5, brillo: 0.9, rebote: 0.9,
       luz: { color: [0.75, 0.65, 1], radio: 14 },
     });
 

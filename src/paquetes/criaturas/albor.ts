@@ -15,6 +15,9 @@ export interface Visita { pos: Vec3; agachado: boolean; rapidez: number }
 export class Albor {
   animo: 'pasta' | 'mira' | 'huye' = 'pasta';
   readonly cuerpo: Andante;
+  /** Veces que comió de la mano. */
+  comidas = 0;
+  private masca = 0;
   private sustos = 0;
   private reloj = 2;
   private queda = ESTADIA;
@@ -25,7 +28,9 @@ export class Albor {
   get centro(): Vec3 { const [x, y, z] = this.cuerpo.pos; return [x, y + 0.9, z]; }
 
   /** Huyendo no se deja: no alcanza con acorralarlo. */
-  get tranquilo(): boolean { return this.animo !== 'huye'; }
+  get tranquilo(): boolean { return this.animo !== 'huye' && this.masca <= 0; }
+  /** Le convidaron: se queda más tiempo, pero sólo mientras no lo asusten. */
+  comer(): void { this.comidas++; this.masca = 1.2; this.queda = Math.max(this.queda, 60); }
 
   /** Se dejó acariciar: se aleja al trote y no vuelve por un rato. */
   despedir(de: Vec3): void {
@@ -38,6 +43,7 @@ export class Albor {
   actualizar(m: Mundo, v: Visita, dt: number): Suceso | null {
     const c = this.cuerpo, [dx, dz, plano] = hacia(c.pos, v.pos), lejos = Math.hypot(plano, v.pos[1] - c.pos[1]);
     this.reloj -= dt;
+    this.masca -= dt;
     if ((this.queda -= dt) <= 0 || c.pos[1] < -14) return 'seVa';
     if (this.animo === 'huye') {
       // En un borde cambia de lado en vez de tirarse.

@@ -33,7 +33,7 @@ export default {
       alUsar(j, pos) {
         const esquirla = j.registro.num('base:esquirla');
         if (!j.inventario.gastar(esquirla, COSTO)) {
-          j.avisar(`Este faro pide ${COSTO} esquirlas. Tenés ${j.inventario.cuenta(esquirla)}.`);
+          j.avisar(`Este faro pide ${COSTO} diamantes. Tenés ${j.inventario.cuenta(esquirla)}.`);
           return true;
         }
         j.ponerBloque(pos, ENCENDIDO);

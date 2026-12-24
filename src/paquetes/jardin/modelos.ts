@@ -17,7 +17,7 @@ const bayita = (f: Color, verde: Color, pos: Tres, r: number) => [
   pieza(bola(r, 11), f, pos, [1.12, 0.92, 1.12]),
   ...vuelta(4, (_, __, a) => pieza(lamina(r * 0.95, r * 0.55, r * -0.35, 0.3, 3), verde, [pos[0], pos[1] - r * 0.95, pos[2]], [1, 1, 1], [0, -a, 0.2])),
 ];
-/** Mata baja con bayas pálidas que flotan sobre las hojas, atadas por un hilo. */
+/** Mata baja con arándanos que flotan sobre las hojas, atadas por un hilo. */
 export const baya: Dibujo = (e, h, f) => e === 1 ? brote(h) : unir(
   ...vuelta(7, (_, __, a, i) => hoja(h, a, 0.02, 0.42 + (i % 3) * 0.05, 0.2, 0.75 + (i % 2) * 0.2, 0.24)),
   ...vuelta(4, (_, __, a) => hoja(h, a + 0.4, 0.04, 0.28, 0.13, 1.15, 0.08)),
@@ -28,10 +28,10 @@ export const baya: Dibujo = (e, h, f) => e === 1 ? brote(h) : unir(
 );
 
 const raiz = (f: Color) => [
-  pieza(torno([[0, -0.16], [0.02, -0.1], [0.05, -0.04], [0.15, 0.04], [0.215, 0.15], [0.2, 0.26], [0.13, 0.335], [0.05, 0.35], [0, 0.345]], 14), f, [0, 0, 0]),
-  ...[0.12, 0.2, 0.28].map((y, i) => pieza(new THREE.TorusGeometry([0.202, 0.213, 0.183][i]!, 0.004, 4, 16), '#c96a3c', [0, y, 0], [1, 1, 1], [Math.PI / 2 + 0.05 * (i - 1), 0, 0])),
+  pieza(torno([[0, -0.19], [0.018, -0.16], [0.045, -0.06], [0.08, 0.06], [0.112, 0.2], [0.122, 0.28], [0.1, 0.335], [0.045, 0.35], [0, 0.345]], 14), f, [0, 0, 0]),
+  ...[-0.01, 0.1, 0.24].map((y, i) => pieza(new THREE.TorusGeometry([0.057, 0.089, 0.117][i]!, 0.004, 4, 16), '#c96a3c', [0, y, 0], [1, 1, 1], [Math.PI / 2 + 0.05 * (i - 1), 0, 0])),
 ];
-/** Penacho de hojas azules; maduro, la raíz encendida asoma de la tierra. */
+/** Penacho de hojas; madura, la zanahoria asoma de la tierra. */
 export const nabo: Dibujo = (e, h, f) => e === 1 ? brote(h) : unir(
   ...vuelta(e === 3 ? 7 : 5, (_, __, a, i) => hoja(h, a, e === 3 ? 0.33 : 0.02, 0.4 + (i % 2) * 0.07, 0.15, 1.0 + (i % 2) * 0.22, 0.13)),
   ...(e === 3 ? raiz(f) : []),
@@ -61,7 +61,7 @@ export type Fruto = (hoja: Color, fruto: Color) => THREE.BufferGeometry;
 export const frutoBaya: Fruto = (h, f) => unir(...vuelta(3, (c, s, _, i) => bayita(f, h, [c * 0.075, 0.05 + i * 0.05, s * 0.075], 0.075)).flat());
 export const frutoNabo: Fruto = (h, f) => {
   const g = unir(...raiz(f), ...vuelta(5, (_, __, a, i) => hoja(h, a, 0.34, 0.2 + (i % 2) * 0.06, 0.09, 1.15, 0.05)));
-  return g.scale(0.58, 0.58, 0.58).translate(0, -0.02, 0);
+  return g.scale(0.66, 0.8, 0.66).translate(0, -0.06, 0);
 };
 export const frutoSoplo: Fruto = (h, f) => unir(...flor(f, 0.1, 0.72), pieza(tubo([[0, 0.1, 0], [0.01, 0, 0.01], [0, -0.1, 0]], 0.012, 0.8, 5), h, [0, 0, 0]), hoja(h, 0.6, -0.04, 0.12, 0.06, 0.5, 0.03));
 /** Tres semillas con forma de gota y la punta verde. */

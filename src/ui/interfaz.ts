@@ -362,7 +362,7 @@ export class Interfaz {
       return e;
     };
     const usos = registro.recetas.filter((r) => b.id in r.pide).map((r) => registro.def(registro.num(r.da)).nombre);
-    $('ficha').replaceChildren(this.icono(n), nodo('div', '', nodo('b', '', b.nombre), nodo('p', '', b.detalle ?? (usos.length ? `Sirve para: ${usos.join(', ')}.` : ''))),
+    $('ficha').replaceChildren(this.icono(n), nodo('div', '', nodo('b', '', b.nombre), nodo('p', '', [b.detalle ? `${b.detalle}.` : '', usos.length ? `Con esto se hace: ${[...new Set(usos)].join(', ').toLowerCase()}.` : ''].filter(Boolean).join(' '))),
       nodo('div', 'acciones',
         ...(!b.colocable ? [] : [lugar >= 0 ? boton('f-barra', 'Sacar de la barra', () => inv.despejar(lugar)) : boton('f-barra', 'Poner en la barra', () => { const libre = inv.barra.indexOf(0); inv.poner(libre >= 0 ? libre : inv.elegido, n); })]),
         boton('f-una', cant > 1 ? 'Tirar 1' : 'Tirar', () => this.juego.tirar(false, n)),

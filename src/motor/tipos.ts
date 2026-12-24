@@ -150,12 +150,37 @@ export interface Interactuable {
   alUsar(juego: Juego): void;
 }
 
+/** Una casilla de un intercambio: un objeto (`id`) o algo que no se lleva encima, dibujado con un signo. */
+export interface Pieza {
+  id?: string;
+  signo?: string;
+  color?: Color;
+  /** Cómo se llama, si no es un objeto. */
+  que?: string;
+  cantidad: number;
+  /** Cuánto hay ya de lo que se pide. */
+  hay?: number;
+}
+/** Un renglón de la lista de intercambios: lo que se entrega y lo que se recibe. */
+export interface Trato { pide: Pieza[]; da: Pieza[]; detalle?: string }
+
 export interface Dialogo {
   nombre: string;
   color: Color;
   parrafos: string[];
   /** Si la acción no abre otro diálogo, se vuelve al juego. */
-  opciones: { texto: string; accion?(): void }[];
+  opciones: {
+    texto: string;
+    accion?(): void;
+    /** Con esto se dibuja como intercambio, en la lista de la izquierda, en vez de como botón. */
+    trato?: Trato;
+  }[];
+  /** A qué se dedica; va al lado del nombre. */
+  oficio?: string;
+  /** Barra bajo el nombre. `parte` va de 0 a 1. */
+  avance?: { texto: string; parte: number };
+  /** Intercambios que se ven pero todavía no se pueden hacer. */
+  tratos?: Trato[];
 }
 
 /** Renglones que se ven bajo los corazones, por ejemplo las misiones en curso. */

@@ -28,11 +28,11 @@ export default {
       });
       r.bloque({ id: fruto, nombre: p.fruto, arriba: p.color, detalle: p.detalle, miniatura: () => p.miniatura(p.hoja, p.color), enMano: (j) => p.usar(j) });
       r.bloque({
-        id: semilla, nombre: `Semilla de ${p.nombre}`, arriba: p.color, lado: p.hoja, detalle: 'Se siembra en suelo fértil', miniatura: () => semillas(p.hoja, p.color),
+        id: semilla, nombre: `Semilla de ${p.nombre}`, arriba: p.color, lado: p.hoja, detalle: 'Clic derecho sobre pasto, nieve, tierra negra o arena rosa', miniatura: () => semillas(p.hoja, p.color),
         enMano(j, a) {
           if (!a) return false;
           const pos: Vec3 = [a.pos[0], a.pos[1] + 1, a.pos[2]];
-          if (a.normal[1] !== 1 || !esFertil(j.registro, a.num)) { j.avisar('Las semillas van sobre musgo, nieve, turba o arena rosa.', 2200); return false; }
+          if (a.normal[1] !== 1 || !esFertil(j.registro, a.num)) { j.avisar('Las semillas van sobre pasto, nieve, tierra negra o arena rosa.', 2200); return false; }
           if (!j.mundo.dentro(...pos) || j.mundo.get(...pos)) return false;
           j.ponerBloque(pos, idEtapa(p, 1));
           sonar({ tono: 240, hasta: 340, dura: 0.1, onda: 'triangle' });
@@ -41,7 +41,7 @@ export default {
       });
       r.receta({ da: semilla, cantidad: 2, pide: { [fruto]: 1 } });
     }
-    r.bloque({ id: 'jardin:compota', nombre: 'Compota tibia', arriba: '#ffb27a', lado: '#b8506a', detalle: 'Se come: llena toda la vida', miniatura: () => frasco('#a8604a', '#e9d3a8'), enMano: (j) => comer(j, j.salud.max) });
+    r.bloque({ id: 'jardin:compota', nombre: 'Compota', arriba: '#ffb27a', lado: '#b8506a', detalle: 'Se come: llena toda la vida', miniatura: () => frasco('#a8604a', '#e9d3a8'), enMano: (j) => comer(j, j.salud.max) });
     r.receta({ da: 'jardin:compota', cantidad: 1, pide: { 'jardin:baya': 2, 'jardin:nabo': 1 } });
     r.darAlInicio('jardin:semilla-baya', 2);
 

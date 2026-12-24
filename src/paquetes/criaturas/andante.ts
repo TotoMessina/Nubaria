@@ -10,7 +10,7 @@ export class Andante {
   enSuelo = false;
   /** Hacia dónde mira, en radianes: 0 es +z. */
   rumbo = 0;
-  constructor(readonly pos: Vec3, readonly medio: number, readonly alto: number) {}
+  constructor(readonly pos: Vec3, readonly medio: number, public alto: number) {}
 
   private toca(m: Mundo, p: Vec3): boolean { return choca(m, ...p, this.medio, this.alto); }
   /** ¿Hay piso hasta `hondo` bloques por debajo de ese punto? */

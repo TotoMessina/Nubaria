@@ -76,12 +76,19 @@ export class Persona {
   private fuego: THREE.Mesh;
   private seg = Math.random() * 9;
   private pestaneo = 2;
+  private piernas: THREE.Mesh[];
+  private pollera: THREE.Mesh | null = null;
+  private largoPaso: number;
+  private paso = 0;
 
   constructor(p: Personaje) {
     const suave = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62 }, 0.12), tela = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.92 }, 0.6);
     const poner = (a: THREE.Object3D, m: THREE.Material, ...g: G[]) => { const x = new THREE.Mesh(unir(...g), m); a.add(x); return x; };
     const { cabeza, ropa, piernas, manga, puno } = PINTAS[p.pinta](p);
-    poner(this.objeto, tela, ...piernas);
+    // Las dos últimas piezas son las piernas, que giran desde la cadera; el resto es la pollera.
+    if (piernas.length > 2) this.pollera = poner(this.objeto, tela, ...piernas.slice(0, -2));
+    this.largoPaso = piernas.length > 2 ? 0.3 : 0.5;
+    this.piernas = piernas.slice(-2).map((g) => { const x = poner(this.objeto, tela, g.translate(0, -CADERA, 0)); x.position.y = CADERA; return x; });
     this.objeto.add(this.tronco);
     poner(this.tronco, tela, ...ropa);
 
@@ -116,6 +123,39 @@ export class Persona {
     this.farol.add(this.fuego, vidrio);
   }
 
+  /** Mueve piernas y brazo según lo rápido que camina. Va después de `animar`. */
+  caminar(dt: number, rapidez: number): void {
+    this.paso += dt * rapidez * 4.2;
+    const k = Math.min(1, rapidez / 1.4), s = Math.sin(this.paso);
+    this.piernas.forEach((x, i) => { x.rotation.x = (i ? -s : s) * this.largoPaso * k; });
+    this.tronco.position.y += Math.abs(Math.cos(this.paso)) * 0.025 * k;
+    this.brazoLibre.rotation.x += s * 0.45 * k;
+  }
+  /** Golpea o amasa con la mano libre. Va después de `animar`. */
+  trabajar(): void { this.brazoLibre.rotation.x = -0.95 + Math.sin(this.seg * 5.5) * 0.45; this.cabeza.rotation.x = 0.3; }
+  /** Levanta los brazos y salta en el lugar. Va después de `animar`. */
+  bailar(): void {
+    const s = this.seg * 6;
+    this.brazoLibre.rotation.x = -2.5 + Math.sin(s) * 0.35;
+    this.tronco.rotation.z = Math.sin(s / 2) * 0.09;
+    this.tronco.position.y += Math.abs(Math.sin(s / 2)) * 0.05;
+    this.piernas.forEach((x, i) => { x.rotation.x = Math.max(0, i ? Math.sin(s / 2) : -Math.sin(s / 2)) * -0.35; });
+  }
+  /** De 0 a 1. Cuanto más chico, más grande es la cabeza respecto del cuerpo. */
+  crecer(k: number): void { this.objeto.scale.setScalar(k); this.cabeza.scale.setScalar(1 + (1 - k) * 0.7); }
+  /** Para dormir se deja la lámpara, se estiran brazos y piernas y se cierran los ojos. */
+  dormir(si: boolean): void {
+    this.farol.visible = !si;
+    // Queda debajo de la frazada, y la atravesaría.
+    if (this.pollera) this.pollera.visible = !si;
+    if (!si) return;
+    this.parpados.visible = true;
+    this.brazo.rotation.x = 0.8;
+    this.brazoLibre.rotation.x = 0;
+    this.cabeza.rotation.set(0, 0, 0);
+    for (const p of this.piernas) p.rotation.x = 0;
+  }
+
   /** `giro` e `inclina`: hacia dónde mira la cabeza respecto del cuerpo. */
   animar(dt: number, giro: number, inclina: number, llama: boolean): void {
     this.seg += dt;
@@ -137,6 +177,7 @@ export class Persona {
 
 interface Ropa { cabeza: G[]; ropa: G[]; piernas: G[]; manga: string; puno: string }
 const oscurecer = (c: string, k: number): Color => `#${new THREE.Color(c).multiplyScalar(k).getHexString()}`;
+const CADERA = 0.9;
 const TRONCO: Corte[] = [[0.82, 0, 0.13, 0.1], [0.88, 0, 0.158, 0.115], [0.98, 0, 0.145, 0.105], [1.1, 0.004, 0.146, 0.108], [1.22, 0.008, 0.158, 0.114], [1.31, 0, 0.16, 0.1], [1.365, -0.006, 0.125, 0.08], [1.4, -0.006, 0.066, 0.064]];
 const pecho = (x: number, y: number, afuera: number) => { const [, z, an, fo] = corteEn(TRONCO, y); return z + (fo + afuera) * Math.sqrt(Math.max(0, 1 - (x / (an + afuera)) ** 2)); };
 /** Prenda que sigue el tronco, un poco más afuera. */

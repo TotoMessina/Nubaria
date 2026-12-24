@@ -1,9 +1,11 @@
 import { sonar } from '../../motor/sonido';
 import type { Paquete } from '../../motor/tipos';
 import { comer } from '../jardin/plantas';
-import { BRUMINA, cuantos, elegir, FAROLITO, MANTA, type Captura } from './captura';
+import { aguas } from './aguas';
+import { BRUMINA, COMETA, cuantos, elegir, FAROLITO, LUNA, MANTA, type Captura } from './captura';
 import { DibujoPesca } from './dibujo';
 import { Linea, type Suceso } from './linea';
+import { cometa, luna } from './especiales';
 import { brumina, cana, farolito, guiso, manta } from './modelos';
 
 export const CANA = 'pesca:cana', GUISO = 'pesca:guiso';
@@ -30,7 +32,7 @@ export default {
         if (linea.estado === 'libre') {
           if (linea.lanzar(j.mundo, j.jugador.ojos, j.jugador.mirada)) sonar({ tono: 900, hasta: 260, dura: 0.35, volumen: 0.07 });
           else j.avisar('Tirá la línea hacia el vacío, parado en el borde.', 2200);
-        } else if (linea.tiron(() => (trae = elegir(r, j.esNoche, datos.sinTesoro, new Set(datos.sacadas))).fuerza)) {
+        } else if (linea.tiron(() => (trae = elegir(r, j.esNoche, datos.sinTesoro, new Set(datos.sacadas), Math.random, aguas.evento)).fuerza)) {
           sonar({ tono: 300, hasta: 720, dura: 0.16, onda: 'triangle', volumen: 0.11 });
           if (!datos.capturas) j.avisar('¡Enganchó! Mantené el clic derecho para recoger y soltalo cuando tire: si se llena el anillo del centro, se corta.', 8000);
         }
@@ -39,12 +41,24 @@ export default {
     });
     r.receta({ da: CANA, cantidad: 1, pide: { 'base:tronco': 2, 'base:fronda': 3, 'base:esquirla': 1 } });
 
-    r.bloque({ id: BRUMINA, nombre: 'Brumina', arriba: '#7fa3c9', lado: '#eef3f7', detalle: 'Se come: cura un corazón', miniatura: brumina, enMano: (j) => comer(j, 2) });
-    r.bloque({ id: FAROLITO, nombre: 'Pez farolito', arriba: '#ffe08a', lado: '#4a4478', detalle: 'Se come: cura dos corazones. También sirve para hacer lámparas', miniatura: farolito, enMano: (j) => comer(j, 4) });
-    r.bloque({ id: MANTA, nombre: 'Manta de bruma', arriba: '#3f6f7d', lado: '#f1ead8', detalle: 'Se come: cura cuatro corazones', miniatura: manta, enMano: (j) => comer(j, 8) });
-    r.bloque({ id: GUISO, nombre: 'Guiso de bruma', arriba: '#e0a25a', lado: '#8a5a44', detalle: 'Se come: llena toda la vida', miniatura: guiso, enMano: (j) => comer(j, j.salud.max) });
+    r.bloque({ id: BRUMINA, nombre: 'Sardina', arriba: '#7fa3c9', lado: '#eef3f7', detalle: 'Se come: cura un corazón', miniatura: brumina, enMano: (j) => comer(j, 2) });
+    r.bloque({ id: FAROLITO, nombre: 'Pez linterna', arriba: '#ffe08a', lado: '#4a4478', detalle: 'Se come: cura dos corazones. También sirve para hacer lámparas', miniatura: farolito, enMano: (j) => comer(j, 4) });
+    r.bloque({ id: MANTA, nombre: 'Mantarraya', arriba: '#3f6f7d', lado: '#f1ead8', detalle: 'Se come: cura tres corazones', miniatura: manta, enMano: (j) => comer(j, 6) });
+    r.bloque({
+      id: COMETA, nombre: 'Pez volador', arriba: '#9fd0ff', lado: '#ffe9b0', detalle: 'Se come: cura dos corazones y te lanza hacia arriba', miniatura: cometa,
+      enMano(j) {
+        j.curar(4);
+        j.jugador.empujar([0, 20, 0]);
+        const [x, y, z] = j.jugador.pos;
+        j.render.particulas.estallar([x - 0.5, y, z - 0.5], { arriba: '#9fd0ff', lado: '#ffe9b0' }, 40);
+        sonar({ tono: 300, hasta: 1400, dura: 0.5, volumen: 0.1 });
+        return true;
+      },
+    });
+    r.bloque({ id: LUNA, nombre: 'Pez luna', arriba: '#e9e4ff', lado: '#c8b4ff', detalle: 'Se come: cura cinco corazones', miniatura: luna, enMano: (j) => comer(j, 10) });
+    r.bloque({ id: GUISO, nombre: 'Guiso de pescado', arriba: '#e0a25a', lado: '#8a5a44', detalle: 'Se come: cura cuatro corazones', miniatura: guiso, enMano: (j) => comer(j, 8) });
     r.receta({ da: GUISO, cantidad: 1, pide: { [BRUMINA]: 2, 'jardin:baya': 1 } });
-    r.receta({ da: 'base:lampara', cantidad: 3, pide: { [FAROLITO]: 1, 'base:pizarra': 1 } });
+    r.receta({ da: 'base:lampara', cantidad: 2, pide: { [FAROLITO]: 1, 'base:pizarra': 1 } });
 
     r.sistema({
       id: 'pesca',
@@ -63,7 +77,8 @@ export default {
       actualizar(j, dt) {
         const p = j.jugador, lleva = j.inventario.actual === r.num(CANA) && j.inventario.cuenta(j.inventario.actual) > 0, luchaba = linea.estado === 'lucha';
         if (!lleva) linea.volver();
-        const s = linea.actualizar(j.mundo, p.ojos, j.entrada.coloca, 1 + j.lluvia * LLUVIA, dt);
+        linea.nivel = aguas.nivel;
+        const s = linea.actualizar(j.mundo, p.ojos, j.entrada.coloca, (1 + j.lluvia * LLUVIA) * aguas.prisa, dt);
         apretado = j.entrada.coloca;
         const avisos: Partial<Record<Suceso, () => void>> = {
           cae() {

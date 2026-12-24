@@ -32,15 +32,15 @@ export function comer(juego: Juego, puntos: number): boolean {
 
 export const plantas: DefPlanta[] = [
   {
-    id: 'baya', nombre: 'baya nube', fruto: 'Baya nube', hoja: '#b4dc6e', color: '#dcd3ff', dibujo: baya, miniatura: frutoBaya, detalle: 'Se come: cura un corazón y medio', tarda: 45,
+    id: 'baya', nombre: 'arándano', fruto: 'Arándano', hoja: '#8fb35a', color: '#5468c4', dibujo: baya, miniatura: frutoBaya, detalle: 'Se come: cura un corazón y medio', tarda: 45,
     silvestre: { bosque: 4, hongos: 3 }, usar: (j) => comer(j, 3),
   },
   {
-    id: 'nabo', nombre: 'nabo de brasa', fruto: 'Nabo de brasa', hoja: '#6f8fc4', color: '#ff8a4f', dibujo: nabo, miniatura: frutoNabo, detalle: 'Se come: cura tres corazones', tarda: 80,
+    id: 'nabo', nombre: 'zanahoria', fruto: 'Zanahoria', hoja: '#6fa052', color: '#ff8433', dibujo: nabo, miniatura: frutoNabo, detalle: 'Se come: cura tres corazones', tarda: 80,
     silvestre: { escarcha: 4 }, usar: (j) => comer(j, 6),
   },
   {
-    id: 'soplo', nombre: 'flor de soplo', fruto: 'Flor de soplo', hoja: '#a9668f', color: '#ffe08a', dibujo: soplo, miniatura: frutoSoplo, detalle: 'Al usarla te lanza hacia arriba', tarda: 60,
+    id: 'soplo', nombre: 'diente de león', fruto: 'Diente de león', hoja: '#7fa04c', color: '#ffd84a', dibujo: soplo, miniatura: frutoSoplo, detalle: 'Clic derecho: la soplás y te lanza hacia arriba', tarda: 60,
     silvestre: { prisma: 4, bosque: 1 },
     usar(j) {
       j.jugador.empujar([0, 16, 0]);

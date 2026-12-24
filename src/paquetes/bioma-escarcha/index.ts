@@ -7,9 +7,9 @@ export default {
   id: 'bioma-escarcha',
   requiere: ['base', 'archipielago'],
   instalar(r) {
-    r.bloque({ id: 'escarcha:nieve', nombre: 'Nieve', amortigua: 0.4, arriba: '#eaeff5', lado: '#dfe6ee', textura: 'nieve', dureza: 0.25 });
-    r.bloque({ id: 'escarcha:hielo', nombre: 'Hielo', pisada: 'cristal', arriba: '#8fb6cb', lado: '#83acc3', textura: 'hielo', dureza: 0.5, brillo: 0.08, agarre: 0.07 });
-    r.bloque({ id: 'escarcha:farol', nombre: 'Farol helado', pisada: 'cristal', arriba: '#cfe6f5', lado: '#bcdcf0', textura: 'farol', dureza: 0.4, brillo: 0.9, luz: { color: [0.4, 0.68, 1], radio: 9 } });
+    r.bloque({ id: 'escarcha:nieve', nombre: 'Nieve', detalle: 'Amortigua las caídas. Se puede sembrar encima', amortigua: 0.4, arriba: '#eaeff5', lado: '#dfe6ee', textura: 'nieve', dureza: 0.25 });
+    r.bloque({ id: 'escarcha:hielo', nombre: 'Hielo', detalle: 'Resbala: cuidado cerca de los bordes', pisada: 'cristal', arriba: '#8fb6cb', lado: '#83acc3', textura: 'hielo', dureza: 0.5, brillo: 0.08, agarre: 0.07 });
+    r.bloque({ id: 'escarcha:farol', nombre: 'Farol de hielo', detalle: 'Alumbra con luz azul', pisada: 'cristal', arriba: '#cfe6f5', lado: '#bcdcf0', textura: 'farol', dureza: 0.4, brillo: 0.9, luz: { color: [0.4, 0.68, 1], radio: 9 } });
     r.receta({ da: 'escarcha:farol', cantidad: 2, pide: { 'escarcha:hielo': 2, 'base:esquirla': 1 } });
     lanza(r);
     r.bioma({

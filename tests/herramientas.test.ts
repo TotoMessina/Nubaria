@@ -9,7 +9,7 @@ const registro = crearRegistro(paquetes), n = (id: string) => registro.num(id);
 const herramientas = registro.bloques.filter((b) => b?.herramienta).map((b) => b!);
 
 it('todas se pueden fabricar, se explican y tienen un modelo que entra en la mano', () => {
-  expect(herramientas).toHaveLength(7);
+  expect(herramientas).toHaveLength(8);
   for (const h of herramientas) {
     expect(registro.recetas.some((r) => r.da === h.id), h.id).toBe(true);
     expect(h.detalle).toBeTruthy();

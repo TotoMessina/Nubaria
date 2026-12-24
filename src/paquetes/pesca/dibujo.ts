@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { Vec3 } from '../../motor/tipos';
 import { materialModelo } from '../../render/materiales';
 import { FOV } from '../../render/render';
-import { BRUMINA, FAROLITO, MANTA, type Captura } from './captura';
+import { BRUMINA, COMETA, FAROLITO, LUNA, MANTA, type Captura } from './captura';
 import type { Linea } from './linea';
+import { cometa, luna } from './especiales';
 import { alerta, brumina, bulto, corcho, farolito, manta } from './modelos';
 
 const PUNTOS = 24, ONDAS = 3;
@@ -24,7 +25,7 @@ export class DibujoPesca {
   private agita = 0;
 
   constructor() {
-    for (const [id, g] of [[BRUMINA, brumina()], [FAROLITO, farolito()], [MANTA, manta()], ['', bulto()]] as const) this.piezas.set(id, new THREE.Mesh(g, this.material));
+    for (const [id, g] of [[BRUMINA, brumina()], [FAROLITO, farolito()], [MANTA, manta()], [COMETA, cometa()], [LUNA, luna()], ['', bulto()]] as const) this.piezas.set(id, new THREE.Mesh(g, this.material));
     this.objeto.add(this.hilo, this.corcho, this.alerta, ...this.ondas, ...this.piezas.values());
     this.objeto.traverse((o) => { o.frustumCulled = false; });
     this.objeto.visible = false;

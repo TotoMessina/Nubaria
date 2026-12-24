@@ -19,7 +19,8 @@ export default {
       herramienta: { gesto: 'estocada', modelo: enMano },
       // Nunca se gasta: por eso siempre devuelve false.
       enMano(j) {
-        if (tiro.lanzar(j.mundo, j.jugador)) sonar({ tono: 240, hasta: 720, dura: 0.16, onda: 'triangle', volumen: 0.1 });
+        if (j.jugador.montura) j.avisar('Bajate para usar el gancho.', 1500);
+        else if (tiro.lanzar(j.mundo, j.jugador)) sonar({ tono: 240, hasta: 720, dura: 0.16, onda: 'triangle', volumen: 0.1 });
         return false;
       },
     });
@@ -33,7 +34,7 @@ export default {
         j.render.objetos.add(dibujo.objeto);
       },
       actualizar(j, dt) {
-        const lleva = j.inventario.actual === r.num(GANCHO) && j.inventario.cuenta(j.inventario.actual) > 0;
+        const lleva = j.inventario.actual === r.num(GANCHO) && j.inventario.cuenta(j.inventario.actual) > 0 && !j.jugador.montura;
         if (!lleva) tiro.soltar();
         const pasa = tiro.actualizar(j.mundo, j.jugador, j.entrada.salta, dt);
         if (pasa === 'clava') {

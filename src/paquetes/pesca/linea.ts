@@ -1,9 +1,8 @@
 import { rayo } from '../../motor/fisica';
 import type { Mundo } from '../../motor/mundo';
 import type { Vec3 } from '../../motor/tipos';
+import { BRUMA } from './aguas';
 
-/** Altura a la que se dibuja la bruma (ver `cieloF` en render/shaders.ts): ahí flota el corcho. */
-export const BRUMA = -6;
 const TIRO = 15, ALZA = 3, GRAVEDAD = 18;
 /** Segundos hasta el pique, y lo que dura: es el tiempo que hay para reaccionar. */
 const ESPERA = [3.5, 9] as const, VENTANA = 1.3;
@@ -27,6 +26,8 @@ export class Linea {
   recogido = 0;
   /** Lo que pescó está tirando: conviene aflojar. */
   tira = false;
+  /** Altura en la que flota el corcho. */
+  nivel = BRUMA;
   private sitio: Vec3 = [0, 0, 0];
   private vel: Vec3 = [0, 0, 0];
   private reloj = 0;
@@ -75,14 +76,16 @@ export class Linea {
       const l = Math.hypot(...this.vel);
       if (rayo(m, punta, this.vel.map((v) => v / l) as Vec3, l * dt, true)) { this.volver(); return 'erra'; }
       for (const e of [0, 1, 2] as const) punta[e] += this.vel[e] * dt;
-      if (punta[1] > BRUMA) return null;
-      punta[1] = BRUMA;
+      if (punta[1] > this.nivel) return null;
+      punta[1] = this.nivel;
       if (!despejada(m, ojos, punta)) { this.volver(); return 'erra'; }
       this.sitio = [...punta];
       this.estado = 'flota';
       this.esperar();
       return 'cae';
     }
+    // Con la marea, el corcho sube y baja.
+    punta[1] = sitio[1] = this.nivel;
     if (this.estado === 'flota') {
       this.reloj -= dt * prisa;
       if (this.reloj <= 0) { this.estado = 'pica'; this.reloj = VENTANA; return 'pica'; }

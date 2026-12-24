@@ -54,9 +54,9 @@ export const personajes: Personaje[] = [
       },
       {
         id: 'tila-bayas', meta: { tipo: 'traer', pide: { 'jardin:baya': 4 } }, premio: { cosas: { 'jardin:semilla-nabo': 2, 'jardin:semilla-soplo': 2 } },
-        pedido: ['¿Viste las bayas que flotan atadas a su mata? Juntame 4, que quiero hacer dulce.', 'Cosechalas con cuidado y la planta te vuelve a dar.'],
-        espera: 'Cuatro bayas nube. Si llueve crecen que da gusto.',
-        gracias: ['¡Mirá cómo tiran para arriba! Te cambio el favor por semillas de otras islas.', 'Ormo cultivaba nabos de brasa en la nieve. Si lo encontrás, decile que su huerta sigue acá.'],
+        pedido: ['¿Viste los arándanos que flotan atados a su mata? Juntame 4, que quiero hacer dulce.', 'Cosechalos con cuidado y la planta te vuelve a dar.'],
+        espera: 'Cuatro arándanos. Si llueve crecen que da gusto.',
+        gracias: ['¡Mirá cómo tiran para arriba! Te cambio el favor por semillas de otras islas.', 'Ormo cultivaba zanahorias en la nieve. Si lo encontrás, decile que su huerta sigue acá.'],
       },
       {
         id: 'tila-noche', nocturna: true, meta: { tipo: 'vencer', cuantos: 2 }, premio: { corazon: true },
@@ -66,7 +66,7 @@ export const personajes: Personaje[] = [
       },
       {
         id: 'tila-guiso', meta: { tipo: 'traer', pide: { 'pesca:guiso': 1 } }, premio: { cosas: { 'jardin:semilla-nabo': 3, 'base:esquirla': 5 } },
-        pedido: ['Mi abuela hacía un guiso con peces de la bruma. Hace años que no huelo uno.', '¿Me traés un guiso de bruma? Lleva 2 bruminas y 1 baya nube. La caña de pescar se arma en el taller; después es pararse en un borde y tener paciencia.'],
+        pedido: ['Mi abuela hacía un guiso con peces de la bruma. Hace años que no huelo uno.', '¿Me traés un guiso de pescado? Lleva 2 sardinas y 1 arándano. La caña de pescar se arma en el taller; después es pararse en un borde y tener paciencia.'],
         espera: 'Cuando el corcho se hunda, tirá. Y si el pez hace fuerza, aflojá: la línea se corta de puro apuro.',
         gracias: ['Mmm. Igualito. Le falta sal, pero a ella también le faltaba.', 'Tomá, para que tu huerta tenga de todo.'],
       },
@@ -79,12 +79,12 @@ export const personajes: Personaje[] = [
       {
         id: 'ormo-faro', meta: { tipo: 'faros', cuantos: 1 }, premio: { cosas: { 'escarcha:farol': 4 } },
         pedido: ['Mm. Pisás fuerte. Bien: el hielo respeta a los que pisan fuerte.', 'Yo cuidaba los faros. Los cinco. Una noche se apagaron juntos y la bruma trepó. Encendé uno, el que quieras, y vení a contarme si todavía alumbra.'],
-        espera: 'Cada faro pide 4 esquirlas. Buscá los haces rojos: marcan dónde están.',
+        espera: 'Cada faro pide 4 diamantes. Buscá los haces rojos: marcan dónde están.',
         gracias: ['Lo vi desde acá. Hacía años que no veía una sombra bien marcada.', 'Llevate estos faroles. Los hacía para el camino, cuando había camino.'],
       },
       {
         id: 'ormo-hielo', meta: { tipo: 'traer', pide: { 'escarcha:hielo': 8, 'base:esquirla': 2 } }, premio: { cosas: { 'clima:pararrayos': 1, 'jardin:compota': 2 } },
-        pedido: ['Los faros necesitan lentes, y las mías se rajaron con la última tormenta.', '8 bloques de hielo y 2 esquirlas. Yo las pulo, tengo tiempo.'],
+        pedido: ['Los faros necesitan lentes, y las mías se rajaron con la última tormenta.', '8 bloques de hielo y 2 diamantes. Yo los pulo, tengo tiempo.'],
         espera: 'Hielo hay por todos lados. Fijate de no patinar hasta el borde.',
         gracias: ['Buen hielo, sin burbujas. Tomá un pararrayos: con esto no se te arruina nada.', 'Te cuento algo que no le dije a Tila. La bruma no es humo. Es aliento. Algo respira ahí abajo.'],
       },
@@ -108,21 +108,21 @@ export const personajes: Personaje[] = [
     misiones: [
       {
         id: 'pipa-resorte', meta: { tipo: 'traer', pide: { 'hongos:laminilla': 4, 'hongos:tallo': 4 } }, premio: { cosas: { 'base:nubita': 8 } },
-        pedido: ['¡Cuidado con eso! Ah, no, no era nada. Hola. Pipa. Invento cosas. Algunas funcionan.', 'Necesito 4 laminillas y 4 tallos para una máquina de rebotar. Sí, los sombreros ya rebotan. Yo quiero rebotar mejor.'],
-        espera: '4 laminillas, que son lo verde de abajo del sombrero, y 4 tallos. ¡La máquina espera!',
-        gracias: ['¡Funciona! Bueno, explotó, pero hacia arriba, así que cuenta.', 'Quedaron 8 nubitas. Son tuyas.'],
+        pedido: ['¡Cuidado con eso! Ah, no, no era nada. Hola. Pipa. Invento cosas. Algunas funcionan.', 'Necesito 4 láminas de hongo y 4 tallos para una máquina de rebotar. Sí, los sombreros de hongo ya rebotan. Yo quiero rebotar mejor.'],
+        espera: '4 láminas, que son lo verde de abajo del hongo, y 4 tallos. ¡La máquina espera!',
+        gracias: ['¡Funciona! Bueno, explotó, pero hacia arriba, así que cuenta.', 'Quedaron 8 bloques de lana. Son tuyos.'],
       },
       {
         id: 'pipa-manto', meta: { tipo: 'traer', pide: { 'hongos:sombrero': 6, 'jardin:soplo': 2 } }, premio: { manto: true },
-        pedido: ['Te vi llegar planeando. Lindo. Pero bajás como una piedra educada.', 'Con 6 sombreros y 2 flores de soplo te coso un manto que cae casi sin caer.'],
-        espera: '6 sombreros y 2 flores de soplo. Las flores se dan en las islas rosas.',
+        pedido: ['Te vi llegar planeando. Lindo. Pero bajás como una piedra educada.', 'Con 6 sombreros de hongo y 2 dientes de león te coso un manto que cae casi sin caer.'],
+        espera: '6 sombreros de hongo y 2 dientes de león. Los dientes de león se dan en las islas rosas.',
         gracias: ['Probátelo. No, no te lo saques nunca más, lo cosí con vos adentro.', 'Desde ahora, cuando planees, vas a bajar mucho más despacio.'],
       },
       {
         id: 'pipa-farolito', meta: { tipo: 'traer', pide: { 'pesca:farolito': 1 } }, premio: { cosas: { 'corrientes:respiradero': 1, 'cofres:engranaje': 1 } },
-        pedido: ['¡Llegás justo! Necesito una lámpara que no se apague, no se rompa y, si puede ser, que nade.', 'O sea, un pez farolito. Andan por la bruma, pero sólo de noche. ¡No te lo comas en el camino!'],
-        espera: 'Un farolito. De noche, con caña, desde un borde. De día duermen, como la gente sensata.',
-        gracias: ['¡Hola, preciosura! Le voy a decir Tornillo. Va a vivir en un frasco enorme, con vista.', 'Tomá: un respiradero, que sopla para arriba, y un engranaje que me sobró. Creo que me sobró.'],
+        pedido: ['¡Llegás justo! Necesito una lámpara que no se apague, no se rompa y, si puede ser, que nade.', 'O sea, un pez linterna. Andan por la bruma, pero sólo de noche. ¡No te lo comas en el camino!'],
+        espera: 'Un pez linterna. De noche, con caña, desde un borde. De día duermen, como la gente sensata.',
+        gracias: ['¡Hola, preciosura! Le voy a decir Tornillo. Va a vivir en un frasco enorme, con vista.', 'Tomá: un ventilador, que sopla para arriba, y un engranaje que me sobró. Creo que me sobró.'],
       },
     ],
     despedida: ['Estoy diseñando una silla que no necesita piso. No te sientes todavía.'],
@@ -132,14 +132,14 @@ export const personajes: Personaje[] = [
     misiones: [
       {
         id: 'lirio-notas', meta: { tipo: 'traer', pide: { 'prisma:cristal': 5 } }, premio: { cosas: { 'prisma:nucleo': 2 } },
-        pedido: ['Shh. ¿Escuchás? Cada cristal guarda una nota, y cuanto más alto está, más aguda.', 'Me faltan 5 cristales para terminar mi instrumento. Tocalos antes de elegirlos, por favor.'],
-        espera: 'Cinco cristales sonoros. No hay apuro: el silencio también es parte.',
-        gracias: ['Oh, este desafina apenas. Es el mejor de todos.', 'Te dejo dos núcleos. Zumban bajito y espantan la bruma.'],
+        pedido: ['Shh. ¿Escuchás? Cada cuarzo guarda una nota, y cuanto más alto está, más aguda.', 'Me faltan 5 cuarzos rosas para terminar mi instrumento. Tocalos antes de elegirlos, por favor.'],
+        espera: 'Cinco cuarzos rosas. No hay apuro: el silencio también es parte.',
+        gracias: ['Oh, este desafina apenas. Es el mejor de todos.', 'Te dejo dos cuarzos luminosos. Zumban bajito y espantan la bruma.'],
       },
       {
         id: 'lirio-cancion', meta: { tipo: 'traer', pide: { 'prisma:nucleo': 1, 'escarcha:nieve': 5, 'hongos:turba': 5 } }, premio: { corazon: true },
-        pedido: ['Antes los fareros le tocaban a lo que duerme abajo. Quiero recordar cómo sonaba.', 'Para el eco necesito algo de cada isla: 1 núcleo, 5 de nieve y 5 de turba.'],
-        espera: '1 núcleo, 5 de nieve y 5 de turba. La nieve hace los silencios, la turba los graves.',
+        pedido: ['Antes los fareros le tocaban a lo que duerme abajo. Quiero recordar cómo sonaba.', 'Para el eco necesito algo de cada isla: 1 cuarzo luminoso, 5 de nieve y 5 de tierra negra.'],
+        espera: '1 cuarzo luminoso, 5 de nieve y 5 de tierra negra. La nieve hace los silencios, la tierra los graves.',
         gracias: ['Así era. Tres notas que bajan y una que se queda esperando.', 'Llevátela puesta: es un corazón más. Y si algún día eso despierta, tocásela.'],
       },
       {

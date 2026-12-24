@@ -120,10 +120,10 @@ export class FiguraPizpa extends Figura {
     this.alas = [-1, 1].map((k) => { const g = ala(); return this.sumar(k > 0 ? g : par(g)[1]!, this.material, [k * 0.06, 0.28, 0.07]); });
     this.carga = this.sumar(pieza(tallada(new THREE.BoxGeometry(0.13, 0.13, 0.13, 2, 2, 2), 0.008), color, [0, 0, 0]), this.material, [0, 0.03, -0.07]);
   }
-  actualizar(p: Pizpa, dt: number): void {
+  actualizar(p: Pick<Pizpa, 'pos' | 'vel' | 'rumbo' | 'botin'> & { animo: string; apoyada?: boolean }, dt: number): void {
     this.ubicar(p.pos, p.rumbo, dt);
     const golpe = this.seg * (p.animo === 'baja' ? 13 : 20), aleteo = Math.sin(golpe) * 0.75 + 0.12;
-    this.alas.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * aleteo; a.rotation.x = Math.cos(golpe) * 0.22; });
+    this.alas.forEach((a, i) => { const k = i ? 1 : -1; if (p.apoyada) a.rotation.set(0, k * 1.32, k * -0.12); else a.rotation.set(Math.cos(golpe) * 0.22, 0, k * aleteo); });
     this.objeto.rotation.x = Math.max(-0.5, Math.min(0.5, -p.vel[1] * 0.07));
     this.carga.visible = !!p.botin;
   }
@@ -138,13 +138,15 @@ export class FiguraAlbor extends Figura {
   private orejas: Malla[];
   private patas: Malla[];
   private cola: Malla;
-  constructor() {
+  /** `manta`: es de alguien y lleva una sobre el lomo. */
+  constructor(manta = false) {
     super();
     const pelo = '#8a5a35', panza = '#c9ab86', oscuro = '#6b4327';
     this.sumar(unir(
       piel(lomo([[-0.58, 1, 0.03, 0.04], [-0.54, 0.99, 0.13, 0.15], [-0.36, 0.97, 0.17, 0.2], [-0.08, 0.94, 0.17, 0.19], [0.2, 0.95, 0.17, 0.22], [0.38, 0.99, 0.13, 0.19], [0.5, 1.05, 0.07, 0.1]], 18, 26),
         (_x, y, z, n) => (z < -0.5 ? '#e6d9c2' : n < -0.65 ? panza : y > 1.11 ? oscuro : pelo), 0.14),
     ), this.material);
+    if (manta) this.sumar(piel(paño(14, 20, (u, v) => { const t = (v - 0.5) * 3.5; return [Math.sin(t) * 0.205, 0.945 + Math.cos(t) * 0.235, -0.3 + u * 0.48]; }), (_x, y, z) => (z < -0.26 || z > 0.14 || y < 0.94 ? '#e0b354' : Math.abs(z + 0.06) < 0.04 ? '#e9dcc0' : '#93372f'), 0.12), this.material);
     this.cola = this.sumar(piel(miembro([[0, 0, 0, 0.03], [0, -0.05, -0.05, 0.036], [0, -0.14, -0.06, 0.012]], 8), (_x, _y, z) => (z < -0.06 ? oscuro : '#efe6d6')), this.material, [0, 1.06, -0.55]);
     this.cuello.position.set(0, 1.04, 0.36);
     this.objeto.add(this.cuello);
@@ -170,7 +172,7 @@ export class FiguraAlbor extends Figura {
       ...[-1, 1].map((k) => piel(en(esfera(0.022, 8), [k * 0.012, -0.835, i < 2 ? 0.03 : 0.01], [0.6, 1, 1.4]), '#1f1712', 0)),
     ), this.material, [x!, 0.86, z!]));
   }
-  actualizar(a: Albor, dt: number): void {
+  actualizar(a: Pick<Albor, 'cuerpo'> & { animo: string }, dt: number): void {
     const c = a.cuerpo, v = Math.hypot(c.vel[0], c.vel[2]), pasta = a.animo === 'pasta' && v < 0.3, k = dt * 4;
     this.ubicar(c.pos, c.rumbo, dt);
     this.patas.forEach((p, i) => { p.rotation.x = Math.sin(this.seg * (v > 3 ? 14 : 5) + (v > 3 ? (i < 2 ? 0 : 2.4) : i === 0 || i === 3 ? 0 : Math.PI)) * Math.min(0.7, v * 0.25); });

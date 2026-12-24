@@ -4,12 +4,15 @@ import { sonar } from '../../motor/sonido';
 import type { Golpeable, Interactuable, Paquete, Vec3 } from '../../motor/tipos';
 import { Albor } from './albor';
 import { FiguraAlbor, FiguraPizpa, FiguraTopon } from './dibujo';
+import { cariño, COMIDA_CIERVO, COMIDA_URRACA, CONFIA, Mansos, trinar, type Guardado } from './mansos';
 import { Pizpa } from './pizpa';
 import { Topon } from './topon';
 
 const TOPONES = 2, CADA_TOPON = 14, DANO_TOPON = 3;
 /** Segundos que algo tiene que estar tirado para tentar a una pizpa, y descanso entre visitas. */
 const TIENTA = 8, CADA_PIZPA = 80;
+/** Descanso entre visitas de una urraca a la que le convidaron. */
+const VUELVE = 25;
 /** Segundos entre un albor y el siguiente. */
 const CADA_ALBOR = 170;
 /** Hazañas que avisa: un jabalí vencido después de chocar, o que se pasó del borde, y un ciervo que se dejó tocar. */
@@ -17,7 +20,7 @@ export const BURLADO = 'criaturas:topon', ACARICIADO = 'criaturas:albor';
 
 type Bicho<L, F> = { logica: L; figura: F; blanco: Golpeable; charla?: Interactuable };
 
-/** Tres animales con su propio juego: el jabalí (topón) embiste, la urraca (pizpa) roba y al ciervo (albor) hay que acercarse despacio. */
+/** Tres animales con su propio juego: el jabalí (topón) embiste, la urraca (pizpa) roba y al ciervo (albor) hay que acercarse despacio. A la urraca y al ciervo se los puede domesticar (ver mansos.ts). */
 export default {
   id: 'criaturas',
   requiere: ['base'],
@@ -25,6 +28,9 @@ export default {
     let topones: Bicho<Topon, FiguraTopon>[] = [], pizpa: Bicho<Pizpa, FiguraPizpa> | null = null, albor: Bicho<Albor, FiguraAlbor> | null = null;
     let esperaTopon = 0, esperaPizpa = 0, esperaAlbor = 0, oyendo = false, cargado = false;
     let vistos = new Set<string>(), tirado = new Map<Caido, number>();
+    const mansos = new Mansos();
+    /** Veces que la urraca comió lo que le dejaron. */
+    let confianza = 0, guardado: Guardado | null = null;
 
     const poner = <L, F extends FiguraTopon | FiguraPizpa | FiguraAlbor>(j: Juego, b: Bicho<L, F>): Bicho<L, F> => {
       j.render.objetos.add(b.figura.objeto);
@@ -70,7 +76,7 @@ export default {
             sonar({ tono: aturdido ? 330 : 210, hasta: 110, dura: 0.12, onda: 'square', volumen: 0.05 });
             if (t.vida) return;
             sonar({ tono: 190, hasta: 45, dura: 0.6, onda: 'triangle', volumen: 0.13 });
-            regar(juego, t.centro, [['hongos:turba', 3 + Math.floor(Math.random() * 3)], ['base:esquirla', 2], ['cofres:engranaje', Math.random() < 0.25 ? 1 : 0]]);
+            regar(juego, t.centro, [['hongos:turba', 3 + Math.floor(Math.random() * 3)], ['base:esquirla', 1], ['cofres:engranaje', Math.random() < 0.1 ? 1 : 0]]);
             juego.eventos.emitir('criatura:vencida', { tipo: 'topon' });
             if (t.choco) juego.eventos.emitir('hazana', { id: BURLADO });
           },
@@ -102,13 +108,28 @@ export default {
         logica: a, figura: new FiguraAlbor(),
         blanco: { radio: 0.75, centro: () => a.centro, alGolpear: () => a.espantar() },
         charla: {
-          get radio() { return a.tranquilo ? 0.9 : 0; }, rotulo: 'Acariciar al ciervo', centro: () => a.centro,
+          get radio() { return a.tranquilo ? 0.9 : 0; }, centro: () => a.centro,
+          get rotulo() { return convida(j) ? `Darle ${r.def(j.inventario.actual).nombre.toLowerCase()} al ciervo` : 'Acariciar al ciervo'; },
           alUsar(juego) {
             const c = a.centro;
+            if (convida(juego)) {
+              juego.inventario.gastar(juego.inventario.actual);
+              a.comer();
+              cariño(juego, c);
+              sonar({ tono: 220, hasta: 160, dura: 0.12, onda: 'triangle', volumen: 0.08 });
+              if (a.comidas < CONFIA) return juego.avisar(`El ciervo come de tu mano (${a.comidas} de ${CONFIA}). No te pares.`, 3000);
+              [523, 659, 784, 1047].forEach((tono, i) => sonar({ tono, dura: 0.7, volumen: 0.07, demora: i * 0.11 }));
+              sacar(juego, albor!);
+              albor = null;
+              esperaAlbor = CADA_ALBOR * 2;
+              mansos.sumarCiervo(juego, a.cuerpo.pos);
+              juego.eventos.emitir('hazana', { id: ACARICIADO });
+              return juego.avisar('¡El ciervo ya es tu amigo! Clic derecho para montarlo; agachado, para que te espere o te siga.', 8000);
+            }
             [523, 659, 784, 988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.7, volumen: 0.07, demora: i * 0.11 }));
             regar(juego, c, [['cofres:engranaje', 1], ['base:esquirla', 4], ['jardin:compota', 1], ['base:lampara', 2]]);
             juego.curar(juego.salud.max);
-            juego.avisar('El ciervo te apoya el hocico en la mano y se va al trote. Donde pastaba había algo enterrado.', 4500);
+            juego.avisar('El ciervo te apoya el hocico en la mano y se va al trote. Donde pastaba había algo enterrado.' + (mansos.ciervo ? '' : ' Con arándanos en la mano, quizás se quede.'), 6000);
             juego.eventos.emitir('hazana', { id: ACARICIADO });
             a.despedir(juego.jugador.pos);
           },
@@ -116,13 +137,23 @@ export default {
       });
     };
 
+    const convida = (j: Juego) => { const n = j.inventario.actual; return !mansos.ciervo && j.inventario.cuenta(n) > 0 && COMIDA_CIERVO.includes(r.def(n).id); };
+
     r.sistema({
       id: 'criaturas',
-      guardar: () => [...vistos],
-      cargar(_, datos) { vistos = new Set(datos as string[]); cargado = true; },
+      guardar: (j) => ({ vistos: [...vistos], confianza, ...mansos.guardar(j) }),
+      cargar(_, datos) {
+        // Las primeras partidas guardaban sólo la lista de vistos.
+        const d = Array.isArray(datos) ? { vistos: datos as string[] } : (datos as { vistos: string[]; confianza?: number } & Guardado);
+        vistos = new Set(d.vistos);
+        confianza = 'confianza' in d ? d.confianza ?? 0 : 0;
+        guardado = 'ciervo' in d ? d : null;
+        cargado = true;
+      },
       iniciar(j) {
-        if (!cargado) vistos = new Set();
+        if (!cargado) { vistos = new Set(); confianza = 0; guardado = null; }
         cargado = false;
+        mansos.iniciar(j, guardado);
         topones = []; pizpa = null; albor = null; tirado = new Map();
         esperaTopon = CADA_TOPON; esperaPizpa = 20; esperaAlbor = 45 + Math.random() * 60;
         if (oyendo) return;
@@ -131,6 +162,8 @@ export default {
       },
       actualizar(j, dt) {
         const { pos, agachado, vel } = j.jugador, m = j.mundo, noche = j.esNoche && !j.nocheEnCalma;
+
+        mansos.actualizar(j, dt);
 
         /* Topones: de noche, por el suelo y lejos de la luz. */
         if (noche && topones.length < TOPONES && (esperaTopon -= dt) <= 0) {
@@ -173,18 +206,30 @@ export default {
             if (!c.apoyado || b.herramienta || b.id.startsWith('cofres:')) continue;
             const t = (tirado.get(c) ?? 0) + dt;
             tirado.set(c, t);
-            if (t > TIENTA && d > 5 && d < 26) presa ??= c;
+            if (t > TIENTA && d > 5 && d < 26 && (!presa || COMIDA_URRACA.includes(b.id))) presa = c;
           }
-          if (presa && esperaPizpa <= 0) nuevaPizpa(j, presa);
+          // Con una urraca amiga no se acerca ninguna ladrona.
+          if (presa && !mansos.urraca && esperaPizpa <= 0) nuevaPizpa(j, presa);
         } else {
           const p = pizpa.logica, s = p.actualizar(m, j.caidos, pos, dt);
           pizpa.figura.actualizar(p, dt);
-          if (s === 'roba') {
-            presentar(j, 'pizpa', 'Una urraca te roba lo que dejaste tirado. Corré y pegale para que lo suelte.');
+          if (s === 'roba' && COMIDA_URRACA.includes(r.def(p.botin!.num).id)) {
+            p.soltar();
+            p.comio = true;
+            cariño(j, p.centro);
+            trinar();
+            if (++confianza >= CONFIA) {
+              sacar(j, pizpa);
+              pizpa = null;
+              mansos.sumarUrraca(j, p.pos);
+              j.avisar('¡La urraca ya es tu amiga! Te trae lo que queda tirado lejos, a veces un regalo, y espanta a las ladronas.', 8000);
+            } else j.avisar(`La urraca se comió lo que le dejaste (${confianza} de ${CONFIA}). Va a volver por más.`, 4500);
+          } else if (s === 'roba') {
+            presentar(j, 'pizpa', 'Una urraca te roba lo que dejaste tirado. Corré y pegale para que lo suelte. Si le dejás arándanos en el piso, quizás se haga amiga.');
             [1500, 1900, 1650].forEach((tono, i) => sonar({ tono, hasta: tono * 1.25, dura: 0.07, onda: 'triangle', volumen: 0.07, demora: i * 0.09 }));
           } else if (s === 'asusta') sonar({ tono: 1700, hasta: 1200, dura: 0.12, onda: 'triangle', volumen: 0.05 });
           else if (s === 'escapa') j.avisar('La urraca se escapó con lo que robó.', 2500);
-          else if (s === 'seFue') { sacar(j, pizpa); pizpa = null; esperaPizpa = CADA_PIZPA * (0.7 + Math.random() * 0.8); }
+          else if (s === 'seFue') { sacar(j, pizpa); pizpa = null; esperaPizpa = p.comio ? VUELVE : CADA_PIZPA * (0.7 + Math.random() * 0.8); }
         }
 
         /* Albor: de día, de a uno y de vez en cuando. */
@@ -197,7 +242,7 @@ export default {
           const a = albor.logica, c = a.centro, d = Math.hypot(...c.map((v, i) => v - pos[i]!));
           const s = j.esNoche ? 'seVa' : a.actualizar(m, { pos, agachado, rapidez: Math.hypot(vel[0], vel[2]) }, dt);
           albor.figura.actualizar(a, dt);
-          if (d < 24) presentar(j, 'albor', 'Hay un ciervo cerca. Si te ve de pie se asusta: agachate y acercate despacio.');
+          if (d < 24) presentar(j, 'albor', 'Hay un ciervo cerca. Si te ve de pie se asusta: agachate y acercate despacio. Si llevás arándanos en la mano, convidale.');
           if (s === 'asusta') sonar({ tono: 900, hasta: 1300, dura: 0.15, volumen: 0.05 });
           else if (s === 'seVa') {
             polvo(j, c, '#a98f6a', '#8a5a35', 14);

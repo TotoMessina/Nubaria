@@ -46,12 +46,12 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
     ['normal_fragment_maps', 'normal=normalize(normalMatrix*Nw);'],
     ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*bA.a*bA.a*2.;'],
     ['aomap_fragment', `
-      float tapado=mix(.28,1.,vTapa.x),cielo=mix(.22,1.,vTapa.y);
+      float tapado=mix(.28,1.,vTapa.x),cielo=mix(mix(.22,.035,uEncierro),1.,vTapa.y);
       reflectedLight.indirectDiffuse*=tapado*cielo;reflectedLight.directDiffuse*=mix(.7,1.,vTapa.x);
       vec3 Nm=normalize((vec4(normal,0.)*viewMatrix).xyz);
-      // Más allá de donde llegan las sombras, alcanza con saber si hay techo.
+      // Más allá de donde llegan las sombras, y bajo tierra para que no se cuele sol por las juntas, alcanza con saber si hay techo.
       float lejos=smoothstep(uSombra*.8,uSombra,length(vLugar-cameraPosition));
-      reflectedLight.directDiffuse*=mix(1.,smoothstep(.2,.9,vTapa.y),lejos);reflectedLight.directSpecular*=1.-lejos;
+      reflectedLight.directDiffuse*=mix(1.,smoothstep(.2,.9,vTapa.y),max(lejos,uEncierro));reflectedLight.directSpecular*=1.-lejos;
       reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamparas(vLugar,Nm)*mix(.5,1.,vTapa.x);
       {vec3 V=normalize(cameraPosition-vLugar),R=reflect(-V,Nm);float s=1.-roughnessFactor;
       reflectedLight.indirectSpecular+=mix(uHor,uCen,clamp(R.y,0.,1.))*(.04+.96*pow(1.-max(dot(Nm,V),0.),5.))*s*s*cielo*step(-.3,R.y);}`],

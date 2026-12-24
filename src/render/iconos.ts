@@ -34,14 +34,14 @@ export class Iconos {
     malla.setRotationFromEuler(giro);
     malla.position.copy(centro.clone()).multiplyScalar(-k).applyEuler(giro);
     // La foto no depende de la hora ni de las lámparas que haya cerca.
-    const { uHor, uCen, uLuces } = comunes, antes = [uHor.value.clone(), uCen.value.clone(), uLuces.value] as const;
-    uHor.value.set(0.6, 0.66, 0.72); uCen.value.set(0.3, 0.38, 0.5); uLuces.value = 0;
+    const { uHor, uCen, uLuces, uEncierro } = comunes, antes = [uHor.value.clone(), uCen.value.clone(), uLuces.value, uEncierro.value] as const;
+    uHor.value.set(0.6, 0.66, 0.72); uCen.value.set(0.3, 0.38, 0.5); uLuces.value = uEncierro.value = 0;
     gl.setRenderTarget(destino);
     gl.render(escena, camara);
     const datos = new Float32Array(ICONO * ICONO * 4);
     gl.readRenderTargetPixels(destino, 0, 0, ICONO, ICONO, datos);
     gl.setRenderTarget(null);
-    uHor.value.copy(antes[0]); uCen.value.copy(antes[1]); uLuces.value = antes[2];
+    uHor.value.copy(antes[0]); uCen.value.copy(antes[1]); uLuces.value = antes[2]; uEncierro.value = antes[3];
     const lienzo = document.createElement('canvas'), c = lienzo.getContext('2d')!, img = new ImageData(ICONO, ICONO);
     lienzo.width = lienzo.height = ICONO;
     for (let y = 0; y < ICONO; y++) for (let x = 0; x < ICONO; x++) {

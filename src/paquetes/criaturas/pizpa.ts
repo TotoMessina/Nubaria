@@ -17,6 +17,8 @@ export type Suceso = 'roba' | 'asusta' | 'escapa' | 'seFue';
 export class Pizpa {
   animo: 'baja' | 'huye' | 'sube' = 'baja';
   botin: { num: number; cantidad: number } | null = null;
+  /** Lo que se llevó era comida, y se la habían dejado. */
+  comio = false;
   readonly vel: Vec3 = [0, 0, 0];
   rumbo = 0;
   private reloj = 0;
@@ -51,7 +53,7 @@ export class Pizpa {
         return 'roba';
       }
       const v = Math.min(VUELA, 1.5 + lejos * 1.5);
-      this.volar(m, [dx * v, Math.max(-6, Math.min(6, alto * 3)), dz * v], dt);
+      volar(m, this, [dx * v, Math.max(-6, Math.min(6, alto * 3)), dz * v], dt);
       return null;
     }
     if (this.animo === 'huye') {
@@ -61,10 +63,10 @@ export class Pizpa {
       let piso = Math.floor(pos[1] + 0.5);
       while (piso > pos[1] - 8 && !m.solido(Math.floor(pos[0]), piso - 1, Math.floor(pos[2]))) piso--;
       const alto = piso > pos[1] - 8 ? piso + 1.1 + Math.sin(this.reloj * 5) * 0.35 - pos[1] : 0;
-      this.volar(m, [this.dir[0] * ESCAPA, Math.max(-5, Math.min(5, alto * 4)), this.dir[1] * ESCAPA], dt);
+      volar(m, this, [this.dir[0] * ESCAPA, Math.max(-5, Math.min(5, alto * 4)), this.dir[1] * ESCAPA], dt);
       return null;
     }
-    this.volar(m, [this.dir[0] * 4, SUBE, this.dir[1] * 4], dt);
+    volar(m, this, [this.dir[0] * 4, SUBE, this.dir[1] * 4], dt);
     return this.reloj <= 0 ? 'seFue' : null;
   }
 
@@ -83,17 +85,19 @@ export class Pizpa {
       if (nota > mejor) { mejor = nota; this.dir = [x, z]; }
     }
   }
-  private volar(m: Mundo, meta: Vec3, dt: number): void {
-    const k = 1 - Math.exp(-dt * 6), { pos, vel } = this;
-    if (choca(m, ...pos, MEDIO, ALTO)) { pos[1] += dt * 5; return; }
-    for (const e of [0, 1, 2] as const) {
-      vel[e] += (meta[e] - vel[e]) * k;
-      const p: Vec3 = [...pos];
-      p[e] += vel[e] * dt;
-      if (!choca(m, ...p, MEDIO, ALTO)) pos[e] = p[e];
-      // Contra una pared pasa por arriba.
-      else { vel[e] = 0; if (e !== 1) vel[1] = Math.max(vel[1], 5); }
-    }
-    if (Math.hypot(vel[0], vel[2]) > 0.3) this.rumbo = Math.atan2(vel[0], vel[2]);
+}
+
+/** Vuela hacia donde dice `meta`, en metros por segundo, sin meterse en los bloques. */
+export function volar(m: Mundo, p: { readonly pos: Vec3; readonly vel: Vec3; rumbo: number }, meta: Vec3, dt: number): void {
+  const k = 1 - Math.exp(-dt * 6), { pos, vel } = p;
+  if (choca(m, ...pos, MEDIO, ALTO)) { pos[1] += dt * 5; return; }
+  for (const e of [0, 1, 2] as const) {
+    vel[e] += (meta[e] - vel[e]) * k;
+    const q: Vec3 = [...pos];
+    q[e] += vel[e] * dt;
+    if (!choca(m, ...q, MEDIO, ALTO)) pos[e] = q[e];
+    // Contra una pared pasa por arriba.
+    else { vel[e] = 0; if (e !== 1) vel[1] = Math.max(vel[1], 5); }
   }
+  if (Math.hypot(vel[0], vel[2]) > 0.3) p.rumbo = Math.atan2(vel[0], vel[2]);
 }

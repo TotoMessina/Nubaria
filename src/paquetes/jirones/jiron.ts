@@ -51,7 +51,7 @@ export class Jiron implements Golpeable {
     sonar({ tono: 700, hasta: 180, dura: 0.5, volumen: 0.1 });
     if (Math.random() < 0.5) {
       j.inventario.sumar(j.registro.num('base:esquirla'));
-      j.avisar('El murciélago dejó caer una esquirla.', 2000);
+      j.avisar('El murciélago dejó caer un diamante.', 2000);
     }
   }
 
