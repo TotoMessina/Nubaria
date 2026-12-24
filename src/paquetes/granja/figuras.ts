@@ -23,7 +23,7 @@ const ojo = (x: number, y: number, z: number) => par(unir(piel(en(esfera(0.024, 
 
 /** Vaca, oveja o cabra: el mismo armazón con otras medidas, y lo propio de cada una en la cabeza. */
 export class FiguraRes extends Figura {
-  private cabeza = new THREE.Group();
+  protected cabeza = new THREE.Group();
   private patas: THREE.Mesh[];
   private cola: THREE.Mesh;
   private lana: THREE.Mesh | null = null;

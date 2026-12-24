@@ -38,6 +38,13 @@ export const TEXTOS: Record<Clase, Texto> = {
     contar: () => 'Así que era eso. Les vamos a decir a los chicos que no se acerquen. Gracias por ir.',
     opcion: () => 'Contar lo que viste',
   },
+  refugio: {
+    titulo: () => 'El refugio de la montaña',
+    pide: () => 'Arriba en la montaña hay un refugio que hicieron nuestros abuelos. Hace mucho que nadie sube. ¿Te fijás si sigue en pie? Llevá abrigo: en lo alto hace frío.',
+    hacer: () => 'Subir hasta el refugio',
+    contar: () => '¡Sigue en pie! Entonces el invierno que viene volvemos a subir. Gracias por ir hasta allá.',
+    opcion: () => 'Contar cómo está el refugio',
+  },
 };
 /** Lo que se está buscando, para el cartel. */
 export const COSA: Partial<Record<Clase, string>> = { cumbre: 'Flor de la cumbre', cueva: 'Medallón perdido' };

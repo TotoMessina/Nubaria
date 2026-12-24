@@ -12,6 +12,7 @@ export class Registro {
   readonly bloques: (Bloque | null)[] = [null];
   readonly recetas: DefReceta[] = [];
   private patrones: Patron[] = [];
+  private quizas: DefReceta[] = [];
   private haceres: (() => DefProceso[])[] = [];
   /** Se arma en `validar`, cuando ya están todas las recetas. */
   recetario = new Recetario([], []);
@@ -63,6 +64,8 @@ export class Registro {
     this.liquidos.push({ def, fuente: this.num(def.id), cae: this.num(`${def.id}-cae`), corre: Array.from({ length: def.alcance }, (_, i) => this.num(`${def.id}-${i + 1}`)) });
   }
   receta(def: DefReceta): void { this.recetas.push(def); }
+  /** Receta con cosas de otros paquetes: sólo queda si, ya cargados todos, existe lo que usa. Así no hace falta requerirlos. */
+  recetaSiHay(def: DefReceta): void { this.quizas.push(def); }
   /** El dibujo de una receta en la tabla. Se ignora si no lleva lo mismo que pide la receta, que entonces vale en cualquier orden. */
   patron(def: Patron): void { this.patrones.push(def); }
   /** Lo que se hace en una máquina o al fuego. Se pide recién al mostrarlo, cuando están todos los paquetes. */
@@ -104,6 +107,7 @@ export class Registro {
 
   /** Detecta errores de tipeo al arrancar y no en medio de la partida. */
   validar(): void {
+    this.recetas.push(...this.quizas.splice(0).filter((r) => [r.da, ...Object.keys(r.pide)].every((id) => this.existe(id))));
     for (const r of this.recetas) [r.da, ...Object.keys(r.pide)].forEach((id) => this.num(id));
     this.recetario = new Recetario(this.recetas, this.patrones);
     for (const b of this.bloques) Object.keys(b?.suelta ?? {}).forEach((id) => this.num(id));

@@ -322,6 +322,17 @@ Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo 
 - Lo que está en curso se guarda con cada archipiélago; las hechas y el rango viajan con quien juega.
 - Los puntos de unión son `vecindad/extension.ts` (opciones en la charla de un pueblo) y `mapa/diario.ts` (la solapa Misiones). Sin esta carpeta, ninguna de las dos aparece.
 
+### Vida en las montañas
+
+- En las tierras altas del anillo que llegan a ser montaña hay **cabras montesas**, un **nido de águila** cerca de la cumbre, **celestita** sobre la roca y, si la ladera da lugar, un **refugio** con fuego, catre y alacena, que sale en el mapa. No todas las tierras altas son montaña: algunas son sólo lomas.
+- **Frío**: desde 12 m sobre el llano te vas enfriando, más de noche, con nieve, en invierno y cuanto más alto. Se ve arriba, junto a los demás números, y en la escarcha del borde. Al 100 % saca medio corazón cada 5 segundos, pero siempre deja uno. En modo creativo no hay.
+- **Con qué se combate**: el fuego (hogar, fogata, farol cálido o lava) a 4 bloques lo saca en unos segundos; un techo lo hace más lento; el gorro, el abrigo y las botas suman 85 % de protección. El farol cálido sirve también en la mano.
+- **Vellón**: agachado, o con comida en la mano, clic derecho sobre una cabra montés. Con comida da el doble.
+- **Águila**: si te acercás al nido de pie, chilla y se tira. Agachado no te ve. Las plumas vuelven a aparecer, y con una salen 16 flechas.
+- **Piolet**: mantené el clic derecho contra una pared para treparla.
+- **Catre**: se duerme sin fundar un pueblo, y queda como lugar donde reaparecés.
+- Todo está en `src/paquetes/altura/`: `lugares.ts` (qué va dónde), `frio.ts` (reglas), `aguila.ts` (vuelo), `figuras.ts` y `modelos.ts`. La etapa corre última y sólo toca roca pelada; en una partida de antes, donde ya se construyó no aparece nada.
+
 ## Máquinas
 
 Todo está en `paquetes/maquinas`, no toca la generación y anda en partidas empezadas. Son bloques comunes: hay uno por cada rumbo y estado, y `clases.ts` dice qué es cada uno.

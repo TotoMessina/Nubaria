@@ -13,9 +13,9 @@ import { estalactita, estalagmita, FiguraArana, FiguraTriton, ramillete } from '
 import { COFRE, CRISTAL, tapar, type Cueva } from '../src/paquetes/cuevas/trazado';
 import { Triton } from '../src/paquetes/cuevas/triton';
 
-const registro = crearRegistro(paquetes), sin = crearRegistro(paquetes.filter((p) => !['granja', 'cuevas', 'vecindad', 'leyendas', 'liquidos', 'supervivencia'].includes(p.id))), SEMILLAS = [1, 2, 3, 99, 12345], DT = 1 / 60;
+const registro = crearRegistro(paquetes), sin = crearRegistro(paquetes.filter((p) => !['altura', 'granja', 'cuevas', 'vecindad', 'leyendas', 'liquidos', 'supervivencia'].includes(p.id))), SEMILLAS = [1, 2, 3, 99, 12345], DT = 1 / 60;
 const hechos = new Map(SEMILLAS.map((s) => { const g = generar(registro, s); g.mundo.indexar(); return [s, { ...g, cuevas: g.datos.cuevas as Cueva[] }]; }));
-const solas = crearRegistro(paquetes.filter((p) => !['granja', 'vecindad', 'leyendas', 'liquidos', 'supervivencia'].includes(p.id)));
+const solas = crearRegistro(paquetes.filter((p) => !['altura', 'granja', 'vecindad', 'leyendas', 'liquidos', 'supervivencia'].includes(p.id)));
 const medio = ([x, y, z]: Vec3): Vec3 => [x + 0.5, y, z + 0.5];
 
 describe('trazado', () => {
@@ -49,14 +49,14 @@ describe('trazado', () => {
     }
   });
   it('no tocan faros, gente, ruinas ni corrientes, y al taparlas queda el mundo de siempre', () => {
-    for (const [s, { cuevas }] of hechos) {
+    for (const s of hechos.keys()) {
       // Los pueblos vecinos y las lagunas eligen su lugar según las cuevas, así que acá se compara sin ellos.
       const { mundo, datos } = generar(solas, s), otro = generar(sin, s), id = (r: typeof registro, n: number) => r.bloques[n]?.id;
       for (const k of ['faros', 'habitantes', 'corrientes']) expect(datos[k]).toEqual(otro.datos[k]);
-      for (const { cofre } of datos.ruinas as { cofre: Vec3 }[]) expect(id(registro, mundo.get(...cofre))).toMatch(/^cofres:/);
-      tapar(mundo, cuevas);
+      for (const { cofre } of datos.ruinas as { cofre: Vec3 }[]) expect(id(solas, mundo.get(...cofre))).toMatch(/^cofres:/);
+      tapar(mundo, datos.cuevas as Cueva[]);
       let malas = 0;
-      mundo.celdas.forEach((b, i) => { if (id(registro, b) !== id(sin, otro.mundo.celdas[i]!)) malas++; });
+      mundo.celdas.forEach((b, i) => { if (id(solas, b) !== id(sin, otro.mundo.celdas[i]!)) malas++; });
       expect(malas).toBe(0);
       expect(mundo.cambios.size).toBe(0);
     }

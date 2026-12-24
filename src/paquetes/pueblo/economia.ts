@@ -49,7 +49,7 @@ export const PRECIOS: Record<string, readonly [lote: number, soles: number]> = {
   'molienda:harina': [2, 1], 'molienda:hierro-lavado': [1, 1], 'molienda:cobre-lavado': [1, 1], 'corral:miel': [1, 2],
   'cocina:pan-campo': [1, 3], 'cocina:medialunas': [1, 5], 'cocina:empanadas': [1, 6], 'cocina:noquis': [1, 5], 'cocina:pastafrola': [1, 7], 'cocina:torta': [1, 7], 'cocina:fideos': [1, 4], 'cocina:bizcochuelo': [1, 5],
   'cocina:papa-asada': [1, 2], 'cocina:tortilla-papas': [1, 5], 'cocina:guiso-verduras': [1, 5], 'cocina:pescado-asado': [1, 4], 'cocina:pescado-papas': [1, 6], 'cocina:pizza': [1, 9],
-  'horizonte:oro': [1, 6], 'cerezos:tabla': [2, 1], 'volcan:obsidiana': [1, 3],
+  'horizonte:oro': [1, 6], 'cerezos:tabla': [2, 1], 'volcan:obsidiana': [1, 3], 'altura:celestita': [1, 4], 'altura:vellon': [1, 2], 'altura:pluma': [1, 3],
 };
 /** Lo que puede traer el mercader. `seguido` es qué tan a menudo aparece. */
 const SURTIDO: { da: [id: string, cantidad: number]; soles: number; seguido: number }[] = [

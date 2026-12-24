@@ -41,7 +41,7 @@ describe('las propuestas', () => {
         if (m.clase === 'cumbre') expect(registro.def(e.mundo.get(x, y - 1, z)).id, donde).toMatch(/pizarra|nieve|musgo|turba|arena|arenisca|ceniza|basalto|pasto|arcilla/);
         if (m.clase === 'cueva') expect(alcanzar(e.mundo, m.marca, 40000).lugares.some((l) => l.join() === [x, y, z].join()), donde).toBe(true);
       }
-      const hay = CLASES.filter((c) => c !== 'explorar' || (e.datos.estructuras as unknown[] | undefined)?.length);
+      const hay = CLASES.filter((c) => (c !== 'explorar' || (e.datos.estructuras as unknown[] | undefined)?.length) && (c !== 'refugio' || (e.datos.refugios as unknown[] | undefined)?.length));
       expect([...vistas.keys()].sort(), e.s).toEqual([...hay].sort());
     }
   });

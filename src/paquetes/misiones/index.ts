@@ -41,7 +41,7 @@ export default {
     const idLugar = (m: Mision) => `mision:${m.id}`;
     /** A dónde hay que ir ahora: lo que se busca o, si ya está, el pueblo que la pidió. */
     const lugarDe = (m: Mision): Lugar | null => {
-      if (!m.vuelta && m.clase !== 'paquete') return { id: idLugar(m), nombre: titulo(m), detalle: m.clase === 'perdido' ? 'Está en algún lugar de esta isla' : m.clase === 'cueva' ? 'Se entra por acá' : m.clase === 'cumbre' ? 'En lo más alto' : 'Algo que nadie reconoce', pos: m.marca, signo: 'mision', color: COLOR, propio: true };
+      if (!m.vuelta && m.clase !== 'paquete') return { id: idLugar(m), nombre: titulo(m), detalle: m.clase === 'perdido' ? 'Está en algún lugar de esta isla' : m.clase === 'cueva' ? 'Se entra por acá' : m.clase === 'cumbre' ? 'En lo más alto' : m.clase === 'refugio' ? 'Una cabaña en la ladera' : 'Algo que nadie reconoce', pos: m.marca, signo: 'mision', color: COLOR, propio: true };
       const v = vecinoDe(m.clase === 'paquete' ? m.a : m.de);
       return v ? { id: idLugar(m), nombre: titulo(m), detalle: `Te esperan en ${v.t.nombre}`, pos: v.t.centro, signo: 'mision', color: COLOR, propio: true } : null;
     };
@@ -121,7 +121,7 @@ export default {
       });
     };
     const presentar = (j: Juego, m: Mision): Presencia | null => {
-      if (m.vuelta || m.clase === 'paquete' || m.clase === 'explorar') return null;
+      if (m.vuelta || m.clase === 'paquete' || m.clase === 'explorar' || m.clase === 'refugio') return null;
       if (m.clase === 'perdido') {
         const p = new Poblador({ ...m.quien!, pos: apoyar(j.mundo, m.pos) ?? m.pos }), f = new FiguraPoblador(p);
         return {
@@ -221,6 +221,7 @@ export default {
         for (const m of [...g.curso]) {
           if (m.vuelta) continue;
           if (m.clase === 'explorar' && cerca(m.pos) < RECONOCE) lograr(j, m, 'Ya viste de cerca qué es.');
+          if (m.clase === 'refugio' && cerca(m.pos) < RECONOCE) lograr(j, m, 'El refugio sigue en pie. Adentro hay fuego y un catre.');
           if (m.clase === 'perdido' && !llamo.has(m.id) && cerca(m.pos) < LLAMA) {
             llamo.add(m.id);
             j.avisar(`${m.quien!.nombre}: ¡Eh, acá! ¡Al ${punto(rumboA(pos, m.pos))}!`, 5000);

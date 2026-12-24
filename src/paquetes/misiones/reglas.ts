@@ -17,10 +17,10 @@ const CERCA = 55, LEJOS = 300, DE_PUEBLO = 40, RECUERDA = 14;
 const ALTA = 12;
 /** Lo que se paga siempre, los metros por cada sol más, y lo que suma cada clase por lo que cuesta. */
 const BASE = 8, POR_SOL = 14;
-const EXTRA: Record<Clase, number> = { paquete: 0, perdido: 5, cumbre: 7, cueva: 10, explorar: 12 };
+const EXTRA: Record<Clase, number> = { paquete: 0, perdido: 5, cumbre: 7, cueva: 10, explorar: 12, refugio: 6 };
 
-export type Clase = 'perdido' | 'paquete' | 'cumbre' | 'cueva' | 'explorar';
-export const CLASES: readonly Clase[] = ['perdido', 'paquete', 'cumbre', 'cueva', 'explorar'];
+export type Clase = 'perdido' | 'paquete' | 'cumbre' | 'cueva' | 'explorar' | 'refugio';
+export const CLASES: readonly Clase[] = ['perdido', 'paquete', 'cumbre', 'cueva', 'explorar', 'refugio'];
 export interface Mision {
   id: number;
   clase: Clase;
@@ -107,6 +107,10 @@ const BUSCAR: Record<Clase, (e: Entorno, de: Poblado, id: number, azar: () => nu
   },
   explorar(e, _, __, azar, sirve) {
     for (const x of mezclar((e.datos.estructuras as { entrada: Vec3; centro: Vec3 }[] | undefined) ?? [], azar)) if (sirve(x.centro)) return { pos: [...x.entrada], marca: [...x.centro] };
+    return null;
+  },
+  refugio(e, _, __, azar, sirve) {
+    for (const x of mezclar((e.datos.refugios as { entrada: Vec3; centro: Vec3 }[] | undefined) ?? [], azar)) if (sirve(x.centro)) return { pos: [x.entrada[0] + 0.5, x.entrada[1], x.entrada[2] + 0.5], marca: [...x.centro] };
     return null;
   },
 };
