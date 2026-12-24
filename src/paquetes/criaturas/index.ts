@@ -110,6 +110,7 @@ export default {
         charla: {
           get radio() { return a.tranquilo ? 0.9 : 0; }, centro: () => a.centro,
           get rotulo() { return convida(j) ? `Darle ${r.def(j.inventario.actual).nombre.toLowerCase()} al ciervo` : 'Acariciar al ciervo'; },
+          get gesto() { return convida(j) ? 'da' : 'acaricia'; },
           alUsar(juego) {
             const c = a.centro;
             if (convida(juego)) {
@@ -139,6 +140,15 @@ export default {
 
     const convida = (j: Juego) => { const n = j.inventario.actual; return !mansos.ciervo && j.inventario.cuenta(n) > 0 && COMIDA_CIERVO.includes(r.def(n).id); };
 
+    r.lugar({ id: 'criaturas', lista: () => [
+      ...(mansos.ciervo && !mansos.ciervo.montado ? [{ id: 'ciervo', nombre: 'Tu ciervo', pos: mansos.ciervo.cuerpo.pos, signo: 'animal', color: '#e0b48a', propio: true } as const] : []),
+      ...(mansos.urraca?.quieta ? [{ id: 'urraca', nombre: 'Tu urraca', pos: mansos.urraca.pos, signo: 'animal', color: '#cfe0f0', propio: true } as const] : []),
+    ] });
+    r.ficha(
+      { id: 'jabali', capitulo: 'Animales', nombre: 'Jabalí', detalle: 'Embiste derecho. Esquivalo cerca de una pared o de un borde.', pista: 'Aparece de noche, en suelo firme, y no es amable.', figura: () => new FiguraTopon().objeto },
+      { id: 'urraca', capitulo: 'Animales', nombre: 'Urraca', detalle: 'Se lleva lo que queda tirado. Si le dejás comida varias veces, se vuelve tu amiga.', pista: 'Dejá algo en el piso un rato y vigilalo.', figura: () => new FiguraPizpa('#cbbf9a').objeto, lejos: 20 },
+      { id: 'ciervo', capitulo: 'Animales', nombre: 'Ciervo', detalle: 'Hay que acercarse agachado. Si come de tu mano, se deja montar.', pista: 'Es muy tímido y viene de día, de vez en cuando. Agachate y tené paciencia.', figura: () => new FiguraAlbor().objeto, lejos: 26 },
+    );
     r.sistema({
       id: 'criaturas',
       guardar: (j) => ({ vistos: [...vistos], confianza, ...mansos.guardar(j) }),

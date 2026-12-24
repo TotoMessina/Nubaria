@@ -83,6 +83,7 @@ export default {
       renglones: (j) => encuentro ? [{ titulo: `El Hondo, ${encuentro.combate.rotos}/${NUDOS} nudos:`, detalle: encuentro.consejo, listo: encuentro.combate.fase === 'posado' || encuentro.combate.fase === 'calma' }]
         : !est.calmo && todos(j) ? [{ titulo: 'Algo se mueve abajo:', detalle: 'tocá un faro encendido para llamarlo', listo: false }] : [],
     });
+    r.ficha({ id: 'hondo', capitulo: 'Animales', nombre: 'El Hondo', detalle: 'La ballena que duerme bajo la bruma. Libre de sus redes, canta y nada entre las islas.', pista: 'Algo enorme duerme abajo. Encendé los cinco faros y volvé a tocar uno.', figura: () => new Cuerpo().objeto, lejos: 120 });
     r.sistema({
       id: 'hondo',
       guardar: () => est,

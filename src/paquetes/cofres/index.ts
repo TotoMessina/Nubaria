@@ -55,6 +55,10 @@ export default {
 
     r.etapa({ id: 'ruinas', orden: 80, borde: 'tambien', generar: construirRuinas });
     r.contador({ id: 'cofres', etiqueta: 'cofres', color: '#e0b060', valor: (j) => `${ruinas.filter((c) => !cerrado(j, c)).length}/${ruinas.length}` });
+    r.lugar({ id: 'cofres', lista: (j) => ruinas.map((c) => {
+      const hay = cerrado(j, c);
+      return { id: `ruina:${c.cofre.join()}`, nombre: c.antiguo ? 'Ruina antigua' : 'Ruina', detalle: hay ? 'Tiene un cofre sin abrir' : 'Ya abriste su cofre', pos: c.cofre, signo: 'cofre', color: hay ? '#e0b060' : '#a9a9b5', cerca: 14 };
+    }) });
     r.sistema({
       id: 'cofres',
       guardar: () => retiradas,

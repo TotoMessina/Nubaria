@@ -2,6 +2,7 @@ import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Paquete } from '../../motor/tipos';
 import { Jiron } from './jiron';
+import { FiguraMurcielago } from './murcielago';
 
 const MAXIMOS = 4, CADA = 5;
 
@@ -12,6 +13,7 @@ export default {
   instalar(r) {
     let jirones: Jiron[] = [], espera = CADA, eraNoche = false, oyendo = false;
     const sacar = (j: Juego, x: Jiron) => { j.render.objetos.remove(x.cuerpo); x.liberar(); j.golpeables.delete(x); };
+    r.ficha({ id: 'murcielago', capitulo: 'Animales', nombre: 'Murciélago gigante', detalle: 'Avisa antes de embestir. No se acerca a las lámparas ni a los faros encendidos.', pista: 'Sale de noche, lejos de las luces.', figura: () => new FiguraMurcielago().objeto, lejos: 18 });
     r.sistema({
       id: 'jirones',
       iniciar(j) {

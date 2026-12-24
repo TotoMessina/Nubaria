@@ -166,6 +166,10 @@ export default {
       ];
     } });
 
+    r.lugar({ id: 'pueblo', lista: () => [
+      ...(g.miCama ? [{ id: 'casa', nombre: 'Tu casa', pos: g.miCama, signo: 'casa', color: '#ffb48a', propio: true } as const] : []),
+      ...g.pueblos.filter((p) => p.estandarte).map((p) => ({ id: `pueblo:${p.id}`, nombre: p.nombre, detalle: `Tu pueblo, con ${plural(p.gente.length, 'vecino')}`, pos: p.estandarte!, signo: 'pueblo', color: '#f0c65a', propio: true } as const)),
+    ] });
     r.sistema({
       id: 'pueblo',
       guardar: () => g,

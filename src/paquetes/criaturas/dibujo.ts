@@ -49,6 +49,7 @@ export class FiguraTopon extends Figura {
   private patas: Malla[];
   constructor() {
     super();
+    this.objeto.name = 'jabali';
     this.objeto.add(this.torso);
     const pelo = (_x: number, y: number, z: number, n: number) => (n < -0.55 ? '#5d4c3d' : y > 0.8 ? '#241b15' : z > 0.3 ? '#3a2c22' : '#45362a');
     this.sumar(unir(
@@ -101,6 +102,7 @@ export class FiguraPizpa extends Figura {
   private carga: Malla;
   constructor(color: Color) {
     super();
+    this.objeto.name = 'urraca';
     this.sumar(unir(
       piel(lomo([[-0.24, 0.24, 0.02, 0.02], [-0.18, 0.23, 0.055, 0.05], [-0.06, 0.21, 0.09, 0.085], [0.06, 0.22, 0.095, 0.095], [0.15, 0.27, 0.07, 0.075], [0.2, 0.31, 0.058, 0.06], [0.25, 0.325, 0.057, 0.056], [0.3, 0.325, 0.03, 0.032], [0.315, 0.325, 0.004, 0.004]], 16, 28),
         (x, y, z) => (z < 0.1 && z > -0.17 && (y < 0.215 || (Math.abs(x) > 0.06 && y < 0.25)) ? '#ece9e2' : y > 0.26 && z < 0.08 ? '#15202b' : '#0e0f13'), 0.12),
@@ -141,6 +143,7 @@ export class FiguraAlbor extends Figura {
   /** `manta`: es de alguien y lleva una sobre el lomo. */
   constructor(manta = false) {
     super();
+    this.objeto.name = 'ciervo';
     const pelo = '#8a5a35', panza = '#c9ab86', oscuro = '#6b4327';
     this.sumar(unir(
       piel(lomo([[-0.58, 1, 0.03, 0.04], [-0.54, 0.99, 0.13, 0.15], [-0.36, 0.97, 0.17, 0.2], [-0.08, 0.94, 0.17, 0.19], [0.2, 0.95, 0.17, 0.22], [0.38, 0.99, 0.13, 0.19], [0.5, 1.05, 0.07, 0.1]], 18, 26),

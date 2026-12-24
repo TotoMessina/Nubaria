@@ -63,6 +63,7 @@ export class FiguraGallina extends Figura {
   private baja = 0;
   constructor(readonly tipo: number) {
     super();
+    this.objeto.name = 'gallina';
     const c = PLUMAJES[tipo]!, gallo = tipo === GALLO, id = `gallina-${tipo}`;
     const moteado: Tono = (x, y, z) => (Math.sin(x * 90 + z * 40) * Math.sin(y * 80 + z * 70) > 0.45 ? c.claro : c.cuerpo);
     this.parte(`${id}-cuerpo`, () => unir(
@@ -118,6 +119,7 @@ export class FiguraConejo extends Figura {
   private adelante: THREE.Mesh;
   constructor(tipo: number) {
     super();
+    this.objeto.name = 'conejo';
     const c = PELAJES[tipo]!, id = `conejo-${tipo}`, pelaje: Tono = (_x, _y, _z, n) => (n < -0.5 ? c.panza : c.lomo);
     this.objeto.add(this.torso);
     this.torso.position.set(0, 0.06, -0.1);
@@ -166,6 +168,7 @@ export class FiguraGaviota extends Figura {
   private abre = 1;
   constructor() {
     super();
+    this.objeto.name = 'gaviota';
     this.parte('gaviota-cuerpo', () => unir(
       piel(lomo([[-0.24, 0.165, 0.012, 0.012], [-0.18, 0.16, 0.05, 0.04], [-0.05, 0.15, 0.085, 0.08], [0.07, 0.16, 0.08, 0.08], [0.15, 0.2, 0.05, 0.055], [0.2, 0.235, 0.046, 0.047], [0.245, 0.235, 0.03, 0.032], [0.262, 0.232, 0.012, 0.014]], 16, 30), (_x, y, z) => (y > 0.195 && z < 0.08 ? GRIS : BLANCO), 0.06),
       piel(miembro([[0, 0.233, 0.25, 0.016], [0, 0.232, 0.3, 0.013], [0, 0.218, 0.335, 0.003]], 8), (_x, y, z) => (z > 0.295 && z < 0.32 && y < 0.226 ? '#c8321f' : '#e5b53a'), 0.04),
@@ -217,6 +220,7 @@ export class FiguraAbeja extends Figura {
   private alas: THREE.Mesh[];
   constructor() {
     super();
+    this.objeto.name = 'abeja';
     gasa ??= new THREE.MeshStandardMaterial({ color: '#eef4fa', transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false, roughness: 0.3 });
     // Bastante más grande que una de verdad, para que se la vea.
     this.parte('abeja-cuerpo', () => unir(

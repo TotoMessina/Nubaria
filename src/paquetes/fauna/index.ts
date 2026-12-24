@@ -176,6 +176,15 @@ export default {
       for (const a of abejas) if (!flores.length || dist(j, a.logica.pos) > JARDIN * 2) a.figura.seVa = true;
     };
 
+    r.lugar({ id: 'fauna', lista: () => casas.filter((h) => !vacios.has(h.id)).map((h) => ({
+      id: `hogar:${h.id}`, nombre: h.tipo === 'gallinas' ? 'Gallinero' : 'Madriguera de conejos', detalle: 'Animales silvestres', pos: h.pos, signo: 'animal', color: h.tipo === 'gallinas' ? '#f0a35a' : '#d9c7ae', cerca: 14,
+    })) });
+    r.ficha(
+      { id: 'gallina', capitulo: 'Animales', nombre: 'Gallina', detalle: 'Deja huevos en el nido. Si come semillas de tu mano, se queda con vos.', pista: 'Vive en las islas verdes, alrededor de un nido.', figura: () => new FiguraGallina(0).objeto },
+      { id: 'conejo', capitulo: 'Animales', nombre: 'Conejo', detalle: 'Se asusta si corrés: acercate agachado. Come zanahorias y arándanos, y desentierra semillas.', pista: 'Sale de día y se escapa de quien corre. Probá ir despacio.', figura: () => new FiguraConejo(0).objeto },
+      { id: 'gaviota', capitulo: 'Animales', nombre: 'Gaviota', detalle: 'Da vueltas sobre las islas durante el día.', pista: 'De día, mirá hacia arriba.', figura: () => new FiguraGaviota().objeto, lejos: 26 },
+      { id: 'abeja', capitulo: 'Animales', nombre: 'Abeja', detalle: 'Va de planta en planta. Con una colmena cerca, junta miel y ayuda a que todo crezca más rápido.', pista: 'Cultivá un jardín y esperá un día sin lluvia.', figura: () => new FiguraAbeja().objeto, lejos: 7 },
+    );
     r.sistema({
       id: 'fauna',
       guardar: (): Guardado => ({ huevos, vistos: [...vistos], casas }),

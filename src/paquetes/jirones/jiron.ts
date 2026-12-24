@@ -27,6 +27,7 @@ export class Jiron implements Golpeable {
   private lado = Math.random() < 0.5 ? 1 : -1;
 
   constructor(pos: Vec3) {
+    this.cuerpo.name = 'murcielago';
     this.cuerpo.add(this.figura.objeto);
     this.cuerpo.position.set(...pos);
     this.cuerpo.scale.setScalar(0.01);

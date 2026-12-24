@@ -11,6 +11,7 @@ export const ACCIONES = {
   agacharse: ['Agacharse', 'ShiftLeft'],
   tirar: ['Tirar (mantener: todo)', 'KeyQ'],
   mochila: ['Mochila', 'KeyE'],
+  mapa: ['Mapa y cuaderno', 'KeyM'],
 } as const;
 export type Accion = keyof typeof ACCIONES;
 const TODAS = Object.keys(ACCIONES) as Accion[];
@@ -19,6 +20,8 @@ const TODAS = Object.keys(ACCIONES) as Accion[];
 const EXTRAS: Record<string, Accion> = { ControlLeft: 'correr', KeyI: 'mochila', Tab: 'mochila' };
 /** Tienen un uso fijo en el juego, en los menús o en el sistema. */
 const RESERVADAS = /^(Escape|Enter|NumpadEnter|Tab|Digit[1-9]|Arrow.*|F\d+|Meta.*|OS.*|ContextMenu|PrintScreen|)$/;
+/** Para una acción nueva cuya tecla de fábrica ya se estaba usando para otra cosa. */
+const LIBRES = ['KeyN', 'KeyB', 'KeyK', 'KeyL', 'KeyJ', 'KeyH', 'KeyU', 'KeyO', 'KeyP', 'KeyZ', 'KeyX'];
 const NOMBRES: Record<string, string> = {
   Space: 'Espacio', ShiftLeft: 'Shift', ControlLeft: 'Ctrl', AltLeft: 'Alt', CapsLock: 'Bloq Mayús', Backspace: 'Borrar', Delete: 'Supr', Insert: 'Insert',
   Home: 'Inicio', End: 'Fin', PageUp: 'Re Pág', PageDown: 'Av Pág',
@@ -36,8 +39,10 @@ export class Teclas {
   constructor() {
     try {
       const g = JSON.parse(localStorage.getItem(CLAVE) ?? '{}') as Record<string, unknown>;
-      const m = this.fabrica();
-      for (const a of TODAS) { const c = g?.[a]; if (typeof c === 'string' && !RESERVADAS.test(c)) m[a] = normal(c); }
+      const m = this.fabrica(), elegidas = new Set<Accion>();
+      for (const a of TODAS) { const c = g?.[a]; if (typeof c === 'string' && !RESERVADAS.test(c)) { m[a] = normal(c); elegidas.add(a); } }
+      // Lo guardado es de antes de que existiera esta acción: que no le saque la tecla a otra.
+      if (elegidas.size && !elegidas.has('mapa')) m.mapa = ['KeyM', ...LIBRES].find((c) => TODAS.every((a) => a === 'mapa' || m[a] !== c))!;
       // Si lo guardado dejó dos acciones en una tecla, se vuelve a las de fábrica.
       if (new Set(Object.values(m)).size === TODAS.length) this.mapa = m;
     } catch { /* sin almacenamiento o datos rotos */ }

@@ -78,6 +78,9 @@ export default {
         ms.actual(p) ? [{ texto: '¿Necesitás algo más?', accion: () => hablar(j, p) }, { texto: 'Hasta luego' }] : [{ texto: 'Gracias' }]);
     };
 
+    r.lugar({ id: 'habitantes', lista: () => vecinos.map(({ p, cuerpo: { position: q }, llama }) => ({
+      id: `persona:${p.id}`, nombre: p.nombre, detalle: llama ? `${OFICIO[p.pinta]}. Te está esperando` : OFICIO[p.pinta], pos: [q.x, q.y, q.z], signo: 'persona', color: p.llama, cerca: 16,
+    })) });
     r.sistema({
       id: 'habitantes',
       guardar: () => misiones?.datos() ?? {},

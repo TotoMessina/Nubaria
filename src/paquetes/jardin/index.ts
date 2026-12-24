@@ -8,6 +8,9 @@ import { comer, plantas } from './plantas';
 
 const COSECHA = 2;
 
+/** Dónde buscar cada planta silvestre, para el cuaderno. */
+const PISTAS: Record<string, string> = { baya: 'Crece en las islas verdes y en las de los hongos.', nabo: 'Crece donde hay nieve.', soplo: 'Crece sobre todo en las islas de arena rosa.' };
+
 /** Plantas que se siembran, crecen y se cosechan sin arrancarlas. */
 export default {
   id: 'jardin',
@@ -41,6 +44,7 @@ export default {
         },
       });
       r.receta({ da: semilla, cantidad: 2, pide: { [fruto]: 1 } });
+      r.ficha({ id: `planta:${p.id}`, capitulo: 'Huerta', nombre: p.fruto, objeto: fruto, detalle: `${p.detalle}. Se siembra y vuelve a dar sin arrancarla.`, pista: PISTAS[p.id] ?? 'Crece silvestre en alguna isla.' });
     }
     r.bloque({ id: 'jardin:compota', nombre: 'Compota', arriba: '#ffb27a', lado: '#b8506a', detalle: 'Se come: llena toda la vida', miniatura: () => frasco('#a8604a', '#e9d3a8'), enMano: (j) => comer(j, j.salud.max) });
     r.receta({ da: 'jardin:compota', cantidad: 1, pide: { 'jardin:baya': 2, 'jardin:nabo': 1 } });

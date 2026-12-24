@@ -110,6 +110,13 @@ export default {
       triton = { logica: t, figura, luz, cueva };
     };
 
+    r.lugar({ id: 'cuevas', lista: (j) => cuevas.map((c) => ({
+      id: `cueva:${c.boca.join()}`, nombre: 'Cueva', detalle: cerrado(j, c) ? 'Todavía guarda un cofre' : 'Ya abriste su cofre', pos: c.boca, signo: 'cueva', color: cerrado(j, c) ? '#b7a6f2' : '#a9a9b5', cerca: SE_NOTA + 3,
+    })) });
+    r.ficha(
+      { id: 'arana', capitulo: 'Animales', nombre: 'Araña de cueva', detalle: 'Cuando levanta las patas, salta derecho: correte de costado. Le teme a las lámparas.', pista: 'Vive en la oscuridad, debajo de las islas grandes.', figura: () => new FiguraArana().objeto },
+      { id: 'triton', capitulo: 'Animales', nombre: 'Tritón', detalle: 'Brilla y conoce el camino: si lo seguís, te lleva hasta el cofre de la cueva.', pista: 'Espera cerca de la entrada de las cuevas que todavía guardan un cofre.', figura: () => new FiguraTriton().objeto },
+    );
     r.sistema({
       id: 'cuevas',
       guardar: (): Guardado => ({ hay, vistos: [...vistos], vencidas: [...vencidas] }),

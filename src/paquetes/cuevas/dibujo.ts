@@ -40,6 +40,7 @@ export class FiguraArana {
   private seg = Math.random() * 10;
 
   constructor() {
+    this.objeto.name = 'arana';
     const poner = (a: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material = this.material) => a.add(new THREE.Mesh(g, m));
     this.torso.position.y = 0.34;
     this.objeto.add(this.torso);
@@ -99,6 +100,7 @@ export class FiguraTriton {
   private seg = Math.random() * 10;
 
   constructor() {
+    this.objeto.name = 'triton';
     const poner = (a: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material = this.material) => { const x = new THREE.Mesh(g, m); a.add(x); return x; };
     const cuero = (_x: number, _y: number, _z: number, n: number) => (n < -0.2 ? '#f0dcd6' : '#cfe0e4');
     const manchas = (puntos: Tres[], r: number) => unir(...puntos.map((p) => piel(en(esfera(r, 8), p, [1, 0.5, 1.2]), '#ffffff', 0)));

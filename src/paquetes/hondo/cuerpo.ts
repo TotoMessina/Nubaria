@@ -42,6 +42,7 @@ export class Cuerpo {
   private seg = 0;
 
   constructor() {
+    this.objeto.name = 'hondo';
     const cuero = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.38 }, 0.45), soga = materialModelo({ vertexColors: true, roughness: 0.95 }, 0.8);
     const poner = (a: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material = cuero) => { const x = new THREE.Mesh(g, m); a.add(x); return x; };
     const manchada = (x: number, y: number, z: number) => {

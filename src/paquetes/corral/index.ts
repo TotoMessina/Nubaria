@@ -171,6 +171,18 @@ export default {
       }
     };
 
+    /** Un lugar por grupo de animales, y las colmenas. */
+    r.lugar({ id: 'corral', lista: () => {
+      const corrales: Manso[][] = [];
+      for (const a of mansos) { const c = corrales.find(([b]) => lejos(a.casa, b!.casa) < 16); if (c) c.push(a); else corrales.push([a]); }
+      return [
+        ...corrales.map((c, i) => {
+          const g = c.filter((a) => a.tipo === 'gallinas').length, k = c.length - g, varios = (n: number, uno: string) => (n ? [`${n} ${uno}${n > 1 ? 's' : ''}`] : []);
+          return { id: `corral:${i}`, nombre: 'Tus animales', detalle: [...varios(g, 'gallina'), ...varios(k, 'conejo')].join(' y '), pos: c[0]!.casa, signo: 'corral', color: '#8fd06a', propio: true } as const;
+        }),
+        ...[...panales.values()].map(({ dato }) => ({ id: `colmena:${dato.pos.join()}`, nombre: 'Colmena', detalle: dato.miel ? `Tiene ${dato.miel} ${dato.miel > 1 ? 'frascos' : 'frasco'} de miel` : 'Todavía sin miel', pos: dato.pos, signo: 'punto', color: '#f0b63c', propio: true } as const)),
+      ];
+    } });
     r.sistema({
       id: 'corral',
       guardar: (): Datos => ({ mansos: mansos.map((a) => ({ ...a, pos: [...a.pos], casa: [...a.casa] })), colmenas: [...panales.values()].map((p) => ({ ...p.dato })), vistos: [...vistos] }),

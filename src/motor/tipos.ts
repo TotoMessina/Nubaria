@@ -1,4 +1,4 @@
-import type { BufferGeometry } from 'three';
+import type { BufferGeometry, Object3D } from 'three';
 import type { Impacto } from './fisica';
 import type { Juego } from './juego';
 import type { Mundo } from './mundo';
@@ -159,7 +159,7 @@ export interface Paquete {
   instalar(registro: Registro): void;
 }
 
-export type Estado = 'menu' | 'juego' | 'taller' | 'caido' | 'dialogo';
+export type Estado = 'menu' | 'juego' | 'taller' | 'mapa' | 'caido' | 'dialogo';
 
 /** Lo que hacen las manos: comer lo que se lleva, ofrecerlo o acariciar. */
 export type Gesto = 'come' | 'da' | 'acaricia';
@@ -210,6 +210,39 @@ export interface Dialogo {
 
 /** Renglones que se ven bajo los corazones, por ejemplo las misiones en curso. */
 export interface Nota { id: string; renglones(juego: Juego): { titulo: string; detalle: string; listo: boolean }[] }
+
+/** Un lugar que se puede ver en el mapa. */
+export interface Lugar {
+  /** Único y siempre el mismo: con él se recuerda que ya se lo encontró. */
+  id: string;
+  nombre: string;
+  detalle?: string;
+  pos: Readonly<Vec3>;
+  /** Uno de los dibujos de `paquetes/mapa/signos.ts`. */
+  signo: string;
+  color: Color;
+  /** Metros a los que hay que acercarse para encontrarlo. Si no está, alcanza con explorar la zona. */
+  cerca?: number;
+  /** De quien juega: se ve siempre. */
+  propio?: boolean;
+}
+/** Los lugares que aporta un paquete, como están en este momento. */
+export interface DefLugares { id: string; lista(juego: Juego): Lugar[] }
+
+/** Una página del cuaderno. Se descubre al ver el animal (`figura`) o al tener el objeto (`objeto`). */
+export interface Ficha {
+  /** Si es un animal, tiene que coincidir con el `name` de su figura en `render.objetos`. */
+  id: string;
+  capitulo: string;
+  nombre: string;
+  detalle: string;
+  /** Cómo encontrarlo, mientras no se lo conoce. */
+  pista: string;
+  objeto?: string;
+  figura?(): Object3D;
+  /** Metros a los que se lo reconoce. */
+  lejos?: number;
+}
 
 /** Algo vivo a lo que se le puede pegar. Agregalo a juego.golpeables. */
 export interface Golpeable {

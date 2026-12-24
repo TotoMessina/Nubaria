@@ -58,6 +58,10 @@ export default {
     r.etapa({ id: 'islas-de-faro', orden: 10, generar: reservarIslas });
     r.etapa({ id: 'faros', orden: 60, generar: construir });
     r.contador({ id: 'faros', etiqueta: 'faros', color: '#ffc65c', valor: (j) => `${encendidos(j)}/${lugares(j).length}` });
+    r.lugar({ id: 'faros', lista: (j) => lugares(j).map((p) => {
+      const on = j.esBloque(p, ENCENDIDO);
+      return { id: `faro:${p.join()}`, nombre: on ? 'Faro' : 'Faro apagado', ...(on ? {} : { detalle: `Se enciende con ${COSTO} diamantes` }), pos: p, signo: 'faro', color: on ? '#ffc65c' : '#ff9f8a' };
+    }) });
     r.sistema({
       id: 'faros',
       iniciar(j) {

@@ -34,3 +34,10 @@ it('datos rotos o repetidos vuelven a las de fábrica', () => {
     expect([new Teclas().de('saltar'), new Teclas().de('avanzar')]).toEqual(['Space', 'KeyW']);
   }
 });
+it('una acción nueva no le saca la tecla a quien ya la usaba para otra cosa', () => {
+  datos['nubaria-teclas'] = '{"saltar":"KeyM","tirar":"KeyN"}';
+  const t = new Teclas();
+  expect([t.de('saltar'), t.de('tirar'), t.de('mapa'), t.de('avanzar')]).toEqual(['KeyM', 'KeyN', 'KeyB', 'KeyW']);
+  datos['nubaria-teclas'] = '{"saltar":"KeyF"}';
+  expect([new Teclas().de('saltar'), new Teclas().de('mapa')]).toEqual(['KeyF', 'KeyM']);
+});

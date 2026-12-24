@@ -86,6 +86,7 @@ export default {
     });
     r.receta({ da: BARCO, cantidad: 1, pide: { [ENGRANAJE]: 4, 'base:tabla': 24, 'base:nubita': 8, 'base:esquirla': 5 } });
 
+    r.lugar({ id: 'barco', lista: () => (nave && !nave.abordo ? [{ id: 'barco', nombre: 'Tu barco', pos: nave.pos, signo: 'barco', color: '#9fd8ff', propio: true }] : []) });
     r.sistema({
       id: 'barco',
       guardar: (): Datos | null => nave && { pos: [...nave.pos], rumbo: nave.rumbo, abordo: nave.abordo },

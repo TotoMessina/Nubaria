@@ -113,6 +113,8 @@ export class Render {
 
   /** Imagen de un objeto para los menús. */
   icono(num: number): string { return this.iconos.de(this.gl, num); }
+  /** Foto de una figura, por ejemplo un animal. Se saca una sola vez por `id`. */
+  foto(id: string, hacer: () => THREE.Object3D): string { return this.iconos.figura(this.gl, id, hacer); }
 
   get calidad(): Calidad { return this.nivel; }
   elegirCalidad(c: Calidad): void {

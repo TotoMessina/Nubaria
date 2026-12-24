@@ -86,11 +86,14 @@ export class Entrada {
   private tecla(e: KeyboardEvent): void {
     const j = this.juego, code = normal(e.code), accion = this.mapa.accion(code);
     if (j.estado === 'menu' || j.estado === 'caido') return;
+    // Escribiendo un nombre, las letras son letras.
+    if (e.target instanceof HTMLInputElement && e.code !== 'Escape') return;
     if (j.estado === 'dialogo') { if ((accion === 'mochila' || e.code === 'Escape') && !e.repeat) j.ir('juego'); return; }
     // Tab también abre la mochila, pero adentro sirve para moverse entre los botones.
     const abre = accion === 'mochila' && (e.code !== 'Tab' || j.estado === 'juego');
     if (abre) { e.preventDefault(); if (!e.repeat) j.ir(j.estado === 'taller' ? 'juego' : 'taller'); return; }
-    if (e.code === 'Escape') return j.ir(j.estado === 'taller' ? 'juego' : 'menu');
+    if (accion === 'mapa') { e.preventDefault(); if (!e.repeat) j.ir(j.estado === 'mapa' ? 'juego' : 'mapa'); return; }
+    if (e.code === 'Escape') return j.ir(j.estado === 'juego' ? 'menu' : 'juego');
     if (j.estado !== 'juego') return;
     // Corriendo con Ctrl, las teclas del juego no disparan atajos del navegador (guardar, favoritos…).
     if ((e.ctrlKey || e.altKey) && (accion || /^Digit/.test(e.code))) e.preventDefault();

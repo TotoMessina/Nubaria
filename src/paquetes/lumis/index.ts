@@ -19,6 +19,7 @@ export default {
   instalar(r) {
     let lumis: Lumi[] = [], seg = 0;
     const meta = new THREE.Vector3(), jugador = new THREE.Vector3();
+    r.ficha({ id: 'mariposa', capitulo: 'Animales', nombre: 'Mariposa', detalle: 'Es tímida, pero se acerca a quien lleva una lámpara en la mano.', pista: 'Todas las islas tienen un par. Llevá una lámpara en la mano.', figura: () => new Mariposa(0).objeto, lejos: 9 });
     r.sistema({
       id: 'lumis',
       iniciar(j) {
@@ -52,5 +53,6 @@ function crear(j: Juego, i: number): Lumi {
   const cuerpo = new THREE.Group(), mariposas = Array.from({ length: POR_GRUPO }, (_, k) => new Mariposa(i + k));
   cuerpo.add(...mariposas.map((m) => m.objeto));
   cuerpo.position.copy(casa);
+  cuerpo.name = 'mariposa';
   return { cuerpo, mariposas, casa, vel: new THREE.Vector3(), fase: i * 1.7 };
 }

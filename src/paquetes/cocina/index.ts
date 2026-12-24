@@ -118,6 +118,14 @@ export default {
       j.jugador.aguante = de('aguante');
     };
 
+    const COMUN = { huevo: 'huevo', pescado: 'pescado', zanahoria: 'zanahoria', arandano: 'arándano', miel: 'miel' };
+    r.ficha(...PLATOS.map(({ id, lleva }) => {
+      const b = r.def(r.num(id)), [primero, ...resto] = lleva.map((x) => COMUN[x]);
+      return {
+        id: `plato:${id}`, capitulo: 'Cocina', nombre: b.nombre, objeto: id, detalle: `Lleva ${[primero, ...resto].join(' y ').replace(/ y (?=.* y )/g, ', ')}. ${b.detalle ? `${b.detalle}.` : ''}`,
+        pista: resto.length ? `Lleva ${primero} y ${resto.length === 1 ? 'una cosa más' : 'dos cosas más'}. Probá en el hogar a leña.` : `Se hace sólo con ${primero}, en el hogar a leña.`,
+      };
+    }));
     r.sistema({
       id: 'cocina',
       guardar: (): Datos => ({ fogones: [...vivos.values()].filter((v) => v.fogon.estado !== 'vacio').map(({ fogon: f }) => ({ pos: [...f.pos], echado: [...f.echado], reloj: f.reloj })), efectos: { ...queda }, visto }),

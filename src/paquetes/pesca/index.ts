@@ -60,6 +60,13 @@ export default {
     r.receta({ da: GUISO, cantidad: 1, pide: { [BRUMINA]: 2, 'jardin:baya': 1 } });
     r.receta({ da: 'base:lampara', cantidad: 2, pide: { [FAROLITO]: 1, 'base:pizarra': 1 } });
 
+    r.ficha(...([
+      [BRUMINA, 'Es el más común de la bruma.', 'Hacé una caña y tirá la línea desde un borde.'],
+      [FAROLITO, 'Sólo pica de noche. Sirve para hacer lámparas.', 'Pescá de noche.'],
+      [MANTA, 'Rara y muy fuerte: aflojá cuando tira.', 'Es rara. Seguí pescando, de día o de noche.'],
+      [COMETA, 'Sale en la noche de los peces. Al comerlo te lanza hacia arriba.', 'Hay una noche en que los peces saltan: pescá esa noche.'],
+      [LUNA, 'El más raro de la noche de los peces.', 'Hay una noche en que los peces saltan. Este es el más difícil.'],
+    ] as const).map(([id, detalle, pista]) => ({ id: `pez:${id}`, capitulo: 'Peces', nombre: r.def(r.num(id)).nombre, objeto: id, detalle: `${detalle} ${r.def(r.num(id)).detalle}.`, pista })));
     r.sistema({
       id: 'pesca',
       guardar: () => datos,

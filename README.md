@@ -151,6 +151,14 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - `variante` elige una de varias formas del mismo bloque según lo que tenga al lado, sin gastar números de bloque.
 - Las colmenas aceleran las plantas cercanas por medio de `polen` (`jardin/cultivo.ts`).
 
+## Mapa, brújula y cuaderno
+
+`paquetes/mapa`. `bitacora.ts` es lo que ya se conoce (zonas, lugares, marcas y páginas), sin dibujo; `terreno.ts` pinta el mundo desde arriba, `pantalla.ts` es la ventana y `brujula.ts`, la tira de arriba. Sin esta carpeta el juego anda igual, sin mapa.
+
+- Para mostrar algo en el mapa, el paquete dueño registra `r.lugar({ id, lista: (juego) => [...] })`. Con `cerca` hay que acercarse a esos metros para encontrarlo; con `propio` se ve siempre; sin ninguno, alcanza con explorar la zona. El `id` de cada lugar tiene que ser siempre el mismo.
+- Los dibujos que se pueden usar en `signo` están en `signos.ts`.
+- Para sumar una página al cuaderno, `r.ficha({ … })`. Con `objeto` se anota al tenerlo. Con `figura`, al verla de cerca: el `id` tiene que ser el `name` del objeto que se agrega a `render.objetos`. Los biomas se anotan solos.
+
 ## Gráficos
 
 - `render/texturas.ts` genera al arrancar todas las texturas con su relieve; no hay imágenes. Un bloque elige la suya con `textura: 'roca'` o `textura: ['anillos', 'corteza']` (arriba y costados), y su color la tiñe.

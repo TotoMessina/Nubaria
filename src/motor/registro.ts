@@ -1,4 +1,4 @@
-import type { Bloque, Contador, DefBioma, DefBloque, DefReceta, EtapaGeneracion, Mando, Nota, Paquete, Sistema } from './tipos';
+import type { Bloque, Contador, DefBioma, DefBloque, DefLugares, DefReceta, EtapaGeneracion, Ficha, Mando, Nota, Paquete, Sistema } from './tipos';
 
 /** Todo el contenido del juego. Los paquetes escriben acá y el motor sólo lee. */
 export class Registro {
@@ -11,6 +11,8 @@ export class Registro {
   readonly contadores: Contador[] = [];
   readonly notas: Nota[] = [];
   readonly mandos: Mando[] = [];
+  readonly lugares: DefLugares[] = [];
+  readonly fichas: Ficha[] = [];
   readonly inicio: Record<string, number> = {};
   /** 1 si el bloque frena el paso. */
   readonly solidos = new Uint8Array(256);
@@ -36,6 +38,8 @@ export class Registro {
   sistema(def: Sistema): void { this.sistemas.push(def); }
   nota(def: Nota): void { this.notas.push(def); }
   mando(def: Mando): void { this.mandos.push(def); }
+  lugar(def: DefLugares): void { this.lugares.push(def); }
+  ficha(...defs: Ficha[]): void { this.fichas.push(...defs); }
   contador(def: Contador): void { this.contadores.push(def); }
   /** Cosas con las que arranca una partida nueva. */
   darAlInicio(id: string, cantidad: number): void { this.inicio[id] = (this.inicio[id] ?? 0) + cantidad; }
@@ -57,8 +61,9 @@ export class Registro {
     for (const r of this.recetas) [r.da, ...Object.keys(r.pide)].forEach((id) => this.num(id));
     for (const b of this.bloques) Object.keys(b?.suelta ?? {}).forEach((id) => this.num(id));
     Object.keys(this.inicio).forEach((id) => this.num(id));
+    for (const f of this.fichas) if (f.objeto) this.num(f.objeto);
     for (const b of this.biomas) Object.values(b.suelo).forEach((id) => this.num(id));
-    for (const lista of [this.biomas, this.etapas, this.sistemas, this.contadores, this.notas, this.mandos]) {
+    for (const lista of [this.biomas, this.etapas, this.sistemas, this.contadores, this.notas, this.mandos, this.lugares, this.fichas]) {
       const vistos = new Set<string>();
       for (const { id } of lista) { if (vistos.has(id)) throw Error(`"${id}" está registrado dos veces.`); vistos.add(id); }
     }

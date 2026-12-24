@@ -1,0 +1,23 @@
+/** Dibujos de 16 × 16 para el mapa y la brújula. Un lugar elige el suyo con `signo`; si no existe, sale un punto. */
+const SIGNOS: Record<string, string> = {
+  faro: 'M8 1 11 5H5ZM5.500 6h5l1.500 8h1v1H3v-1h1Z',
+  casa: 'M8 2 1.500 8H3v6h4v-4h2v4h4V8h1.500Z',
+  regreso: 'm8 1 2 4.500 4.800.5-3.600 3.300 1 4.700L8 11.600 3.800 14l1-4.700L1.200 6 6 5.500Z',
+  pueblo: 'M3 1h1.600v14H3ZM5.500 2H14l-2.500 3L14 8H5.500Z',
+  cueva: 'M1 14C1 6 4 2 8 2s7 4 7 12h-4c0-4-1-6-3-6s-3 2-3 6Z',
+  cofre: 'M2 7c0-3 1-4 3-4h6c2 0 3 1 3 4ZM2 8h5v2h2V8h5v5.500H2Z',
+  corral: 'm2 4 1.500-2L5 4v1.500h6V4l1.500-2L14 4v10h-3v-2.500H5V14H2Zm3 3.500v2h6v-2Z',
+  barco: 'M6.500 1H8v9H6.500ZM9 2l4.500 7H9ZM1.500 11h13L12 15H4Z',
+  persona: 'M8 1.500a3.200 3.200 0 1 1 0 6.400 3.200 3.200 0 0 1 0-6.400ZM2.500 15c0-4 2-6 5.500-6s5.500 2 5.500 6Z',
+  animal: 'M8 8c2.500 0 4.500 2 4.500 4.200S10.500 14 8 14s-4.500 0-4.500-1.800S5.500 8 8 8ZM3 5a1.500 2 0 1 1 0 4 1.500 2 0 0 1 0-4Zm10 0a1.500 2 0 1 1 0 4 1.500 2 0 0 1 0-4ZM6 2a1.500 2.200 0 1 1 0 4.400A1.500 2.200 0 0 1 6 2Zm4 0a1.500 2.200 0 1 1 0 4.400A1.500 2.200 0 0 1 10 2Z',
+  marca: 'M8 1a5 5 0 0 1 5 5c0 4-5 9-5 9S3 10 3 6a5 5 0 0 1 5-5Zm0 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
+  punto: 'M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z',
+};
+
+export function signo(cual: string, color: string): HTMLElement {
+  const e = document.createElement('i');
+  e.className = 'signo';
+  e.style.setProperty('--suyo', color);
+  e.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${SIGNOS[cual] ?? SIGNOS.punto}"/></svg>`;
+  return e;
+}
