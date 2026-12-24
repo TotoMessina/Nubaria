@@ -2,6 +2,8 @@ import type { Juego } from '../../motor/juego';
 import { ANCHO, CENTRO, DESDE, HASTA } from '../../motor/mundo';
 import type { Ficha, Lugar } from '../../motor/tipos';
 import { COLORES, idMarca, LARGO_NOMBRE, MAX_MARCAS, metros, punto, rumboA, type Bitacora } from './bitacora';
+import { diario } from './diario';
+import './diario.css';
 import { signo } from './signos';
 import { pintar } from './terreno';
 
@@ -28,6 +30,8 @@ export class Pantalla {
   private lista = nodo('div', 'lista');
   private capitulos = nodo('div', 'capitulos');
   private pagina = nodo('div', 'pagina');
+  private curso = nodo('div', 'capitulos');
+  private logros = nodo('div', 'pagina');
   private solapas: HTMLButtonElement[];
   private hojas: HTMLElement[];
   private raiz: HTMLElement;
@@ -48,16 +52,17 @@ export class Pantalla {
     this.hojas = [
       nodo('div', 'hoja-mapa', this.vista, nodo('section', '', this.elegido, nodo('h3', '', 'Lugares que conocés'), this.lista)),
       nodo('div', 'hoja-cuaderno', this.capitulos, this.pagina),
+      nodo('div', 'hoja-cuaderno hoja-diario', this.curso, this.logros),
     ];
-    this.solapas = ['Mapa', 'Cuaderno'].map((t, i) => { const b = boton(t, () => this.abrir(i)); b.setAttribute('role', 'tab'); b.id = `solapa-${i}`; return b; });
-    this.solapas.forEach((s, i) => { s.onkeydown = (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { this.abrir(1 - i); this.solapas[1 - i]!.focus(); } }; });
+    this.solapas = ['Mapa', 'Cuaderno', 'Misiones'].map((t, i) => { const b = boton(t, () => this.abrir(i)); b.setAttribute('role', 'tab'); b.id = `solapa-${i}`; return b; });
+    this.solapas.forEach((s, i) => { s.onkeydown = (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const n = diario.leer ? 3 : 2, k = (i + (e.key === 'ArrowLeft' ? n - 1 : 1)) % n; this.abrir(k); this.solapas[k]!.focus(); } }; });
     this.hojas.forEach((h, i) => { h.id = `hoja-${i}`; h.setAttribute('role', 'tabpanel'); h.setAttribute('aria-labelledby', `solapa-${i}`); this.solapas[i]!.setAttribute('aria-controls', h.id); });
     const cerrar = boton('×', () => j.ir('juego'), 'cerrar'), solapas = nodo('div', 'solapas', ...this.solapas);
     cerrar.setAttribute('aria-label', 'Cerrar');
     solapas.setAttribute('role', 'tablist');
     const panel = nodo('div', 'panel', solapas, cerrar, ...this.hojas);
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Mapa y cuaderno');
+    panel.setAttribute('aria-label', 'Mapa, cuaderno y misiones');
     this.raiz = nodo('div', 'capa', panel);
     this.raiz.id = 'carta';
     document.body.append(this.raiz);
@@ -70,6 +75,7 @@ export class Pantalla {
       pintar(j.mundo, j.registro, this.d.bitacora, this.imagen.data);
       this.suelo.getContext('2d')!.putImageData(this.imagen, 0, 0);
       this.sel = null;
+      this.solapas[2]!.hidden = !diario.leer;
       this.centro = [j.jugador.pos[0], j.jugador.pos[2]];
       this.abrir(this.abierta);
       this.solapas[this.abierta]!.focus();
@@ -82,7 +88,7 @@ export class Pantalla {
   private abrir(i: number): void {
     this.abierta = i;
     this.solapas.forEach((s, k) => { s.setAttribute('aria-selected', String(k === i)); s.tabIndex = k === i ? 0 : -1; this.hojas[k]!.hidden = k !== i; });
-    if (i) this.pintarCuaderno(); else this.refrescar();
+    [() => this.refrescar(), () => this.pintarCuaderno(), () => this.pintarDiario()][i]!();
   }
 
   /* ---- Mapa ---- */
@@ -221,6 +227,27 @@ export class Pantalla {
       b.append(signo(l.signo, l.color), nodo('span', '', l.nombre), nodo('small', '', `${metros(pos, l.pos)} m`));
       return b;
     }));
+  }
+
+  /* ---- Misiones ---- */
+  private pintarDiario(): void {
+    const d = diario.leer?.(this.j);
+    if (!d) return;
+    const premio = (t: string) => nodo('p', '', nodo('b', '', 'Premio: '), t);
+    this.curso.replaceChildren(...(d.curso.length ? d.curso.map((a) => {
+      const dejar = a.dejar && boton('Dejar la misión', () => {
+        // Se pide dos veces: un clic de más no puede tirar el avance.
+        if (dejar!.dataset.seguro) { a.dejar!(); this.pintarDiario(); return; }
+        dejar!.dataset.seguro = 'si';
+        dejar!.textContent = '¿Seguro? Dejarla';
+      });
+      return nodo('section', '', nodo('h2', '', a.titulo), nodo('p', '', a.texto), nodo('ul', '', ...a.pasos.map((p) => nodo('li', p.ya ? 'ya' : '', p.texto))), premio(a.premio),
+        nodo('div', 'acciones', ...(a.lugar ? [boton('Ver en el mapa', () => { this.abrir(0); this.elegir(a.lugar!, true); this.solapas[0]!.focus(); })] : []), ...(dejar ? [dejar] : [])));
+    }) : [nodo('p', '', d.vacio)]));
+    const lleno = nodo('i');
+    lleno.style.width = `${Math.round(d.rango.parte * 100)}%`;
+    this.logros.replaceChildren(nodo('h2', '', d.rango.nombre), nodo('div', 'barra-rango', lleno), nodo('p', '', d.rango.texto),
+      ...(d.hechas.length ? [nodo('h3', '', 'Las últimas que hiciste'), ...d.hechas.map((h) => nodo('p', '', h.titulo, nodo('small', '', h.detalle)))] : []));
   }
 
   /* ---- Cuaderno ---- */

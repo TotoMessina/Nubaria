@@ -12,6 +12,7 @@ import { ABRIR, type Puerto } from '../pueblo/rutas';
 import { soles } from '../pueblo/tratos';
 import { CORAZONES, dibujados, POR_CORAZON } from '../pueblo/vida';
 import { GENTES, type Gente } from './gentes';
+import { pueblosVecinos } from './extension';
 import { ABRE_RUTA, amanecer, CAMBIO, comprar, corazonesDe, ENCARGO, mandar, PRECIO_ARTE, puntosDe, querer, quiereDe, SALUDO, VENDE_ARTE, type Estado } from './trato';
 import { CAMA, MUELLE, PUESTO, type Poblado } from './trazado';
 
@@ -130,6 +131,7 @@ export class Vecino implements Escala {
       falta || this.corazones >= CORAZONES ? '' : 'Un poco más y sos de la familia.',
     ], [
       { texto: 'Hasta luego' }, { texto: 'Ver los trueques', accion: () => this.comerciar(j) }, { texto: '¿Necesitan algo?', accion: () => this.encargo(j) },
+      ...(pueblosVecinos.charla?.(j, this) ?? []),
       ...(e.regalo ? [] : [{ texto: 'Hacerles un regalo', accion: () => this.regalar(j) }]),
       ...(this.corazones >= ABRE_RUTA ? [{ texto: 'Hablar de barcos', accion: () => this.barcos(j) }] : []),
     ]);

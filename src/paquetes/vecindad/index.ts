@@ -10,6 +10,7 @@ import { Puertas } from '../pueblo/puertas';
 import { ABRIR, entre, rutaNueva, type Ruta } from '../pueblo/rutas';
 import { AMIGO, dibujados } from '../pueblo/vida';
 import { BANCO, BARRIL, BRASERO, FUENTE } from './gentes';
+import { pueblosVecinos } from './extension';
 import { banco, barril, brasero, chico, fuente } from './modelos';
 import { amanecer, estadoNuevo, ROTURA, type Estado } from './trato';
 import { CAMA, instalar, MUELLE, pisado, poblar, PUERTA, PUESTO, quitar, reparar, type Poblado } from './trazado';
@@ -32,6 +33,7 @@ export default {
     let vecinos: Vecino[] = [], g: Guardado = { sin: [], dia: 0, estados: {}, rutas: [], viaje: null }, cargado = false, oyendo = false, antes = 0, reloj = 0, aviso = 0;
     let flota: Flota | null = null, puertas = new Puertas(), obra = new Map<number, Vecino>();
     const clave = (t: Poblado) => t.centro.join();
+    pueblosVecinos.lista = () => vecinos;
 
     const vecinoEn = (p: Vec3): Vecino | undefined => vecinos.find((v) => v.lejos(p) < SEPARACION);
     const abrirPuesto = (j: Juego, p: Vec3): boolean => { vecinoEn(p)?.comerciar(j); return true; };

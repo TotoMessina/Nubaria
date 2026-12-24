@@ -1,0 +1,10 @@
+#carta .hoja-diario .capitulos section{padding:12px 14px;border-radius:10px;background:var(--fondo);box-shadow:var(--hundido)}
+#carta .hoja-diario h2{font-size:19px}
+#carta .hoja-diario .capitulos p{margin-top:6px;font-size:15px;line-height:1.4}
+#carta .hoja-diario ul{margin:10px 0 0;padding:0;list-style:none;font-size:15px}
+#carta .hoja-diario li{padding:3px 0}
+#carta .hoja-diario li::before{content:'○';display:inline-block;width:1.4em}
+#carta .hoja-diario li.ya{opacity:.65}#carta .hoja-diario li.ya::before{content:'✓'}
+#carta .hoja-diario .barra-rango{height:10px;margin-top:10px;overflow:hidden;border-radius:6px;background:#0005}
+#carta .hoja-diario .barra-rango i{display:block;height:100%;background:#ffc65c}
+#carta .hoja-diario .pagina small{display:block;font-size:13px;opacity:.8}

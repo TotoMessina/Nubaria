@@ -313,6 +313,15 @@ Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo 
 - Sus camas, puertas y puestos son bloques propios, para que un estandarte cercano no los cuente como tuyos.
 - `vecino.ts` es un pueblo en marcha. Para los barcos es una escala más (`Escala`, en `pueblo/puente.ts`), y usa otra `Flota` con las mismas reglas. `Puente` es lo que el pueblo comparte: el arca, los muelles y dónde no se puede fundar.
 
+## Misiones
+
+`paquetes/misiones`: lo que piden los pueblos vecinos, a dónde llevan y qué se gana.
+
+- `reglas.ts` no dibuja nada: elige el lugar (`BUSCAR`, uno por clase), lo que se paga, cuántas se llevan a la vez y los `RANGOS`. Una clase sin lugares posibles no se ofrece: `explorar` necesita `juego.datos.estructuras` y `cueva`, `juego.datos.cuevas`.
+- Para sumar una clase: su nombre en `Clase` y `CLASES`, su búsqueda en `BUSCAR`, su paga en `EXTRA` y sus palabras en `textos.ts`. Si hay algo para juntar, también `COSA` y su modelo en `presentar`.
+- Lo que está en curso se guarda con cada archipiélago; las hechas y el rango viajan con quien juega.
+- Los puntos de unión son `vecindad/extension.ts` (opciones en la charla de un pueblo) y `mapa/diario.ts` (la solapa Misiones). Sin esta carpeta, ninguna de las dos aparece.
+
 ## Máquinas
 
 Todo está en `paquetes/maquinas`, no toca la generación y anda en partidas empezadas. Son bloques comunes: hay uno por cada rumbo y estado, y `clases.ts` dice qué es cada uno.
