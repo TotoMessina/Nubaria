@@ -22,7 +22,7 @@ export const FORMAS: readonly (readonly [da: string, forma: string])[] = [
   ['corral:cerca', 'MTM'], ['corral:porton', 'M/M/M'], ['corral:colmena', 'MMM/fNf/MMM'], ['granja:compostera', 'M M/M M/MMM'], ['granja:comedero', 'M M/MTM'], ['granja:aspersor', 'C/C/P'], ['clima:pararrayos', ' D / D /L L'],
   // Agua, aire y viajes
   ['liquidos:canal', 'M M/ M '], ['liquidos:canal-piedra', 'P P/ P '], ['liquidos:compuerta', 'MTM/ M '], ['liquidos:balde', 'MPM/ M '], ['liquidos:cano', 'AAA'], ['liquidos:pozo', 'MMM/PTP/PPP'], ['liquidos:bomba', ' T /MMM/PPP'], ['liquidos:molino', 'MTM/TPT/MTM'],
-  ['botes:bote', 'M M/MMM/T T'], ['muelles:grua', 'TTT/TM /PPP'], ['barco:barco', 'NDN/GTG/GTG'], ['corrientes:respiradero', 'NGN/L L'], ['horizonte:bengala', 'D/D/M'], ['horizonte:bloque-oro', 'OO/OO'],
+  ['botes:bote', 'M M/MMM/T T'], ['muelles:grua', 'TTT/TM /PPP'], ['puerto:mercado', 'NMN/M M/LML'], ['barco:barco', 'NDN/GTG/GTG'], ['corrientes:respiradero', 'NGN/L L'], ['horizonte:bengala', 'D/D/M'], ['horizonte:bloque-oro', 'OO/OO'],
   ['molienda:lavadora', 'MTM/M M/PMP'], ['molienda:molino', 'MTM/PPP/PPP'], ['experiencia:mesa', ' M /DPD/PPP'],
   // Máquinas
   ['maquinas:eje', 'T/T'], ['maquinas:engranaje', ' M /MPM/ M '], ['maquinas:molino', 'NMN/MEM/NMN'], ['maquinas:rueda', 'MMM/MEM/MMM'], ['maquinas:cinta', 'NJN/M M'], ['maquinas:caja', 'MMM/M M/MMM'], ['maquinas:horno', 'PPP/P P/PPP'],
