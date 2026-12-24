@@ -12,6 +12,7 @@ export class Vecino implements Interactuable {
   readonly cuerpo = new THREE.Group();
   readonly radio = 0.8;
   readonly rotulo: string;
+  get nombre(): string { return this.p.nombre; }
   /** Tiene una misión nueva o una para entregar. */
   llama = false;
   private figura: Persona;

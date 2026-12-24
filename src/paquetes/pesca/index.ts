@@ -32,7 +32,7 @@ export default {
         if (linea.estado === 'libre') {
           if (linea.lanzar(j.mundo, j.jugador.ojos, j.jugador.mirada)) sonar({ tono: 900, hasta: 260, dura: 0.35, volumen: 0.07 });
           else j.avisar('Tirá la línea hacia el vacío, parado en el borde.', 2200);
-        } else if (linea.tiron(() => (trae = elegir(r, j.esNoche, datos.sinTesoro, new Set(datos.sacadas), Math.random, aguas.evento)).fuerza)) {
+        } else if (linea.tiron(() => (trae = elegir(r, j.esNoche, datos.sinTesoro + aguas.suerte, new Set(datos.sacadas), Math.random, aguas.evento)).fuerza)) {
           sonar({ tono: 300, hasta: 720, dura: 0.16, onda: 'triangle', volumen: 0.11 });
           if (!datos.capturas) j.avisar('¡Enganchó! Mantené el clic derecho para recoger y soltalo cuando tire: si se llena el anillo del centro, se corta.', 8000);
         }
@@ -70,6 +70,7 @@ export default {
     r.sistema({
       id: 'pesca',
       guardar: () => datos,
+      viaja: true,
       cargar(_, d) { cargado = d as Datos; },
       iniciar(j) {
         datos = cargado ?? { capturas: 0, sinTesoro: 0, sacadas: [] };
@@ -85,7 +86,7 @@ export default {
         const p = j.jugador, lleva = j.inventario.actual === r.num(CANA) && j.inventario.cuenta(j.inventario.actual) > 0, luchaba = linea.estado === 'lucha';
         if (!lleva) linea.volver();
         linea.nivel = aguas.nivel;
-        const s = linea.actualizar(j.mundo, p.ojos, j.entrada.coloca, (1 + j.lluvia * LLUVIA) * aguas.prisa, dt);
+        const s = linea.actualizar(j.mundo, p.ojos, j.entrada.coloca, (1 + j.lluvia * LLUVIA) * aguas.prisa * aguas.atraccion, dt);
         apretado = j.entrada.coloca;
         const avisos: Partial<Record<Suceso, () => void>> = {
           cae() {
@@ -105,6 +106,7 @@ export default {
             j.caidos.soltar(b.num, k, [x + d[0] * 0.6, y - 0.2, z + d[2] * 0.6], [-d[0] * 1.5, 2.5, -d[2] * 1.5], 0.7);
             j.render.particulas.estallar([x + d[0] - 0.5, y - 0.8, z + d[2] - 0.5], b, 14);
             datos.capturas++;
+            j.eventos.emitir('experiencia', { puntos: c.clase === 'tesoro' ? 8 : 3 });
             datos.sinTesoro = c.clase === 'tesoro' ? 0 : datos.sinTesoro + 1;
             if (c.unica) datos.sacadas.push(c.id);
             j.avisar(`${c.clase === 'tesoro' ? '¡Un tesoro! ' : ''}${b.nombre}${k > 1 ? ` ×${k}` : ''}`, 2600);

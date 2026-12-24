@@ -29,8 +29,8 @@ export default {
           sonar({ tono: 140, hasta: 90, dura: 1.6, volumen: 0.1 });
         }
         eraNoche = j.esNoche;
-        if (j.esNoche && !j.nocheEnCalma && jirones.length < MAXIMOS && (espera -= dt) <= 0) {
-          espera = CADA * (0.7 + Math.random());
+        if (j.esNoche && !j.nocheEnCalma && jirones.length < MAXIMOS + Math.min(4, j.distancia) && (espera -= dt) <= 0) {
+          espera = (CADA * (0.7 + Math.random())) / (1 + 0.2 * Math.min(5, j.distancia));
           const a = Math.random() * Math.PI * 2, [x, y, z] = j.jugador.pos;
           const nuevo = new Jiron([x + Math.cos(a) * 18, y - 6 + Math.random() * 10, z + Math.sin(a) * 18]);
           if (nuevo.enterrado(j)) nuevo.liberar();

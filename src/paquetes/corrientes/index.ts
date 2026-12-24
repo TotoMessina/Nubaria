@@ -36,11 +36,12 @@ export default {
     r.sistema({
       id: 'corrientes',
       guardar: () => sabe,
+      viaja: true,
       cargar(_, datos) { sabe = datos === true; cargado = true; },
       iniciar(j) {
         if (!cargado) sabe = false;
         cargado = false;
-        fijas = j.datos.corrientes as Corriente[];
+        fijas = (j.datos.corrientes as Corriente[] | undefined) ?? [];
         propias = new Map(); espera = 0;
         j.jugador.ascenso = 0;
         dibujo = new DibujoCorrientes();

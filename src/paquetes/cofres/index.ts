@@ -32,6 +32,7 @@ export default {
       (c.antiguo ? [392, 523, 659, 784, 1047] : [440, 554, 659]).forEach((tono, i) => sonar({ tono, dura: 0.45, volumen: 0.08, demora: 0.12 + i * 0.09 }));
       sonar({ tono: 130, hasta: 210, dura: 0.25, onda: 'sawtooth', volumen: 0.04 });
       if (c.antiguo) j.avisar('Un cofre antiguo. Adentro algo todavía late.', 4500);
+      j.eventos.emitir('experiencia', { puntos: c.antiguo ? 30 : 12 });
       j.eventos.emitir('contadores', undefined);
       j.guardar();
       return true;

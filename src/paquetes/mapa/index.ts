@@ -8,6 +8,14 @@ import { Pantalla } from './pantalla';
 /** Segundos entre las veces que se mira qué hay alrededor. */
 const CADA = 0.4;
 
+/** Lo que el mapa comparte con otros paquetes. Queda en `juego.datos` con cada mundo. */
+export interface PuenteMapa {
+  /** Los lugares que existen y todavía no se encontraron. */
+  faltan(): Lugar[];
+  /** Anota un lugar en el mapa. Si no se estaba siguiendo nada, la brújula lo señala. */
+  revelar(l: Lugar): void;
+}
+
 /** Mapa que se descubre al andar, brújula y cuaderno. Los demás paquetes le suman cosas con `r.lugar` y `r.ficha`. */
 export default {
   id: 'mapa',
@@ -37,6 +45,8 @@ export default {
     r.sistema({
       id: 'mapa',
       guardar: () => b.guardar(),
+      // El mapa y las marcas son de cada archipiélago; el cuaderno, uno solo.
+      viaja: (d, alla) => ({ ...(alla as Guardado | undefined), fichas: (d as Guardado).fichas }),
       cargar(_, d) { b = new Bitacora(d as Guardado); cargado = true; },
       iniciar(j) {
         if (!cargado) b = new Bitacora();
@@ -45,6 +55,10 @@ export default {
         espera = 0;
         lugares = [];
         fichas = fichasDe(r);
+        j.datos.mapa = {
+          faltan: () => { const l = todos(j), ya = new Set(b.conocidos(l)); return l.filter((x) => !ya.has(x)); },
+          revelar(l) { b.vistos.add(l.id); b.explorar(l.pos[0], l.pos[2], 10); b.meta ??= l.id; espera = 0; },
+        } satisfies PuenteMapa;
         if (typeof document === 'undefined') return;
         brujula ??= new Brujula(document.getElementById('hud')!);
         pantalla ??= new Pantalla(j, () => ({ bitacora: b, fichas, lugares: conocidos(j) }));

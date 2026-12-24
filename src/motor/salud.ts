@@ -24,6 +24,9 @@ export class Salud {
     this.vida = Math.min(this.max, vida || this.max);
     this.calma = this.cura = this.protegida = 0;
   }
+  /** Recién lo golpearon: el próximo golpe no cuenta. */
+  get aSalvo(): boolean { return this.protegida > 0; }
+  proteger(): void { this.protegida = PROTECCION; }
   herir(dano: number, siempre = false): boolean {
     if (dano <= 0 || !this.vida || (this.protegida > 0 && !siempre)) return false;
     this.vida = Math.max(0, this.vida - dano);

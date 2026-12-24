@@ -23,7 +23,7 @@ export default {
   requiere: ['base'],
   instalar(r) {
     for (const { id, de, nombre, tejas } of MATERIALES) {
-      const { arriba, lado, pisada, dureza, texturas } = r.def(r.num(de)), comun = { arriba, lado, pisada, dureza, textura: texturas };
+      const { arriba, lado, pisada, dureza, pide, texturas } = r.def(r.num(de)), comun = { arriba, lado, pisada, dureza, pide, textura: texturas };
       const losa = `formas:losa-${id}` as const, alta = `${losa}-alta` as const;
 
       /** Dos medios del mismo material hacen un bloque entero. */
@@ -49,9 +49,9 @@ export default {
       girado('escalera', { nombre: `Escalera ${nombre}`, detalle: 'Sube hacia donde mirás, y se camina sin saltar. En las esquinas dobla sola' });
       girado('techo', { nombre: `Techo ${nombre}`, detalle: 'Baja hacia vos, y en las esquinas dobla solo. Cierra la casa como cualquier pared', ...tejas });
 
-      r.receta({ da: losa, cantidad: 2, pide: { [de]: 1 } });
+      r.receta({ da: losa, cantidad: 6, pide: { [de]: 3 } });
       r.receta({ da: `formas:escalera-${id}`, cantidad: 4, pide: { [de]: 3 } });
-      r.receta({ da: `formas:techo-${id}`, cantidad: 2, pide: { [de]: 1 } });
+      r.receta({ da: `formas:techo-${id}`, cantidad: 6, pide: { [de]: 3 } });
     }
   },
 } satisfies Paquete;

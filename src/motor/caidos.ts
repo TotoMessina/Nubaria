@@ -26,6 +26,8 @@ export interface Caido {
   /** Lo tiraron a propósito y todavía no se alejaron: no vuelve solo a la mochila. */
   aparte: boolean;
   apoyado: boolean;
+  /** Usos que ya tiene encima, si es algo que se gasta. */
+  gasto: number;
 }
 
 /** Objetos tirados en el mundo, esperando que alguien los recoja. No sabe nada de dibujo. */
@@ -33,20 +35,27 @@ export class Caidos {
   readonly lista = new Set<Caido>();
   private esperaJuntar = 0;
 
-  soltar(num: number, cantidad: number, pos: Vec3, vel: Vec3 = [0, 0, 0], espera = 0.6, aparte = false): void {
-    if (cantidad > 0) this.lista.add({ num, cantidad, pos: [...pos], vel: [...vel], espera, aparte, apoyado: false });
+  soltar(num: number, cantidad: number, pos: Vec3, vel: Vec3 = [0, 0, 0], espera = 0.6, aparte = false, gasto = 0): void {
+    if (cantidad > 0) this.lista.add({ num, cantidad, pos: [...pos], vel: [...vel], espera, aparte, apoyado: false, gasto });
   }
   vaciar(): void { this.lista.clear(); }
 
-  /** `pies` es la posición de quien juega. Llama a `recoger` por cada montón que se junta. */
-  actualizar(m: Mundo, pies: Vec3, dt: number, recoger: (c: Caido) => void): void {
+  /**
+   * `pies` es la posición de quien juega. Llama a `recoger` por cada montón que se junta.
+   * `entran` dice cuántos caben en la mochila: lo demás se queda en el piso.
+   */
+  actualizar(m: Mundo, pies: Vec3, dt: number, recoger: (c: Caido) => void, entran: (c: Caido) => number = () => Infinity): void {
     for (const c of this.lista) {
       c.espera = Math.max(0, c.espera - dt);
       if (c.aparte && this.haciaQuien(c, pies)[3] > ALEJA) c.aparte = false;
-      if (c.espera || c.aparte || !this.atraer(c, pies, dt)) {
+      if (c.espera || c.aparte || this.haciaQuien(c, pies)[3] > IMAN || entran(c) < 1 || !this.atraer(c, pies, dt)) {
         const n = Math.max(1, Math.ceil(dt * 60));
         for (let k = 0; k < n; k++) this.paso(m, c, dt / n);
-      } else if (this.haciaQuien(c, pies)[3] < TOMA) { this.lista.delete(c); recoger(c); }
+      } else if (this.haciaQuien(c, pies)[3] < TOMA) {
+        const k = Math.min(c.cantidad, entran(c));
+        if (k < c.cantidad) c.cantidad -= k; else this.lista.delete(c);
+        recoger({ ...c, cantidad: k });
+      }
     }
     if ((this.esperaJuntar -= dt) > 0) return;
     this.esperaJuntar = 0.5;
@@ -108,7 +117,7 @@ export class Caidos {
     quietos.forEach((a, i) => {
       if (!this.lista.has(a)) return;
       for (const b of quietos.slice(i + 1)) {
-        if (b.num !== a.num || !this.lista.has(b) || Math.hypot(...a.pos.map((v, e) => v - b.pos[e]!)) > JUNTA) continue;
+        if (b.num !== a.num || a.gasto || b.gasto || !this.lista.has(b) || Math.hypot(...a.pos.map((v, e) => v - b.pos[e]!)) > JUNTA) continue;
         a.cantidad += b.cantidad;
         a.espera = Math.max(a.espera, b.espera);
         a.aparte ||= b.aparte;

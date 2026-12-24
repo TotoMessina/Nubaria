@@ -65,10 +65,10 @@ export function registrarPozos(r: Registro, balde: string, lleno: string): void 
   r.bloque({ id: CANO, nombre: 'Caño', ...piedra, arriba: '#b06a48', lado: '#8f5140', dureza: 0.3, choca: true, giro: () => 0, modelo: cano, miniatura: chicas.cano, detalle: 'Une una bomba con el agua de más abajo. Con caños en la mano, clic derecho en la bomba para bajarlos', alUsar: (j, pos) => !j.jugador.agachado && enMano(j, CANO) && alargar(j, pos) });
   r.bloque({ id: BOMBA, nombre: 'Bomba de mano', ...madera, choca: true, giro: miraA, modelo: bomba, miniatura: chicas.bomba, detalle: 'Sobre un pozo, en una orilla o con caños. Cada clic derecho da un minuto de agua al canal que tenga pegado', alUsar: usar });
   r.bloque({ id: MOLINO, nombre: 'Molino de campo', ...madera, choca: true, giro: miraA, modelo: torre, miniatura: chicas.molino, detalle: 'Una bomba que anda sola con el viento. Necesita lugar libre arriba', alUsar: usar });
-  r.receta({ da: POZO, cantidad: 1, pide: { 'base:pizarra': 8, 'base:tabla': 3, 'base:tronco': 1 } });
+  r.receta({ da: POZO, cantidad: 1, pide: { 'base:pizarra': 5, 'base:tabla': 3, 'base:tronco': 1 } });
   r.receta({ da: CANO, cantidad: 4, pide: { 'base:arcilla': 3 } });
   r.receta({ da: BOMBA, cantidad: 1, pide: { 'base:tabla': 3, 'base:tronco': 1, 'base:pizarra': 3 } });
-  r.receta({ da: MOLINO, cantidad: 1, pide: { 'base:tabla': 8, 'base:tronco': 5, 'base:pizarra': 4 } });
+  r.receta({ da: MOLINO, cantidad: 1, pide: { 'base:tabla': 4, 'base:tronco': 4, 'base:pizarra': 1 } });
   r.ficha({ id: 'liquidos:pozo', capitulo: 'Huerta', nombre: 'Pozos', objeto: POZO, detalle: 'El suelo hondo de las islas guarda agua de lluvia. Un pozo la encuentra lejos de cualquier laguna.', pista: 'Se arma con piedra, tablas y un tronco.' });
   r.ficha({ id: 'liquidos:molino', capitulo: 'Huerta', nombre: 'Bombas', objeto: MOLINO, detalle: `Suben agua hasta ${CANOS} bloques y llenan los canales que tengan pegados. La de mano hay que darle; el molino anda solo.`, pista: 'Hacé un molino de campo.' });
 

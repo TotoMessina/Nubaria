@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { ALTO, esquina, TROZO, type Mundo } from '../motor/mundo';
 import { mallarForma, MEDIOS } from './formas';
 
-/** Bytes por vértice, con x y z contados desde la esquina del trozo: x y z cara | oclusión bloque cielo bordes. Bordes: 1 u-, 2 u+, 4 v-, 8 v+, donde el bloque termina al aire. */
+/** Bytes por vértice, con x y z contados desde la esquina del trozo: x y z cara | oclusión bloque cielo bordes. El bloque no entra en un byte: sus dos bits altos van con la oclusión (ver `alto`). Bordes: 1 u-, 2 u+, 4 v-, 8 v+, donde el bloque termina al aire. */
 export const BYTES = 8;
+
+export const alto = (num: number): number => (num >> 8) << 2;
 
 /** Las cuatro esquinas de una cara, en sus dos ejes. */
 const EU = [0, 1, 1, 0], EV = [0, 0, 1, 1];
@@ -17,7 +19,7 @@ export function mallar(m: Mundo, k: number): Uint8Array<ArrayBuffer> {
   const lleno = (x: number, y: number, z: number) => (m.cubo(x, y, z) ? 1 : 0);
   const abierto = (x: number, y: number, z: number) => {
     if (!m.dentro(x, 0, z)) return 1;
-    const t = m.techo[m.columna(x, z)]!;
+    const t = m.cielo[m.columna(x, z)]!;
     // Al hueco de una escalera o de un techo también le llega el cielo.
     return y > t || (y === t && m.forma(x, y, z)) ? 1 : 0;
   };
@@ -52,7 +54,7 @@ export function mallar(m: Mundo, k: number): Uint8Array<ArrayBuffer> {
           salida[n++] = y + (d === 1 ? frente : 0) + uy * eu + vy * ev;
           salida[n++] = z - z0 + (d === 2 ? frente : 0) + uz * eu + vz * ev;
           salida[n++] = cara;
-          salida[n++] = ao[e]!;
+          salida[n++] = ao[e]! | alto(num);
           salida[n++] = num;
           salida[n++] = cielo[e]!;
           salida[n++] = bordes;

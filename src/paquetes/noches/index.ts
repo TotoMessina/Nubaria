@@ -74,6 +74,7 @@ export default {
     r.sistema({
       id: 'noches',
       guardar: () => agenda,
+      viaja: true,
       cargar(_, d) { agenda = { ...nueva(), ...(d as Partial<Agenda>) }; cargada = true; },
       iniciar(j) {
         if (!cargada) agenda = nueva();

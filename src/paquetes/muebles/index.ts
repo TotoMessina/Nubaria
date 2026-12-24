@@ -59,7 +59,7 @@ export default {
 
     r.receta({ da: VENTANA, cantidad: 2, pide: { 'base:tabla': 2, 'base:pizarra': 1 } });
     for (const cual of ['mesa', 'colgante', 'pared']) r.receta({ da: `muebles:farol-${cual}`, cantidad: 1, pide: { 'base:lampara': 1, 'base:pizarra': 1 } });
-    r.receta({ da: MESA, cantidad: 1, pide: { 'base:tabla': 3 } });
+    r.receta({ da: MESA, cantidad: 1, pide: { 'base:tabla': 5 } });
     r.receta({ da: SILLA, cantidad: 1, pide: { 'base:tabla': 2 } });
     r.receta({ da: 'muebles:estante', cantidad: 1, pide: { 'base:tabla': 4, 'base:fronda': 2 } });
     r.receta({ da: HOGAR, cantidad: 1, pide: { 'base:ladrillo': 4, 'base:tronco': 2 } });

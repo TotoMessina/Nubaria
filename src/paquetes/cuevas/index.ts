@@ -57,13 +57,14 @@ export default {
       j.render.particulas.estallar(pos, r.def(r.num(CRISTAL)), 36);
       [330, 440, 554, 659, 880].forEach((tono, i) => sonar({ tono, dura: 0.6, volumen: 0.08, demora: 0.1 + i * 0.1 }));
       j.avisar('El tesoro de la cueva. Con las amatistas podés armar faroles.', 4500);
+      j.eventos.emitir('experiencia', { puntos: 20 });
       j.eventos.emitir('contadores', undefined);
       j.guardar();
       return true;
     };
 
-    const roca = { arriba: '#8d8f92', lado: '#77797c', pisada: 'dura', dureza: 0.4, colocable: false, suelta: { 'base:pizarra': 1 } } as const;
-    r.bloque({ id: CRISTAL, nombre: 'Amatista', arriba: '#b7a6f2', lado: '#8f7fe0', pisada: 'cristal', dureza: 0.5, brillo: 0.7, luz: { color: [0.26, 0.22, 0.5], radio: 4.5 }, modelo: ramillete, miniatura: ramilleteChico, detalle: 'Crece en las cuevas. Alumbra un poco, también en la mano' });
+    const roca = { arriba: '#8d8f92', lado: '#77797c', pisada: 'dura', pide: 1, dureza: 0.4, colocable: false, suelta: { 'base:pizarra': 1 } } as const;
+    r.bloque({ id: CRISTAL, nombre: 'Amatista', arriba: '#b7a6f2', lado: '#8f7fe0', pisada: 'cristal', pide: 2, dureza: 0.5, brillo: 0.7, luz: { color: [0.26, 0.22, 0.5], radio: 4.5 }, modelo: ramillete, miniatura: ramilleteChico, detalle: 'Crece en las cuevas. Alumbra un poco, también en la mano' });
     r.bloque({ ...roca, id: ESTALACTITA, nombre: 'Estalactita', modelo: estalactita });
     r.bloque({ ...roca, id: ESTALAGMITA, nombre: 'Estalagmita', modelo: estalagmita });
     r.bloque({ id: COFRE, nombre: 'Cofre de la cueva', arriba: '#6b4a34', lado: '#d8b25a', colocable: false, pisada: 'madera', dureza: Infinity, modelo: () => cofre('#6b4a34', '#d8b25a', '#b7a6f2'), luz: { color: [0.6, 0.45, 0.22], radio: 5 }, alUsar: abrir });
@@ -79,7 +80,7 @@ export default {
       const a = new Arana([nido[0] + 0.5, nido[1], nido[2] + 0.5]), clave = nido.join(), figura = new FiguraArana();
       const polvo = (n: number) => { const [x, y, z] = a.centro; j.render.particulas.estallar([x - 0.5, y - 0.4, z - 0.5], { arriba: '#6a533d', lado: '#35291f' }, n); };
       const blanco: Golpeable = {
-        radio: 0.55, centro: () => a.centro,
+        nombre: 'Araña de cueva', radio: 0.55, hostil: true, centro: () => a.centro,
         alGolpear(juego, d, g) {
           if (!a.vida) return;
           a.golpear(g.dano, d, g.empuje, g.congela);

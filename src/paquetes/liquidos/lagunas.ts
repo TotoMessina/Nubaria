@@ -24,7 +24,7 @@ export function brotar(ctx: ContextoGeneracion, r: Registro, AGUA: string, LAVA:
   const cuevas = (datos.cuevas as Cueva[] | undefined) ?? [];
   const pueblos = (datos.vecindad as { centro: Vec3 }[] | undefined) ?? [];
   // Lo que es de la isla; todo lo demás lo construyó alguien.
-  const suelos = r.biomas.flatMap((b) => Object.values(b.suelo)), deBioma = new Set(suelos.map((id) => id.split(':')[0]).filter((p) => p !== 'base'));
+  const suelos = r.tierras.flatMap((b) => Object.values(b.suelo)), deBioma = new Set(suelos.map((id) => id.split(':')[0]).filter((p) => p !== 'base'));
   const natural = new Set(r.bloques.flatMap((b) => (b && (['base:tronco', 'base:fronda', 'base:esquirla', ...suelos].includes(b.id) || deBioma.has(b.id.split(':')[0])) ? [b.num] : [])));
   islas.forEach((I, i) => {
     if (I.r < ISLA_MIN) return;

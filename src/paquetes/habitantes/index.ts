@@ -72,6 +72,7 @@ export default {
       const ms = misiones!;
       if (!ms.entregar(j, p)) return hablar(j, p);
       premiar(j, m);
+      j.eventos.emitir('experiencia', { puntos: 12 });
       refrescar(j);
       const cosas = Object.entries(m.premio.cosas ?? {}).map(([id, k]) => `${k} × ${r.def(r.num(id)).nombre}`);
       decir([...m.gracias, ...(cosas.length ? [`Recibiste: ${cosas.join(', ')}.`] : [])],
@@ -84,12 +85,13 @@ export default {
     r.sistema({
       id: 'habitantes',
       guardar: () => misiones?.datos() ?? {},
+      viaja: true,
       cargar(_, datos) { guardado = datos as Record<string, Avance>; },
       iniciar(j) {
         misiones = new Misiones(r, guardado);
         guardado = {};
         if (misiones.hecha(MANTO)) j.jugador.caidaPlaneo = CON_MANTO;
-        const lugares = j.datos.habitantes as Record<string, Vec3>;
+        const lugares = (j.datos.habitantes as Record<string, Vec3> | undefined) ?? {};
         vecinos = misiones.gente.filter((p) => lugares[p.id]).map((p) => new Vecino(p, lugares[p.id]!, (juego) => hablar(juego, p)));
         for (const c of vecinos) { c.acomodar(j); j.render.objetos.add(c.cuerpo); j.interactuables.add(c); }
         refrescar(j);

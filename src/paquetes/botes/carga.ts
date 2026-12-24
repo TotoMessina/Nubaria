@@ -9,7 +9,7 @@ export const llevo = (j: Juego): string[] => j.registro.bloques.flatMap((b) => (
 
 export function guardarEn(j: Juego, c: Carga, id: string, lugar = CUPO - cuanto(c)): void {
   const k = Math.min(lugar, j.inventario.cuentaDe(id));
-  if (k > 0 && j.inventario.gastar(j.registro.num(id), k)) c[id] = (c[id] ?? 0) + k;
+  if (k > 0 && j.inventario.guardar(j.registro.num(id), k)) c[id] = (c[id] ?? 0) + k;
 }
 export function sacarDe(j: Juego, c: Carga, id: string): void {
   const k = c[id];

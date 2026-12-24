@@ -7,7 +7,10 @@ import type { ContextoGeneracion, Paquete, Vec3 } from '../../motor/tipos';
 const CANTIDAD = 5, COSTO = 4;
 const APAGADO = 'faros:apagado', ENCENDIDO = 'faros:encendido';
 
-const lugares = (j: Juego) => j.datos.faros as Vec3[];
+/** Los faros están sólo en casa. */
+const lugares = (j: Juego) => (j.datos.faros as Vec3[] | undefined) ?? [];
+/** Hasta dónde se ve en los demás archipiélagos. */
+const VISTA_LEJOS = 150;
 const encendidos = (j: Juego) => lugares(j).filter((p) => j.esBloque(p, ENCENDIDO)).length;
 
 /** El objetivo del juego: encender los faros para que la bruma retroceda. */
@@ -26,7 +29,7 @@ export default {
       haces.set(clave, h);
       j.render.objetos.add(h);
     };
-    const despejar = (j: Juego) => { j.visibilidad = 58 + encendidos(j) * 26; };
+    const despejar = (j: Juego) => { j.visibilidad = j.distancia ? VISTA_LEJOS : 58 + encendidos(j) * 26; };
 
     r.bloque({
       id: APAGADO, nombre: 'Faro apagado', arriba: '#4b4c55', lado: '#44454e', textura: 'cristal', dureza: Infinity, brillo: 0.05, colocable: false,
@@ -42,6 +45,7 @@ export default {
         [392, 494, 587, 784].forEach((tono, i) => sonar({ tono, dura: 0.7, volumen: 0.09, demora: i * 0.13 }));
         ponerHaz(j, pos);
         despejar(j);
+        j.eventos.emitir('experiencia', { puntos: 30 });
         if (encendidos(j) === lugares(j).length && !festejado) {
           festejado = true;
           j.avisar('Encendiste los cinco faros. La bruma se abrió: el archipiélago es tuyo para construir.', 9000);
@@ -57,7 +61,7 @@ export default {
 
     r.etapa({ id: 'islas-de-faro', orden: 10, generar: reservarIslas });
     r.etapa({ id: 'faros', orden: 60, generar: construir });
-    r.contador({ id: 'faros', etiqueta: 'faros', color: '#ffc65c', valor: (j) => `${encendidos(j)}/${lugares(j).length}` });
+    r.contador({ id: 'faros', etiqueta: 'faros', color: '#ffc65c', valor: (j) => (j.distancia ? '' : `${encendidos(j)}/${lugares(j).length}`) });
     r.lugar({ id: 'faros', lista: (j) => lugares(j).map((p) => {
       const on = j.esBloque(p, ENCENDIDO);
       return { id: `faro:${p.join()}`, nombre: on ? 'Faro' : 'Faro apagado', ...(on ? {} : { detalle: `Se enciende con ${COSTO} diamantes` }), pos: p, signo: 'faro', color: on ? '#ffc65c' : '#ff9f8a' };

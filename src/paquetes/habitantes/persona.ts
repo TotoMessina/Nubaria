@@ -133,6 +133,11 @@ export class Persona {
   }
   /** Golpea o amasa con la mano libre. Va después de `animar`. */
   trabajar(): void { this.brazoLibre.rotation.x = -0.95 + Math.sin(this.seg * 5.5) * 0.45; this.cabeza.rotation.x = 0.3; }
+  /** En el piso, con las piernas estiradas. La pollera, de pie, atravesaría el suelo. Va después de `animar`. */
+  sentar(si: boolean): void {
+    if (this.pollera) this.pollera.visible = !si;
+    if (si) for (const p of this.piernas) p.rotation.x = -1.45;
+  }
   /** Levanta los brazos y salta en el lugar. Va después de `animar`. */
   bailar(): void {
     const s = this.seg * 6;

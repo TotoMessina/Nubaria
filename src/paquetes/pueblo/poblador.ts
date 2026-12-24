@@ -11,7 +11,7 @@ const CERCA = 500, LEJOS = 6000;
 /** Segundos trabado antes de buscar otro camino, y entre un intento de ir a la cama y otro. */
 const TRABADO = 1.5, REINTENTO = 6;
 
-export type Animo = 'llega' | 'quieto' | 'camina' | 'trabaja' | 'duerme';
+export type Animo = 'llega' | 'quieto' | 'camina' | 'trabaja' | 'duerme' | 'sentado';
 export interface Entorno {
   noche: boolean;
   /** Es hora de trabajar. */
@@ -40,6 +40,9 @@ export class Poblador {
   private fallas = 0;
   /** No encontró cómo llegar a su puesto. */
   sinPaso = false;
+  /** Dónde andan quienes busca al pasear y a quienes prefiere no cruzarse. */
+  amigos: readonly Vec3[] = [];
+  evita: readonly Vec3[] = [];
 
   constructor(readonly datos: Datos, private azar: () => number = Math.random) {
     this.cuerpo = new Andante([...datos.pos], 0.26, 1.7);
@@ -109,10 +112,10 @@ export class Poblador {
   private pasear(m: Mundo, e: Entorno): void {
     const aqui = celdaDe(m, this.cuerpo.pos);
     if (!aqui) { this.alaPlaza(m, e); return; }
-    const a = this.azar() * Math.PI * 2, d = 2 + this.azar() * 6, base = !e.fiesta && this.azar() < 0.45 && e.visitas.length ? e.visitas[Math.floor(this.azar() * e.visitas.length)]! : e.plaza;
-    const meta: Vec3 = [base[0] + Math.cos(a) * d * 0.6, base[1], base[2] + Math.sin(a) * d * 0.6], { lugares, ruta } = alcanzar(m, aqui, CERCA, undefined, e.estorba);
+    const a = this.azar() * Math.PI * 2, d = 2 + this.azar() * 6, amigo = !e.fiesta && this.amigos.length && this.azar() < 0.55 ? this.amigos[Math.floor(this.azar() * this.amigos.length)] : undefined, base = amigo ?? (!e.fiesta && this.azar() < 0.45 && e.visitas.length ? e.visitas[Math.floor(this.azar() * e.visitas.length)]! : e.plaza), k = amigo ? 1.6 : d * 0.6;
+    const meta: Vec3 = [base[0] + Math.cos(a) * k, base[1], base[2] + Math.sin(a) * k], { lugares, ruta } = alcanzar(m, aqui, CERCA, undefined, e.estorba);
     // El lugar al que se puede llegar que quede más cerca de donde quiere ir.
-    const falta = (q: Vec3) => Math.hypot(q[0] - meta[0], (q[1] - meta[1]) * 2, q[2] - meta[2]) + (e.gente?.some((o) => o !== this.cuerpo.pos && Math.hypot(o[0] - q[0] - 0.5, o[2] - q[2] - 0.5) < 1) ? 6 : 0);
+    const falta = (q: Vec3) => Math.hypot(q[0] - meta[0], (q[1] - meta[1]) * 2, q[2] - meta[2]) + (e.gente?.some((o) => o !== this.cuerpo.pos && Math.hypot(o[0] - q[0] - 0.5, o[2] - q[2] - 0.5) < 1) ? 6 : 0) + (this.evita.some((o) => Math.hypot(o[0] - q[0], o[2] - q[2]) < 5) ? 8 : 0);
     const mejor = lugares.reduce((x, y) => (falta(y) < falta(x) ? y : x));
     this.ruta = ruta(mejor);
     if (this.ruta.length < 2) { this.reloj = 3 + this.azar() * 4; return; }

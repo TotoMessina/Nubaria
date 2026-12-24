@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Registro } from '../motor/registro';
+import { BLOQUES, type Registro } from '../motor/registro';
 import { TEXTURAS } from '../motor/tipos';
 import { comunes, LAMPARAS, retocar, RUIDO } from './materiales';
 
@@ -17,7 +17,7 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
     ['beginnormal_vertex', `vCara=int(aCara+.5)&15;vec3 objectNormal=vec3(0);
       if(vCara>5)objectNormal=rampa(vCara);else objectNormal[vCara/2]=vCara%2==0?1.:-1.;`],
     ['begin_vertex', `@
-      vPos=position;vLugar=(modelMatrix*vec4(position,1.)).xyz;vTapa=vec2(aDat.x/3.,aDat.z/4.);vId=int(aDat.y+.5);vBorde=int(aDat.w+.5);`],
+      vPos=position;vLugar=(modelMatrix*vec4(position,1.)).xyz;int tapa=int(aDat.x+.5);vTapa=vec2(float(tapa&3)/3.,aDat.z/4.);vId=int(aDat.y+.5)+(tapa>>2)*256;vBorde=int(aDat.w+.5);`],
   ], [
     ['common', `@
       varying vec3 vPos,vLugar;varying vec2 vTapa;flat varying int vId,vCara,vBorde;
@@ -39,6 +39,8 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
       // Manchas grandes, para que no se note que la textura se repite.
       float mancha=vn(vPos*.19+7.)*.6+vn(vPos*.83+31.)*.4;
       diffuseColor.rgb=tinte*tC.rgb*tC.rgb*2.*(.72+.56*mancha);
+      // En un mineral el color es sólo de las pepitas: el resto es piedra.
+      if(capa==${k('mineral')})diffuseColor.rgb=mix(vec3(.156,.162,.171)*diffuseColor.rgb/max(tinte,.01),diffuseColor.rgb,smoothstep(.5,.75,tC.a));
       if(capa==${k('hojas')})diffuseColor.rgb*=.5;
       if(capa==${k('hierba')})diffuseColor.rgb*=mix(vec3(1.),vec3(1.35,1.02,.7),smoothstep(.45,.8,vn(vPos*.09+3.)));
       // Tejas: hileras que se pisan, corridas media teja una de otra.
@@ -70,13 +72,13 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
 
 /** Fila 0: color de arriba y brillo; fila 1: color del costado; fila 2: qué textura lleva cada uno. */
 function tabla(r: Registro): THREE.DataTexture {
-  const d = new Float32Array(256 * 3 * 4), c = new THREE.Color();
+  const d = new Float32Array(BLOQUES * 3 * 4), c = new THREE.Color();
   for (const b of r.bloques) if (b) {
     c.set(b.arriba); d.set([c.r, c.g, c.b, b.brillo], b.num * 4);
-    c.set(b.lado); d.set([c.r, c.g, c.b, 0], (256 + b.num) * 4);
-    d.set(b.texturas.map((t) => TEXTURAS.indexOf(t)), (512 + b.num) * 4);
+    c.set(b.lado); d.set([c.r, c.g, c.b, 0], (BLOQUES + b.num) * 4);
+    d.set(b.texturas.map((t) => TEXTURAS.indexOf(t)), (2 * BLOQUES + b.num) * 4);
   }
-  const t = new THREE.DataTexture(d, 256, 3, THREE.RGBAFormat, THREE.FloatType);
+  const t = new THREE.DataTexture(d, BLOQUES, 3, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true;
   return t;
 }

@@ -43,6 +43,9 @@ const fideos = () => vuelta(16, (_c, _s, a, i) => {
   return piel(miembro([0, 1, 2, 3, 4].map((k) => { const b = a + k * 1.1; return [x + Math.cos(b) * r, y + Math.sin(k * 2 + i) * 0.004, z + Math.sin(b) * r, 0.0048] as [number, number, number, number]; }), 5, 12), i % 3 ? '#ecd28a' : '#e2c272', 0.07);
 });
 
+const tomates = (n: number, r: number, y: number, k = 1) => vuelta(n, (c, s, _a, i) => piel(en(new THREE.CylinderGeometry(0.026, 0.026, 0.01, 12), [c * r, y + (i % 2) * 0.003, s * r], [k, 1, k]), (x, _y, z) => (Math.hypot(x - c * r, z - s * r) > 0.02 * k ? '#b8301f' : '#e0604a'), 0.08));
+const masa = () => piel(disco(0.12, 0.018), (x, y, z) => (Math.hypot(x, z) > 0.1 ? '#b97a3a' : y > 0.015 ? '#c4452a' : '#d9a862'), 0.12);
+
 /** Lo que se ve en la sartén, y en el plato si no es de otro paquete. */
 export const COMIDAS: Readonly<Record<string, () => G>> = {
   'cocina:huevo-frito': huevoFrito,
@@ -88,6 +91,17 @@ export const COMIDAS: Readonly<Record<string, () => G>> = {
     piel(new THREE.CylinderGeometry(0.098, 0.096, 0.012, 28, 1, false, 0, Math.PI * 1.72).translate(0, 0.084, 0), '#f6efe4', 0.04), ...arandanos(9, 0.072, 0.098),
   ),
 };
+Object.assign(COMIDAS, {
+  'cocina:tomate-asado': () => unir(...[[-0.045, -0.03], [0.045, -0.02], [0, 0.05]].map(([x, z]) => piel(en(esfera(0.042, 14), [x!, 0.028, z!], [1, 0.75, 1]), (a, y, b) => (manchas(a, b, 90) > 0.5 ? '#7a2a1a' : y > 0.05 ? '#d9573c' : '#c23a26'), 0.1)), ...hojitas(5, 0.06, 0.06)),
+  'cocina:calabaza-asada': () => unir(...[-0.055, 0, 0.055].map((z, i) => piel(miembro([[-0.075, 0.03, z, 0.008], [-0.04, 0.016, z, 0.022], [0.04, 0.016, z, 0.022], [0.075, 0.03, z, 0.008]], 10, 14), (x, y) => (y < 0.008 ? '#a85a1c' : Math.abs(((x * 30 + i + 40) % 1) - 0.5) < 0.12 ? '#8a4a18' : '#e58f35'), 0.1))),
+  'cocina:choclo-asado': () => unir(...[-0.035, 0.035].map((z) => piel(miembro([[-0.09, 0.028, z, 0.012], [-0.05, 0.028, z, 0.027], [0.04, 0.028, z, 0.026], [0.09, 0.028, z, 0.01]], 12, 20), (x, y) => (Math.sin(x * 260) * Math.sin(y * 260 + z * 260) > 0.75 ? '#8a5520' : '#eec246'), 0.14))),
+  'cocina:leche-tibia': () => caldo('#f6efdd'),
+  'cocina:provoleta': () => unir(piel(disco(0.095, 0.022), (x, y, z) => (Math.hypot(x, z) > 0.082 ? '#b9782c' : manchas(x, z) > 0.35 && y > 0.018 ? '#c98a34' : '#f0c862'), 0.1), ...hojitas(8, 0.06, 0.026)),
+  'cocina:sopa-calabaza': () => unir(caldo('#e2923a'), piel(paño(2, 20, (u, v) => { const g = v * 9, q = 0.012 + v * 0.05; return [Math.cos(g) * (q + u * 0.007), 0.026, Math.sin(g) * (q + u * 0.007)]; }), '#fbf2df', 0.03), ...hojitas(4, 0.05, 0.029)),
+  'cocina:humita': () => unir(caldo('#e8c65c', 100), ...vuelta(12, (c, s, _a, i) => piel(en(esfera(0.009, 6), [c * 0.085 * (0.3 + (i % 3) * 0.33), 0.026, s * 0.085 * (0.3 + (i % 3) * 0.33)]), '#f4d765', 0.06)), ...hojitas(5, 0.08, 0.029)),
+  'cocina:pan-tomate': () => unir(tostada(), ...tomates(4, 0.04, 0.032), ...hojitas(6, 0.05, 0.041)),
+  'cocina:pizza': () => unir(masa(), ...vuelta(9, (c, s, a, i) => piel(en(disco(0.026, 0.006, 12), [c * 0.07 * (i % 3 ? 1 : 0.3), 0.017, s * 0.07 * (i % 3 ? 1 : 0.3)], [1.2, 1, 0.9], [0, a, 0]), '#f3dc9a', 0.08)), ...tomates(4, 0.055, 0.024, 0.8), ...hojitas(6, 0.08, 0.034)),
+} satisfies Record<string, () => G>);
 export const quemado = (): G => unir(...vuelta(7, (c, s, a, i) => { const k = i ? 0.05 : 0; return piel(en(new THREE.IcosahedronGeometry(0.034, 1), [c * k, 0.02 + (i % 2) * 0.008, s * k], [1.2, 0.75, 1], [a, a * 2, 0]), (x, _y, z) => (manchas(x, z, 90) > 0.5 ? '#4a3a30' : '#211c1a'), 0.25); }));
 
 const plato = () => piel(torno([[0, -0.012], [0.08, -0.012], [0.15, 0.012], [0.152, 0.018], [0.09, 0], [0, 0]], 30), (x, _y, z) => (Math.abs(Math.hypot(x, z) - 0.137) < 0.006 ? '#5c7c94' : '#c9c2b2'), 0.04);

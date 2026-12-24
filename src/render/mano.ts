@@ -70,9 +70,12 @@ export class Mano {
   readonly ancla = new THREE.Group();
   /** Lo que se lleva, que puede estar girado respecto de la mano. */
   private cosa = new THREE.Group();
-  private modelado = new THREE.Mesh(new THREE.BufferGeometry(), materialModelo({ vertexColors: true, side: THREE.DoubleSide }));
+  private comun = materialModelo({ vertexColors: true, side: THREE.DoubleSide });
+  private modelado = new THREE.Mesh(new THREE.BufferGeometry(), this.comun);
   /** Los bloques se ven con su mismo material, en chico. */
   private cubo: THREE.Mesh;
+  /** El mismo material, con el brillo violeta que late en lo que está encantado. */
+  private encantado = materialModelo({ vertexColors: true, side: THREE.DoubleSide, emissive: '#7a2fd0' });
   private derecha: Lado;
   private izquierda: Lado;
   private timon: THREE.Mesh;
@@ -91,6 +94,10 @@ export class Mano {
   private pasa = 0;
   private poseIzq = guardada(0.5);
   private oye: Juego | null = null;
+  /** El escudo va adelante de la mano izquierda. `alza` pasa de 0 a 1 al cubrirse. */
+  private escudo = new THREE.Mesh(new THREE.BufferGeometry(), this.comun);
+  private cual = 0;
+  private alza = 0;
 
   constructor(private registro: Registro, private modelos: Modelos, terreno: THREE.Material) {
     const cuerpo = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.68 }, 0.22);
@@ -99,13 +106,14 @@ export class Mano {
     this.cubo.position.setScalar(-0.15);
     this.derecha = new Lado(1, cuerpo, this.ancla);
     this.izquierda = new Lado(-1, cuerpo, this.ancla);
-    this.timon = new THREE.Mesh(rueda(RUEDA.radio), this.modelado.material);
+    this.timon = new THREE.Mesh(rueda(RUEDA.radio), this.comun);
     this.timon.rotation.x = RUEDA.inclina;
     this.timon.visible = false;
-    this.ancla.add(this.timon);
+    this.escudo.visible = false;
+    this.ancla.add(this.timon, this.escudo);
     this.cosa.add(this.modelado, this.cubo);
     this.derecha.objeto.add(this.cosa);
-    for (const m of [this.modelado, this.cubo, this.timon]) { m.frustumCulled = false; m.receiveShadow = true; }
+    for (const m of [this.modelado, this.cubo, this.timon, this.escudo]) { m.frustumCulled = false; m.receiveShadow = true; }
   }
 
   hacer(g: Gesto): void { this.gesto = g; this.va = 0; this.uso = 1; }
@@ -129,6 +137,8 @@ export class Mano {
       this.altura = Math.max(0, this.altura - dt * CAMBIO);
       if (!this.altura || this.muestra < 0) { this.muestra = quiere; this.poner(quiere); }
     } else this.altura = Math.min(1, this.altura + dt * CAMBIO);
+    this.modelado.material = j.experiencia.mejoradas.has(this.muestra) ? this.encantado : this.comun;
+    this.encantado.emissiveIntensity = 0.3 + Math.sin(this.seg * 2.2) * 0.14;
 
     if (this.fase >= 1 && juega && j.entrada.pica) this.fase = 0;
     this.fase = Math.min(1, this.fase + dt / GOLPE);
@@ -141,6 +151,7 @@ export class Mano {
     this.cambiarModo(j, dt);
     this.moverDerecha(j, x, y);
     this.moverIzquierda(j, x, dt);
+    this.moverEscudo(j, x, dt);
   }
 
   private cambiarModo(j: Juego, dt: number): void {
@@ -191,6 +202,19 @@ export class Mano {
     if (!i.objeto.visible) return;
     i.poner({ pos: [this.poseIzq.pos[0] + j.render.cuerpo.lateral * 0.6, this.poseIzq.pos[1] - j.render.cuerpo.vertical * 0.5, this.poseIzq.pos[2]], giro: this.poseIzq.giro }, 0.8);
     i.unirBrazo(x, -0.43);
+  }
+
+  private moverEscudo(j: Juego, x: number, dt: number): void {
+    const n = j.inventario.escudo, e = this.escudo;
+    e.visible = !!n && !this.modo && !j.jugador.montura && this.va >= 1;
+    if (!e.visible) return;
+    if (n !== this.cual) { this.cual = n; e.geometry = this.modelos.de(n); }
+    this.alza += ((j.cubierto ? 1 : 0) - this.alza) * (1 - Math.exp(-dt * 16));
+    const a = this.alza, { cuerpo } = j.render;
+    e.position.set(-x - 0.08 + a * (x - 0.06) + cuerpo.lateral * 0.6, -0.56 + a * 0.3 - cuerpo.vertical * 0.5, -0.86 + a * 0.06);
+    // Se lo ve de atrás: el frente mira hacia donde se mira.
+    e.rotation.set(0.12 - a * 0.1, Math.PI + 0.75 - a * 0.65, 0.1 * (1 - a));
+    e.scale.setScalar(0.7);
   }
 
   private poner(num: number): void {

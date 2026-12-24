@@ -1,7 +1,7 @@
 import { crearAzar, hash2, hashTexto } from '../../motor/azar';
 import { encierro } from '../../motor/encierro';
 import type { Mundo } from '../../motor/mundo';
-import type { ContextoGeneracion, Isla, Vec3 } from '../../motor/tipos';
+import type { ContextoGeneracion, DefBioma, Isla, Vec3 } from '../../motor/tipos';
 
 export const COFRE = 'cuevas:cofre', CRISTAL = 'cuevas:cristal', ESTALACTITA = 'cuevas:estalactita', ESTALAGMITA = 'cuevas:estalagmita';
 
@@ -46,12 +46,12 @@ export function cavarCuevas(ctx: ContextoGeneracion): void {
     for (let k = 0; k < INTENTOS; k++) {
       const obra = new Obra(m);
       for (const [c, b] of raiz) obra.celdas.set(c, b);
-      const cueva = cavar(obra, I, azar, ocupado, num, semilla);
+      const cueva = cavar(obra, I, azar, ocupado, num, semilla, ctx.lejos ? ctx.biomas : [I.bioma!]);
       if (!cueva) continue;
       cueva.antes = [...obra.celdas.keys()].map((c) => [c, m.celdas[c]!]);
       for (const [c, b] of obra.celdas) m.celdas[c] = b;
       const [cx, cy, cz] = cueva.cofre;
-      if (ctx.vecinas.length && encierro(m, [cx, cy + 1, cz]) < OSCURA) { for (const [c, b] of cueva.antes) m.celdas[c] = b; continue; }
+      if ((ctx.vecinas.length || ctx.lejos) && encierro(m, [cx, cy + 1, cz]) < OSCURA) { for (const [c, b] of cueva.antes) m.celdas[c] = b; continue; }
       cuevas.push(cueva);
       return;
     }
@@ -60,21 +60,21 @@ export function cavarCuevas(ctx: ContextoGeneracion): void {
 }
 
 /** Roca que se agrega debajo de la isla, más en el medio que en los bordes. */
-function engrosar({ mundo: m, num, vecinas }: ContextoGeneracion, I: Isla): Map<number, number> {
+function engrosar({ mundo: m, num, vecinas, lejos }: ContextoGeneracion, I: Isla): Map<number, number> {
   const R = Math.ceil(I.r * 1.2), roca = num(I.bioma!.suelo.fondo), celdas = new Map<number, number>();
   for (let z = I.z - R; z <= I.z + R; z++) for (let x = I.x - R; x <= I.x + R; x++) {
     const e = 1 - Math.hypot(x - I.x, z - I.z) / I.r;
     let y = I.y - 1;
     if (e <= 0 || !m.solido(x, y, z)) continue;
     // En el borde se busca desde abajo, para no rellenar el sótano de una ruina.
-    if (vecinas.length) { y = 0; while (!m.solido(x, y, z)) y++; } else while (y > 0 && m.solido(x, y - 1, z)) y--;
+    if (vecinas.length || lejos) { y = 0; while (!m.solido(x, y, z)) y++; } else while (y > 0 && m.solido(x, y - 1, z)) y--;
     for (let k = Math.round(RAIZ * e ** 0.7 + hash2(x, z, 3) * 1.5 * e); k > 0 && y > 3; k--) celdas.set(m.indice(x, --y, z), roca);
   }
   return celdas;
 }
 
-function cavar(obra: Obra, I: Isla, azar: () => number, ocupado: Vec3[], num: (id: string) => number, semilla: number): Cueva | null {
-  const { m } = obra, suelo = I.bioma!.suelo, naturales = new Set([suelo.cima, suelo.relleno, suelo.fondo, 'base:esquirla'].map(num));
+function cavar(obra: Obra, I: Isla, azar: () => number, ocupado: Vec3[], num: (id: string) => number, semilla: number, tierras: readonly DefBioma[]): Cueva | null {
+  const { m } = obra, suelo = I.bioma!.suelo, naturales = new Set([...tierras.flatMap((b) => Object.values(b.suelo)), 'base:esquirla'].map(num));
   const desde = azar() * Math.PI * 2, lado = azar() < 0.5 ? 1 : -1, r0 = I.r * (0.55 + azar() * 0.15);
   const bx = Math.round(I.x + Math.cos(desde) * r0), bz = Math.round(I.z + Math.sin(desde) * r0), cima = m.cima(bx, bz);
   if (cima < 0 || m.get(bx, cima, bz) !== num(suelo.cima) || ocupado.some((o) => Math.hypot(o[0] - bx, o[2] - bz) < LEJOS_DE_TODO)) return null;

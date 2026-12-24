@@ -1,9 +1,10 @@
 import type { Juego } from '../../motor/juego';
 import { crearFondo, sonar } from '../../motor/sonido';
+import { DESDE, HASTA } from '../../motor/mundo';
 import type { Golpeable, Interactuable, Paquete, Vec3 } from '../../motor/tipos';
 import { ENGRANAJE } from '../cofres/botin';
 import { DibujoBarco, maqueta } from './dibujo';
-import { APURO, hueco, Nave, orilla } from './nave';
+import { AFUERA, APURO, hueco, Nave, orilla } from './nave';
 
 export const BARCO = 'barco:barco';
 /** Golpes para desarmarlo, y segundos para que se olvide de los que recibió. */
@@ -15,10 +16,11 @@ export default {
   id: 'barco',
   requiere: ['base', 'cofres'],
   instalar(r) {
-    let nave: Nave | null = null, dibujo: DibujoBarco | null = null, guardado: Datos | null = null, golpes = 0, olvido = 0, oyendo = false;
+    let nave: Nave | null = null, dibujo: DibujoBarco | null = null, guardado: Datos | null = null, golpes = 0, olvido = 0, oyendo = false, avisado = false;
     const viento = crearFondo('bandpass');
 
     const blanco: Golpeable = {
+      nombre: 'Barco volador',
       get radio() { return nave && !nave.abordo ? 1.1 : 0; }, centro: () => nave!.centro,
       alGolpear(j) {
         const n = nave!, [x, y, z] = n.centro;
@@ -84,15 +86,17 @@ export default {
         return true;
       },
     });
-    r.receta({ da: BARCO, cantidad: 1, pide: { [ENGRANAJE]: 4, 'base:tabla': 24, 'base:nubita': 8, 'base:esquirla': 5 } });
+    r.receta({ da: BARCO, cantidad: 1, pide: { [ENGRANAJE]: 4, 'base:tronco': 2, 'base:nubita': 2, 'base:esquirla': 1 } });
 
     r.lugar({ id: 'barco', lista: () => (nave && !nave.abordo ? [{ id: 'barco', nombre: 'Tu barco', pos: nave.pos, signo: 'barco', color: '#9fd8ff', propio: true }] : []) });
     r.sistema({
       id: 'barco',
       guardar: (): Datos | null => nave && { pos: [...nave.pos], rumbo: nave.rumbo, abordo: nave.abordo },
       cargar(_, d) { guardado = d as Datos | null; },
+      // Hay uno solo, y va con quien juega aunque no esté a bordo: si no, se perdería.
+      viaja(d, _, [x, y, z]) { const n = d as Datos | null; return n && { ...n, pos: n.abordo ? [x, y, z] : [x + 2, y + 4, z + 2] }; },
       iniciar(j) {
-        nave = dibujo = null;
+        nave = dibujo = null; avisado = false;
         if (guardado) { const n = poner(j, guardado.pos, guardado.rumbo); if (guardado.abordo && j.salud.vida) n.subir(j.jugador); }
         guardado = null;
         if (oyendo) return;
@@ -112,6 +116,10 @@ export default {
         if (!n) { viento(0, 400); return; }
         if (n.abordo && n.pideBajar) bajar(j);
         if (!n.abordo) n.esperar(j.mundo, dt);
+        // Se avisa una vez por visita al final del archipiélago.
+        const [nx, , nz] = n.pos;
+        if (Math.max(DESDE - nx, nx - HASTA, DESDE - nz, nz - HASTA) < AFUERA - 10) avisado = false;
+        if (n.abordo && n.salida && !avisado) { avisado = true; j.eventos.emitir('borde', { hacia: n.salida }); return; }
         if (golpes && (olvido -= dt) <= 0) golpes = 0;
         if (n.choque) {
           sonar({ tono: 130, hasta: 50, dura: 0.3, onda: 'triangle', volumen: 0.13 });

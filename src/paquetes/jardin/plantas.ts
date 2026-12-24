@@ -1,6 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Color } from '../../motor/tipos';
+import { calabaza, frutilla, frutoCalabaza, frutoFrutilla, frutoMaiz, frutoSandia, frutoTomate, maiz, sandia, tomate } from './hibridas';
 import { baya, frutoBaya, frutoNabo, frutoPapa, frutoSoplo, frutoTrigo, nabo, papa, papaBrotada, soplo, trigo, type Dibujo, type Fruto } from './modelos';
 
 export interface DefPlanta {
@@ -23,6 +24,8 @@ export interface DefPlanta {
   labrada?: boolean;
   /** Bioma → probabilidad de encontrar su semilla al labrar; '*' es cualquier otro. */
   aparece?: Record<string, number>;
+  /** Nace sola entre estas dos, si maduran al lado de un hueco de tierra labrada. */
+  cruza?: readonly [string, string];
   /** Qué hace el fruto. Devolvé false si no se gasta. */
   usar(juego: Juego): boolean;
 }
@@ -63,5 +66,25 @@ export const plantas: DefPlanta[] = [
   {
     id: 'papa', nombre: 'papa', fruto: 'Papa', hoja: '#5f8c46', color: '#c19a5f', dibujo: papa, miniatura: frutoPapa, semilla: papaBrotada, detalle: 'Se come: cura un corazón. Asada rinde mucho más', tarda: 90,
     silvestre: {}, labrada: true, aparece: { hongos: 0.25, escarcha: 0.18, '*': 0.08 }, usar: (j) => comer(j, 2),
+  },
+  {
+    id: 'frutilla', nombre: 'frutilla', fruto: 'Frutilla', hoja: '#5f9a48', color: '#d8323a', dibujo: frutilla, miniatura: frutoFrutilla, detalle: 'Se come: cura dos corazones', tarda: 50,
+    silvestre: {}, labrada: true, cruza: ['baya', 'soplo'], usar: (j) => comer(j, 4),
+  },
+  {
+    id: 'tomate', nombre: 'tomate', fruto: 'Tomate', hoja: '#5c8a42', color: '#d9402c', dibujo: tomate, miniatura: frutoTomate, detalle: 'Se come: cura un corazón y medio. En el hogar rinde más', tarda: 70,
+    silvestre: {}, labrada: true, cruza: ['baya', 'papa'], usar: (j) => comer(j, 3),
+  },
+  {
+    id: 'calabaza', nombre: 'calabaza', fruto: 'Calabaza', hoja: '#6c9446', color: '#e07f26', dibujo: calabaza, miniatura: frutoCalabaza, detalle: 'Se cocina en el hogar a leña', tarda: 110,
+    silvestre: {}, labrada: true, cruza: ['nabo', 'papa'], usar: (j) => { j.avisar('Cruda es muy dura: llevala al hogar a leña.', 2500); return false; },
+  },
+  {
+    id: 'maiz', nombre: 'maíz', fruto: 'Maíz', hoja: '#7ba046', color: '#efc540', dibujo: maiz, miniatura: frutoMaiz, detalle: 'Se come: cura un corazón. Les gusta a las vacas', tarda: 80,
+    silvestre: {}, labrada: true, cruza: ['nabo', 'trigo'], usar: (j) => comer(j, 2),
+  },
+  {
+    id: 'sandia', nombre: 'sandía', fruto: 'Sandía', hoja: '#5f8f44', color: '#3f8a3c', dibujo: sandia, miniatura: frutoSandia, detalle: 'Se come: cura cinco corazones', tarda: 130,
+    silvestre: {}, labrada: true, cruza: ['frutilla', 'calabaza'], usar: (j) => comer(j, 10),
   },
 ];

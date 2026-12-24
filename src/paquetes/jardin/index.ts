@@ -6,11 +6,17 @@ import { lugar } from '../archipielago/decoracion';
 import { Cultivo, esFertil, idEtapa, idFruto, idSemilla, plaga } from './cultivo';
 import { desentierra, esLabrada, Labranza, MOJADA, SECA } from './labranza';
 import { azada, frasco, semillas } from './modelos';
-import { comer, plantas } from './plantas';
+import { comer, plantas, type DefPlanta } from './plantas';
 
 const COSECHA = 2, COSECHA_LABRADA = 3;
 /** Una de cada tantas veces, romper pasto deja semillas de trigo. */
 const EN_EL_PASTO = 10;
+/** Lo que da una planta madura cada vez. */
+export const rinde = (p: DefPlanta): number => (p.labrada ? COSECHA_LABRADA : COSECHA);
+/** La etapa a la que vuelve después de cosecharla. */
+export const vuelveA = (p: DefPlanta): 1 | 2 => (p.labrada ? 1 : 2);
+const nombrar = (id: string) => plantas.find((p) => p.id === id)!.nombre;
+const pista = (p: DefPlanta) => (p.cruza ? `Dejá un hueco de tierra labrada con riego entre ${p.cruza.map(nombrar).join(' y ')}, bien maduras.` : PISTAS[p.id] ?? 'Crece silvestre en alguna isla.');
 /** A qué velocidad hay que caer para arruinar la tierra labrada: un salto alcanza, un escalón no. */
 const PISOTON = 6;
 
@@ -27,14 +33,15 @@ export default {
       r.bloque({ ...comun, id: idEtapa(p, 1), nombre: `Brote de ${p.nombre}`, modelo: () => p.dibujo(1, p.hoja, p.color), suelta: { [semilla]: 1 } });
       r.bloque({ ...comun, id: idEtapa(p, 2), nombre: `Planta de ${p.nombre}`, modelo: () => p.dibujo(2, p.hoja, p.color), suelta: { [semilla]: 1 } });
       r.bloque({
-        ...comun, id: idEtapa(p, 3), nombre: `Planta de ${p.nombre}`, lado: p.color, modelo: () => p.dibujo(3, p.hoja, p.color), suelta: { [fruto]: p.labrada ? COSECHA_LABRADA : COSECHA, [semilla]: p.labrada ? 2 : 1 },
+        ...comun, id: idEtapa(p, 3), nombre: `Planta de ${p.nombre}`, lado: p.color, modelo: () => p.dibujo(3, p.hoja, p.color), suelta: { [fruto]: rinde(p), [semilla]: p.labrada ? 2 : 1 },
         alUsar(j, pos) {
-          j.ponerBloque(pos, idEtapa(p, p.labrada ? 1 : 2));
-          j.inventario.sumar(j.registro.num(fruto), p.labrada ? COSECHA_LABRADA : COSECHA);
+          j.ponerBloque(pos, idEtapa(p, vuelveA(p)));
+          j.inventario.sumar(j.registro.num(fruto), rinde(p));
           // De lo labrado sobra para sembrar otra.
           if (p.labrada) j.inventario.sumar(j.registro.num(semilla), 1);
           j.render.particulas.estallar(pos, { arriba: p.color, lado: p.hoja }, 10);
           sonar({ tono: 560, hasta: 760, dura: 0.12, onda: 'triangle' });
+          j.eventos.emitir('experiencia', { puntos: 1 });
           return true;
         },
       });
@@ -44,7 +51,7 @@ export default {
         enMano(j, a) {
           if (!a) return false;
           const pos: Vec3 = [a.pos[0], a.pos[1] + 1, a.pos[2]];
-          if (p.labrada && !esLabrada(j.registro.def(a.num).id)) { j.avisar(`Primero labrá la tierra con una azada, cerca del agua: ahí crece ${p.id === 'trigo' ? 'el trigo' : 'la papa'}.`, 3000); return false; }
+          if (p.labrada && !esLabrada(j.registro.def(a.num).id)) { j.avisar(`Primero labrá la tierra con una azada, cerca del agua: ahí crece la semilla de ${p.nombre}.`, 3000); return false; }
           if (a.normal[1] !== 1 || !esFertil(j.registro, a.num)) { j.avisar('Las semillas van sobre pasto, nieve, tierra negra o arena rosa.', 2200); return false; }
           if (!j.mundo.dentro(...pos) || j.mundo.get(...pos)) return false;
           j.ponerBloque(pos, idEtapa(p, 1));
@@ -53,7 +60,7 @@ export default {
         },
       });
       r.receta({ da: semilla, cantidad: 2, pide: { [fruto]: 1 } });
-      r.ficha({ id: `planta:${p.id}`, capitulo: 'Huerta', nombre: p.fruto, objeto: fruto, detalle: `${p.detalle}. ${p.labrada ? 'Va en tierra labrada y con agua cerca; seca, casi no crece.' : 'Se siembra y vuelve a dar sin arrancarla.'}`, pista: PISTAS[p.id] ?? 'Crece silvestre en alguna isla.' });
+      r.ficha({ id: `planta:${p.id}`, capitulo: 'Huerta', nombre: p.fruto, objeto: fruto, detalle: `${p.detalle}. ${p.labrada ? 'Va en tierra labrada y con agua cerca; seca, casi no crece.' : 'Se siembra y vuelve a dar sin arrancarla.'}`, pista: pista(p) });
     }
     r.bloque({ id: 'jardin:compota', nombre: 'Compota', arriba: '#ffb27a', lado: '#b8506a', detalle: 'Se come: llena toda la vida', miniatura: () => frasco('#a8604a', '#e9d3a8'), enMano: (j) => comer(j, j.salud.max) });
     r.receta({ da: 'jardin:compota', cantidad: 1, pide: { 'jardin:baya': 2, 'jardin:nabo': 1 } });
@@ -67,7 +74,7 @@ export default {
       herramienta: { modelo: azada, pica: { blanda: 1.6 } },
       enMano(j, a) {
         if (!a) return false;
-        const [x, y, z] = a.pos, id = j.registro.def(a.num).id, bioma = j.registro.biomas.find((b) => b.suelo.cima === id)?.id;
+        const [x, y, z] = a.pos, id = j.registro.def(a.num).id, bioma = j.registro.tierras.find((b) => b.suelo.cima === id)?.id;
         if (esLabrada(id)) return false;
         if (j.mundo.get(x, y + 1, z) || !labranza!.sePuede(a.pos)) { j.avisar('Se labra el suelo que no tiene nada encima.', 1800); return false; }
         labranza!.labrar(a.pos);
@@ -101,7 +108,7 @@ export default {
       if (!avisos.has('pisar')) { avisos.add('pisar'); j.avisar('Al saltar encima se arruina la tierra labrada. Caminando no pasa nada.', 4500); }
     };
     // Aparte del jardín, que es de cada archipiélago: esto va con quien juega.
-    r.sistema({ id: 'labranza', guardar: () => ({ labradas, avisos: [...avisos] }), cargar(_, d) { cargada = d as typeof cargada; }, iniciar() { labradas = cargada?.labradas ?? 0; avisos.clear(); cargada?.avisos.forEach((a) => avisos.add(a)); cargada = null; } });
+    r.sistema({ id: 'labranza', viaja: true, guardar: () => ({ labradas, avisos: [...avisos] }), cargar(_, d) { cargada = d as typeof cargada; }, iniciar() { labradas = cargada?.labradas ?? 0; avisos.clear(); cargada?.avisos.forEach((a) => avisos.add(a)); cargada = null; } });
     r.sistema({
       id: 'jardin',
       guardar: (j) => [...(cultivo?.avance ?? [])].map(([i, a]) => [codigo(j.mundo, i), a]),
@@ -136,6 +143,14 @@ export default {
         espera += 1;
         cultivo!.crecer(j, 1);
         labranza!.pasar(j.lluvia, 1);
+        const nueva = cultivo!.cruzar(j.mundo, labranza!.celdas, 1, Math.random);
+        if (!nueva) return;
+        const { planta: { id, nombre, cruza, color, hoja }, pos } = nueva;
+        j.render.particulas.estallar(pos, { arriba: color, lado: hoja }, 16);
+        if (avisos.has(`cruza-${id}`)) return;
+        avisos.add(`cruza-${id}`);
+        [659, 784, 1047].forEach((tono, i) => sonar({ tono, dura: 0.4, volumen: 0.07, demora: i * 0.1 }));
+        j.avisar(`¡Una planta nueva! De ${cruza!.map(nombrar).join(' y ')} nació un brote de ${nombre}.`, 6000);
       },
     });
   },

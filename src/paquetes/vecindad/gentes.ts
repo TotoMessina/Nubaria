@@ -1,0 +1,34 @@
+/** Cómo es la gente de cada tierra: qué ofrece, qué le falta y cómo habla. */
+export interface Gente {
+  nombres: readonly string[];
+  /** Lo que les sobra y lo que buscan. El primero de `quiere` es lo que más les gusta recibir. */
+  da: readonly string[];
+  quiere: readonly string[];
+  /** Lo que sólo se hace ahí. */
+  arte: string;
+  dice: readonly string[];
+}
+export const BANCO = 'vecindad:banco', BRASERO = 'vecindad:brasero', BARRIL = 'vecindad:barril', FUENTE = 'vecindad:fuente';
+
+export const GENTES: Record<string, Gente> = {
+  bosque: {
+    nombres: ['Villa Nogal', 'Los Robles', 'Arroyo Verde'], arte: BANCO,
+    da: ['jardin:soplo', 'base:tronco', 'jardin:nabo', 'base:tabla'], quiere: ['pesca:guiso', 'escarcha:hielo', 'prisma:cristal', 'base:ladrillo', 'pesca:brumina', 'base:esquirla'],
+    dice: ['Los bancos de la plaza los hacemos con ramas caídas. No cortamos un árbol sano.', 'Acá el que apura la madera, la arruina.', 'Mi abuela decía que un pueblo sin sombra no es un pueblo.'],
+  },
+  escarcha: {
+    nombres: ['Puerto Nevado', 'Las Heladas', 'Monte Blanco'], arte: BRASERO,
+    da: ['escarcha:hielo', 'base:esquirla', 'pesca:brumina', 'base:pizarra'], quiere: ['jardin:compota', 'jardin:baya', 'base:tabla', 'base:nubita', 'base:tronco', 'jardin:nabo'],
+    dice: ['Con un brasero en la plaza, hasta la nieve hace compañía.', 'La fruta fresca acá vale más que un diamante. Bueno, casi.', 'El frío no molesta. Molesta comer siempre pescado.'],
+  },
+  hongos: {
+    nombres: ['Las Setas', 'Hondonada', 'Tierra Honda'], arte: BARRIL,
+    da: ['hongos:espora', 'base:nubita', 'base:arcilla', 'jardin:nabo'], quiere: ['fauna:tortilla', 'base:lampara', 'pesca:brumina', 'base:pizarra', 'fauna:huevo', 'cuevas:cristal'],
+    dice: ['Los barriles los curamos seis meses. Por eso no pierden ni una gota.', 'De noche los hongos alumbran el camino a casa.', 'La gente cree que acá está todo húmedo. Tiene razón.'],
+  },
+  prisma: {
+    nombres: ['Arenas Rosas', 'Las Dunas', 'Médano Alto'], arte: FUENTE,
+    da: ['prisma:cristal', 'base:ladrillo', 'cuevas:cristal'], quiere: ['jardin:soplo', 'jardin:baya', 'base:nubita', 'base:tronco', 'fauna:huevo', 'base:tabla'],
+    dice: ['En la arena no crece casi nada. Por eso miramos tanto los barcos.', 'La fuente la hicimos entre todos. El agua hubo que juntarla de la lluvia.', 'Al atardecer la isla entera se pone del color de la arena.'],
+  },
+};

@@ -4,14 +4,17 @@ import { sonar } from '../../motor/sonido';
 import type { Paquete, Vec3 } from '../../motor/tipos';
 import { reconocer, rumboCama, rumboPuerta } from './casas';
 import { CAPACIDAD } from './economia';
+import { Convivencia } from './convivencia';
 import { ANILLO, DIARIO, Familia } from './familia';
 import { Flota } from './flota';
 import { oficioDe } from './gente';
 import { almacen, almacenChico, anillo, cama, camaChica, diario, estandarte, estandarteChico, marco, mercado, mercadoChico, muelle, muelleChico, puertaChica, puesto, puestoChico } from './modelos';
 import { Pueblo, plural, senalar } from './pueblo';
+import { recordar } from './lazos';
+import type { Puente } from './puente';
 import { Puertas } from './puertas';
 import { FALTAS, igual } from './registro';
-import { ALMACEN, CAMA, ESTANDARTE, leerReino, MERCADO, MUELLE, plantar, PUERTA, puebloDe, PUESTO, RANGOS, rangoDe, reinoNuevo, renta, unidos, vecinosDe } from './reino';
+import { ALMACEN, CAMA, deViaje, ESTANDARTE, leerReino, MERCADO, MUELLE, plantar, PUERTA, puebloDe, PUESTO, RANGOS, rangoDe, reinoNuevo, renta, unidos, vecinosDe } from './reino';
 import { soles } from './tratos';
 import { anotar } from './vida';
 
@@ -30,13 +33,13 @@ export default {
   requiere: ['base', 'habitantes', 'criaturas'],
   instalar(r) {
     let g = reinoNuevo(), cargado = false, oyendo = false, sueno: Sueno | null = null, antes = 0, sinPueblo = 0;
-    let pueblos: Pueblo[] = [], flota = new Flota(g, () => pueblos), familia = new Familia(g, () => pueblos, r);
+    let pueblos: Pueblo[] = [], flota = new Flota(g, () => pueblos), convivencia = new Convivencia(g, () => pueblos, r), familia = new Familia(g, () => pueblos, r, convivencia);
     const puertas = new Puertas();
     /** El pueblo que manda en ese lugar. */
     const de = (p: Vec3): Pueblo | undefined => { const d = puebloDe(g.pueblos, p); return d ? pueblos.find((x) => x.g === d) : undefined; };
     const medir = (j: Juego, p: Vec3) => reconocer(j.mundo, p, r.num(CAMA), r.num(PUERTA));
     const sumar = (j: Juego, d: Pueblo['g']): Pueblo => {
-      const p = new Pueblo(j, d, g, r, familia);
+      const p = new Pueblo(j, d, g, r, familia, convivencia);
       p.deOtro = (o) => pueblos.find((x) => x.g === o)?.productos ?? [];
       pueblos.push(p);
       return p;
@@ -73,7 +76,7 @@ export default {
     };
     const amanecer = (j: Juego): void => {
       for (const p of pueblos) p.amanecer(j);
-      if (pueblos.length) familia.amanecer(j);
+      if (pueblos.length) { familia.amanecer(j); convivencia.amanecer(j); }
       const s = renta(g);
       if (s) { g.soles += s; j.avisar(`Las colonias mandaron ${soles(s)}.`, 4000); }
       j.eventos.emitir('contadores', undefined);
@@ -81,7 +84,7 @@ export default {
 
     /* ---- Estandarte y cama ---- */
     const clavar = (j: Juego, pos: Vec3, num: number): void => {
-      const v = plantar(g, pos, j.semilla);
+      const vedado = (j.datos.pueblo as Puente).vedado.map((f) => f(pos)).find(Boolean), v = vedado ? { tipo: 'no', por: vedado } as const : plantar(g, pos, j.semilla);
       if (v.tipo === 'no') { j.romper({ pos, num }, true); return j.avisar(v.por, 5500); }
       const p = v.pueblo;
       p.estandarte = [...pos];
@@ -151,12 +154,12 @@ export default {
     r.receta({ da: ANILLO, cantidad: 1, pide: { 'base:esquirla': 5 } });
     r.receta({ da: DIARIO, cantidad: 1, pide: { 'base:tabla': 2, 'base:fronda': 1 } });
     r.receta({ da: ESTANDARTE, cantidad: 1, pide: { 'base:tronco': 3, 'base:nubita': 2, 'base:esquirla': 1 } });
-    r.receta({ da: PUERTA, cantidad: 1, pide: { 'base:tabla': 4 } });
-    r.receta({ da: CAMA, cantidad: 1, pide: { 'base:tabla': 4, 'base:nubita': 2 } });
-    r.receta({ da: ALMACEN, cantidad: 1, pide: { 'base:tabla': 8, 'base:ladrillo': 2 } });
+    r.receta({ da: PUERTA, cantidad: 1, pide: { 'base:tabla': 6 } });
+    r.receta({ da: CAMA, cantidad: 1, pide: { 'base:tabla': 3, 'base:nubita': 3 } });
+    r.receta({ da: ALMACEN, cantidad: 1, pide: { 'base:tabla': 6, 'base:ladrillo': 2 } });
     r.receta({ da: PUESTO, cantidad: 1, pide: { 'base:tabla': 4, 'base:pizarra': 2 } });
-    r.receta({ da: MERCADO, cantidad: 1, pide: { 'base:tabla': 6, 'base:nubita': 3, 'base:esquirla': 2 } });
-    r.receta({ da: MUELLE, cantidad: 1, pide: { 'base:tabla': 10, 'base:nubita': 4, 'base:esquirla': 2 } });
+    r.receta({ da: MERCADO, cantidad: 1, pide: { 'base:tabla': 4, 'base:nubita': 3, 'base:esquirla': 1 } });
+    r.receta({ da: MUELLE, cantidad: 1, pide: { 'base:tabla': 5, 'base:nubita': 2, 'base:esquirla': 1 } });
 
     r.nota({ id: 'pueblo', renglones: (j) => {
       const p = de(j.jugador.pos) ?? (pueblos.length === 1 && pueblos[0]!.g.estandarte ? pueblos[0] : undefined), u = unidos(g), e = p?.estado();
@@ -166,6 +169,8 @@ export default {
       ];
     } });
 
+    r.nota({ id: 'promesas', renglones: (j) => convivencia.renglones(j) });
+
     r.lugar({ id: 'pueblo', lista: () => [
       ...(g.miCama ? [{ id: 'casa', nombre: 'Tu casa', pos: g.miCama, signo: 'casa', color: '#ffb48a', propio: true } as const] : []),
       ...g.pueblos.filter((p) => p.estandarte).map((p) => ({ id: `pueblo:${p.id}`, nombre: p.nombre, detalle: `Tu pueblo, con ${plural(p.gente.length, 'vecino')}`, pos: p.estandarte!, signo: 'pueblo', color: '#f0c65a', propio: true } as const)),
@@ -173,27 +178,41 @@ export default {
     r.sistema({
       id: 'pueblo',
       guardar: () => g,
+      viaja: deViaje,
       cargar(_, datos) { g = leerReino(r, datos); cargado = true; },
       iniciar(j) {
         if (!cargado) g = reinoNuevo();
         cargado = false;
         puertas.olvidar(); sueno = null; pueblos = []; antes = j.hora;
+        j.datos.pueblo = { reino: g, pueblos: () => pueblos, muelle: [], vedado: [], charla: [],
+          vecino: (id) => g.pueblos.flatMap((p) => p.gente).find((d) => d.id === id),
+          volver: (juego, id) => { for (const p of pueblos) p.vuelve(juego, id); },
+          viajo: (d, que) => { const p = g.pueblos.find((x) => x.gente.includes(d)); if (p) recordar(g.lazos, { quien: d.id, pueblo: p.id, tipo: 'viaje', que, dia: g.vida.dia }); },
+        } satisfies Puente;
         flota = new Flota(g, () => pueblos);
-        familia = new Familia(g, () => pueblos, r);
+        convivencia = new Convivencia(g, () => pueblos, r);
+        familia = new Familia(g, () => pueblos, r, convivencia);
         for (const d of g.pueblos) sumar(j, d);
         flota.retomar(j);
+        convivencia.iniciar(j);
         if (oyendo) return;
         oyendo = true;
         const pronto = () => { sinPueblo = Math.min(sinPueblo, 0.2); for (const p of pueblos) p.revisa = Math.min(p.revisa, 0.2); };
         j.eventos.on('bloque:poner', ({ pos, bloque }) => {
           pronto();
           if (bloque.id === ESTANDARTE) return clavar(j, pos, bloque.num);
+          const suyo = de(pos);
+          if (suyo) convivencia.puso(suyo, bloque, pos);
           if (bloque.id !== CAMA) return;
           if (!de(pos)) return j.avisar('Para que sea una casa de tu pueblo, plantá un estandarte cerca.', 4500);
           const c = medir(j, pos);
           if (c.falta) j.avisar(`Todavía no es una casa: ${FALTAS[c.falta]}.`, 4000);
         });
-        j.eventos.on('bloque:romper', ({ pos, bloque }) => { pronto(); if (bloque.id === ESTANDARTE) arrancar(j, pos); });
+        j.eventos.on('bloque:romper', ({ pos, bloque }) => { pronto(); const p = bloque.id === CAMA ? de(pos) : undefined, d = p?.duenio('cama', pos); if (p && d) convivencia.rompio(d, p.g.id); if (bloque.id === ESTANDARTE) arrancar(j, pos); });
+        j.eventos.on('criatura:vencida', ({ tipo }) => {
+          const p = j.esNoche ? de(j.jugador.pos) : undefined;
+          if (p?.g.gente.length) convivencia.deTodos(p.g.id, 'defensa', tipo === 'topon' ? 'al jabalí' : 'al murciélago');
+        });
       },
       actualizar(j, dt) {
         if (sueno) {
@@ -207,10 +226,11 @@ export default {
         for (const p of pueblos) if ((p.revisa -= dt) <= 0) { p.revisar(j); cambio = true; }
         // Sin pueblo también puede haber puertas.
         if (cambio || (sinPueblo -= dt) <= 0) { sinPueblo = 4; puertas.acomodar(j, r.num(PUERTA)); }
-        puertas.mover([j.jugador.pos, ...pueblos.flatMap((p) => p.vecinos.filter((v) => v.p.animo === 'camina').map((v) => v.p.cuerpo.pos))], dt);
+        puertas.mover([j.jugador.pos, ...pueblos.flatMap((p) => p.vecinos.filter((v) => v.p.animo === 'camina' && !v.p.datos.viaja).map((v) => v.p.cuerpo.pos))], dt);
         for (const p of pueblos) p.actualizar(j, dt);
         if (cambio) { familia.reunir(j); ascender(j); if (pueblos.length) familia.premiar(j); }
         flota.actualizar(j, dt);
+        convivencia.actualizar(j, dt);
       },
     });
   },

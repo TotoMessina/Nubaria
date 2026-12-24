@@ -63,10 +63,10 @@ it('una partida guardada sobrevive a que cambie el orden de los bloques', () => 
 
 it('fabricar gasta lo justo y no fabrica si no alcanza', () => {
   const inv = new Inventario(registro, new Eventos()), receta = registro.recetas.find((r) => r.da === 'base:tabla')!;
-  inv.sumar(registro.num('base:tronco'), 3);
+  inv.sumar(registro.num('base:tronco'), 1);
   expect(inv.fabricar(receta)).toBe(true);
   expect(inv.fabricar(receta)).toBe(false);
-  expect([inv.cuentaDe('base:tronco'), inv.cuentaDe('base:tabla')]).toEqual([1, 4]);
+  expect([inv.cuentaDe('base:tronco'), inv.cuentaDe('base:tabla')]).toEqual([0, 2]);
 });
 
 it('una malla de un bloque suelto tiene seis caras', () => {

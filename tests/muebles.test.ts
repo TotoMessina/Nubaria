@@ -109,5 +109,5 @@ it('todos se pueden fabricar, entran en su celda y son livianos', () => {
 });
 
 it('se puede sacar sin romper el resto', () => {
-  expect(crearRegistro(paquetes.filter((p) => !['muebles', 'cocina'].includes(p.id))).existe('muebles:mesa')).toBe(false);
+  expect(crearRegistro(paquetes.filter((p) => !['muebles', 'cocina', 'leyendas'].includes(p.id))).existe('muebles:mesa')).toBe(false);
 });

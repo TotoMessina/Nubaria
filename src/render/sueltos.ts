@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hash2 } from '../motor/azar';
 import type { Mundo } from '../motor/mundo';
-import type { Registro } from '../motor/registro';
+import { BLOQUES, type Registro } from '../motor/registro';
 import { materialModelo } from './materiales';
 import { materialVidrio } from './vidrio';
 
@@ -25,21 +25,23 @@ export class Sueltos {
   private desde = new THREE.Vector3(Infinity, 0, 0);
   private rumbo = new THREE.Vector3();
   private lejos = 0;
+  private sombra = 0;
   private abertura = 0;
 
   constructor(private registro: Registro) {}
 
-  /** `lejos`: hasta dónde se dibujan. */
-  actualizar(m: Mundo, camara: THREE.PerspectiveCamera, lejos: number): void {
+  /** `lejos`: hasta dónde se dibujan. `sombra`: hasta dónde echan sombra. */
+  actualizar(m: Mundo, camara: THREE.PerspectiveCamera, lejos: number, sombra: number): void {
     const nuevo = m !== this.mundo || m.versionSueltos !== this.version;
     if (nuevo) this.ubicar(m);
     // Medio ángulo de la esquina de la pantalla.
     const t = Math.tan((camara.fov * Math.PI) / 360), abertura = Math.atan(t * Math.hypot(1, camara.aspect));
     camara.getWorldDirection(hacia);
-    if (!nuevo && this.desde.distanceTo(camara.position) < PASO && this.rumbo.angleTo(hacia) < VUELTA && Math.abs(lejos - this.lejos) < PASO && Math.abs(abertura - this.abertura) < 0.02) return;
+    if (!nuevo && this.desde.distanceTo(camara.position) < PASO && this.rumbo.angleTo(hacia) < VUELTA && Math.abs(lejos - this.lejos) < PASO && sombra === this.sombra && Math.abs(abertura - this.abertura) < 0.02) return;
     this.desde.copy(camara.position);
     this.rumbo.copy(hacia);
     this.lejos = lejos;
+    this.sombra = sombra;
     this.abertura = abertura;
     this.elegir(lejos + MARGEN, ATRAS + MARGEN, Math.cos(Math.min(Math.PI, abertura + VUELTA + 0.1)));
   }
@@ -49,14 +51,20 @@ export class Sueltos {
     const { x, y, z } = this.desde, { x: rx, y: ry, z: rz } = this.rumbo;
     for (const [num, malla] of this.mallas) {
       const todos = this.lugares.get(num), van = malla.instanceMatrix.array as Float32Array;
-      let n = 0;
+      let n = 0, conSombra = 0;
       if (todos) for (let i = 0; i < todos.length; i += 16) {
         const dx = todos[i + 12]! - x, dy = todos[i + 13]! + 0.5 - y, dz = todos[i + 14]! - z, d = Math.hypot(dx, dy, dz);
         if (d > cerca && (d > lejos || dx * rx + dy * ry + dz * rz < d * coseno)) continue;
-        for (let k = 0; k < 16; k++) van[n * 16 + k] = todos[i + k]!;
+        // Los que echan sombra van primero, así al hacerla se dibujan sólo ésos.
+        const en = d < this.sombra + MARGEN ? conSombra++ : n;
+        if (en < n) van.copyWithin(n * 16, en * 16, en * 16 + 16);
+        for (let k = 0; k < 16; k++) van[en * 16 + k] = todos[i + k]!;
         n++;
       }
       malla.count = n;
+      malla.castShadow = conSombra > 0;
+      malla.onBeforeShadow = () => { malla.count = conSombra; };
+      malla.onAfterShadow = () => { malla.count = n; };
       malla.visible = n > 0;
       malla.instanceMatrix.clearUpdateRanges();
       malla.instanceMatrix.addUpdateRange(0, n * 16);
@@ -70,12 +78,12 @@ export class Sueltos {
     this.mundo = m;
     this.version = m.versionSueltos;
     const porNum = new Map<number, number[]>();
-    // Los que cambian según lo que tienen al lado van aparte por cada forma: el número de bloque, más 256 por la variante.
-    for (const [i, b] of m.sueltos) { const num = b + 256 * (this.registro.def(b).variante?.(m, m.posicion(i)) ?? 0), l = porNum.get(num); if (l) l.push(i); else porNum.set(num, [i]); }
+    // Los que cambian según lo que tienen al lado van aparte por cada forma: el número de bloque, más BLOQUES por la variante.
+    for (const [i, b] of m.sueltos) { const num = b + BLOQUES * (this.registro.def(b).variante?.(m, m.posicion(i)) ?? 0), l = porNum.get(num); if (l) l.push(i); else porNum.set(num, [i]); }
     this.lugares.clear();
     const matriz = new THREE.Matrix4(), giro = new THREE.Quaternion(), eje = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), tam = new THREE.Vector3();
     for (const [num, celdas] of porNum) {
-      const lugares = new Float32Array(celdas.length * 16), def = this.registro.def(num % 256);
+      const lugares = new Float32Array(celdas.length * 16), def = this.registro.def(num % BLOQUES);
       this.malla(num, celdas.length);
       this.lugares.set(num, lugares);
       celdas.forEach((i, k) => {
@@ -90,7 +98,7 @@ export class Sueltos {
   private malla(num: number, hacen: number): THREE.InstancedMesh {
     const vieja = this.mallas.get(num);
     if (vieja && vieja.instanceMatrix.count >= hacen) return vieja;
-    const nueva = new THREE.InstancedMesh(vieja?.geometry ?? this.registro.def(num % 256).modelo!(Math.floor(num / 256)), this.material, Math.max(32, hacen * 2));
+    const nueva = new THREE.InstancedMesh(vieja?.geometry ?? this.registro.def(num % BLOQUES).modelo!(Math.floor(num / BLOQUES)), this.material, Math.max(32, hacen * 2));
     nueva.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     nueva.frustumCulled = false;
     nueva.castShadow = nueva.receiveShadow = true;
@@ -102,7 +110,7 @@ export class Sueltos {
   }
   /** La parte transparente usa los mismos lugares que el resto del modelo. */
   private ponerVidrio(num: number, de: THREE.InstancedMesh): void {
-    const def = this.registro.def(num % 256), viejo = this.vidrios.get(num);
+    const def = this.registro.def(num % BLOQUES), viejo = this.vidrios.get(num);
     if (!def.vidrio) return;
     const nuevo = new THREE.InstancedMesh(viejo?.geometry ?? def.vidrio(), materialVidrio(!!def.luz), 1);
     nuevo.instanceMatrix = de.instanceMatrix;

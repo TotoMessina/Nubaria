@@ -66,7 +66,7 @@ export const personajes: Personaje[] = [
       },
       {
         id: 'tila-guiso', meta: { tipo: 'traer', pide: { 'pesca:guiso': 1 } }, premio: { cosas: { 'jardin:semilla-nabo': 3, 'base:esquirla': 5 } },
-        pedido: ['Mi abuela hacía un guiso con peces de la bruma. Hace años que no huelo uno.', '¿Me traés un guiso de pescado? Lleva 2 sardinas y 1 arándano. La caña de pescar se arma en el taller; después es pararse en un borde y tener paciencia.'],
+        pedido: ['Mi abuela hacía un guiso con peces de la bruma. Hace años que no huelo uno.', '¿Me traés un guiso de pescado? Lleva 2 sardinas y 1 arándano. La caña de pescar se arma en la mesa de trabajo; después es pararse en un borde y tener paciencia.'],
         espera: 'Cuando el corcho se hunda, tirá. Y si el pez hace fuerza, aflojá: la línea se corta de puro apuro.',
         gracias: ['Mmm. Igualito. Le falta sal, pero a ella también le faltaba.', 'Tomá, para que tu huerta tenga de todo.'],
       },

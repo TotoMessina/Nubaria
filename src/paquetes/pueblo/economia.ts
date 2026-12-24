@@ -29,7 +29,7 @@ export const PROPIOS: Record<string, { oficio: string; da: Cosas }> = {
   hongos: { oficio: 'huerta', da: { 'hongos:espora': 1 } }, prisma: { oficio: 'cantera', da: { 'prisma:cristal': 1 } },
 };
 /** Porciones que da cada comida. */
-export const COMIDA: Cosas = { 'jardin:baya': 1, 'jardin:nabo': 1, 'pesca:brumina': 1, 'fauna:huevo': 1, 'jardin:compota': 2, 'fauna:tortilla': 3, 'pesca:guiso': 3, 'jardin:papa': 1, 'cocina:pan': 3 };
+export const COMIDA: Cosas = { 'jardin:baya': 1, 'jardin:nabo': 1, 'pesca:brumina': 1, 'fauna:huevo': 1, 'jardin:compota': 2, 'fauna:tortilla': 3, 'pesca:guiso': 3, 'jardin:papa': 1, 'cocina:pan': 3, 'jardin:frutilla': 1, 'jardin:tomate': 1, 'jardin:maiz': 1, 'jardin:sandia': 3, 'granja:leche': 1, 'granja:queso': 3 };
 
 /** Lo que paga el mercado: tantos soles por cada lote. Lo que no está acá no se compra ni entra en el almacén. */
 export const PRECIOS: Record<string, readonly [lote: number, soles: number]> = {
@@ -37,6 +37,9 @@ export const PRECIOS: Record<string, readonly [lote: number, soles: number]> = {
   'jardin:baya': [1, 1], 'jardin:nabo': [1, 1], 'jardin:soplo': [1, 1], 'jardin:compota': [1, 4], 'jardin:trigo': [2, 1], 'jardin:papa': [1, 1], 'cocina:pan': [1, 3], 'fauna:huevo': [1, 1], 'fauna:tortilla': [1, 4],
   'pesca:brumina': [1, 2], 'pesca:farolito': [1, 3], 'pesca:guiso': [1, 5], 'pesca:manta': [1, 6], 'pesca:cometa': [1, 10], 'pesca:luna': [1, 15],
   'prisma:cristal': [1, 2], 'escarcha:hielo': [2, 1], 'hongos:espora': [1, 2], 'cuevas:cristal': [1, 2],
+  'jardin:frutilla': [1, 2], 'jardin:tomate': [1, 2], 'jardin:maiz': [1, 2], 'jardin:calabaza': [1, 3], 'jardin:sandia': [1, 5], 'granja:leche': [1, 2], 'granja:queso': [1, 5], 'granja:lana-gris': [1, 1], 'granja:lana-marron': [1, 1], 'granja:lana-negra': [1, 1], 'granja:lana-rosa': [1, 6],
+  'maquinas:carbon': [2, 1], 'maquinas:lingote-hierro': [1, 3], 'maquinas:lingote-cobre': [1, 3], 'maquinas:chapa': [1, 4],
+  'horizonte:oro': [1, 6], 'cerezos:tabla': [2, 1], 'volcan:obsidiana': [1, 3],
 };
 /** Lo que puede traer el mercader. `seguido` es qué tan a menudo aparece. */
 const SURTIDO: { da: [id: string, cantidad: number]; soles: number; seguido: number }[] = [

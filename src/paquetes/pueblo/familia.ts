@@ -4,6 +4,8 @@ import { sonar } from '../../motor/sonido';
 import type { Dialogo, Trato } from '../../motor/tipos';
 import { COMIDA, LABORES, porciones, PRECIOS } from './economia';
 import { alguienNuevo, oficioDe, otroNombreDe, type Datos } from './gente';
+import type { Convivencia } from './convivencia';
+import { enamorado } from './lazos';
 import type { Pueblo } from './pueblo';
 import { vecinosDe, type DatosReino } from './reino';
 import { soles } from './tratos';
@@ -17,7 +19,7 @@ const DETALLE = 0.35, COSTO_FIESTA = 10;
 
 /** Amistades, pareja, crías y títulos: todo lo que se hace charlando. */
 export class Familia {
-  constructor(private g: DatosReino, private pueblos: () => readonly Pueblo[], private r: Registro) {}
+  constructor(private g: DatosReino, private pueblos: () => readonly Pueblo[], private r: Registro, private convivencia?: Convivencia) {}
   private get v() { return this.g.vida; }
   private nombre(id: string): string { return this.r.def(this.r.num(id)).nombre; }
   private get gente(): Datos[] { return this.g.pueblos.flatMap((p) => p.gente); }
@@ -51,7 +53,7 @@ export class Familia {
     }
     const opciones: Opcion[] = [];
     if (d.dio !== v.dia) opciones.push({ texto: 'Hacerle un regalo', accion: () => this.regalar(j, d) });
-    if (!d.hijo && v.pareja === null && n >= CORAZONES) opciones.push({ texto: 'Proponerle compartir la vida', accion: () => this.proponer(j, d) });
+    if (!d.hijo && v.pareja === null && n >= CORAZONES && !enamorado(this.g.lazos, d.id)) opciones.push({ texto: 'Proponerle compartir la vida', accion: () => this.proponer(j, d) });
     if (d.id === v.pareja) opciones.push(...(!v.llega && this.hijos.length < MAX_HIJOS ? [{ texto: 'Agrandar la familia', accion: () => this.agrandar(j, d) }] : []), { texto: 'Hablar de nosotros', accion: () => this.nosotros(j, d) });
     if (d.hijo) opciones.push({ texto: 'Cambiarle el nombre', accion: () => this.renombrar(j, d) });
     if (primera) j.guardar();
@@ -81,6 +83,7 @@ export class Familia {
     if (d.dio === v.dia || !j.inventario.gastar(this.r.num(id))) return;
     d.dio = v.dia;
     v.regalos++;
+    this.convivencia?.regalo(d, id);
     querer(d, vale(id, gusto, !!COMIDA[id]));
     this.alegrar(j, d);
     const n = corazones(d);
@@ -95,7 +98,7 @@ export class Familia {
   /* ---- Pareja y crías ---- */
   proponer(j: Juego, d: Datos): void {
     const { v } = this, h = this.hogar, falta = [
-      ...(j.inventario.cuentaDe(ANILLO) ? [] : ['un anillo, que se arma en el taller con 5 diamantes']),
+      ...(j.inventario.cuentaDe(ANILLO) ? [] : ['un anillo, que se arma en la mesa de trabajo con 5 diamantes']),
       ...(!h ? ['una casa tuya terminada'] : h.casaMia!.length < 2 ? ['otra cama en tu casa'] : []),
     ];
     if (falta.length) return this.decir(j, d, [`Todavía no es el momento. Te falta ${falta.join(' y ')}.`], [{ texto: 'Ya va a llegar' }]);
@@ -176,6 +179,7 @@ export class Familia {
       p.convidar();
       for (const d of p.g.gente) querer(d, 8);
       anotar(v, `Fiesta en ${p.g.nombre}.`);
+      this.convivencia?.deTodos(p.g.id, 'fiesta');
       p.festejo(j);
       j.avisar(`¡Fiesta en ${p.g.nombre}! Todos se juntan en el estandarte, y te quieren un poco más.`, 6000);
       j.guardar();
@@ -208,6 +212,7 @@ export class Familia {
     ], [
       { texto: 'Cerrar' },
       { texto: 'Amistades', accion: () => hoja('Amistades', gente.length ? [...gente].sort((a, b) => b.amistad - a.amistad).slice(0, 14).map((d) => `${dibujados(corazones(d))} ${d.nombre}${corazones(d) >= 1 ? `. Le encanta: ${this.nombre(this.gusto(d)).toLowerCase()}` : ''}${d.dio === v.dia ? '. Hoy ya le regalaste algo' : ''}.`) : ['Todavía no vive nadie en tu pueblo.'], [volver]) },
+      ...(this.convivencia && gente.length > 1 ? [{ texto: 'Entre vecinos', accion: () => { const l = this.convivencia!.resumen(); hoja('Entre vecinos', l.length ? l : ['Todavía se están conociendo.'], [volver]); } }] : []),
       { texto: 'Títulos', accion: () => this.titulos(j) },
       { texto: 'Tu historia', accion: () => hoja('Tu historia', v.historia.length ? v.historia.slice(-12).map((x) => `Día ${x.dia}: ${x.texto}`) : ['Las primeras hojas están en blanco.'], [volver]) },
     ]);

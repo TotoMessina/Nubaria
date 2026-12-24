@@ -1,6 +1,8 @@
 export const NUDOS = 5;
 /** Golpes normales que aguanta cada nudo. */
 export const AGUANTE = 5;
+/** Lo más que afloja un golpe: con una espada muy buena, el encuentro no se termina en un suspiro. */
+const TOPE = 2;
 
 export type Fase = 'sube' | 'lagrimas' | 'suspiro' | 'avisa' | 'posado' | 'calma';
 /** Lo que pasa en un instante, para que el resto lo dibuje, lo haga sonar o lastime. */
@@ -28,7 +30,7 @@ export class Combate {
   /** Sólo se lo puede tocar posado. Devuelve qué se logró con el golpe. */
   golpear(dano: number): 'dano' | 'nudo' | 'calma' | null {
     if (this.fase !== 'posado') return null;
-    this.aguante -= dano;
+    this.aguante -= Math.min(TOPE, dano);
     if (this.aguante > 0) return 'dano';
     this.rotos++;
     this.aguante = AGUANTE;

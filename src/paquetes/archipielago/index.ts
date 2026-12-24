@@ -14,7 +14,7 @@ export default {
   instalar(r) {
     r.etapa({ id: 'isla-central', orden: 0, generar: islaCentral });
     r.etapa({ id: 'islotes', orden: 20, generar: islotes });
-    r.etapa({ id: 'islas-lejanas', orden: 22, borde: 'solo', generar: islasLejanas });
+    r.etapa({ id: 'islas-lejanas', orden: 22, borde: 'solo', lejos: 'no', generar: islasLejanas });
     r.etapa({ id: 'biomas', orden: 25, borde: 'tambien', generar: asignarBiomas });
     r.etapa({ id: 'terreno', orden: 30, borde: 'tambien', generar: terreno });
     r.etapa({ id: 'decoracion', orden: 40, borde: 'tambien', generar: decorar });

@@ -17,13 +17,13 @@ const normalDe = (cara: number): Punto => {
 
 /** Las caras de medio bloque, una escalera o un techo. Los puntos van en medios bloques, de 0 a 2. */
 export function mallarForma(m: Mundo, x: number, y: number, z: number, num: number, donde: Punto, out: number[], abierto: (x: number, y: number, z: number) => number): void {
-  const f = m.forma(x, y, z)!, dobla = esquinaDe(m, x, y, z), propio = y >= m.techo[m.columna(x, z)]! ? 4 : 0;
+  const f = m.forma(x, y, z)!, dobla = esquinaDe(m, x, y, z), propio = y >= m.cielo[m.columna(x, z)]! ? 4 : 0;
   const emitir = (puntos: Punto[], cara: number, cielo: number, ao = 3, bordes = 0) => {
     // Un triángulo repite la última punta. Se da vuelta si quedó mirando para adentro.
     const [a, b, c, d = c] = puntos as [Punto, Punto, Punto, Punto?], n = normalDe(cara), p = b.map((v, i) => v - a[i]!), q = c.map((v, i) => v - a[i]!);
     const mira = (p[1]! * q[2]! - p[2]! * q[1]!) * n[0] + (p[2]! * q[0]! - p[0]! * q[2]!) * n[1] + (p[0]! * q[1]! - p[1]! * q[0]!) * n[2];
     for (const v of mira < 0 ? [a, d, c, b] : [a, b, c, d])
-      out.push(donde[0] + (v[0] >> 1), donde[1] + (v[1] >> 1), donde[2] + (v[2] >> 1), cara + v.reduce((s, k, i) => s + (k & 1 ? MEDIOS[i]! : 0), 0), ao, num, cielo, bordes);
+      out.push(donde[0] + (v[0] >> 1), donde[1] + (v[1] >> 1), donde[2] + (v[2] >> 1), cara + v.reduce((s, k, i) => s + (k & 1 ? MEDIOS[i]! : 0), 0), ao | ((num >> 8) << 2), num & 255, cielo, bordes);
   };
   /** Los cuatro costados de una celda: qué cara es, hacia dónde queda y las dos puntas de abajo, de 0 a 1. */
   const costados = [[0, 1, 0, [1, 0], [1, 1]], [1, -1, 0, [0, 0], [0, 1]], [4, 0, 1, [0, 1], [1, 1]], [5, 0, -1, [0, 0], [1, 0]]] as const;

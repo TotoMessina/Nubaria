@@ -31,6 +31,7 @@ export default {
       const p: Puesto = {
         b, dibujo: new DibujoBote(), golpes: 0, olvido: 0, palada: 0,
         blanco: {
+          nombre: 'Bote',
           get radio() { return b.abordo ? 0 : 0.6; }, centro: () => b.punto(0, 0.1),
           alGolpear(j) {
             j.render.particulas.estallar(b.punto(0, 0.2).map((v, e) => (e === 1 ? v : v - 0.5)) as Vec3, { arriba: '#b98d5c', lado: '#5f4128' }, 8);
@@ -82,7 +83,7 @@ export default {
         return true;
       },
     });
-    r.receta({ da: BOTE, cantidad: 1, pide: { 'base:tabla': 10, 'base:tronco': 2 } });
+    r.receta({ da: BOTE, cantidad: 1, pide: { 'base:tabla': 5, 'base:tronco': 2 } });
     r.ficha({ id: 'botes:bote', capitulo: 'Viajes', nombre: 'Bote', objeto: BOTE, detalle: 'Cruza lagunas y entra en los canales. Vacío se queda donde lo dejes; cargado, baja con la corriente hasta una compuerta cerrada o el final del canal.', pista: 'Se arma con tablas y troncos.' });
     r.lugar({ id: 'botes', lista: () => [...botes].filter((p) => !p.b.abordo).map((p, i) => ({ id: `bote/${i}`, nombre: cuanto(p.b.carga) ? 'Tu bote, con carga' : 'Tu bote', pos: p.b.pos, signo: 'barco', color: '#e0b67a', propio: true })) });
 

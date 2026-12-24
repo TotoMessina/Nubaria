@@ -9,7 +9,8 @@ const registro = crearRegistro(paquetes), n = (id: string) => registro.num(id);
 const herramientas = registro.bloques.filter((b) => b?.herramienta).map((b) => b!);
 
 it('todas se pueden fabricar, se explican y tienen un modelo que entra en la mano', () => {
-  expect(herramientas).toHaveLength(9);
+  // Cada paquete puede sumar las suyas.
+  expect(herramientas.length).toBeGreaterThan(8);
   for (const h of herramientas) {
     expect(registro.recetas.some((r) => r.da === h.id), h.id).toBe(true);
     expect(h.detalle).toBeTruthy();
@@ -20,12 +21,14 @@ it('todas se pueden fabricar, se explican y tienen un modelo que entra en la man
   }
 });
 
-it('no se fabrica dos veces la misma ni gasta materiales', () => {
-  const inv = new Inventario(registro, new Eventos()), r = registro.recetas.find((x) => x.da === 'herramientas:cincel')!;
+it('de las que se gastan se pueden hacer de repuesto; de las demás, una sola', () => {
+  const inv = new Inventario(registro, new Eventos()), pico = registro.recetas.find((x) => x.da === 'herramientas:cincel')!, gancho = registro.recetas.find((x) => x.da === 'gancho:gancho')!;
   inv.sumar(n('base:tronco'), 10);
   inv.sumar(n('base:pizarra'), 10);
-  expect([inv.fabricar(r), inv.fabricar(r)]).toEqual([true, false]);
-  expect([inv.cuentaDe('base:tronco'), inv.cuentaDe(r.da)]).toEqual([8, 1]);
+  expect([inv.fabricar(pico), inv.fabricar(pico)]).toEqual([true, true]);
+  expect([inv.cuentaDe('base:tronco'), inv.cuentaDe(pico.da)]).toEqual([6, 2]);
+  for (const [id, k] of Object.entries(gancho.pide)) inv.sumar(n(id), k * 2);
+  expect([inv.fabricar(gancho), inv.fabricar(gancho)]).toEqual([true, false]);
 });
 
 describe('bloques iguales conectados', () => {

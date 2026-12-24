@@ -8,8 +8,7 @@ import { DibujoBarco } from '../barco/dibujo';
 import { alcanzar, celdaDe } from './caminos';
 import { COMIDA, PRECIOS, total } from './economia';
 import { carga } from './modelos';
-import type { DatosPueblo, DatosReino } from './reino';
-import type { Pueblo } from './pueblo';
+import { puenteDe, type Escala } from './puente';
 import { ABRIR, apurar, avanzar, BODEGA, crucero, destino, duracion, entre, falta, lugar, rutaNueva, type Ruta } from './rutas';
 import { soles } from './tratos';
 
@@ -49,15 +48,15 @@ class Pasaje implements Montura {
   llevar(j: Jugador): void { j.pos = [...this.barco.cubierta]; j.vel = [0, 0, 0]; j.enSuelo = true; }
 }
 
-/** Los barcos de carga, los viajes y lo que se dice en los muelles. */
+/** Los barcos de carga, los viajes y lo que se dice en los muelles. Hay una flota para los pueblos propios y otra para los vecinos. */
 export class Flota {
   private barcos = new Map<Ruta, Carguero>();
   private pasaje: Pasaje | null = null;
   /** Alguien pidió viajar y el barco viene en camino. */
   private pedido: { ruta: Ruta; en: number } | null = null;
 
-  constructor(private g: DatosReino, private pueblos: () => readonly Pueblo[]) {}
-  private de(id: number): Pueblo | undefined { return this.pueblos().find((p) => p.g.id === id); }
+  constructor(private g: { rutas: Ruta[]; soles: number; viaje: number | null }, private pueblos: () => readonly Escala[]) {}
+  private de(id: number): Escala | undefined { return this.pueblos().find((p) => p.g.id === id); }
 
   /** Al cargar una partida guardada en pleno viaje, se llega. */
   retomar(j: Juego): void {
@@ -65,7 +64,7 @@ export class Flota {
     this.g.viaje = null;
     if (p) this.desembarcar(j, p);
   }
-  private desembarcar(j: Juego, p: Pueblo): void {
+  private desembarcar(j: Juego, p: Escala): void {
     p.revisar(j);
     const m = p.muelle ?? p.g.estandarte;
     if (!m) return j.jugador.reaparecer(j.mundo);
@@ -123,7 +122,7 @@ export class Flota {
   }
 
   /* ---- Lo que se dice en el muelle ---- */
-  abrir(j: Juego, p: Pueblo): void {
+  abrir(j: Juego, p: Escala): void {
     const { g } = this, decir = (parrafos: string[], opciones: Opcion[]) => j.hablar({ nombre: `Muelle de ${p.g.nombre}`, color: '#9fd8e8', parrafos, opciones });
     p.revisar(j);
     if (!p.muelle) return decir(['El barco no puede bajar acá: el muelle tiene que estar a cielo abierto.'], [{ texto: 'Listo' }]);
@@ -146,9 +145,10 @@ export class Flota {
         j.guardar();
         this.cargar(j, p, o, x);
       } })) : []),
+      ...puenteDe(j).muelle.flatMap((f) => f(j, p)),
     ]);
   }
-  private viajar(j: Juego, p: Pueblo, x: Ruta): void {
+  viajar(j: Juego, p: Escala, x: Ruta): void {
     if (j.jugador.montura) return j.avisar('Primero bajate de donde estás.', 2000);
     if (!x.vuela && x.desde === p.g.id) return this.subir(j, x);
     const [ax, , az] = this.de(x.a)!.muelle!, [bx, , bz] = this.de(x.b)!.muelle!;
@@ -156,18 +156,18 @@ export class Flota {
     j.avisar(`El barco llega en ${Math.ceil(falta(x, p.g.id, Math.hypot(ax - bx, az - bz)))} segundos. Quedate cerca del muelle y subís solo.`, 6000);
   }
   /** Se elige qué se manda desde este pueblo; del otro lado se elige lo suyo. */
-  private cargar(j: Juego, p: Pueblo, o: Pueblo, x: Ruta): void {
+  cargar(j: Juego, p: Escala, o: Escala, x: Ruta, volver = () => this.abrir(j, p)): void {
     const lista = x.manda[p.g.id]!, nombre = (id: string) => j.registro.def(j.registro.num(id)).nombre;
-    const ids = [...new Set([...lista, ...p.productos, ...Object.keys(p.g.deposito)])].filter((id) => PRECIOS[id] && j.registro.existe(id)).sort((a, b) => nombre(a).localeCompare(nombre(b)));
+    const ids = [...new Set([...lista, ...p.productos, ...Object.keys(p.g.deposito)])].filter((id) => PRECIOS[id] && j.registro.existe(id) && (o.recibe?.(id) ?? true)).sort((a, b) => nombre(a).localeCompare(nombre(b)));
     j.hablar({
       nombre: `Carga para ${o.g.nombre}`, color: '#9fd8e8',
       parrafos: [`Tocá lo que quieras mandar. Entran ${BODEGA} cosas por viaje.${ids.some((id) => COMIDA[id]) ? ` En ${p.g.nombre} siempre quedan dos días de comida.` : ''}`, ids.length ? '' : `En ${p.g.nombre} todavía no hay nada para mandar.`].filter(Boolean),
       opciones: [
-        { texto: 'Volver', accion: () => this.abrir(j, p) },
-        ...ids.map((id) => ({ texto: `${lista.includes(id) ? '✓ ' : ''}${nombre(id)}`, accion: () => { x.manda[p.g.id] = lista.includes(id) ? lista.filter((k) => k !== id) : [...lista, id]; this.cargar(j, p, o, x); } })),
+        { texto: 'Volver', accion: volver },
+        ...ids.map((id) => ({ texto: `${lista.includes(id) ? '✓ ' : ''}${nombre(id)}`, accion: () => { x.manda[p.g.id] = lista.includes(id) ? lista.filter((k) => k !== id) : [...lista, id]; this.cargar(j, p, o, x, volver); } })),
       ],
     });
   }
   /** Un pueblo que ya no existe no puede tener rutas. */
-  olvidar(p: DatosPueblo): void { this.g.rutas = this.g.rutas.filter((x) => x.a !== p.id && x.b !== p.id); }
+  olvidar(p: { id: number }): void { this.g.rutas = this.g.rutas.filter((x) => x.a !== p.id && x.b !== p.id); }
 }

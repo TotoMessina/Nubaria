@@ -24,6 +24,8 @@ const VUELVEN = 240;
 /** Metros desde los que un conejo ve un cultivo, a los que lo alcanza, y mordidas por segundo cuando está al lado. */
 const HUELE = 14, MUERDE = 1, HAMBRE = 0.12;
 
+/** Las semillas que puede desenterrar un conejo: las cruzas hay que lograrlas. */
+const SILVESTRES = plantas.filter((p) => !p.cruza);
 const lejos = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 /** Un sonido que se oye menos cuanto más lejos está; `demora` va en segundos. */
 const oir = (d: number, volumen: number, notas: [tono: number, hasta: number, dura: number, demora: number, onda?: OscillatorType][]) => {
@@ -67,7 +69,7 @@ export default {
       const animal: Animal = {
         logica, figura, cavo: 0,
         // No se los puede lastimar: salen corriendo.
-        blanco: { radio: 0.4, centro: () => logica.centro, alGolpear(juego) { logica.asustar(juego.jugador.pos); if (gallina) cacarear(1); } },
+        blanco: { nombre: !gallina ? 'Conejo' : variante === GALLO ? 'Gallo' : 'Gallina', radio: 0.4, centro: () => logica.centro, alGolpear(juego) { logica.asustar(juego.jugador.pos); if (gallina) cacarear(1); } },
         charla: {
           centro: () => logica.centro,
           get radio() { return logica.animo !== 'huye' && (!gallina || gusta.gallinas(enMano(j))) ? 0.45 : 0; },
@@ -94,7 +96,7 @@ export default {
             juego.inventario.gastar(juego.inventario.actual);
             if (animal.cavo > 0) return juego.avisar('El conejo come contento. Ya cavó hace un rato.', 2500);
             animal.cavo = CAVA;
-            const p = plantas[Math.floor(Math.random() * plantas.length)]!, [x, y, z] = logica.cuerpo.pos;
+            const p = SILVESTRES[Math.floor(Math.random() * SILVESTRES.length)]!, [x, y, z] = logica.cuerpo.pos;
             juego.render.particulas.estallar([x - 0.5, y - 0.3, z - 0.5], { arriba: '#7a5a3c', lado: '#5b412b' }, 16);
             juego.caidos.soltar(r.num(idSemilla(p)), 3, [x, y + 0.3, z], [0, 3, 0]);
             juego.avisar(`El conejo escarbó y desenterró semillas de ${p.nombre}.`, 3500);
@@ -111,6 +113,7 @@ export default {
       if (h.tipo === 'gallinas') {
         const nido = (g.nido = new FiguraNido());
         g.charla = {
+          nombre: 'Nido',
           centro: () => [g.pos[0], g.pos[1] + 0.12, g.pos[2]],
           get radio() { return huevos[h.id] ? 0.45 : 0; },
           get rotulo() { const n = huevos[h.id]!; return n === 1 ? 'Juntar un huevo' : `Juntar ${n} huevos`; },
@@ -139,7 +142,7 @@ export default {
     const nuevaGaviota = (j: Juego, I: Isla) => {
       const a = Math.random() * Math.PI * 2, d = I.r + 45, alto = I.y + 15 + Math.random() * 8;
       const logica = new Gaviota([I.x + Math.cos(a) * d, alto + 4, I.z + Math.sin(a) * d], [I.x, alto, I.z], I.r * 0.8 + 6 + Math.random() * 8, () => (I.bioma ? claro(j.mundo, r, I, Math.random, 0.95) : null));
-      const figura = new FiguraGaviota(), blanco: Golpeable = { radio: 0.5, centro: () => [...logica.pos], alGolpear: () => { logica.espantar(); graznar(1); } };
+      const figura = new FiguraGaviota(), blanco: Golpeable = { nombre: 'Gaviota', radio: 0.5, centro: () => [...logica.pos], alGolpear: () => { logica.espantar(); graznar(1); } };
       j.render.objetos.add(figura.objeto);
       j.golpeables.add(blanco);
       gaviotas.push({ logica, figura, blanco });
@@ -196,6 +199,7 @@ export default {
     r.sistema({
       id: 'fauna',
       guardar: (): Guardado => ({ huevos, vistos: [...vistos], casas }),
+      viaja: (d, alla) => ({ huevos: {}, casas: [], ...(alla as Guardado | undefined), vistos: (d as Guardado).vistos }),
       cargar(_, datos) { const d = datos as Partial<Guardado>; huevos = { ...d.huevos }; vistos = new Set(d.vistos); casas = d.casas ?? []; cargado = true; },
       iniciar(j) {
         if (!cargado) { huevos = {}; vistos = new Set(); casas = []; }

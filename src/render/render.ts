@@ -31,11 +31,17 @@ const EXPOSICION_CUEVA = 1.7;
 const DE_UNA = 56, POR_CUADRO = 10;
 /** Cuántas veces el alcance de la niebla: más allá, el terreno ya tiene el color del aire y no hace falta dibujarlo. */
 const TAPADO = 2.6;
-const CALIDADES = {
-  alta: { sombra: 2048, radio: 44, pasto: 40, muestras: 2, pixeles: 1.6e6, rayos: 1 },
-  liviana: { sombra: 1024, radio: 30, pasto: 20, muestras: 0, pixeles: 0.6e6, rayos: 0 },
+/** `ramas`: si las hojas sueltas de las copas echan sombra, además de los bloques. */
+export const CALIDADES = {
+  alta: { sombra: 2048, radio: 44, ramas: true, pasto: 40, muestras: 2, pixeles: 1.6e6, rayos: 1 },
+  media: { sombra: 1024, radio: 32, ramas: false, pasto: 40, muestras: 0, pixeles: 1.6e6, rayos: 1 },
+  liviana: { sombra: 1024, radio: 30, ramas: true, pasto: 20, muestras: 0, pixeles: 0.6e6, rayos: 0 },
 };
 export type Calidad = keyof typeof CALIDADES;
+/** La que se eligió, o la alta si no hay ninguna guardada. */
+export const calidadDe = (c: string | null): Calidad => (c && Object.hasOwn(CALIDADES, c) ? c as Calidad : 'alta');
+/** Menos que esto, en radio sobre distancia, la sombra de una pieza (un ojo, un botón) no llega a verse. */
+const DIMINUTO = 0.006;
 const v3 = () => ({ value: new THREE.Vector3() });
 
 export class Render {
@@ -83,7 +89,7 @@ export class Render {
   private paciencia = 3;
   private desdeBaja = 0;
   private esperaRitmo = 2;
-  private nivel: Calidad = localStorage.getItem(CALIDAD) === 'liviana' ? 'liviana' : 'alta';
+  private nivel: Calidad = calidadDe(localStorage.getItem(CALIDAD));
   private u = { ...comunes, uOjo: v3(), uR: v3(), uU: v3(), uF: v3(), uT: { value: new THREE.Vector2() }, uNoche: { value: 0 }, uNubes: { value: 0 } };
 
   constructor(lienzo: HTMLCanvasElement, registro: Registro) {
@@ -129,6 +135,7 @@ export class Render {
   private aplicarCalidad(): void {
     const c = CALIDADES[this.nivel], s = this.solLuz.shadow;
     comunes.uPasto.value = c.pasto; comunes.uSombra.value = c.radio;
+    this.vegetacion.sombra(c.ramas);
     s.mapSize.set(c.sombra, c.sombra);
     s.map?.dispose(); s.map = null;
     Object.assign(s.camera, { left: -c.radio, right: c.radio, top: c.radio, bottom: -c.radio, near: 1, far: 220 });
@@ -190,7 +197,7 @@ export class Render {
     this.caidos.actualizar(j.caidos, comunes.uSeg.value, ojo, Math.min(60, this.niebla * 1.25));
     this.recortar(ojo);
     this.liquidos.actualizar(j.mundo, ojo, this.encierro > 0.02 ? Infinity : this.bruma.far * TAPADO);
-    this.sueltos.actualizar(j.mundo, c, this.bruma.far * 1.3);
+    this.sueltos.actualizar(j.mundo, c, this.bruma.far * 1.3, CALIDADES[this.nivel].radio + 8);
 
     if ((this.esperaLuces -= dt) <= 0) this.elegirLuces(j);
     this.moverLuces(j, ojo);
@@ -292,9 +299,9 @@ export class Render {
   /** El shader admite 12 luces: usa las más cercanas. */
   private elegirLuces(j: Juego): void {
     this.esperaLuces = 0.25;
+    const [x, y, z] = j.jugador.ojos, ojos = new THREE.Vector3(x, y, z);
     // Las criaturas y objetos de los paquetes también echan sombra.
-    this.objetos.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) { o.receiveShadow = true; o.castShadow = !o.material.transparent; } });
-    const [x, y, z] = j.jugador.ojos;
+    this.objetos.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) { o.receiveShadow = true; o.castShadow = !o.material.transparent && !diminuto(o, ojos); } });
     this.encierroMeta = encierro(j.mundo, [x, y, z]);
     const cerca = [...j.mundo.luces.values(), ...this.luces]
       .map((l) => ({ l, d: Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) - l.radio })).sort((a, b) => a.d - b.d);
@@ -313,4 +320,11 @@ export class Render {
       this.u.uLuzCol.value[i]!.set(...(l?.color ?? [0, 0, 0]));
     }
   }
+}
+
+function diminuto(o: THREE.Mesh, ojos: THREE.Vector3): boolean {
+  if (o instanceof THREE.InstancedMesh || o instanceof THREE.SkinnedMesh) return false;
+  if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+  const m = o.matrixWorld, d = Math.hypot(m.elements[12]! - ojos.x, m.elements[13]! - ojos.y, m.elements[14]! - ojos.z);
+  return o.geometry.boundingSphere!.radius * m.getMaxScaleOnAxis() < d * DIMINUTO;
 }

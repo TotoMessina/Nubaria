@@ -29,6 +29,8 @@ export interface Datos {
   hijo?: boolean;
   /** Días de vida, hasta que crece. */
   edad?: number;
+  /** Anda de viaje con quien juega: su cama y su puesto le esperan. */
+  viaja?: boolean;
 }
 
 export interface Oficio { id: string; nombre: string; /** Lo que trae; se usa el primero que exista. */ trae: [id: string, cantidad: number][]; dice: string[] }

@@ -11,7 +11,7 @@ export type Vec3 = [number, number, number];
 export type Color = `#${string}`;
 
 /** Materiales con textura y relieve. Para sumar uno: agregalo acá y en render/texturas.ts. */
-export const TEXTURAS = ['liso', 'hierba', 'tierra', 'roca', 'corteza', 'anillos', 'hojas', 'tablas', 'ladrillo', 'nieve', 'hielo', 'arena', 'arenisca', 'cristal', 'seta', 'laminas', 'farol', 'lana', 'surcos'] as const;
+export const TEXTURAS = ['liso', 'hierba', 'tierra', 'roca', 'corteza', 'anillos', 'hojas', 'tablas', 'ladrillo', 'nieve', 'hielo', 'arena', 'arenisca', 'cristal', 'seta', 'laminas', 'farol', 'lana', 'surcos', 'mineral'] as const;
 export type Textura = (typeof TEXTURAS)[number];
 
 export type Pisada = 'blanda' | 'dura' | 'madera' | 'cristal';
@@ -29,8 +29,22 @@ export interface Herramienta {
   alcance?: number;
   /** Metros alrededor de la criatura golpeada en los que también pega. */
   barrido?: number;
+  /** Qué bloques puede sacar: ver `pide` en DefBloque. Sin esto, ninguno de los que piden pico. */
+  nivel?: number;
+  /** Golpes o bloques que aguanta antes de romperse. Sin esto no se gasta, y alcanza con tener una. */
+  usos?: number;
   /** Después de romper un bloque con ella. */
   alRomper?(juego: Juego, pos: Vec3, bloque: Bloque): void;
+}
+
+/** Lugares del cuerpo donde se lleva el equipo, en el orden en que se guardan. */
+export const CUERPO = ['cabeza', 'torso', 'piernas', 'pies', 'escudo'] as const;
+export interface Equipo {
+  lugar: (typeof CUERPO)[number];
+  /** Puntos: cada uno ataja el 4 % de un golpe. Un escudo no suma, frena con clic derecho. */
+  defensa: number;
+  /** Golpes que aguanta. */
+  usos: number;
 }
 
 export interface DefBloque {
@@ -43,6 +57,11 @@ export interface DefBloque {
   textura?: Textura | readonly [arriba: Textura, lado: Textura];
   /** Pasto que crece encima u hojas que asoman alrededor. */
   follaje?: 'hierba' | 'hojas';
+  /**
+   * Pico que hace falta para sacarlo: 1 madera, 2 piedra, 3 hierro, 4 diamante. Sin él, los de nivel 1 se rompen
+   * despacio y no dejan nada, para que nadie quede encerrado; los demás no se rompen, así lo valioso no se pierde.
+   */
+  pide?: number;
   /** Segundos para picarlo. Infinity = no se puede. */
   dureza?: number;
   /** Brillo propio, de 0 a 1. */
@@ -74,6 +93,8 @@ export interface DefBloque {
   variante?(mundo: Mundo, pos: Vec3): number;
   /** Con `modelo`: frena el paso como un cubo y cuenta como pared, por ejemplo una ventana. */
   choca?: boolean;
+  /** Con `choca`: deja pasar la luz del cielo, como un vidrio. */
+  claro?: boolean;
   /** Con `choca`: los que caminan no lo trepan como a un escalón. Quien juega sí puede saltarlo. */
   cerca?: boolean;
   /** Con `modelo`: la parte transparente, con color y opacidad por vértice (ver `render/vidrio.ts`). Si el bloque da luz, brilla. */
@@ -86,7 +107,9 @@ export interface DefBloque {
   detalle?: string;
   /** En la mochila va con las herramientas aunque se use con `enMano`, por ejemplo un balde. */
   utensilio?: boolean;
-  /** Si está, no se coloca: se usa. Alcanza con tener una. */
+  /** Se lleva puesto: armadura o escudo. */
+  equipo?: Equipo;
+  /** Si está, no se coloca: se usa. */
   herramienta?: Herramienta;
   /** Qué deja en el piso al romperlo; si no se aclara, se deja a sí mismo. */
   suelta?: Record<string, number>;
@@ -102,7 +125,17 @@ export interface DefBloque {
 }
 export type Bloque = DefBloque & Required<Pick<DefBloque, 'lado' | 'dureza' | 'brillo' | 'rebote' | 'agarre' | 'pisada' | 'colocable'>> & { num: number; texturas: readonly [arriba: Textura, lado: Textura] };
 
+/** Entre todo puede pedir hasta 9 cosas, una por casilla. Vale en cualquier orden, salvo que tenga un dibujo (ver `Registro.patron`). */
 export interface DefReceta { da: string; cantidad: number; pide: Record<string, number> }
+/** Algo que se hace en otro lado: una máquina, el fuego. Es sólo para mostrarlo en el buscador. */
+export interface DefProceso {
+  /** El bloque donde se hace. */
+  en: string;
+  /** Cada cosa que va, con todo lo que sirve en su lugar. */
+  pide: { ids: string[]; cantidad: number }[];
+  da: Record<string, number>;
+  nota?: string;
+}
 
 export interface Isla { x: number; y: number; z: number; r: number; tipo: string; /** Lo asigna la etapa "biomas". */ bioma?: DefBioma }
 
@@ -115,6 +148,8 @@ export interface DefBioma {
   aire: Color;
   /** Qué cae cuando llueve; si no se aclara, lluvia común. */
   precipitacion?: { nombre: string; color: Color; /** m/s */ caida: number; tamano: number };
+  /** Si está, sólo sale en otros archipiélagos, desde esa distancia a casa. */
+  desde?: number;
   /** Cuántas islas le tocan respecto de los demás (1 si no se aclara). */
   peso?: number;
   /** Pone cosas sobre una isla. ctx.azar es propio de esa isla. */
@@ -131,6 +166,8 @@ export interface ContextoGeneracion {
   /** Al hacer el borde, las islas del centro, que ya están terminadas. */
   vecinas: readonly Isla[];
   biomas: readonly DefBioma[];
+  /** Archipiélagos de distancia hasta casa: 0 es casa. */
+  lejos: number;
   /** Lo que una etapa quiera dejarle al juego (queda en juego.datos). */
   datos: Record<string, unknown>;
 }
@@ -139,6 +176,8 @@ export interface EtapaGeneracion {
   orden: number;
   /** El mundo se hace en dos vueltas: el centro y el borde. Sin esto, sólo corre en el centro. Las listas que deje en `datos` se suman. */
   borde?: 'tambien' | 'solo';
+  /** Los demás archipiélagos se hacen de una vuelta, con las etapas que llevan `borde`. 'no' la deja afuera; 'solo' es una que no corre en casa. */
+  lejos?: 'no' | 'solo';
   generar(ctx: ContextoGeneracion): void;
 }
 
@@ -153,6 +192,11 @@ export interface Sistema {
   guardar?(juego: Juego): unknown;
   /** Se llama antes de iniciar, sólo si había datos guardados. */
   cargar?(juego: Juego, datos: unknown): void;
+  /**
+   * Qué pasa con lo guardado al ir a otro archipiélago. Sin esto, cada uno tiene lo suyo. true: viaja con quien juega.
+   * O una función que lo arma con lo que se trae y lo que había quedado allá, si ya se estuvo. `pos` es dónde se llega.
+   */
+  viaja?: true | ((traido: unknown, alla: unknown, pos: Vec3) => unknown);
 }
 
 /** Botones del menú que sólo aparecen en modo creativo. */
@@ -183,6 +227,8 @@ export interface Interactuable {
   radio: number;
   /** Lo que se lee al apuntarle, por ejemplo "Hablar con Tila". */
   rotulo: string;
+  /** Qué o quién es, para el cartel de arriba. Sin nombre, el cartel dice lo que hay detrás. */
+  readonly nombre?: string;
   /** Cómo se mueven las manos al usarlo. */
   gesto?: Gesto;
   alUsar(juego: Juego): void;
@@ -261,6 +307,10 @@ export interface Ficha {
 export interface Golpeable {
   centro(): Vec3;
   radio: number;
+  /** Qué es, para el cartel de arriba. */
+  readonly nombre?: string;
+  /** Ataca a quien juega: quien lo acompaña puede salirle al cruce. */
+  readonly hostil?: boolean;
   /** `direccion` apunta desde quien juega hacia la criatura. */
   alGolpear(juego: Juego, direccion: Vec3, golpe: Golpe): void;
 }
@@ -268,15 +318,22 @@ export interface Golpeable {
 export interface MapaEventos {
   aviso: { texto: string; ms: number };
   inventario: undefined;
+  /** No entró en la mochila. */
+  'inventario:lleno': { num: number; cantidad: number; gasto: number };
   /** Cambió algo que muestra un contador. */
   contadores: undefined;
   estado: Estado;
   'mundo:listo': undefined;
-  'bloque:romper': { pos: Vec3; bloque: Bloque };
+  /** `perdido`: se rompió sin la herramienta que pide y no dejó nada. */
+  'bloque:romper': { pos: Vec3; bloque: Bloque; perdido?: boolean };
   'bloque:poner': { pos: Vec3; bloque: Bloque };
   salud: undefined;
+  /** Navegando, se llegó al final del archipiélago. `hacia` es para qué lado: x y z, de −1 a 1. */
+  borde: { hacia: [number, number] };
   dialogo: Dialogo;
   'criatura:vencida': { tipo: string };
+  /** Se aprendió algo: suma hacia el nivel siguiente. */
+  experiencia: { puntos: number };
   /** Algo difícil o raro que se logró, por ejemplo "criaturas:albor". Lo escuchan las misiones. */
   hazana: { id: string };
   'jugador:herido': { dano: number; causa: string };

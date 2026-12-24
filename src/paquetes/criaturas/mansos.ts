@@ -44,6 +44,7 @@ export class Mansos {
     this.figUrraca = new FiguraPizpa('#cbbf9a');
     j.render.objetos.add(this.figUrraca.objeto);
     const charla: Interactuable = {
+      nombre: 'Tu urraca',
       get radio() { return u.libre || u.quieta ? 0.45 : 0; }, centro: () => u.centro,
       get rotulo() { return u.quieta ? 'Decirle a la urraca que te siga' : 'Decirle a la urraca que se quede'; },
       alUsar(juego) {
@@ -61,6 +62,7 @@ export class Mansos {
     this.figCiervo = new FiguraAlbor(true);
     j.render.objetos.add(this.figCiervo.objeto);
     j.interactuables.add({
+      nombre: 'Tu ciervo',
       get radio() { return c.montado ? 0 : 0.85; }, centro: () => c.centro,
       get rotulo() { return !j.jugador.agachado ? 'Montar al ciervo' : c.quieto ? 'Decirle al ciervo que te siga' : 'Decirle al ciervo que se quede'; },
       alUsar(juego) {

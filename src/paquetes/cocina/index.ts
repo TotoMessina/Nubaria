@@ -118,7 +118,11 @@ export default {
       j.jugador.aguante = de('aguante');
     };
 
-    const COMUN = { huevo: 'huevo', pescado: 'pescado', zanahoria: 'zanahoria', arandano: 'arándano', miel: 'miel', trigo: 'trigo', papa: 'papa', harina: 'harina' };
+    r.proceso(() => PLATOS.map((p) => ({
+      en: HOGAR, da: { [p.id]: 1 }, nota: 'Al fuego',
+      pide: [...new Set(p.lleva)].map((x) => ({ ids: Object.keys(INGREDIENTES).filter((id) => INGREDIENTES[id] === x), cantidad: p.lleva.filter((y) => y === x).length })),
+    })));
+    const COMUN = { huevo: 'huevo', pescado: 'pescado', zanahoria: 'zanahoria', arandano: 'arándano', miel: 'miel', trigo: 'trigo', papa: 'papa', harina: 'harina', tomate: 'tomate', calabaza: 'calabaza', maiz: 'maíz', leche: 'leche', queso: 'queso' };
     r.ficha(...PLATOS.map(({ id, lleva }) => {
       const b = r.def(r.num(id)), [primero, ...resto] = lleva.map((x) => COMUN[x]);
       return {
@@ -130,6 +134,7 @@ export default {
       id: 'cocina',
       guardar: (): Datos => ({ fogones: [...vivos.values()].filter((v) => v.fogon.estado !== 'vacio').map(({ fogon: f }) => ({ pos: [...f.pos], echado: [...f.echado], reloj: f.reloj })), efectos: { ...queda }, visto }),
       cargar(_, d) { guardado = d as Datos; },
+      viaja: (d, alla) => ({ ...(d as Datos), fogones: (alla as Datos | undefined)?.fogones ?? [] }),
       iniciar(j) {
         for (const v of vivos.values()) esconder(j, v);
         vivos = new Map();

@@ -76,11 +76,11 @@ export class Entrada {
   }
 
   /** Tira uno en el momento; si la tecla sigue apretada, también el resto. */
-  tirar(num: number): void {
-    const j = this.juego;
+  tirar(lugar: number): void {
+    const j = this.juego, { num } = j.inventario.casillas[lugar]!;
     clearTimeout(this.relojTirar);
-    j.tirar(false, num);
-    this.relojTirar = window.setTimeout(() => { if (num && j.inventario.cuenta(num)) j.tirar(true, num); }, TIRAR_TODO);
+    j.tirar(false, lugar);
+    this.relojTirar = window.setTimeout(() => { if (num && j.inventario.casillas[lugar]!.num === num) j.tirar(true, lugar); }, TIRAR_TODO);
   }
 
   private tecla(e: KeyboardEvent): void {
@@ -99,7 +99,7 @@ export class Entrada {
     if ((e.ctrlKey || e.altKey) && (accion || /^Digit/.test(e.code))) e.preventDefault();
     const n = /^Digit([1-9])$/.exec(e.code);
     if (n) j.inventario.elegir(Number(n[1]) - 1);
-    if (accion === 'tirar') { if (!e.repeat) this.tirar(j.inventario.actual); return; }
+    if (accion === 'tirar') { if (!e.repeat) this.tirar(j.inventario.elegido); return; }
     if (/^(Space|Arrow|Alt)/.test(e.code)) e.preventDefault();
     if (accion === 'avanzar' && !e.repeat) {
       this.carrera = this.ctrlCorre || e.timeStamp - this.ultimaW < DOBLE_TOQUE;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BLOQUES } from '../src/motor/registro';
 import { crearAzar } from '../src/motor/azar';
 import { Mundo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
@@ -114,5 +115,5 @@ it('los modelos son livianos y todavía queda lugar para más bloques', () => {
     expect(a.count / 3).toBeLessThan(5000);
     expect(Array.from(a.array).every(Number.isFinite)).toBe(true);
   }
-  expect(255 - registro.bloques.length).toBeGreaterThan(20);
+  expect(BLOQUES - registro.bloques.length).toBeGreaterThan(20);
 });

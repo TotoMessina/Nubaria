@@ -8,5 +8,8 @@ export const aguas = {
   prisa: 1,
   /** Lo que pasa esta noche: habilita las capturas que tienen ese `evento`. */
   evento: null as string | null,
+  /** Lo que suman los encantamientos de la caña: cuántas veces más seguido pican y capturas que se descuentan de la espera por un tesoro. */
+  atraccion: 1,
+  suerte: 0,
 };
 export function calmar(): void { aguas.nivel = BRUMA; aguas.prisa = 1; aguas.evento = null; }

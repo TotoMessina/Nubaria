@@ -67,7 +67,7 @@ export default {
       const t = new Topon(pos), b: Bicho<Topon, FiguraTopon> = {
         logica: t, figura: new FiguraTopon(),
         blanco: {
-          radio: 0.8, centro: () => t.centro,
+          nombre: 'Jabalí', radio: 0.8, hostil: true, centro: () => t.centro,
           alGolpear(juego, d, g) {
             if (!t.vida) return;
             const aturdido = t.animo === 'aturdido';
@@ -89,7 +89,7 @@ export default {
       pizpa = poner(j, {
         logica: p, figura: new FiguraPizpa(r.def(presa.num).arriba),
         blanco: {
-          radio: 0.6, centro: () => p.centro,
+          nombre: 'Urraca', radio: 0.6, centro: () => p.centro,
           alGolpear(juego) {
             const b = p.soltar();
             polvo(juego, p.centro, '#0e0f13', '#ece9e2', 12);
@@ -106,7 +106,7 @@ export default {
       const a = new Albor(pos);
       albor = poner(j, {
         logica: a, figura: new FiguraAlbor(),
-        blanco: { radio: 0.75, centro: () => a.centro, alGolpear: () => a.espantar() },
+        blanco: { nombre: 'Ciervo', radio: 0.75, centro: () => a.centro, alGolpear: () => a.espantar() },
         charla: {
           get radio() { return a.tranquilo ? 0.9 : 0; }, centro: () => a.centro,
           get rotulo() { return convida(j) ? `Darle ${r.def(j.inventario.actual).nombre.toLowerCase()} al ciervo` : 'Acariciar al ciervo'; },
@@ -151,6 +151,12 @@ export default {
     );
     r.sistema({
       id: 'criaturas',
+      // La urraca que te sigue y el ciervo montado van con vos; los que esperan, esperan allá.
+      viaja(d, alla, pos) {
+        type G = { vistos: string[]; confianza: number } & Guardado;
+        const mio = d as G, suyo = alla as G | undefined, cerca = <T extends { pos: Vec3 }>(x: T): T => ({ ...x, pos: [...pos] });
+        return { ...mio, urraca: mio.urraca && !mio.urraca.quieta ? cerca(mio.urraca) : suyo?.urraca?.quieta ? suyo.urraca : null, ciervo: suyo?.ciervo ?? null };
+      },
       guardar: (j) => ({ vistos: [...vistos], confianza, ...mansos.guardar(j) }),
       cargar(_, datos) {
         // Las primeras partidas guardaban sólo la lista de vistos.
@@ -176,7 +182,7 @@ export default {
         mansos.actualizar(j, dt);
 
         /* Topones: de noche, por el suelo y lejos de la luz. */
-        if (noche && topones.length < TOPONES && (esperaTopon -= dt) <= 0) {
+        if (noche && topones.length < TOPONES + Math.min(3, j.distancia) && (esperaTopon -= dt) <= 0) {
           const p = suelo(j, 13, 22);
           esperaTopon = p ? CADA_TOPON * (1 + Math.random()) : 2;
           if (p && !m.luzFuerte(p, 2)) nuevoTopon(j, p);

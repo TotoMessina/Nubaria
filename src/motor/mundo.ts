@@ -20,9 +20,11 @@ export interface Luz { pos: Vec3; color: Vec3; radio: number }
 
 /** Grilla de bloques. No sabe nada de dibujo ni del DOM. */
 export class Mundo {
-  readonly celdas = new Uint8Array(ANCHO * ANCHO * ALTO);
+  readonly celdas = new Uint16Array(ANCHO * ANCHO * ALTO);
   /** Altura del cubo más alto de cada columna (-1 si está vacía). */
   readonly techo = new Int16Array(ANCHO * ANCHO).fill(-1);
+  /** Lo mismo, pero sin contar lo que deja pasar la luz: hasta dónde llega el cielo. */
+  readonly cielo = new Int16Array(ANCHO * ANCHO).fill(-1);
   readonly luces = new Map<number, Luz>();
   /** Celdas con bloques de forma propia (plantas), y un contador que sube cuando cambian. */
   readonly sueltos = new Map<number, number>();
@@ -111,6 +113,10 @@ export class Mundo {
     let y = ALTO - 1;
     while (y >= 0 && !this.registro.solidos[this.celdas[this.indice(x, y, z)]!]) y--;
     this.techo[this.columna(x, z)] = y;
+    let c = y;
+    const { solidos, claros } = this.registro;
+    while (c >= 0 && (!solidos[this.celdas[this.indice(x, c, z)]!] || claros[this.celdas[this.indice(x, c, z)]!])) c--;
+    this.cielo[this.columna(x, z)] = c;
     return y;
   }
 

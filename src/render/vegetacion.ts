@@ -16,6 +16,8 @@ export class Vegetacion {
   private mata = mataDePasto();
   private mallas = new Map<number, { hojas?: THREE.InstancedMesh; pasto?: THREE.InstancedMesh }>();
 
+  private echa = true;
+
   constructor(private registro: Registro, private escena: THREE.Scene) {}
 
   vaciar(): void { for (const k of [...this.mallas.keys()]) this.sacar(k); }
@@ -58,7 +60,7 @@ export class Vegetacion {
       // El tono cambia de un árbol a otro, y un poco de una rama a otra.
       c.lerp(OTONO, Math.max(0, hash2(x >> 3, z >> 3, 5) - 0.55) * 1.5).multiplyScalar(0.8 + a * 0.45);
     });
-    if (h) h.castShadow = true;
+    if (h) h.castShadow = this.echa;
     const p = armar(pasto, this.mata, this.pasto, (o, c, x, y, z, i) => {
       const a = hash2(x, z, i + 11), b = hash2(x, z, i + 23), s = hash2(x, z, i + 41);
       o.position.set(x + a, y + 0.98, z + b);
@@ -67,6 +69,12 @@ export class Vegetacion {
       c.lerp(SECO, Math.max(0, a * b * 1.6 - 0.25)).multiplyScalar(1 + s * 0.5);
     });
     this.mallas.set(k, { hojas: h, pasto: p });
+  }
+
+  /** Si las ramas echan sombra. */
+  sombra(si: boolean): void {
+    this.echa = si;
+    for (const { hojas } of this.mallas.values()) if (hojas) hojas.castShadow = si;
   }
 
   /** Lejos, el pasto no se dibuja; las hojas, hasta `hojasHasta`. */

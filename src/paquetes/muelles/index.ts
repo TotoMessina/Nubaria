@@ -77,7 +77,7 @@ export default {
     } as const;
     r.bloque({ id: CARGA, nombre: 'Grúa de muelle', ...comun, modelo: () => pie(false), detalle: 'Al lado de un canal o una laguna, carga o descarga botes sola. Clic derecho para elegir. Se le pueden unir cintas y tolvas' });
     r.bloque({ id: DESCARGA, nombre: 'Grúa que descarga', ...comun, colocable: false, modelo: () => pie(true), suelta: { [CARGA]: 1 } });
-    r.receta({ da: CARGA, cantidad: 1, pide: { 'base:tabla': 6, 'base:tronco': 3, 'base:pizarra': 4 } });
+    r.receta({ da: CARGA, cantidad: 1, pide: { 'base:tabla': 1, 'base:tronco': 4, 'base:pizarra': 3 } });
     r.ficha({ id: 'muelles:grua', capitulo: 'Viajes', nombre: 'Muelles', objeto: CARGA, detalle: 'Una grúa que carga al comienzo de un canal y otra que descarga al final hacen que un bote vaya y vuelva solo.', pista: 'Se arma con tablas, troncos y piedra.' });
 
     enchufar(CARGA, { meter: (pos, id, k) => en(pos)?.meter(id, k) ?? 0, hay: () => [], sacar() {} });

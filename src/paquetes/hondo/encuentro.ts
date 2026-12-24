@@ -35,8 +35,8 @@ export class Encuentro {
     this.marca.position.set(x + 0.5, y - 0.94, z + 0.5);
     this.marca.visible = false;
     j.render.objetos.add(this.cuerpo.objeto, this.marca);
-    this.nudo = { radio: 1.15, centro: () => this.cuerpo.dondeNudo(this.combate.rotos), alGolpear: (_, d, g) => this.golpeado(d, g) };
-    const cantable = (radio: number, centro: () => Vec3): Interactuable => ({ radio, centro, rotulo: 'Cantarle al Hondo', alUsar: alCantar });
+    this.nudo = { nombre: 'El Hondo', radio: 1.15, centro: () => this.cuerpo.dondeNudo(this.combate.rotos), alGolpear: (_, d, g) => this.golpeado(d, g) };
+    const cantable = (radio: number, centro: () => Vec3): Interactuable => ({ nombre: 'El Hondo', radio, centro, rotulo: 'Cantarle al Hondo', alUsar: alCantar });
     this.cantables = [cantable(6.5, () => this.cuerpo.objeto.position.toArray() as Vec3), cantable(0.95, () => [x + 0.5, y + 0.5, z + 0.5])];
     sonar({ tono: 45, hasta: 85, dura: 3, onda: 'sawtooth', volumen: 0.07 });
   }

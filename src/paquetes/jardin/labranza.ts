@@ -2,6 +2,7 @@ import { regado } from '../../motor/liquidos';
 import type { Mundo } from '../../motor/mundo';
 import type { Registro } from '../../motor/registro';
 import type { Vec3 } from '../../motor/tipos';
+import { ambiente } from './ambiente';
 import type { DefPlanta } from './plantas';
 
 export const SECA = 'jardin:labrada', MOJADA = 'jardin:labrada-mojada';
@@ -24,18 +25,18 @@ export class Labranza {
   /** Se puede labrar el suelo de arriba de cualquier isla, y la tierra suelta, si no tiene nada encima. */
   sePuede([x, y, z]: Vec3): boolean {
     const id = this.r.bloques[this.m.get(x, y, z)]?.id;
-    return !!id && !this.m.get(x, y + 1, z) && this.r.biomas.some((b) => b.suelo.cima === id || (b.suelo.relleno === id && this.r.def(this.r.num(id)).pisada === 'blanda'));
+    return !!id && !this.m.get(x, y + 1, z) && this.r.tierras.some((b) => b.suelo.cima === id || (b.suelo.relleno === id && this.r.def(this.r.num(id)).pisada === 'blanda'));
   }
   labrar(pos: Vec3): void {
     this.celdas.add(this.m.indice(...pos));
     this.m.cambiar(...pos, this.r.num(this.moja(pos, 0) ? MOJADA : SECA));
   }
   private moja([x, y, z]: Vec3, lluvia: number): boolean {
-    return regado(this.m, [x, y + 1, z]) || (lluvia > 0.2 && this.m.techo[this.m.columna(x, z)]! <= y);
+    return regado(this.m, [x, y + 1, z]) || ambiente.riego([x, y + 1, z]) || (lluvia > 0.2 && this.m.techo[this.m.columna(x, z)]! <= y);
   }
   /** Vuelve a ser como el suelo que tiene alrededor. */
   perder(pos: Vec3): void {
-    const [x, y, z] = pos, i = this.m.indice(...pos), cimas = new Set(this.r.biomas.map((b) => b.suelo.cima));
+    const [x, y, z] = pos, i = this.m.indice(...pos), cimas = new Set(this.r.tierras.map((b) => b.suelo.cima));
     let id = 'base:arcilla';
     for (const [dx, dz] of VECINAS) { const v = this.r.bloques[this.m.get(x + dx, y, z + dz)]?.id; if (v && cimas.has(v)) { id = v; break; } }
     this.celdas.delete(i);

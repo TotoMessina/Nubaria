@@ -38,6 +38,7 @@ export function islasLejanas({ islas, azar }: ContextoGeneracion): void {
 export function terreno({ islas, mundo, num, semilla: s }: ContextoGeneracion): void {
   const esquirla = num('base:esquirla');
   for (const I of islas) {
+    if (I.tipo === 'vasta' || I.tipo === 'comarca') continue; // las hace `continentes`
     const suelo = I.bioma!.suelo, cimaB = num(suelo.cima), relleno = num(suelo.relleno), piedra = num(suelo.fondo);
     const R = Math.ceil(I.r * 1.2);
     for (let z = I.z - R; z <= I.z + R; z++) for (let x = I.x - R; x <= I.x + R; x++) {

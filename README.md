@@ -15,7 +15,7 @@ Juego de bloques en islas flotantes. TypeScript + Vite + Three.js.
 src/
   motor/      Reglas generales: mundo, física, inventario, guardado, eventos
   render/     Dibujo: mallas, shaders, cielo, partículas
-  ui/         Menú, barra, mochila y taller (HTML)
+  ui/         Menú, barra, mochila y buscador de recetas (HTML)
   paquetes/   El contenido. Cada carpeta es una pieza que se enchufa sola
 ```
 
@@ -48,7 +48,9 @@ export default {
 | Pieza | Agrega | Ejemplo |
 |---|---|---|
 | `r.bloque` | Un bloque: color, patrón, luz, rebote, agarre, pisada, cuánto amortigua, forma propia (`modelo`), qué deja caer al romperlo (`suelta`), acción al usarlo o al llevarlo en la mano (`enMano`) | `paquetes/base` |
-| `r.receta` | Una receta del taller | `paquetes/base` |
+| `r.receta` | Una receta. Entre todo pide hasta 9 cosas, y vale en cualquier orden | `paquetes/base` |
+| `r.patron` | El dibujo de una receta en la tabla | `paquetes/mesa` |
+| `r.proceso` | Lo que hace una máquina o el fuego, para mostrarlo en el buscador | `paquetes/molienda` |
 | `r.bioma` | Un tipo de isla: suelo, aire y decoración | `paquetes/bioma-hongos` |
 | `r.etapa` | Un paso al crear el mundo | `paquetes/archipielago` |
 | `r.sistema` | Lógica en cada cuadro: criaturas, clima, misiones | `paquetes/lumis` |
@@ -65,6 +67,41 @@ Cada clima es una entrada de la tabla en `paquetes/clima/climas.ts`: cuánto llu
 
 Una herramienta es un `r.bloque` con el campo `herramienta`: su modelo en la mano, qué materiales pica más rápido, cómo golpea y qué hace al romper. Las básicas están en `paquetes/herramientas` y la de cada bioma vive en la carpeta de su bioma, en `herramienta.ts`.
 
+Con `usos` la herramienta se gasta: cada golpe y cada bloque duro descuentan uno, y al llegar a cero se rompe. De ésas se pueden llevar varias; sin `usos` dura para siempre y se fabrica una sola vez. Con el campo `equipo` (`lugar`, `defensa`, `usos`) una cosa se puede poner: cabeza, torso, piernas, pies o escudo.
+
+## Equipo, minerales y monstruos
+
+Todo vive en `paquetes/supervivencia`; si borrás la carpeta, el resto sigue andando.
+
+- **Minerales** (`minerales.ts`): carbón, cobre, hierro y diamante, dentro de la piedra enterrada. Cada uno aparece desde cierta profundidad, y los mejores están más abajo. La etapa sólo cambia piedra que nadie ve de entrada y va última, para no mover nada de los mundos ya empezados.
+- **Equipo** (`equipo.ts`): hacha, pico, arco, flechas, escudo y armadura de cobre, hierro o diamante. Cada punto de defensa ataja un 4 % del golpe, hasta un 80 %. Las caídas no se atajan. Ahí también está cuánto dura cada herramienta de los demás paquetes.
+- **Monstruos** (`monstruo.ts`, `aparicion.ts`): errante, esqueleto y gólem. Salen de noche o bajo tierra, siempre lejos de la luz y nunca sobre lo construido. El gólem sólo sale en lo hondo. Todos avisan antes de pegar, así da tiempo a cubrirse o correrse.
+
+### El cartel de lo que se mira
+
+`juego.mirado` dice qué hay en la mira y `ui/interfaz.ts` lo muestra arriba. Los bloques y lo tirado usan su `nombre`; para una criatura o alguien, poné `nombre` en su `Golpeable` o `Interactuable`. Sin nombre, el cartel dice lo que hay detrás.
+
+### Qué pico pide cada bloque
+
+- `pide`, en un bloque, es el pico que hace falta para sacarlo, y `nivel`, en una herramienta, el que tiene: 1 madera, 2 piedra, 3 hierro o cuarzo, 4 diamante u obsidiana.
+- Los de nivel 1 (piedra, ladrillo, carbón) se rompen igual a mano, despacio y sin dejar nada: así nadie queda encerrado. Los de nivel 2 o más no se rompen sin su pico, para no perder algo valioso.
+- El cartel de la mira dice qué falta (`juego.falta`). En modo creativo no se pide nada.
+- El evento `bloque:romper` lleva `perdido` cuando el bloque no dejó nada.
+
+## Hojas que caen
+
+`paquetes/hojarasca`: al romper un tronco, las hojas a más de `ALCANCE` pasos de cualquier otro tronco se caen de a poco, y una de cada tres deja algo. Las colocadas a mano no se caen. Un bloque cuenta como hoja por su `follaje`, y como tronco por su textura `corteza`. Si borrás la carpeta, las copas quedan flotando como antes.
+
+Algunas hojas dejan un **brote** (`BROTA`), que se planta en suelo de bioma o tierra y en unos minutos se hace árbol, o al instante con abono. `arbol.ts` (sin dibujo del juego) arma el tronco y la copa y decide si entra. Para sumar una especie alcanza con un renglón en `ESPECIES`. Los brotes sólo crecen mientras estás en ese archipiélago.
+
+## Experiencia y encantamientos
+
+- `motor/experiencia.ts` lleva los niveles y los puntos, y guarda las herramientas mejoradas: `juego.herramienta` ya las devuelve con sus mejoras. Para dar puntos desde cualquier paquete: `juego.eventos.emitir('experiencia', { puntos: 5 })`. En modo creativo no se gana, y la mesa es gratis.
+- `paquetes/experiencia/encantos.ts` (sin dibujo) tiene la lista de encantamientos, lo que cuestan y los estantes que piden: sumar uno es agregar un renglón a `ENCANTOS`. Los `id` quedan en las partidas guardadas.
+- Los encantamientos son de cada herramienta, no de cada unidad: si la tirás y hacés otra igual, los sigue teniendo. Al caer no se pierden niveles.
+- Los minerales colocados a mano no dan puntos ni se multiplican con Fortuna (`puestos`).
+- Las espadas están en `paquetes/herramientas` y la de hierro en `paquetes/maquinas`. Los nudos del Hondo tienen un tope por golpe (`TOPE`, en `hondo/combate.ts`).
+
 ## Objetos en el piso
 
 Lo que se rompe o se tira (Q; Shift + Q tira todo) queda flotando sobre el piso hasta que alguien se acerca. La física y la distancia para recogerlos están en `motor/caidos.ts`; el dibujo, en `render/caidos.ts`. Se guardan con la partida. Sobre el vacío no caen: quedan suspendidos, para no perderlos en la bruma.
@@ -78,6 +115,17 @@ En `motor/mundo.ts`: `NUCLEO` es el archipiélago de siempre, con los faros y lo
 - El mundo se hace en dos vueltas (`motor/generador.ts`). Una etapa sin `borde` sólo corre en el centro; con `borde: 'tambien'` se repite para las islas de afuera, y con `'solo'` corre nada más que ahí. Cuántas islas hay y de qué tamaño está en `islasLejanas`, en `paquetes/archipielago/terreno.ts`.
 - El centro no puede cambiar por algo que se haga en el borde: las partidas guardan sólo las diferencias con el mundo generado. Por lo mismo, cambiar `BORDE` o las islas de afuera descoloca lo que ya se construyó ahí.
 - Para guardar una celda usá `codigo` y `celda` (`motor/guardado.ts`), nunca el índice, que depende del tamaño del mundo.
+
+## Otros archipiélagos
+
+Al llevar el barco hasta el final del mundo se cruza a otro archipiélago, sin límite. Están en una grilla: casa es `[0, 0]`, y cada lugar tiene siempre las mismas islas porque su semilla sale de la de la partida (`motor/viaje.ts`).
+
+- Hay uno solo en memoria, `juego.archipielago`. `juego.viajar` guarda el que se deja en la base de datos del navegador (`motor/deposito.ts`) y carga el otro; el de ahora sigue en localStorage. El archivo que se descarga los lleva todos.
+- `viaja`, en un sistema, dice qué pasa con lo que guarda: sin eso, cada archipiélago tiene lo suyo; `true`, va con quien juega; o una función que mezcla las dos cosas. Mientras no se está, allá no pasa el tiempo.
+- Se generan de una sola vuelta, con las etapas que llevan `borde` y las que dicen `lejos: 'solo'`. `ctx.lejos` y `juego.distancia` son los archipiélagos hasta casa.
+- `paquetes/horizonte/continentes.ts` reparte y levanta las islas enormes (`vasta`), con montañas y ríos. Se dividen en `comarcas`: cada una tiene su bioma, y para las demás etapas es una isla más.
+- Un bioma con `desde` sale sólo lejos y va a `r.lejanos`; `r.tierras` son todos. No cuentan para el contador de biomas ni cambian las islas de casa.
+- Los bloques distintos pueden ser hasta 1023 (`BLOQUES`, en `motor/registro.ts`).
 
 ## Corrientes, ruinas y cofres
 
@@ -161,7 +209,7 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - Para que otro bloque llene canales, sumalo a `mundo.surtidores` y avisá en `mundo.alterados`. No se guarda: se calcula al abrir la partida, antes de que se llenen los canales.
 - **Máquinas de agua** (`paquetes/molienda`): la lavadora y el molino harinero andan pegados a un canal que corra, a su altura o a ras del suelo (`corriente`, en `obra.ts`). Para sumar un trabajo alcanza con un renglón en `FAENAS`. Lo lavado se funde en el horno de las máquinas, si ese paquete está.
 - La harina tiene platos propios en `cocina/platos.ts` y, donde no hay uno, cuenta como trigo. `muelles/cinta.ts` tiene `enchufar` y `aLaCinta`, para unir cualquier bloque a tolvas y cintas.
-- Para que otro bloque lleve agua, dale `canal: { abre: true }`. Con `compuerta` va sólo derecho, y con `abre: false` corta el paso. `regado` ya cuenta los canales.
+- Para que otro bloque lleve agua, dale `canal: { abre: true }`. Con `compuerta` va sólo derecho, y con `abre: false` corta el paso. `regado` y las ruedas ya cuentan los canales.
 - Un canal con una sola unión se vuelca por la punta. Al ponerlo baja a ras del suelo si toca una laguna, si sigue a otro enterrado o si quien juega está agachado (`enterrar`, en `paquetes/liquidos/canales.ts`).
 - `lagunas.ts` los reparte al generar. En partidas de antes, `respetar` saca los que quedan cerca de algo que cambió quien juega.
 - Para un cultivo que necesite agua, usá `regado(mundo, pos)`. La huerta ya crece el doble con riego (`CON_RIEGO`, en `jardin/cultivo.ts`).
@@ -171,7 +219,7 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 `paquetes/cocina`: cada hogar a leña tiene una sartén. Clic derecho con un ingrediente lo agrega, y el cartel dice qué plato saldría. `platos.ts` es la tabla de ingredientes, platos y efectos; `fogon.ts`, la cocción, sin dibujo. Para sumar un plato, agregá un renglón en `PLATOS` y su forma en `COMIDAS` (`modelos.ts`). A cada plato se llega agregando de a una cosa, así que los pasos del medio también tienen que ser platos.
 
 - Los efectos multiplican `brio`, `planeo` y `aguante` del jugador, y se ven como contadores mientras duran: un contador con el valor vacío no se muestra.
-- La tortilla, la compota y el guiso también se arman en el taller, pero al fuego llevan menos cosas.
+- La tortilla, la compota y el guiso también se arman en la tabla, pero al fuego llevan menos cosas.
 
 ## Corral
 
@@ -194,7 +242,7 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - `render/texturas.ts` genera al arrancar todas las texturas con su relieve; no hay imágenes. Un bloque elige la suya con `textura: 'roca'` o `textura: ['anillos', 'corteza']` (arriba y costados), y su color la tiñe.
 - `follaje: 'hierba'` hace crecer pasto encima del bloque; `follaje: 'hojas'` le pone ramas alrededor.
 - Para criaturas y objetos usá `materialModelo({ … })` de `render/materiales.ts`: reciben sombras, lámparas y grano como todo lo demás.
-- `render/ambiente.ts` tiene la luz de cada hora y `CALIDADES`, en `render/render.ts`, los dos niveles del menú. La resolución interna baja sola si el juego va lento.
+- `render/ambiente.ts` tiene la luz de cada hora y `CALIDADES`, en `render/render.ts`, los tres niveles del menú: el medio tiene la misma resolución y el mismo pasto que el alto, con sombras más simples y sin suavizar los bordes. La resolución interna baja sola si el juego va lento.
 
 ## Habitantes y misiones
 
@@ -220,6 +268,52 @@ Para tu propio personaje u objeto que responda al clic derecho, agregalo a `jueg
 - Se trabaja entre `ENTRA` y `SALE`, sólo si hay almacén y un puesto por persona. Cada mañana comen del almacén; si no alcanza, ese día rinden la mitad y nada más.
 - `giro`, en un bloque con `modelo`, decide hacia dónde mira. Sin eso, cada uno sale girado al azar.
 
+### Vida entre vecinos
+
+Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo que hiciste, y piden cosas por lo que les pasa.
+
+- `lazos.ts` son las reglas sin dibujo: cuánto se quiere cada par, qué pasa cada mañana, qué recuerda cada quien y los pedidos que nacen de eso.
+- `convivencia.ts` lo lleva al juego: avisos, charlas, entregas y bodas. Se guarda en `lazos`, dentro de `DatosReino`; una partida vieja empieza sin historia previa.
+
+## Compañeros
+
+`paquetes/companeros`: quien te tiene dos corazones (`CONFIA`) puede viajar con vos, hasta tres a la vez. Explora, construye o pelea, y se le puede pedir que siga, que espere o que vuelva.
+
+- `rol.ts` son las reglas sin dibujo: los tres roles, el cansancio de quien pelea (`GOLPES`, `DESCANSO`) y quién cambia de archipiélago con vos.
+- `caminante.ts` es cómo te siguen. Si no hay camino, reaparecen cerca: no se pierden ni caen a la bruma. En el barco van sentados.
+- `obras.ts` calcula puentes y refugios. Se hacen con tus materiales.
+- Quien pelea sólo ataca lo que tenga `hostil` en su `Golpeable`. Para que cuente una criatura nueva, alcanza con ponérselo.
+
+## Islas con historia
+
+`paquetes/leyendas`: tres lugares únicos en las islas de afuera, cada uno con un personaje y una historia por capítulos: Villa Candil (un pueblo vacío para restaurar), el Mercado del Aire (balsas colgadas de globos, con cosas raras que cambian cada día) y el Jardín de las Gigantes. Cada capítulo se ve construido en el lugar.
+
+- `historias.ts` es la tabla: quién habla, qué dice, qué pide y qué da cada capítulo, y lo que vende el mercado (`RAREZAS`, en diamantes). Una prueba cuida que comprar ahí para revender no dé ganancia.
+- `historia.ts` son las reglas sin dibujo: el capítulo que sigue, cuándo se puede entregar y la mercadería de cada día.
+- `trazado.ts` elige el lugar y calcula cada obra. Usa una isla grande libre; si las cuevas y lagunas no dejan sitio, arma un islote propio. Es la última etapa del mundo y no toca agua, ruinas, cuevas ni pueblos.
+- Un capítulo nuevo necesita su renglón en `historias.ts` y su `l.capitulo(…)` en `trazado.ts`, siempre al final.
+- En una partida empezada, el lugar no aparece si ahí ya hay algo construido (`pisado`, `quitar`).
+
+## Pueblos vecinos
+
+`paquetes/vecindad`: hasta cuatro pueblos de otra gente en las islas grandes del borde, con amistad, trueques, encargos y rutas de barco.
+
+- `gentes.ts` es la tabla de cada tierra: nombres, lo que ofrecen (`da`), lo que buscan (`quiere`; el primero es su regalo preferido), lo que sólo se hace ahí (`arte`) y lo que dicen. Todo lo que se nombre necesita precio en `pueblo/economia.ts`, y nada puede estar en las dos listas.
+- `trato.ts` son las reglas sin dibujo: puntos de amistad, cuánto rinde un trueque y qué se abre con cada corazón (`VENDE_ARTE`, `ABRE_RUTA`, `MANDA_DOBLE`). `RINDE` queda siempre debajo de lo que recarga el mercader, para que comprar y cambiar no dé ganancia; una prueba lo cuida.
+- `trazado.ts` empareja el terreno y construye. Es la última etapa del mundo y esquiva ruinas, cuevas y corrientes, así las partidas empezadas no notan otro cambio. Donde alguien ya construyó, el pueblo no aparece (`pisado`, `quitar`).
+- Sus camas, puertas y puestos son bloques propios, para que un estandarte cercano no los cuente como tuyos.
+- `vecino.ts` es un pueblo en marcha. Para los barcos es una escala más (`Escala`, en `pueblo/puente.ts`), y usa otra `Flota` con las mismas reglas. `Puente` es lo que el pueblo comparte: el arca, los muelles y dónde no se puede fundar.
+
+## Máquinas
+
+Todo está en `paquetes/maquinas`, no toca la generación y anda en partidas empezadas. Son bloques comunes: hay uno por cada rumbo y estado, y `clases.ts` dice qué es cada uno.
+
+- **Fuerza** (`fuerza.ts`): los molinos de viento y las ruedas de agua mueven lo que esté unido por ejes (en línea recta), engranajes (a los seis lados), cintas, elevadores y las mismas máquinas. Cada red anda a lo que da dividido lo que gasta (`GASTA`), hasta el 100 %. El molino necesita lugar libre adelante y rinde más con viento y en lo alto; la rueda cuenta el agua que corre o cae a sus costados, no la quieta.
+- **Transporte y máquinas** (`taller.ts`): cintas y elevadores mueven los objetos del piso; la tolva baja cosas de a una y la caja guarda 400. Taladro, sierra, prensa y horno sacan lo hecho hacia adelante: a otra pieza o al piso. Si adelante no hay lugar, se traban sin perder nada. El taladro no gasta el suelo que tiene debajo.
+- **Señales** (`senales.ts`): palanca, botón, placa de presión y sensores de luz, de paso y de caja prenden cables, lámparas y puertas, y frenan máquinas, tolvas y embragues. El inversor da señal adelante si atrás no hay, un paso después: con varios se arman relojes y condiciones.
+- **Lo que hace cada máquina** está en `FAENAS` (`faenas.ts`): sumar algo es agregar un renglón. Las que nombran un bloque de un paquete que no está se ignoran.
+- Al romper una caja o una máquina, lo que tenía adentro queda en el piso. Cada archipiélago guarda las suyas, y sólo andan mientras estás ahí.
+
 ## El Hondo
 
 El encuentro final, una ballena enredada en redes viejas, está en `paquetes/hondo`. `combate.ts` tiene las fases, los tiempos y la resistencia de los nudos, sin dibujo; `cuerpo.ts` es el modelo, y `ataques.ts` lo que cae. Si borrás la carpeta, los cinco faros siguen siendo el final del juego.
@@ -231,6 +325,16 @@ Cada planta es una entrada de `paquetes/jardin/plantas.ts`: colores, cuánto tar
 - Con `labrada`, la planta sólo va en tierra trabajada con la azada y sin agua casi no crece (`SIN_AGUA`). `aparece` dice en qué suelos sale su semilla al labrar; las primeras no dependen de la suerte (`SEGURAS`, en `labranza.ts`).
 - `labranza.ts` son las reglas de la tierra: se moja con `regado` o con lluvia, y seca y vacía vuelve a ser suelo común después de `SE_PIERDE` segundos.
 - Los conejos sueltos van a los cultivos por medio de `plaga` (`cultivo.ts`), que `fauna` consulta. No pasan las cercas.
+
+## Granja
+
+`paquetes/granja` suma animales grandes, invernaderos, riego y las máquinas del campo. No toca la generación: en una partida empezada los animales aparecen solos la primera vez.
+
+- **Cruzas**: una planta con `cruza` en `jardin/plantas.ts` nace sola en un hueco de tierra labrada con riego, entre esas dos plantas maduras (`Cultivo.cruzar`).
+- **Animales** (`reses.ts`, sin dibujo): vacas, ovejas y cabras. Las silvestres y las propias están en la misma lista, y `mia` las distingue. Una cría hereda color, tamaño y `rinde` (de 1 a 5), con algo de suerte. El último color de `COLORES` es raro y sólo sale por nacimiento. Bien comidas dan el doble de rápido.
+- **Huerta** (`huerta.ts`, sin dibujo): `bajoVidrio` dice qué está en un lugar cerrado con techo de vidrio. El aspersor toma agua de al lado o de abajo, también de un canal. Los dos llegan a las plantas por `jardin/ambiente.ts`.
+- **Con las máquinas** (`maquinas/extension.ts`): `oficios` son máquinas que actúan sobre lo que tienen alrededor (cosechadora, ordeñadora, esquiladora), y `enchufes`, bloques de otros paquetes que las cintas y las tolvas pueden cargar o vaciar (compostera, comedero).
+- `claro`, en un bloque con `choca`, deja pasar la luz del cielo (`mundo.cielo`), pero para la lluvia sigue siendo techo (`mundo.techo`).
 
 ## Vida y combate
 
@@ -249,14 +353,23 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 
 - **No cambies el `id` de un bloque publicado**: las partidas guardan los bloques por ese nombre.
 - El mundo se vuelve a generar desde la semilla y encima se aplican tus cambios. Si modificás el terreno o sumás un bioma, las partidas viejas van a ver el terreno nuevo. Probá esos cambios en un mundo nuevo.
-- Tamaño del mundo: 160 × 64 × 160, hasta 255 bloques distintos y 12 luces cercanas a la vez.
+- Tamaño del mundo: 160 × 64 × 160, hasta 1023 bloques distintos y 12 luces cercanas a la vez.
 
 ## Mochila y modelos
 
-- `E`, `I` o `Tab` abren la mochila (`src/ui/interfaz.ts`). Muestra todo lo que llevás, agrupado; los íconos son fotos del modelo real que saca `src/render/iconos.ts`.
-- Con la mochila abierta: clic elige, doble clic o arrastrar pone en la barra, `1`–`9` manda lo apuntado a ese lugar, `Q` tira uno y mantenerla tira todo. Arrastrar fuera del panel tira el montón.
+- `E`, `I` o `Tab` abren la mochila (`src/ui/interfaz.ts`): 27 casillas y las 9 de la barra. En cada una entran 64 iguales; las herramientas y lo que se pone van de a uno, cada uno con su desgaste. Los íconos son fotos del modelo real que saca `src/render/iconos.ts`.
+- Las reglas están en `motor/inventario.ts`. Una casilla nunca queda con cero de algo. `sumar` completa montones y después usa la primera libre; lo que no entra cae a los pies. `lugar(num)` dice cuántos más entran, y del piso se levanta sólo eso.
+- Al abrir una partida de cuando no había límite, lo que no entra queda en `espera` y pasa solo a la mochila a medida que hay lugar.
+- Con la mochila abierta: clic levanta y deja, clic derecho levanta la mitad o deja uno, doble clic junta los iguales, Shift + clic pasa de la mochila a la barra (o se pone una pieza), `1`–`9` cambia lo apuntado con ese lugar y `Q` lo tira. Soltar fuera del panel también tira. *Ordenar* junta y acomoda las 27 y no toca la barra.
 - `miniatura` en un bloque define su forma en la mano, en el piso y en la mochila. Hace falta sólo si no es un cubo ni una herramienta.
 - `src/render/piezas.ts` tiene las formas para armar modelos: `torno`, `tubo`, `lamina` (hojas y plumas), `tallada` (piedra), `cristal`, `cordon` y `mango`.
+
+## Crafteo y recetas
+
+- La mochila tiene una tabla de 2 × 2 y la mesa de trabajo (`paquetes/mesa`, 4 tablas de madera) una de 3 × 3. Al cerrar, lo que quedó en la tabla vuelve a la mochila.
+- El dibujo de cada receta está en `paquetes/mesa/formas.ts`, con una letra por material. Vale corrido o espejado. Si no hay dibujo, o no lleva lo mismo que pide la receta, vale en cualquier orden. `motor/crafteo.ts` busca cuál corresponde.
+- Si dos recetas se tapan, `tests/crafteo.test.ts` dice cuáles son.
+- El buscador (`src/ui/recetas.ts`) muestra cómo se hace cada cosa y para qué sirve, también en máquinas y al fuego. Clic muestra la receta y clic derecho los usos; `R` y `U` hacen lo mismo con lo que se apunta en la mochila. En creativo, el clic agarra y el clic derecho muestra la receta.
 
 ## Teclas y volumen
 

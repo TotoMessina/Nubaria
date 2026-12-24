@@ -1,11 +1,12 @@
 import type { Color } from '../../motor/tipos';
 
 /** Con qué se puede cocinar. Los peces comunes valen todos lo mismo. */
-export type Ingrediente = 'huevo' | 'pescado' | 'zanahoria' | 'arandano' | 'miel' | 'trigo' | 'papa' | 'harina';
+export type Ingrediente = 'huevo' | 'pescado' | 'zanahoria' | 'arandano' | 'miel' | 'trigo' | 'papa' | 'harina' | 'tomate' | 'calabaza' | 'maiz' | 'leche' | 'queso';
 export const INGREDIENTES: Readonly<Record<string, Ingrediente>> = {
   'fauna:huevo': 'huevo',
   'pesca:brumina': 'pescado', 'pesca:farolito': 'pescado', 'pesca:manta': 'pescado',
   'jardin:nabo': 'zanahoria', 'jardin:baya': 'arandano', 'corral:miel': 'miel', 'jardin:trigo': 'trigo', 'jardin:papa': 'papa', 'molienda:harina': 'harina',
+  'jardin:tomate': 'tomate', 'jardin:calabaza': 'calabaza', 'jardin:maiz': 'maiz', 'granja:leche': 'leche', 'granja:queso': 'queso',
 };
 
 /** Lo que da un plato durante un rato, además de curar. */
@@ -50,6 +51,15 @@ export const PLATOS: readonly Plato[] = [
   { id: 'cocina:empanadas', lleva: ['harina', 'pescado'], nuevo: { nombre: 'Empanadas de pescado', arriba: '#d99f52', cura: 14, efectos: ['aguante'], dura: 240 } },
   { id: 'cocina:noquis', lleva: ['harina', 'papa'], nuevo: { nombre: 'Ñoquis', arriba: '#efd9a0', cura: 14, efectos: ['brio'], dura: 240 } },
   { id: 'cocina:pastafrola', lleva: ['huevo', 'harina', 'arandano'], nuevo: { nombre: 'Pastafrola de arándanos', arriba: '#cf9448', cura: 14, efectos: ['brio', 'aire'], dura: 360 } },
+  { id: 'cocina:tomate-asado', lleva: ['tomate'], nuevo: { nombre: 'Tomates asados', arriba: '#c8452c', cura: 7 } },
+  { id: 'cocina:calabaza-asada', lleva: ['calabaza'], nuevo: { nombre: 'Calabaza asada', arriba: '#d9812c', cura: 10 } },
+  { id: 'cocina:choclo-asado', lleva: ['maiz'], nuevo: { nombre: 'Choclo asado', arriba: '#e6b838', cura: 8 } },
+  { id: 'cocina:leche-tibia', lleva: ['leche'], nuevo: { nombre: 'Leche tibia', arriba: '#f7efdc', cura: 6, efectos: ['aguante'], dura: 60 } },
+  { id: 'cocina:provoleta', lleva: ['queso'], nuevo: { nombre: 'Provoleta', arriba: '#e8b84a', cura: 10 } },
+  { id: 'cocina:sopa-calabaza', lleva: ['calabaza', 'leche'], nuevo: { nombre: 'Sopa crema de calabaza', arriba: '#e59a3c', cura: 14, efectos: ['aguante'], dura: 300 } },
+  { id: 'cocina:humita', lleva: ['maiz', 'leche'], nuevo: { nombre: 'Humita', arriba: '#ecc95a', cura: 12, efectos: ['brio'], dura: 300 } },
+  { id: 'cocina:pan-tomate', lleva: ['tomate', 'trigo'], nuevo: { nombre: 'Pan con tomate', arriba: '#d9774a', cura: 10, efectos: ['brio'], dura: 180 } },
+  { id: 'cocina:pizza', lleva: ['tomate', 'queso', 'trigo'], nuevo: { nombre: 'Pizza', arriba: '#e0a040', cura: 16, efectos: ['brio', 'aguante'], dura: 420 } },
 ];
 
 const clave = (l: readonly Ingrediente[]) => [...l].sort().join('+');

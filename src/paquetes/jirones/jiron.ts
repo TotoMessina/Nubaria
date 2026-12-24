@@ -14,7 +14,9 @@ type Animo = 'acecha' | 'avisa' | 'embiste' | 'retrocede' | 'seVa';
 /** Murciélago gigante que ronda de noche. Avisa antes de embestir. */
 export class Jiron implements Golpeable {
   readonly cuerpo = new THREE.Group();
+  readonly nombre = 'Murciélago gigante';
   readonly radio = 0.75;
+  readonly hostil = true;
   private figura = new FiguraMurcielago();
   private helado = 0;
   private vel = new THREE.Vector3();

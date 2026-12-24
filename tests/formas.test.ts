@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BLOQUES } from '../src/motor/registro';
 import { Caidos } from '../src/motor/caidos';
 import { choca, rayo } from '../src/motor/fisica';
 import { RUMBOS } from '../src/motor/formas';
@@ -144,7 +145,7 @@ describe('apuntar y poner', () => {
       expect(registro.def(registro.num(id!)).nombre).toBe(b.nombre);
     }
     expect(registro.bloques.filter((b) => b?.forma)).toHaveLength(30);
-    expect(255 - registro.bloques.length).toBeGreaterThan(60);
+    expect(BLOQUES - registro.bloques.length).toBeGreaterThan(60);
   });
 });
 

@@ -44,6 +44,7 @@ export default {
 
     r.sistema({
       id: 'clima',
+      viaja: true,
       guardar: (): Guardado => ({ actual: pron.actual, queda: pron.queda, rumbo: pron.rumbo }),
       cargar(_, datos) {
         const d = datos as Guardado;

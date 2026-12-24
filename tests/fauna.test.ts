@@ -105,5 +105,5 @@ it('todos los modelos se arman, se animan y son livianos', () => {
 });
 
 it('se puede sacar sin romper el resto', () => {
-  expect(crearRegistro(paquetes.filter((p) => !['fauna', 'cocina', 'corral'].includes(p.id))).existe('fauna:huevo')).toBe(false);
+  expect(crearRegistro(paquetes.filter((p) => !['granja', 'fauna', 'cocina', 'corral'].includes(p.id))).existe('fauna:huevo')).toBe(false);
 });

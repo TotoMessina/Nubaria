@@ -9,6 +9,7 @@ export function resonador(r: Registro): void {
   r.bloque({
     id: 'prisma:resonador', nombre: 'Pico de cuarzo', arriba: '#c9a0c6', lado: '#b98bb8', detalle: 'Rompe hasta 9 bloques iguales de una vez',
     herramienta: {
+      nivel: 3,
       pica: { blanda: 1.5, dura: 1.5, madera: 1.5, cristal: 2 },
       alRomper(j, pos, bloque) {
         const mas = j.mundo.vecinosIguales(pos, bloque.num, CONTAGIO);

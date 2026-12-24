@@ -3,6 +3,7 @@ import type { Isla, Vec3 } from '../../motor/tipos';
 import { existentes, LABORES, posible, PROPIOS, type Cosas, type Mercado } from './economia';
 import { alDia, PUEBLOS, type Datos } from './gente';
 import { ALCANCE, enPueblo } from './registro';
+import { lazosNuevos, leerLazos, type DatosLazos } from './lazos';
 import type { Ruta } from './rutas';
 import { vidaNueva, type DatosVida } from './vida';
 
@@ -37,8 +38,10 @@ export interface DatosReino {
   viaje: number | null;
   /** Lo tuyo: familia, títulos e historia. */
   vida: DatosVida;
+  /** Lo que pasa entre los vecinos, lo que recuerdan y lo que piden. */
+  lazos: DatosLazos;
 }
-export const reinoNuevo = (): DatosReino => ({ pueblos: [], soles: 0, miCama: null, proximo: 1, proximoPueblo: 1, rutas: [], rango: 0, viaje: null, vida: vidaNueva() });
+export const reinoNuevo = (): DatosReino => ({ pueblos: [], soles: 0, miCama: null, proximo: 1, proximoPueblo: 1, rutas: [], rango: 0, viaje: null, vida: vidaNueva(), lazos: lazosNuevos() });
 
 export const MAX_PUEBLOS = 6;
 /** Metros entre un estandarte y otro, y vecinos que hacen falta en la capital para fundar el segundo. */
@@ -111,6 +114,12 @@ export function productos(p: DatosPueblo, bioma: string): string[] {
   return [...new Set([...o.flatMap((x) => LABORES[x]?.hace.flatMap((c) => Object.keys(c)) ?? []), ...(propio && o.includes(propio.oficio) ? Object.keys(propio.da) : [])])];
 }
 
+/** Cada archipiélago tiene su propio reino. Con vos van los soles, el rango y tu historia; tu familia espera en casa. */
+export function deViaje(traido: unknown, alla: unknown): DatosReino {
+  const mio = traido as DatosReino, suyo = (alla as DatosReino | undefined) ?? reinoNuevo();
+  return { ...suyo, soles: mio.soles, rango: Math.max(mio.rango, suyo.rango), vida: { ...mio.vida, pareja: suyo.vida.pareja, llega: suyo.vida.llega } };
+}
+
 /** Lee lo guardado. Las primeras partidas tenían un solo pueblo, sin lista. */
 export function leerReino(r: Registro, datos: unknown): DatosReino {
   const d = datos as Partial<DatosReino> & Partial<DatosPueblo>, g: DatosReino = { ...reinoNuevo(), soles: d.soles ?? 0, miCama: d.miCama ?? null, proximo: d.proximo ?? 1 };
@@ -127,6 +136,7 @@ export function leerReino(r: Registro, datos: unknown): DatosReino {
     for (const x of p.gente) if (!posible(r, x.oficio)) x.oficio = 'carpinteria';
   }
   g.vida = { ...vidaNueva(), ...d.vida };
+  g.lazos = leerLazos(d.lazos, (id) => r.existe(id));
   if (!g.pueblos.some((p) => p.gente.some((x) => x.id === g.vida.pareja))) g.vida.pareja = null;
   for (const x of g.rutas) x.bodega = existentes(r, x.bodega);
   return g;

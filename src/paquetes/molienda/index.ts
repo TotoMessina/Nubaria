@@ -81,11 +81,12 @@ export default {
       r.bloque({ id: 'molienda:hierro-lavado', nombre: 'Hierro lavado', arriba: '#d9b8a6', colocable: false, miniatura: cosas.hierro, detalle: 'Sin tierra. Cada uno da un lingote en el horno' });
       r.bloque({ id: 'molienda:cobre-lavado', nombre: 'Cobre lavado', arriba: '#e39058', colocable: false, miniatura: cosas.cobre, detalle: 'Sin tierra. Cada uno da un lingote en el horno' });
     }
-    r.receta({ da: LAVADORA, cantidad: 1, pide: { 'base:tabla': 8, 'base:tronco': 3, 'base:pizarra': 2 } });
-    r.receta({ da: MOLINO, cantidad: 1, pide: { 'base:pizarra': 8, 'base:tabla': 4, 'base:tronco': 3 } });
+    r.receta({ da: LAVADORA, cantidad: 1, pide: { 'base:tabla': 5, 'base:tronco': 1, 'base:pizarra': 2 } });
+    r.receta({ da: MOLINO, cantidad: 1, pide: { 'base:pizarra': 6, 'base:tabla': 2, 'base:tronco': 1 } });
     r.ficha({ id: 'molienda:molino', capitulo: 'Huerta', nombre: 'Harina', objeto: MOLINO, detalle: 'El agua de un canal mueve la piedra y muele el trigo. Con harina salen medialunas, empanadas, ñoquis y pastafrola.', pista: 'Hacé un molino harinero.' });
     r.ficha({ id: 'molienda:lavadora', capitulo: 'Huerta', nombre: 'Lavar minerales', objeto: LAVADORA, detalle: 'El tambor gira en el agua y separa lo que vale de la tierra.', pista: 'Hacé una lavadora de minerales.' });
 
+    r.proceso(() => (Object.keys(OFICIOS) as Oficio[]).flatMap((o) => faenasDe(o, (id) => r.existe(id)).map((f) => ({ en: OFICIOS[o], pide: Object.entries(f.pide).map(([id, cantidad]) => ({ ids: [id], cantidad })), da: f.da, nota: `${f.tarda} segundos` }))));
     for (const id of Object.values(OFICIOS)) enchufar(id, { meter: (pos, que, k) => en(pos)?.o.meter(que, k) ?? 0, hay: (pos) => Object.keys(en(pos)?.o.sale ?? {}), sacar(pos, que) { const p = en(pos); if (p) sumar(p.o.sale, que, -1); } });
 
     r.sistema({

@@ -93,6 +93,7 @@ export const TITULOS: readonly Titulo[] = [
   { id: 'faros', nombre: 'Guarda de los Faros', como: 'encendé todos los faros', cumple: (_, h) => h.completo('faros') },
   { id: 'biomas', nombre: 'Viento Viajero', como: 'descubrí todos los biomas', cumple: (_, h) => h.completo('biomas') },
   { id: 'cuevas', nombre: 'Luz en lo Hondo', como: 'abrí el cofre de todas las cuevas', cumple: (_, h) => h.completo('cuevas') },
+  { id: 'vecindad', nombre: 'Puertas Abiertas', como: 'llegá a 3 corazones con todos los pueblos vecinos', cumple: (_, h) => h.completo('vecindad') },
   { id: 'tiempo', nombre: 'Veinte Amaneceres', como: 'viví 20 días en tu pueblo', cumple: (v) => v.dia > 20 },
 ];
 /** Los que se acaban de ganar. Los agrega a la lista. */

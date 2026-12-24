@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { BLOQUES } from '../src/motor/registro';
 import { Caidos } from '../src/motor/caidos';
 import { rayo } from '../src/motor/fisica';
 import { generar } from '../src/motor/generador';
@@ -250,5 +251,5 @@ describe('en el mundo', () => {
     expect(quedan.length).toBeGreaterThan(ojos.length - 4);
     for (const [i, num] of cerca.antes) expect(mundo.celdas[i]).toBe(num);
   });
-  it('entra en el límite de bloques', () => expect(255 - registro.bloques.length).toBeGreaterThan(40));
+  it('entra en el límite de bloques', () => expect(BLOQUES - registro.bloques.length).toBeGreaterThan(40));
 });

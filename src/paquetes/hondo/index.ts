@@ -70,6 +70,7 @@ export default {
       CANCION.forEach(([tono, demora, dura]) => sonar({ tono, demora, dura, volumen: 0.08 }));
       est = { rotos: NUDOS, calmo: true, sinJirones: est.sinJirones };
       j.sumarCorazon();
+      j.eventos.emitir('experiencia', { puntos: 100 });
       j.inventario.sumar(r.num('hondo:sueno'), 6);
       encuentro?.irse();
       aplicar(j);
@@ -87,6 +88,7 @@ export default {
     r.sistema({
       id: 'hondo',
       guardar: () => est,
+      viaja: true,
       cargar(_, datos) { est = { ...NUEVO, ...(datos as Partial<Guardado>) }; cargado = true; },
       iniciar(j) {
         if (!cargado) est = { ...NUEVO };

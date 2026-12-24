@@ -1,13 +1,23 @@
+import { Recetario, type Patron } from './crafteo';
 import type { DefForma } from './formas';
 import type { DefLiquido, Nivel, Tipo } from './liquidos';
-import type { Bloque, Contador, DefBioma, DefBloque, DefLugares, DefReceta, EtapaGeneracion, Ficha, Mando, Nota, Paquete, Sistema } from './tipos';
+import type { Bloque, Contador, DefBioma, DefBloque, DefLugares, DefProceso, DefReceta, EtapaGeneracion, Ficha, Mando, Nota, Paquete, Sistema } from './tipos';
+
+/** Cuántos bloques distintos puede haber. El dibujo usa 10 bits para el número (ver `render/mallador.ts`). */
+export const BLOQUES = 1024;
 
 /** Todo el contenido del juego. Los paquetes escriben acá y el motor sólo lee. */
 export class Registro {
   /** El índice es el número de bloque; 0 es aire. */
   readonly bloques: (Bloque | null)[] = [null];
   readonly recetas: DefReceta[] = [];
+  private patrones: Patron[] = [];
+  private haceres: (() => DefProceso[])[] = [];
+  /** Se arma en `validar`, cuando ya están todas las recetas. */
+  recetario = new Recetario([], []);
   readonly biomas: DefBioma[] = [];
+  /** Los que sólo salen en otros archipiélagos. */
+  readonly lejanos: DefBioma[] = [];
   readonly etapas: EtapaGeneracion[] = [];
   readonly sistemas: Sistema[] = [];
   readonly contadores: Contador[] = [];
@@ -17,28 +27,31 @@ export class Registro {
   readonly fichas: Ficha[] = [];
   readonly inicio: Record<string, number> = {};
   /** 1 si el bloque frena el paso. */
-  readonly solidos = new Uint8Array(256);
+  readonly solidos = new Uint8Array(BLOQUES);
   /** 1 si se dibuja como un cubo que tapa lo de atrás, 0 si es aire o tiene forma propia. */
-  readonly cubos = new Uint8Array(256);
+  readonly cubos = new Uint8Array(BLOQUES);
   /** Los que no llenan su celda pero se dibujan como los cubos. */
   readonly formas: (DefForma | undefined)[] = [];
   /** Qué líquido es cada bloque y cuánto, y la lista de los que hay. */
   readonly niveles: (Nivel | undefined)[] = [];
   readonly liquidos: Tipo[] = [];
+  /** 1 si frena el paso pero deja pasar la luz del cielo. */
+  readonly claros = new Uint8Array(BLOQUES);
   /** 1 si no se trepa caminando. */
-  readonly cercas = new Uint8Array(256);
+  readonly cercas = new Uint8Array(BLOQUES);
   private porId = new Map<string, number>();
 
   bloque(def: DefBloque): void {
     if (this.porId.has(def.id)) throw Error(`El bloque "${def.id}" ya existe.`);
     const num = this.bloques.length;
-    if (num > 255) throw Error('El mundo admite hasta 255 bloques distintos.');
+    if (num >= BLOQUES) throw Error(`El mundo admite hasta ${BLOQUES - 1} bloques distintos.`);
     this.porId.set(def.id, num);
     this.formas[num] = def.forma;
     this.cubos[num] = def.modelo || def.forma || def.liquido ? 0 : 1;
     this.niveles[num] = def.liquido;
     this.solidos[num] = (def.modelo && !def.choca) || def.liquido ? 0 : 1;
     this.cercas[num] = def.cerca ? 1 : 0;
+    this.claros[num] = def.claro ? 1 : 0;
     this.bloques.push({ lado: def.arriba, dureza: 0.5, brillo: 0, rebote: 0, agarre: 1, pisada: 'blanda', colocable: true, ...def, num, texturas: typeof def.textura === 'object' ? def.textura : [def.textura ?? 'liso', def.textura ?? 'liso'] });
   }
   /** Un líquido: un bloque para la fuente, otro para lo que cae y uno por cada nivel de lo que corre. */
@@ -50,7 +63,17 @@ export class Registro {
     this.liquidos.push({ def, fuente: this.num(def.id), cae: this.num(`${def.id}-cae`), corre: Array.from({ length: def.alcance }, (_, i) => this.num(`${def.id}-${i + 1}`)) });
   }
   receta(def: DefReceta): void { this.recetas.push(def); }
-  bioma(def: DefBioma): void { this.biomas.push(def); }
+  /** El dibujo de una receta en la tabla. Se ignora si no lleva lo mismo que pide la receta, que entonces vale en cualquier orden. */
+  patron(def: Patron): void { this.patrones.push(def); }
+  /** Lo que se hace en una máquina o al fuego. Se pide recién al mostrarlo, cuando están todos los paquetes. */
+  proceso(lista: () => DefProceso[]): void { this.haceres.push(lista); }
+  get procesos(): DefProceso[] {
+    return this.haceres.flatMap((f) => f()).map((p) => ({ ...p, pide: p.pide.map((x) => ({ ...x, ids: x.ids.filter((id) => this.existe(id)) })) }))
+      .filter((p) => [p.en, ...Object.keys(p.da)].every((id) => this.existe(id)) && p.pide.every((x) => x.ids.length));
+  }
+  bioma(def: DefBioma): void { (def.desde ? this.lejanos : this.biomas).push(def); }
+  /** Los de casa y los de lejos. */
+  get tierras(): DefBioma[] { return [...this.biomas, ...this.lejanos]; }
   etapa(def: EtapaGeneracion): void { this.etapas.push(def); this.etapas.sort((a, b) => a.orden - b.orden); }
   sistema(def: Sistema): void { this.sistemas.push(def); }
   nota(def: Nota): void { this.notas.push(def); }
@@ -73,15 +96,22 @@ export class Registro {
     return b;
   }
 
+  /** Todo lo que se puede llevar. Lo que sólo existe puesto en el mundo (brotes, faros) queda afuera. */
+  get catalogo(): number[] {
+    const materiales = new Set(this.recetas.flatMap((r) => [r.da, ...Object.keys(r.pide)]));
+    return this.bloques.flatMap((b) => (b && (b.colocable || materiales.has(b.id)) ? [b.num] : []));
+  }
+
   /** Detecta errores de tipeo al arrancar y no en medio de la partida. */
   validar(): void {
     for (const r of this.recetas) [r.da, ...Object.keys(r.pide)].forEach((id) => this.num(id));
+    this.recetario = new Recetario(this.recetas, this.patrones);
     for (const b of this.bloques) Object.keys(b?.suelta ?? {}).forEach((id) => this.num(id));
     for (const { def } of this.liquidos) if (def.endurece) { this.num(def.endurece.con); this.num(def.endurece.queda); }
     Object.keys(this.inicio).forEach((id) => this.num(id));
     for (const f of this.fichas) if (f.objeto) this.num(f.objeto);
-    for (const b of this.biomas) Object.values(b.suelo).forEach((id) => this.num(id));
-    for (const lista of [this.biomas, this.etapas, this.sistemas, this.contadores, this.notas, this.mandos, this.lugares, this.fichas]) {
+    for (const b of this.tierras) Object.values(b.suelo).forEach((id) => this.num(id));
+    for (const lista of [this.tierras, this.etapas, this.sistemas, this.contadores, this.notas, this.mandos, this.lugares, this.fichas]) {
       const vistos = new Set<string>();
       for (const { id } of lista) { if (vistos.has(id)) throw Error(`"${id}" está registrado dos veces.`); vistos.add(id); }
     }

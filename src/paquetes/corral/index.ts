@@ -27,6 +27,8 @@ interface Vivo { dato: Manso; logica: DeTierra; figura: FiguraGallina | FiguraCo
 interface Panal { dato: Colmena; flores: Vec3[]; abejas: { logica: Abeja; figura: FiguraAbeja }[]; charla: Interactuable }
 interface Datos { mansos: Manso[]; colmenas: Colmena[]; vistos: string[] }
 
+/** Las semillas que puede desenterrar un conejo: las cruzas hay que lograrlas. */
+const SILVESTRES = plantas.filter((p) => !p.cruza);
 const lejos = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 const piar = (v = 0.05) => [0, 0.11, 0.2].forEach((demora) => sonar({ tono: 2700 + Math.random() * 500, hasta: 3500, dura: 0.06, volumen: v, demora }));
 
@@ -73,6 +75,7 @@ export default {
       corazones(j, a.pos);
       if (c.que === 'nace') {
         mansos.push(c.cria);
+        j.eventos.emitir('experiencia', { puntos: 4 });
         corazones(j, c.cria.pos, 12);
         piar();
         [659, 784, 988].forEach((tono, i) => sonar({ tono, dura: 0.4, volumen: 0.06, demora: i * 0.1 }));
@@ -88,7 +91,7 @@ export default {
       const come = () => gusta[a.tipo](enMano(j));
       const v: Vivo = {
         dato: a, logica, figura,
-        blanco: { radio: 0.4, centro: () => logica.centro, alGolpear: (juego) => logica.asustar(juego.jugador.pos) },
+        blanco: { get nombre() { const n = nombre(a); return n[0]!.toUpperCase() + n.slice(1); }, radio: 0.4, centro: () => logica.centro, alGolpear: (juego) => logica.asustar(juego.jugador.pos) },
         charla: {
           centro: () => logica.centro,
           get radio() { return !gallina || come() ? 0.42 : 0; },
@@ -101,7 +104,7 @@ export default {
             // Un conejo contento, de paso, escarba.
             if (gallina || esCria(a) || a.da || juego.inventario.cuenta(juego.inventario.actual) === antes) return;
             a.da = CAVA;
-            const p = plantas[Math.floor(Math.random() * plantas.length)]!, [x, y, z] = a.pos;
+            const p = SILVESTRES[Math.floor(Math.random() * SILVESTRES.length)]!, [x, y, z] = a.pos;
             juego.render.particulas.estallar([x - 0.5, y - 0.3, z - 0.5], { arriba: '#7a5a3c', lado: '#5b412b' }, 16);
             juego.caidos.soltar(r.num(idSemilla(p)), 2, [x, y + 0.3, z], [0, 3, 0]);
           },
@@ -187,6 +190,7 @@ export default {
       id: 'corral',
       guardar: (): Datos => ({ mansos: mansos.map((a) => ({ ...a, pos: [...a.pos], casa: [...a.casa] })), colmenas: [...panales.values()].map((p) => ({ ...p.dato })), vistos: [...vistos] }),
       cargar(_, d) { guardado = d as Datos; },
+      viaja: (d, alla) => ({ mansos: [], colmenas: [], ...(alla as Datos | undefined), vistos: (d as Datos).vistos }),
       iniciar(j) {
         mansos = guardado?.mansos ?? [];
         vistos = new Set(guardado?.vistos);
