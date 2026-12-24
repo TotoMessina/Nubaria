@@ -24,8 +24,8 @@ describe('ruinas', () => {
     }
   });
   it('se puede llegar caminando desde afuera hasta cada cofre', () => {
-    for (const s of SEMILLAS) for (const { cofre: [x, y, z] } of armar(s).ruinas) {
-      const { mundo: m } = armar(s), libre = (p: Vec3) => m.solido(p[0], p[1] - 1, p[2]) && !m.solido(...p) && !m.solido(p[0], p[1] + 1, p[2]);
+    for (const [s, { mundo: m, ruinas }] of SEMILLAS.map((n) => [n, armar(n)] as const)) for (const { cofre: [x, y, z] } of ruinas) {
+      const libre = (p: Vec3) => m.solido(p[0], p[1] - 1, p[2]) && !m.solido(...p) && !m.solido(p[0], p[1] + 1, p[2]);
       const cola: Vec3[] = [[x, y, z]], vistos = new Set([cola[0]!.join()]);
       let sale = false;
       for (let p = cola.shift(); p && !sale; p = cola.shift()) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crearAzar } from '../src/motor/azar';
 import { generar } from '../src/motor/generador';
+import { enNucleo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import type { Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
@@ -51,7 +52,7 @@ describe('calendario', () => {
     for (const s of [1, 2, 3, 4, 5, 6]) {
       const { islas, mundo } = generar(r, s), alto = (i: (typeof islas)[number]) => { let y = 60; while (y > 0 && mundo.get(i.x + 4, y, i.z) !== r.num(i.bioma!.suelo.cima)) y--; return y + 1; };
       expect(alto(islas[0]!) + 0.9, `semilla ${s}`).toBeGreaterThan(TOPE);
-      const bajas = islas.filter((i) => { const y = alto(i); return y > 5 && y < TOPE; }).length;
+      const bajas = islas.filter((i) => { if (!enNucleo(i.x, i.z)) return false; const y = alto(i); return y > 5 && y < TOPE; }).length;
       expect(bajas).toBeGreaterThanOrEqual(3);
       expect(bajas).toBeLessThan(15);
     }

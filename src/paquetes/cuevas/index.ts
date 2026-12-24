@@ -1,6 +1,6 @@
 import { crearAzar } from '../../motor/azar';
 import type { Juego } from '../../motor/juego';
-import type { Luz } from '../../motor/mundo';
+import { enNucleo, type Luz } from '../../motor/mundo';
 import type { Registro } from '../../motor/registro';
 import { sonar } from '../../motor/sonido';
 import type { Golpeable, Interactuable, Paquete, Vec3 } from '../../motor/tipos';
@@ -71,7 +71,7 @@ export default {
     r.receta({ da: FAROL, cantidad: 1, pide: { [CRISTAL]: 3, 'base:ladrillo': 1 } });
 
     // Después de todo lo demás: así, tapar las cuevas deja el mundo exactamente como era sin ellas.
-    r.etapa({ id: 'cuevas', orden: 95, generar: cavarCuevas });
+    r.etapa({ id: 'cuevas', orden: 95, borde: 'tambien', generar: cavarCuevas });
     r.contador({ id: 'cuevas', etiqueta: 'cuevas', color: '#b7a6f2', valor: (j) => (cuevas.length ? `${cuevas.filter((c) => !cerrado(j, c)).length}/${cuevas.length}` : '–') });
 
     const sacarArana = (j: Juego, a: VivaArana) => { j.render.objetos.remove(a.figura.objeto); a.figura.liberar(); j.golpeables.delete(a.blanco); };
@@ -123,7 +123,8 @@ export default {
         if (!cargado) { hay = j.partidaNueva; vistos = new Set(); vencidas = new Map(); }
         cargado = false;
         cuevas = j.datos.cuevas as Cueva[];
-        if (!hay) { tapar(j.mundo, cuevas); cuevas = []; }
+        // Las del borde quedan: ahí antes no había nada.
+        if (!hay) { const viejas = cuevas.filter((c) => enNucleo(c.boca[0], c.boca[2])); tapar(j.mundo, viejas); cuevas = cuevas.filter((c) => !viejas.includes(c)); }
         aranas = []; triton = null; espera = 0; gota = GOTEO;
         llamadores.clear();
         for (const c of cuevas) {

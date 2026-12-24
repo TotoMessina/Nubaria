@@ -71,6 +71,14 @@ Lo que se rompe o se tira (Q; Shift + Q tira todo) queda flotando sobre el piso 
 
 Para dejar algo desde un paquete: `juego.soltar('base:esquirla', 2, pos)`. Para darlo directo a la mochila: `juego.inventario.sumar(…)`.
 
+## Tamaño del mundo
+
+En `motor/mundo.ts`: `NUCLEO` es el archipiélago de siempre, con los faros y los personajes, y `BORDE` son los bloques que se suman a cada lado. El centro queda en `CENTRO`, así que en el borde hay coordenadas negativas: para recorrer el mundo usá `DESDE` y `HASTA`, y para leer `techo`, `mundo.columna(x, z)`.
+
+- El mundo se hace en dos vueltas (`motor/generador.ts`). Una etapa sin `borde` sólo corre en el centro; con `borde: 'tambien'` se repite para las islas de afuera, y con `'solo'` corre nada más que ahí. Cuántas islas hay y de qué tamaño está en `islasLejanas`, en `paquetes/archipielago/terreno.ts`.
+- El centro no puede cambiar por algo que se haga en el borde: las partidas guardan sólo las diferencias con el mundo generado. Por lo mismo, cambiar `BORDE` o las islas de afuera descoloca lo que ya se construyó ahí.
+- Para guardar una celda usá `codigo` y `celda` (`motor/guardado.ts`), nunca el índice, que depende del tamaño del mundo.
+
 ## Corrientes, ruinas y cofres
 
 - `paquetes/corrientes`: `trazado.ts` une todas las islas con el recorrido más corto y pone columnas de aire en los huecos; la fuerza, el radio y el alto son las constantes del principio. El ventilador (`corrientes:respiradero`) es un bloque que hace su propia corriente. El motor sólo conoce `jugador.ascenso`.

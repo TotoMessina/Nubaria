@@ -1,4 +1,5 @@
 import { crearAzar, hash2, hashTexto } from '../../motor/azar';
+import { encierro } from '../../motor/encierro';
 import type { Mundo } from '../../motor/mundo';
 import type { ContextoGeneracion, Isla, Vec3 } from '../../motor/tipos';
 
@@ -7,6 +8,8 @@ export const COFRE = 'cuevas:cofre', CRISTAL = 'cuevas:cristal', ESTALACTITA = '
 /** Radio de isla desde el que entra una cueva, y cuánta roca se le suma por debajo para que sea honda. */
 const ISLA_MIN = 8.5, RAIZ = 8;
 const INTENTOS = 80, LEJOS_DE_TODO = 5.5;
+/** En las islas del borde se descartan las cuevas con menos techo que esto. En el centro no: movería las de partidas empezadas. */
+const OSCURA = 0.4;
 /** Bloques que se avanza por cada uno que se baja: con menos de 1,5 quedan escalones que no se pueden subir. */
 const PENDIENTE = 1.9;
 /** Radio de la sala del medio y de la del fondo. El piso se empareja antes de llegar a cada una. */
@@ -47,6 +50,8 @@ export function cavarCuevas(ctx: ContextoGeneracion): void {
       if (!cueva) continue;
       cueva.antes = [...obra.celdas.keys()].map((c) => [c, m.celdas[c]!]);
       for (const [c, b] of obra.celdas) m.celdas[c] = b;
+      const [cx, cy, cz] = cueva.cofre;
+      if (ctx.vecinas.length && encierro(m, [cx, cy + 1, cz]) < OSCURA) { for (const [c, b] of cueva.antes) m.celdas[c] = b; continue; }
       cuevas.push(cueva);
       return;
     }
@@ -55,13 +60,14 @@ export function cavarCuevas(ctx: ContextoGeneracion): void {
 }
 
 /** Roca que se agrega debajo de la isla, más en el medio que en los bordes. */
-function engrosar({ mundo: m, num }: ContextoGeneracion, I: Isla): Map<number, number> {
+function engrosar({ mundo: m, num, vecinas }: ContextoGeneracion, I: Isla): Map<number, number> {
   const R = Math.ceil(I.r * 1.2), roca = num(I.bioma!.suelo.fondo), celdas = new Map<number, number>();
   for (let z = I.z - R; z <= I.z + R; z++) for (let x = I.x - R; x <= I.x + R; x++) {
     const e = 1 - Math.hypot(x - I.x, z - I.z) / I.r;
     let y = I.y - 1;
     if (e <= 0 || !m.solido(x, y, z)) continue;
-    while (y > 0 && m.solido(x, y - 1, z)) y--;
+    // En el borde se busca desde abajo, para no rellenar el sótano de una ruina.
+    if (vecinas.length) { y = 0; while (!m.solido(x, y, z)) y++; } else while (y > 0 && m.solido(x, y - 1, z)) y--;
     for (let k = Math.round(RAIZ * e ** 0.7 + hash2(x, z, 3) * 1.5 * e); k > 0 && y > 3; k--) celdas.set(m.indice(x, --y, z), roca);
   }
   return celdas;

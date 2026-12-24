@@ -1,4 +1,4 @@
-import { ANCHO, LUZ_FUERTE, type Mundo } from '../../motor/mundo';
+import { LUZ_FUERTE, type Mundo } from '../../motor/mundo';
 import type { Vec3 } from '../../motor/tipos';
 
 /** Lo más grande que puede ser una casa, en bloques de aire; el piso mínimo, y cuánto piso necesita cada cama. */
@@ -25,7 +25,7 @@ export function reconocer(m: Mundo, [x0, y0, z0]: Vec3, cama: number, puerta: nu
   const alumbra = (p: Vec3) => (m.luces.get(m.indice(...p))?.radio ?? 0) >= LUZ_FUERTE;
   for (let i = 0; i < cola.length; i++) {
     const p = cola[i]!, [x, y, z] = p;
-    if (y > m.techo[x + ANCHO * z]! || !m.dentro(x, y + 1, z)) { casa.falta = 'cerrar'; casa.fuga = p; return casa; }
+    if (y > m.techo[m.columna(x, z)]! || !m.dentro(x, y + 1, z)) { casa.falta = 'cerrar'; casa.fuga = p; return casa; }
     if (cola.length > MAXIMO) { casa.falta = 'cerrar'; return casa; }
     if (m.solido(x, y - 1, z)) casa.piso++;
     if (m.get(x, y, z) === cama) casa.camas.push(p);

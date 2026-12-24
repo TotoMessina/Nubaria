@@ -37,7 +37,7 @@ describe('trazado', () => {
   it('se entra y se sale caminando', () => {
     for (const [s, { mundo: m, cuevas }] of hechos) for (const { ruta, cofre } of cuevas) {
       expect(ruta.at(-1)).toEqual(cofre);
-      expect(m.techo[ruta[0]![0] + 160 * ruta[0]![2]], `semilla ${s}`).toBeLessThan(ruta[0]![1]);
+      expect(m.techo[m.columna(ruta[0]![0], ruta[0]![2])], `semilla ${s}`).toBeLessThan(ruta[0]![1]);
       ruta.forEach(([x, y, z], i) => {
         expect(m.solido(x, y - 1, z) && !m.solido(x, y, z) && !m.solido(x, y + 1, z), `semilla ${s}, paso ${i} de ${ruta.length}`).toBe(true);
         const a = ruta[i - 1];
@@ -120,7 +120,7 @@ describe('araña', () => {
 it('el tritón espera, guía hasta el cofre por todas las cuevas y vuelve a empezar', () => {
   for (const { mundo: m, cuevas } of hechos.values()) for (const c of cuevas) {
     const t = new Triton(c.ruta, 3), inicio = [...t.cuerpo.pos];
-    for (let k = 0; k < 120; k++) t.actualizar(m, [0, 40, 0], DT);
+    for (let k = 0; k < 120; k++) t.actualizar(m, [0, 400, 0], DT);
     expect(Math.hypot(t.cuerpo.pos[0] - inicio[0]!, t.cuerpo.pos[2] - inicio[2]!)).toBeLessThan(0.4);
     let llego = 0, quien = 0;
     for (let k = 0; k < 60 * 60 && !llego; k++) {
@@ -131,7 +131,7 @@ it('el tritón espera, guía hasta el cofre por todas las cuevas y vuelve a empe
     expect(llego).toBe(1);
     for (let k = 0; k < 60; k++) t.actualizar(m, medio(c.cofre), DT);
     expect(Math.hypot(t.cuerpo.pos[0] - c.cofre[0] - 0.5, t.cuerpo.pos[2] - c.cofre[2] - 0.5)).toBeLessThan(1.7);
-    t.actualizar(m, [0, 40, 0], DT);
+    t.actualizar(m, [0, 400, 0], DT);
     expect(t.llego).toBe(false);
   }
 });

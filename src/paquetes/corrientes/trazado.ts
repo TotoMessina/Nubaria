@@ -14,10 +14,10 @@ const COMPARTE = 10, CERCA = 7;
 /** Metros que se busca hacia los costados cuando el hueco directo es angosto. */
 const COSTADO = 18;
 
-/** Pares de islas que conviene unir: el recorrido más corto que las toca a todas. */
-export function enlaces(islas: Isla[]): [Isla, Isla][] {
-  const dentro = new Set(islas.slice(0, 1)), pares: [Isla, Isla][] = [];
-  while (dentro.size < islas.length) {
+/** Pares de islas que conviene unir: el recorrido más corto que las toca a todas. Las `unidas` ya tienen el suyo. */
+export function enlaces(islas: readonly Isla[], unidas: readonly Isla[] = []): [Isla, Isla][] {
+  const dentro = new Set(unidas.length ? unidas : islas.slice(0, 1)), total = unidas.length + islas.length, pares: [Isla, Isla][] = [];
+  while (dentro.size < total) {
     let mejor: [Isla, Isla] | null = null, menos = Infinity;
     for (const a of dentro) for (const b of islas) {
       const d = dentro.has(b) ? Infinity : Math.hypot(a.x - b.x, a.z - b.z) - a.r - b.r;
@@ -36,7 +36,7 @@ function vacio(m: Mundo, x: number, z: number): boolean {
   return true;
 }
 
-export function trazar(m: Mundo, islas: Isla[]): { corrientes: Corriente[]; tramos: Tramo[] } {
+export function trazar(m: Mundo, islas: readonly Isla[], unidas: readonly Isla[] = []): { corrientes: Corriente[]; tramos: Tramo[] } {
   const corrientes: Corriente[] = [], tramos: Tramo[] = [];
   const poner = (x: number, z: number, islasCerca: Isla[], destinos: Isla[]) => {
     const alto = Math.max(...destinos.map((i) => i.y + COLCHON + Math.max(0, Math.hypot(i.x - x, i.z - z) - i.r * 0.7) / PLANEO));
@@ -46,7 +46,7 @@ export function trazar(m: Mundo, islas: Isla[]): { corrientes: Corriente[]; tram
     c.base = Math.min(c.base, ...islasCerca.map((i) => i.y - BAJO));
     for (const a of destinos) tramos.push({ corriente: c, a });
   };
-  for (const [a, b] of enlaces(islas)) {
+  for (const [a, b] of enlaces(islas, unidas)) {
     const l = Math.hypot(b.x - a.x, b.z - a.z), en = (t: number) => [a.x + ((b.x - a.x) * t) / l, a.z + ((b.z - a.z) * t) / l] as const;
     let ta = 0, tb = l;
     while (ta < l && !vacio(m, ...en(ta))) ta += 0.5;

@@ -111,11 +111,19 @@ export interface ContextoGeneracion {
   azar: () => number;
   num: (id: string) => number;
   islas: Isla[];
+  /** Al hacer el borde, las islas del centro, que ya están terminadas. */
+  vecinas: readonly Isla[];
   biomas: readonly DefBioma[];
   /** Lo que una etapa quiera dejarle al juego (queda en juego.datos). */
   datos: Record<string, unknown>;
 }
-export interface EtapaGeneracion { id: string; orden: number; generar(ctx: ContextoGeneracion): void }
+export interface EtapaGeneracion {
+  id: string;
+  orden: number;
+  /** El mundo se hace en dos vueltas: el centro y el borde. Sin esto, sólo corre en el centro. Las listas que deje en `datos` se suman. */
+  borde?: 'tambien' | 'solo';
+  generar(ctx: ContextoGeneracion): void;
+}
 
 /** Lógica que corre durante la partida. */
 export interface Sistema {

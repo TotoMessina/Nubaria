@@ -11,6 +11,8 @@ export const LUCERO = 'noches:lucero';
 const AHOGO = 1.6, PRISA = 1.8;
 /** En qué parte de la noche la marea deja lo que trajo, y en cuántas islas. */
 const DEJA = 0.95, ISLAS = 5;
+/** Sólo en islas a las que se puede ir a buscarlo. */
+const A_MANO = 110;
 /** Lo que puede traer; además, siempre un engranaje. */
 const RESTOS: [id: string, min: number, max: number][] = [
   ['base:tabla', 4, 8], ['base:nubita', 3, 5], ['base:ladrillo', 4, 8], ['base:lampara', 1, 2], ['escarcha:hielo', 3, 5], ['hongos:espora', 2, 3], ['prisma:cristal', 2, 3], ['jardin:compota', 1, 1],
@@ -45,7 +47,8 @@ export default {
     const dejar = (j: Juego) => {
       const hay = RESTOS.filter(([id]) => r.existe(id));
       let islas = 0;
-      for (const i of j.islas.slice(1).sort(() => Math.random() - 0.5)) {
+      const [px, , pz] = j.jugador.pos;
+      for (const i of j.islas.slice(1).filter((I) => Math.hypot(I.x - px, I.z - pz) < A_MANO).sort(() => Math.random() - 0.5)) {
         if (islas >= ISLAS) break;
         let dejo = false;
         const cosas = [hay[Math.floor(Math.random() * hay.length)]!, hay[Math.floor(Math.random() * hay.length)]!];

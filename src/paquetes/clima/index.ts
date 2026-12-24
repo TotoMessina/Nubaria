@@ -1,4 +1,3 @@
-import { ANCHO } from '../../motor/mundo';
 import { crearFondo } from '../../motor/sonido';
 import type { Paquete, Vec3 } from '../../motor/tipos';
 import { biomaActual } from '../archipielago/biomas';
@@ -58,7 +57,7 @@ export default {
         tiempo.destello = Math.max(0, tiempo.destello - dt * 4);
         cae.actualizar(j, dt, seg, ahora.lluvia < 0.02 ? 0 : ahora.lluvia, viento, bioma?.precipitacion);
 
-        const a = Math.floor(x), c = Math.floor(z), techado = j.mundo.dentro(a, 0, c) && y < j.mundo.techo[a + ANCHO * c]!;
+        const a = Math.floor(x), c = Math.floor(z), techado = j.mundo.dentro(a, 0, c) && y < j.mundo.techo[j.mundo.columna(a, c)]!;
         const callada = bioma?.precipitacion ? 0.25 : 1; // la nieve y las esporas casi no suenan
         sonidoLluvia(ahora.lluvia * 0.07 * callada * (techado ? 0.4 : 1), techado ? 900 : 2200);
         sonidoViento(Math.min(0.16, rafaga * 0.022) * (techado ? 0.5 : 1), 220 + rafaga * 55);

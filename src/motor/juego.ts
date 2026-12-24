@@ -7,7 +7,7 @@ import { generar } from './generador';
 import { aArchivo, deArchivo, desempacar, empacar, escribir, leer, VERSION, type Partida } from './guardado';
 import { Inventario } from './inventario';
 import { CAIDA_PLANEO, Jugador } from './jugador';
-import { ANCHO, type Mundo } from './mundo';
+import { CENTRO, type Mundo } from './mundo';
 import type { Registro } from './registro';
 import { danoPorCaida, Salud, VIDA_INICIAL } from './salud';
 import { activarSonido, pisar, sonar } from './sonido';
@@ -87,7 +87,7 @@ export class Juego {
     this.semilla = p?.semilla ?? Math.floor(Math.random() * 1e9);
     Object.assign(this, generar(this.registro, this.semilla));
     this.inventario = new Inventario(this.registro, this.eventos);
-    const j = this.jugador, c = ANCHO / 2;
+    const j = this.jugador, c = CENTRO;
     if (p) desempacar(this.registro, this.mundo, this.inventario, p);
     else for (const [id, k] of Object.entries(this.registro.inicio)) this.inventario.sumar(this.registro.num(id), k);
     this.mundo.indexar();

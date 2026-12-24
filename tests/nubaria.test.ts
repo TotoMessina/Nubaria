@@ -4,7 +4,7 @@ import { generar } from '../src/motor/generador';
 import { desempacar, empacar } from '../src/motor/guardado';
 import { Inventario } from '../src/motor/inventario';
 import { Jugador } from '../src/motor/jugador';
-import { Mundo } from '../src/motor/mundo';
+import { Mundo, trozoEn } from '../src/motor/mundo';
 import { crearRegistro, ordenar, Registro } from '../src/motor/registro';
 import type { Paquete, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
@@ -73,7 +73,7 @@ it('una malla de un bloque suelto tiene seis caras', () => {
   const m = new Mundo(registro);
   m.poner(5, 5, 5, 1);
   m.indexar();
-  expect(mallar(m, 0).length).toBe(6 * 4 * BYTES);
+  expect(mallar(m, trozoEn(0, 0)).length).toBe(6 * 4 * BYTES);
 });
 
 describe('movimiento', () => {

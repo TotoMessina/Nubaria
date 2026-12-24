@@ -1,5 +1,5 @@
 import { LUGARES, type Inventario } from './inventario';
-import { ALTO, ANCHO, type Mundo } from './mundo';
+import { ALTO, enNucleo, NUCLEO, type Mundo } from './mundo';
 import type { Registro } from './registro';
 import type { Vec3 } from './tipos';
 
@@ -24,12 +24,28 @@ export interface Partida {
   sistemas: Record<string, unknown>;
 }
 
+/**
+ * Cómo se guarda una celda. El centro usa la cuenta de cuando era todo el mundo, así las partidas viejas sirven tal cual.
+ * Afuera va una grilla aparte, que no depende de cuánto mida el borde.
+ */
+const CELDAS = NUCLEO * NUCLEO * ALTO, LADO = 1024;
+export function codigo(m: Mundo, i: number): number {
+  const [x, y, z] = m.posicion(i);
+  return enNucleo(x, z) ? x + NUCLEO * (z + NUCLEO * y) : CELDAS + x + LADO / 2 + LADO * (z + LADO / 2 + LADO * y);
+}
+/** La celda de un código, o -1 si queda fuera del mundo. */
+export function celda(m: Mundo, c: number): number {
+  const lado = c < CELDAS ? NUCLEO : LADO, k = c < CELDAS ? c : c - CELDAS, corre = c < CELDAS ? 0 : LADO / 2;
+  const x = (k % lado) - corre, z = (Math.floor(k / lado) % lado) - corre, y = Math.floor(k / (lado * lado));
+  return m.dentro(x, y, z) ? m.indice(x, y, z) : -1;
+}
+
 const nombre = (r: Registro, n: number) => r.bloques[n]?.id ?? null;
 
 export function empacar(r: Registro, m: Mundo, inv: Inventario): Pick<Partida, 'paleta' | 'cambios' | 'inventario' | 'barra'> {
   return {
     paleta: r.bloques.map((b) => b?.id ?? ''),
-    cambios: [...m.cambios],
+    cambios: [...m.cambios].map(([i, b]) => [codigo(m, i), b]),
     inventario: Object.fromEntries([...inv.cantidades].map(([n, k]) => [nombre(r, n)!, k])),
     barra: inv.barra.map((n) => nombre(r, n)),
   };
@@ -38,7 +54,7 @@ export function empacar(r: Registro, m: Mundo, inv: Inventario): Pick<Partida, '
 /** Lo que pertenezca a un paquete que ya no está queda como aire. */
 export function desempacar(r: Registro, m: Mundo, inv: Inventario, p: Pick<Partida, 'paleta' | 'cambios' | 'inventario' | 'barra'>): void {
   const num = (id: string | null | undefined) => (id && r.existe(id) ? r.num(id) : 0);
-  for (const [i, k] of p.cambios) { const b = num(p.paleta[k]); m.celdas[i] = b; m.cambios.set(i, b); }
+  for (const [c, k] of p.cambios) { const i = celda(m, c); if (i < 0) continue; const b = num(p.paleta[k]); m.celdas[i] = b; m.cambios.set(i, b); }
   for (const [id, k] of Object.entries(p.inventario)) if (r.existe(id)) inv.cantidades.set(num(id), k);
   p.barra.forEach((id, i) => { inv.barra[i] = num(id); });
 }
@@ -73,7 +89,7 @@ export function deArchivo(texto: string): Partida {
   const paleta = p.paleta, bien =
     esNumero(p.semilla) && esNumero(p.hora) && esObjeto(p.sistemas)
     && Array.isArray(paleta) && paleta.every((v) => typeof v === 'string')
-    && Array.isArray(p.cambios) && p.cambios.every((c) => Array.isArray(c) && c.length === 2 && esEntero(c[0], ANCHO * ANCHO * ALTO) && esEntero(c[1], paleta.length))
+    && Array.isArray(p.cambios) && p.cambios.every((c) => Array.isArray(c) && c.length === 2 && esEntero(c[0], CELDAS + LADO * LADO * ALTO) && esEntero(c[1], paleta.length))
     && esObjeto(p.inventario) && Object.values(p.inventario).every((k) => esEntero(k))
     && Array.isArray(p.barra) && p.barra.length === LUGARES && p.barra.every((v) => v === null || typeof v === 'string')
     && esObjeto(j) && esLugar(j.pos) && esLugar(j.nacer) && esNumero(j.yaw) && esNumero(j.pitch)

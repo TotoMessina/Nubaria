@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rayo } from '../../motor/fisica';
 import type { Juego } from '../../motor/juego';
+import { CENTRO } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { Golpe, Golpeable, Interactuable, Vec3 } from '../../motor/tipos';
 import { anillo, Lagrima, liberar, llorar } from './ataques';
@@ -29,7 +30,7 @@ export class Encuentro {
     this.combate = new Combate(rotos);
     const [x, y, z] = faro;
     // Viene desde afuera del archipiélago.
-    this.rumbo = Math.atan2(z - 80, x - 80);
+    this.rumbo = Math.atan2(z - CENTRO, x - CENTRO);
     this.cuerpo.objeto.position.set(x + Math.cos(this.rumbo) * RONDA, -14, z + Math.sin(this.rumbo) * RONDA);
     this.marca.position.set(x + 0.5, y - 0.94, z + 0.5);
     this.marca.visible = false;

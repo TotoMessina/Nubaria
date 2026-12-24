@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { choca } from '../src/motor/fisica';
 import { generar } from '../src/motor/generador';
 import { Jugador, type Intencion } from '../src/motor/jugador';
-import { Mundo } from '../src/motor/mundo';
+import { DESDE, Mundo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import type { Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
@@ -37,8 +37,8 @@ describe('nave', () => {
     expect(n.pos[1]).toBeGreaterThan(55);
     navegar(m, j, 25, { agacha: true });
     expect(n.pos[1]).toBe(-3);
-    navegar(m, j, 15, { avance: 1, corre: true });
-    expect(n.pos[2]).toBeGreaterThanOrEqual(-14);
+    navegar(m, j, 40, { avance: 1, corre: true });
+    expect(n.pos[2]).toBe(DESDE - 14);
   });
   it('choca sin meterse en la isla, y el golpe se avisa', () => {
     const m = isla(), { n, j } = abordar([70, 18.5, 100]);

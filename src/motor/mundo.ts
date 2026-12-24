@@ -1,7 +1,16 @@
 import type { Registro } from './registro';
 import type { Vec3 } from './tipos';
 
-export const ANCHO = 160, ALTO = 64, TROZO = 16, TROZOS = ANCHO / TROZO;
+/**
+ * El mundo va de DESDE a HASTA en x y en z. Las celdas de 0 a NUCLEO son el archipiélago de siempre, y el BORDE
+ * que lo rodea se sumó después: por eso hay coordenadas negativas y el centro sigue en el mismo lugar.
+ */
+export const NUCLEO = 160, BORDE = 96, ANCHO = NUCLEO + 2 * BORDE, DESDE = -BORDE, HASTA = NUCLEO + BORDE, CENTRO = NUCLEO / 2;
+export const ALTO = 64, TROZO = 16, TROZOS = ANCHO / TROZO;
+export const enNucleo = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < NUCLEO && z < NUCLEO;
+/** Trozo que contiene una columna, y la esquina de un trozo. */
+export const trozoEn = (x: number, z: number): number => Math.floor((x - DESDE) / TROZO) + TROZOS * Math.floor((z - DESDE) / TROZO);
+export const esquina = (k: number): [x: number, z: number] => [DESDE + (k % TROZOS) * TROZO, DESDE + Math.floor(k / TROZOS) * TROZO];
 /** Radio desde el que una luz protege y cura. Las esquirlas sueltas no llegan. */
 export const LUZ_FUERTE = 8;
 export interface Luz { pos: Vec3; color: Vec3; radio: number }
@@ -21,14 +30,16 @@ export class Mundo {
 
   constructor(private registro: Registro) {}
 
-  indice(x: number, y: number, z: number): number { return x + ANCHO * (z + ANCHO * y); }
-  dentro(x: number, y: number, z: number): boolean { return x >= 0 && y >= 0 && z >= 0 && x < ANCHO && y < ALTO && z < ANCHO; }
+  indice(x: number, y: number, z: number): number { return x - DESDE + ANCHO * (z - DESDE + ANCHO * y); }
+  /** Lugar de una columna en `techo`. */
+  columna(x: number, z: number): number { return x - DESDE + ANCHO * (z - DESDE); }
+  dentro(x: number, y: number, z: number): boolean { return x >= DESDE && y >= 0 && z >= DESDE && x < HASTA && y < ALTO && z < HASTA; }
   get(x: number, y: number, z: number): number { return this.dentro(x, y, z) ? this.celdas[this.indice(x, y, z)]! : 0; }
 
   solido(x: number, y: number, z: number): boolean { return this.registro.solidos[this.get(x, y, z)] === 1; }
   /** Como `solido`, pero sólo para lo que tapa la vista. */
   cubo(x: number, y: number, z: number): boolean { return this.registro.cubos[this.get(x, y, z)] === 1; }
-  posicion(i: number): Vec3 { return [i % ANCHO, Math.floor(i / (ANCHO * ANCHO)), Math.floor(i / ANCHO) % ANCHO]; }
+  posicion(i: number): Vec3 { return [DESDE + (i % ANCHO), Math.floor(i / (ANCHO * ANCHO)), DESDE + (Math.floor(i / ANCHO) % ANCHO)]; }
 
   /** Hasta `max` bloques iguales conectados con una celda, sin alejarse más de `lejos` en cada eje. */
   vecinosIguales([x, y, z]: Vec3, num: number, max: number, lejos = 1): Vec3[] {
@@ -65,10 +76,7 @@ export class Mundo {
     if (!cubos) return; // una planta que crece no cambia la malla
     // Una puerta o una cama al lado puede tener que girar.
     if ([[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => this.sueltos.has(this.indice(x + a!, y + b!, z + c!)))) this.versionSueltos++;
-    for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
-      const cx = Math.floor((x + dx) / TROZO), cz = Math.floor((z + dz) / TROZO);
-      if (cx >= 0 && cz >= 0 && cx < TROZOS && cz < TROZOS) this.sucios.add(cx + cz * TROZOS);
-    }
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) if (this.dentro(x + dx, 0, z + dz)) this.sucios.add(trozoEn(x + dx, z + dz));
   }
 
   /** Recalcula y devuelve la altura de una columna. */
@@ -76,7 +84,7 @@ export class Mundo {
     if (!this.dentro(x, 0, z)) return -1;
     let y = ALTO - 1;
     while (y >= 0 && !this.registro.solidos[this.celdas[this.indice(x, y, z)]!]) y--;
-    this.techo[x + ANCHO * z] = y;
+    this.techo[this.columna(x, z)] = y;
     return y;
   }
 
@@ -85,8 +93,8 @@ export class Mundo {
     this.luces.clear();
     this.sueltos.clear();
     this.versionSueltos++;
-    for (let z = 0; z < ANCHO; z++) for (let x = 0; x < ANCHO; x++) this.cima(x, z);
-    for (let y = 0, i = 0; y < ALTO; y++) for (let z = 0; z < ANCHO; z++) for (let x = 0; x < ANCHO; x++, i++)
+    for (let z = DESDE; z < HASTA; z++) for (let x = DESDE; x < HASTA; x++) this.cima(x, z);
+    for (let y = 0, i = 0; y < ALTO; y++) for (let z = DESDE; z < HASTA; z++) for (let x = DESDE; x < HASTA; x++, i++)
       if (this.celdas[i]) this.iluminar(i, x, y, z);
     for (let k = 0; k < TROZOS * TROZOS; k++) this.sucios.add(k);
   }

@@ -7,6 +7,8 @@ export const CERRADO = 'cofres:cofre', ANTIGUO = 'cofres:antiguo', ABIERTO = 'co
 /** Cuántos cofres antiguos hay: van en las islas de faro. */
 export const ANTIGUOS = 2;
 const LEJOS_DE_GENTE = 9, INTENTOS = 120;
+/** En las islas del borde, cuántos lugares se prueban hasta que se pueda salir caminando. En el centro no se prueba: movería ruinas de partidas empezadas. */
+const PRUEBAS = 8;
 
 export interface Ruina {
   cofre: Vec3;
@@ -21,6 +23,15 @@ export function construirRuinas(ctx: ContextoGeneracion): void {
   const ocupado = [...((datos.faros as Vec3[] | undefined) ?? []), ...Object.values((datos.habitantes as Record<string, Vec3> | undefined) ?? {})];
   let antiguos = 0;
   for (const I of ctx.islas) {
+    if (ctx.vecinas.length) {
+      for (let k = 0; k < PRUEBAS; k++) {
+        const p = buscar(ctx, I, ocupado), ruina = p && levantar(ctx, p, false);
+        if (!ruina) break;
+        if (seSale(ctx.mundo, ruina.cofre)) { ruinas.push(ruina); break; }
+        for (const [i, num] of ruina.antes) ctx.mundo.celdas[i] = num;
+      }
+      continue;
+    }
     const p = buscar(ctx, I, ocupado);
     if (!p) continue;
     const antiguo = I.tipo === 'faro' && antiguos < ANTIGUOS;
@@ -28,6 +39,22 @@ export function construirRuinas(ctx: ContextoGeneracion): void {
     ruinas.push(levantar(ctx, p, antiguo));
   }
   datos.ruinas = ruinas;
+}
+
+/** Si se puede ir caminando desde el cofre hasta afuera de la ruina, subiendo de a un bloque. */
+export function seSale(m: Mundo, cofre: Vec3): boolean {
+  const libre = (p: Vec3) => m.solido(p[0], p[1] - 1, p[2]) && !m.solido(...p) && !m.solido(p[0], p[1] + 1, p[2]);
+  const cola: Vec3[] = [cofre], vistos = new Set([cofre.join()]);
+  for (let p = cola.shift(); p; p = cola.shift()) {
+    if (Math.max(Math.abs(p[0] - cofre[0]), Math.abs(p[2] - cofre[2])) > 3) return true;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) for (const dy of [1, 0, -1, -2, -3]) {
+      const q: Vec3 = [p[0] + dx, p[1] + dy, p[2] + dz];
+      if (vistos.has(q.join()) || !libre(q) || (dy > 0 && m.solido(p[0], p[1] + 2, p[2])) || (dy < 0 && [0, 1].some((k) => m.solido(q[0], p![1] + k, q[2])))) continue;
+      vistos.add(q.join());
+      cola.push(q);
+    }
+  }
+  return false;
 }
 
 /** Un lugar de 5 × 5 parejo, sin árboles y lejos de faros, personajes y el punto de partida. */

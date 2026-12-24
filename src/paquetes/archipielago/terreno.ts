@@ -1,20 +1,38 @@
 import { hash2, ruido } from '../../motor/azar';
-import { ANCHO } from '../../motor/mundo';
+import { CENTRO, DESDE, HASTA, NUCLEO } from '../../motor/mundo';
 import type { ContextoGeneracion } from '../../motor/tipos';
 
 const ISLOTES = 15, MARGEN = 12;
+/** En el borde: islas grandes, donde entra un pueblo entero, y otras chicas entre medio. */
+const GRANDES = 9, CHICAS = 30;
+/** Aire que se deja hasta el fin del mundo y hasta el centro. */
+const AIRE = 4;
 
 export function islaCentral({ islas }: ContextoGeneracion): void {
-  islas.push({ x: ANCHO / 2, y: 30, z: ANCHO / 2, r: 18, tipo: 'central' });
+  islas.push({ x: CENTRO, y: 30, z: CENTRO, r: 18, tipo: 'central' });
 }
 
 /** Islas chicas en los huecos que dejaron las etapas anteriores. */
 export function islotes({ islas, azar }: ContextoGeneracion): void {
   const entero = (min: number, rango: number) => min + Math.floor(azar() * rango);
   for (let t = 0, n = 0; t < 900 && n < ISLOTES; t++) {
-    const i = { x: entero(MARGEN, ANCHO - 2 * MARGEN), y: entero(23, 17), z: entero(MARGEN, ANCHO - 2 * MARGEN), r: 5 + azar() * 5, tipo: 'islote' };
+    const i = { x: entero(MARGEN, NUCLEO - 2 * MARGEN), y: entero(23, 17), z: entero(MARGEN, NUCLEO - 2 * MARGEN), r: 5 + azar() * 5, tipo: 'islote' };
     if (islas.every((o) => Math.hypot(o.x - i.x, o.z - i.z) > (o.r + i.r) * 1.12 + 2)) { islas.push(i); n++; }
   }
+}
+
+/** Las del borde, siempre afuera del centro: ahí puede haber cosas construidas en partidas de antes. */
+export function islasLejanas({ islas, azar }: ContextoGeneracion): void {
+  const poner = (cuantas: number, chica: number, varia: number, tipo: string) => {
+    for (let t = 0, n = 0; t < 4000 && n < cuantas; t++) {
+      const r = chica + azar() * varia, aire = Math.ceil(r * 1.2) + AIRE, en = () => Math.round(DESDE + aire + azar() * (HASTA - DESDE - 2 * aire));
+      const i = { x: en(), y: 25 + Math.floor(azar() * 15), z: en(), r, tipo };
+      if (Math.max(-i.x, i.x - NUCLEO, -i.z, i.z - NUCLEO) < aire) continue;
+      if (islas.every((o) => Math.hypot(o.x - i.x, o.z - i.z) > (o.r + i.r) * 1.12 + 3)) { islas.push(i); n++; }
+    }
+  };
+  poner(GRANDES, 16, 7, 'grande');
+  poner(CHICAS, 6, 6, 'islote');
 }
 
 export function terreno({ islas, mundo, num, semilla: s }: ContextoGeneracion): void {

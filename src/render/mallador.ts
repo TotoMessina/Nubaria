@@ -1,17 +1,17 @@
 import * as THREE from 'three';
-import { ALTO, ANCHO, TROZO, TROZOS, type Mundo } from '../motor/mundo';
+import { ALTO, esquina, TROZO, type Mundo } from '../motor/mundo';
 
 const ESQUINAS = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
-/** Bytes por vértice: x y z cara | oclusión bloque cielo bordes. Bordes: 1 u-, 2 u+, 4 v-, 8 v+, donde el bloque termina al aire. */
+/** Bytes por vértice, con x y z contados desde la esquina del trozo: x y z cara | oclusión bloque cielo bordes. Bordes: 1 u-, 2 u+, 4 v-, 8 v+, donde el bloque termina al aire. */
 export const BYTES = 8;
 
 /** Convierte un trozo del mundo en caras visibles. Cada cara son 4 vértices. */
 export function mallar(m: Mundo, k: number): Uint8Array<ArrayBuffer> {
-  const x0 = (k % TROZOS) * TROZO, z0 = Math.floor(k / TROZOS) * TROZO, out: number[] = [];
+  const [x0, z0] = esquina(k), out: number[] = [];
   const lleno = (p: number[]) => (m.cubo(p[0]!, p[1]!, p[2]!) ? 1 : 0);
   const abierto = (p: number[]) => {
     const [x, y, z] = p as [number, number, number];
-    return x < 0 || z < 0 || x >= ANCHO || z >= ANCHO || y > m.techo[x + ANCHO * z]! ? 1 : 0;
+    return !m.dentro(x, 0, z) || y > m.techo[m.columna(x, z)]! ? 1 : 0;
   };
   const c = [0, 0, 0], p = [0, 0, 0], t = [0, 0, 0], ao = [0, 0, 0, 0], cielo = [0, 0, 0, 0];
   for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) for (let x = x0; x < x0 + TROZO; x++) {
@@ -43,18 +43,21 @@ export function mallar(m: Mundo, k: number): Uint8Array<ArrayBuffer> {
       for (let j = 0; j < 4; j++) {
         const i = ((s > 0 ? j : 3 - j) + giro) & 3, [eu, ev] = ESQUINAS[i]!;
         t[d] = c[d]! + (s > 0 ? 1 : 0); t[u] = c[u]! + eu; t[v] = c[v]! + ev;
-        out.push(t[0]!, t[1]!, t[2]!, cara, ao[i]!, num, cielo[i]!, bordes);
+        out.push(t[0]! - x0, t[1]!, t[2]! - z0, cara, ao[i]!, num, cielo[i]!, bordes);
       }
     }
   }
   return new Uint8Array(out);
 }
 
-export function geometriaDe(datos: Uint8Array<ArrayBuffer>): THREE.BufferGeometry {
+/** `x0` y `z0`: la esquina del trozo. Las posiciones no entran en un byte, así que van aparte. */
+export function geometriaDe(datos: Uint8Array<ArrayBuffer>, [x0, z0]: readonly [number, number] = [0, 0]): THREE.BufferGeometry {
   const caras = datos.length / BYTES / 4, indices = new Uint32Array(caras * 6), b = new THREE.InterleavedBuffer(datos, BYTES);
   for (let i = 0; i < caras; i++) indices.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+  const lugar = new Int16Array(caras * 16);
+  for (let v = 0; v < caras * 4; v++) { lugar[v * 4] = datos[v * BYTES]! + x0; lugar[v * 4 + 1] = datos[v * BYTES + 1]!; lugar[v * 4 + 2] = datos[v * BYTES + 2]! + z0; }
   return new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(indices, 1))
-    .setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0))
+    .setAttribute('position', new THREE.BufferAttribute(lugar, 4))
     .setAttribute('aCara', new THREE.InterleavedBufferAttribute(b, 1, 3))
     .setAttribute('aDat', new THREE.InterleavedBufferAttribute(b, 4, 4));
 }

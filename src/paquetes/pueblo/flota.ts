@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { Juego } from '../../motor/juego';
 import type { Jugador, Montura } from '../../motor/jugador';
-import { ANCHO } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { Dialogo, Vec3 } from '../../motor/tipos';
 import { materialModelo } from '../../render/materiales';
@@ -101,7 +100,7 @@ export class Flota {
       const a = this.de(x.desde), c = this.de(destino(x));
       let b = this.barcos.get(x);
       if (!a?.muelle || !c?.muelle) { if (b) b.dibujo.objeto.visible = false; if (this.pasaje?.barco === b && b && c) { j.jugador.montura = null; this.desembarcar(j, c); this.soltar(); } continue; }
-      const metros = Math.hypot(a.muelle[0] - c.muelle[0], a.muelle[2] - c.muelle[2]), techo = (tx: number, tz: number) => (j.mundo.dentro(tx, 0, tz) ? j.mundo.techo[tx + ANCHO * tz]! : 0);
+      const metros = Math.hypot(a.muelle[0] - c.muelle[0], a.muelle[2] - c.muelle[2]), techo = (tx: number, tz: number) => (j.mundo.dentro(tx, 0, tz) ? j.mundo.techo[j.mundo.columna(tx, tz)]! : 0);
       if (!b) { this.barcos.set(x, (b = new Carguero(x))); b.alto = crucero(a.muelle, c.muelle, techo); j.render.objetos.add(b.dibujo.objeto); }
       const paso = avanzar(x, dt, metros, (id) => this.de(id)?.puerto ?? null);
       if (paso.sale) b.alto = crucero(a.muelle, c.muelle, techo);

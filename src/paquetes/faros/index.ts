@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Juego } from '../../motor/juego';
-import { ALTO, ANCHO } from '../../motor/mundo';
+import { ALTO, CENTRO } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { ContextoGeneracion, Paquete, Vec3 } from '../../motor/tipos';
 
@@ -71,7 +71,7 @@ export default {
 } satisfies Paquete;
 
 function reservarIslas({ islas, azar }: ContextoGeneracion): void {
-  const giro = azar() * Math.PI * 2, c = ANCHO / 2;
+  const giro = azar() * Math.PI * 2, c = CENTRO;
   for (let i = 0; i < CANTIDAD; i++) {
     const a = giro + (i / CANTIDAD) * Math.PI * 2 + (azar() - 0.5) * 0.3;
     islas.push({ x: Math.round(c + Math.cos(a) * 55), z: Math.round(c + Math.sin(a) * 55), y: 26 + Math.floor(azar() * 13), r: 12 + azar() * 2, tipo: 'faro' });

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Mundo } from '../motor/mundo';
+import { Mundo, trozoEn } from '../motor/mundo';
 import type { Registro } from '../motor/registro';
 import { BYTES, geometriaDe, mallar } from './mallador';
 import { pieza, unir } from './piezas';
@@ -28,7 +28,7 @@ export class Modelos {
 
 /** Las seis caras de un bloque solo. */
 function unBloque(r: Registro, num: number): Uint8Array<ArrayBuffer> {
-  const m = new Mundo(r), datos = (m.poner(2, 2, 2, num), mallar(m, 0));
+  const m = new Mundo(r), datos = (m.poner(2, 2, 2, num), mallar(m, trozoEn(0, 0)));
   for (let i = 0; i < datos.length; i += BYTES) { for (const e of [0, 1, 2]) datos[i + e]! -= 2; datos[i + 4] = 3; datos[i + 6] = 4; }
   return datos;
 }

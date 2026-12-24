@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Juego } from '../../motor/juego';
-import { ANCHO } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { Vec3 } from '../../motor/tipos';
 import { materialModelo } from '../../render/materiales';
@@ -54,7 +53,7 @@ export function llorar(j: Juego, cuantas: number, azar: () => number = Math.rand
   const [px, , pz] = j.jugador.pos, lista: Lagrima[] = [];
   for (let i = 0; i < cuantas; i++) {
     const a = azar() * Math.PI * 2, d = i % 3 ? 2.5 + azar() * 5 : 0, x = px + Math.cos(a) * d, z = pz + Math.sin(a) * d;
-    const cx = Math.floor(x), cz = Math.floor(z), techo = j.mundo.dentro(cx, 0, cz) ? j.mundo.techo[cx + ANCHO * cz]! : -1;
+    const cx = Math.floor(x), cz = Math.floor(z), techo = j.mundo.dentro(cx, 0, cz) ? j.mundo.techo[j.mundo.columna(cx, cz)]! : -1;
     if (techo >= 0) lista.push(new Lagrima([x, techo + 1.05, z], i * 0.32));
   }
   return lista;

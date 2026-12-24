@@ -1,6 +1,6 @@
 import { choca } from '../../motor/fisica';
 import type { Intencion, Jugador, Montura } from '../../motor/jugador';
-import { ALTO as TECHO, ANCHO, type Mundo } from '../../motor/mundo';
+import { ALTO as TECHO, DESDE, HASTA, type Mundo } from '../../motor/mundo';
 import type { Vec3 } from '../../motor/tipos';
 
 /** Metros por segundo: de crucero, apurado, marcha atrás y subiendo o bajando. */
@@ -78,7 +78,7 @@ export class Nave implements Montura {
         vel[e] = e === 1 ? 0 : -vel[e] * 0.25;
       }
       this.posado = choca(m, pos[0], pos[1] - 0.08, pos[2], MEDIO, 0.1);
-      for (const e of [0, 2] as const) if (pos[e] < -AFUERA || pos[e] > ANCHO + AFUERA) { pos[e] = Math.max(-AFUERA, Math.min(ANCHO + AFUERA, pos[e])); vel[e] = 0; }
+      for (const e of [0, 2] as const) if (pos[e] < DESDE - AFUERA || pos[e] > HASTA + AFUERA) { pos[e] = Math.max(DESDE - AFUERA, Math.min(HASTA + AFUERA, pos[e])); vel[e] = 0; }
       const y = Math.max(FONDO, Math.min(TECHO - 3, pos[1]));
       if (y !== pos[1]) { pos[1] = y; vel[1] = 0; }
     }

@@ -4,7 +4,7 @@ import type { Juego } from '../../motor/juego';
 import type { Paquete } from '../../motor/tipos';
 import { Mariposa } from './mariposa';
 
-const CANTIDAD = 16, POR_GRUPO = 2, ATRAE = 14, HUYE = 3;
+const POR_GRUPO = 2, ATRAE = 14, HUYE = 3;
 
 interface Lumi { cuerpo: THREE.Group; mariposas: Mariposa[]; casa: THREE.Vector3; vel: THREE.Vector3; fase: number }
 
@@ -22,7 +22,7 @@ export default {
     r.sistema({
       id: 'lumis',
       iniciar(j) {
-        lumis = Array.from({ length: j.islas.length ? CANTIDAD : 0 }, (_, i) => crear(j, i));
+        lumis = j.islas.map((_, i) => crear(j, i));
         j.render.objetos.add(...lumis.map((l) => l.cuerpo));
       },
       actualizar(j, dt) {
@@ -47,7 +47,7 @@ export default {
 } satisfies Paquete;
 
 function crear(j: Juego, i: number): Lumi {
-  const isla = j.islas[i % j.islas.length]!, a = i * 2.4, x = isla.x + Math.cos(a) * isla.r * 0.5, z = isla.z + Math.sin(a) * isla.r * 0.5;
+  const isla = j.islas[i]!, a = i * 2.4, x = isla.x + Math.cos(a) * isla.r * 0.5, z = isla.z + Math.sin(a) * isla.r * 0.5;
   const casa = new THREE.Vector3(x, Math.max(isla.y, j.mundo.cima(Math.floor(x), Math.floor(z))) + 4, z);
   const cuerpo = new THREE.Group(), mariposas = Array.from({ length: POR_GRUPO }, (_, k) => new Mariposa(i + k));
   cuerpo.add(...mariposas.map((m) => m.objeto));

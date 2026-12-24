@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash2 } from '../motor/azar';
-import { ALTO, TROZO, TROZOS, type Mundo } from '../motor/mundo';
+import { ALTO, esquina, TROZO, type Mundo } from '../motor/mundo';
 import type { Registro } from '../motor/registro';
 import { comunes, LAMPARAS, retocar } from './materiales';
 
@@ -18,10 +18,16 @@ export class Vegetacion {
 
   constructor(private registro: Registro, private escena: THREE.Scene) {}
 
-  rehacer(m: Mundo, k: number, esfera: THREE.Sphere): void {
+  vaciar(): void { for (const k of [...this.mallas.keys()]) this.sacar(k); }
+  private sacar(k: number): void {
     const v = this.mallas.get(k);
     for (const x of [v?.hojas, v?.pasto]) if (x) { this.escena.remove(x); x.dispose(); }
-    const x0 = (k % TROZOS) * TROZO, z0 = Math.floor(k / TROZOS) * TROZO, hojas: number[][] = [], pasto: number[][] = [];
+    this.mallas.delete(k);
+  }
+
+  rehacer(m: Mundo, k: number, esfera: THREE.Sphere): void {
+    this.sacar(k);
+    const [x0, z0] = esquina(k), hojas: number[][] = [], pasto: number[][] = [];
     for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) for (let x = x0; x < x0 + TROZO; x++) {
       const num = m.get(x, y, z), f = num && this.registro.bloques[num]?.follaje;
       if (!f) continue;

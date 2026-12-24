@@ -4,6 +4,7 @@ import type { Interactuable, Paquete, Vec3 } from '../../motor/tipos';
 import { NUDOS } from './combate';
 import { Cuerpo } from './cuerpo';
 import { Encuentro } from './encuentro';
+import { ronda } from './ronda';
 
 interface Guardado { rotos: number; calmo: boolean; sinJirones: boolean }
 const NUEVO: Guardado = { rotos: 0, calmo: false, sinJirones: false };
@@ -101,9 +102,9 @@ export default {
         if (encuentro && !encuentro.actualizar(dt)) { encuentro = null; aplicar(j); }
         if (nadador) {
           // Después del final, nada tranquilo alrededor del archipiélago.
-          const a = seg * 0.03, o = nadador.objeto;
-          o.position.set(80 + Math.cos(a) * 92, 16 + Math.sin(seg * 0.2) * 4, 80 + Math.sin(a) * 92);
-          o.rotation.y = -a;
+          const { pos, angulo } = ronda(j.islas, seg), o = nadador.objeto;
+          o.position.set(...pos);
+          o.rotation.y = -angulo;
           nadador.animar(dt, NUDOS, false, true);
           o.visible = !encuentro;
         }

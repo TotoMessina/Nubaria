@@ -1,3 +1,4 @@
+import { celda, codigo } from '../../motor/guardado';
 import { sonar } from '../../motor/sonido';
 import type { ContextoGeneracion, Paquete, Vec3 } from '../../motor/tipos';
 import { lugar } from '../archipielago/decoracion';
@@ -45,16 +46,16 @@ export default {
     r.receta({ da: 'jardin:compota', cantidad: 1, pide: { 'jardin:baya': 2, 'jardin:nabo': 1 } });
     r.darAlInicio('jardin:semilla-baya', 2);
 
-    r.etapa({ id: 'silvestres', orden: 70, generar: silvestres });
+    r.etapa({ id: 'silvestres', orden: 70, borde: 'tambien', generar: silvestres });
 
     let cultivo: Cultivo | null = null, guardado: [number, number][] = [], espera = 1, oyendo = false;
     r.sistema({
       id: 'jardin',
-      guardar: () => [...(cultivo?.avance ?? [])],
+      guardar: (j) => [...(cultivo?.avance ?? [])].map(([i, a]) => [codigo(j.mundo, i), a]),
       cargar(_, datos) { guardado = datos as [number, number][]; },
       iniciar(j) {
         cultivo = new Cultivo(j.registro);
-        for (const [i, a] of guardado) cultivo.avance.set(i, a);
+        for (const [c, a] of guardado) cultivo.avance.set(celda(j.mundo, c), a);
         guardado = [];
         cultivo.limpiar(j.mundo);
         if (oyendo) return;

@@ -53,7 +53,7 @@ export default {
     });
     r.receta({ da: RESPIRADERO, cantidad: 1, pide: { [ENGRANAJE]: 1, 'base:nubita': 2, 'base:ladrillo': 2 } });
 
-    r.etapa({ id: 'ruinas', orden: 80, generar: construirRuinas });
+    r.etapa({ id: 'ruinas', orden: 80, borde: 'tambien', generar: construirRuinas });
     r.contador({ id: 'cofres', etiqueta: 'cofres', color: '#e0b060', valor: (j) => `${ruinas.filter((c) => !cerrado(j, c)).length}/${ruinas.length}` });
     r.sistema({
       id: 'cofres',

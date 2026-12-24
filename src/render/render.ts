@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Ajuste } from '../motor/ajustes';
 import type { Juego } from '../motor/juego';
 import { encierro } from '../motor/encierro';
-import { TROZOS, type Luz } from '../motor/mundo';
+import { esquina, type Luz, TROZO } from '../motor/mundo';
 import type { Registro } from '../motor/registro';
 import type { Gesto, Vec3 } from '../motor/tipos';
 import { Acabado } from './acabado';
@@ -26,6 +26,8 @@ export const FOV = 71;
 const CALIDAD = 'nubaria-graficos';
 /** Bajo tierra la vista se acostumbra igual de día que de noche. */
 const EXPOSICION_CUEVA = 1.7;
+/** Al cargar, lo que está más cerca que esto se arma de una vez; el resto, de a poco, sin gastar más que estos milisegundos por cuadro. */
+const DE_UNA = 56, POR_CUADRO = 10;
 const CALIDADES = {
   alta: { sombra: 2048, radio: 44, pasto: 40, muestras: 2, pixeles: 1.6e6, rayos: 1 },
   liviana: { sombra: 1024, radio: 30, pasto: 20, muestras: 0, pixeles: 0.6e6, rayos: 0 },
@@ -135,6 +137,10 @@ export class Render {
       for (const m of [o.material].flat()) (m as THREE.Material).dispose();
     });
     this.objetos.clear();
+    // Lo lejano se arma de a poco: que mientras tanto no se vea el mundo anterior.
+    for (const t of this.trozos) if (t) { this.escena.remove(t); t.geometry.dispose(); }
+    this.trozos.length = 0;
+    this.vegetacion.vaciar();
     this.luces.clear();
     this.encierro = this.encierroMeta = 0;
     this.particulas.vaciar();
@@ -150,8 +156,7 @@ export class Render {
     comunes.uSeg.value += dt;
     this.regular(dt);
     this.ajustar(w, h);
-    for (const k of j.mundo.sucios) this.rehacer(j, k);
-    j.mundo.sucios.clear();
+    this.rehacerSucios(j);
     this.sueltos.actualizar(j.mundo);
     const lejos = j.visibilidad * this.tiempo.alcance;
     this.niebla = this.niebla ? this.niebla + (lejos - this.niebla) * Math.min(1, dt * 0.6) : lejos;
@@ -241,13 +246,26 @@ export class Render {
     this.camara.updateProjectionMatrix();
   }
 
+  /** Arma los trozos que cambiaron, empezando por los más cercanos. */
+  private rehacerSucios(j: Juego): void {
+    const { sucios } = j.mundo;
+    if (!sucios.size) return;
+    const [x, , z] = j.jugador.pos, lejos = (k: number) => { const [a, b] = esquina(k); return Math.hypot(a + TROZO / 2 - x, b + TROZO / 2 - z); };
+    const hasta = performance.now() + POR_CUADRO;
+    for (const [k, d] of [...sucios].map((k) => [k, lejos(k)] as const).sort((a, b) => a[1] - b[1])) {
+      if (d > DE_UNA && performance.now() > hasta) break;
+      this.rehacer(j, k);
+      sucios.delete(k);
+    }
+  }
+
   private rehacer(j: Juego, k: number): void {
-    const viejo = this.trozos[k], esfera = new THREE.Sphere(new THREE.Vector3((k % TROZOS) * 16 + 8, 32, Math.floor(k / TROZOS) * 16 + 8), 35);
+    const viejo = this.trozos[k], donde = esquina(k), esfera = new THREE.Sphere(new THREE.Vector3(donde[0] + TROZO / 2, 32, donde[1] + TROZO / 2), 35);
     if (viejo) { this.escena.remove(viejo); viejo.geometry.dispose(); this.trozos[k] = undefined; }
     this.vegetacion.rehacer(j.mundo, k, esfera);
     const datos = mallar(j.mundo, k);
     if (!datos.length) return;
-    const g = geometriaDe(datos), m = new THREE.Mesh(g, this.terreno);
+    const g = geometriaDe(datos, donde), m = new THREE.Mesh(g, this.terreno);
     g.boundingSphere = esfera;
     m.castShadow = m.receiveShadow = true;
     this.escena.add((this.trozos[k] = m));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { choca, rayo } from '../src/motor/fisica';
 import { generar } from '../src/motor/generador';
-import { Mundo } from '../src/motor/mundo';
+import { Mundo, trozoEn } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import { paquetes } from '../src/paquetes';
 import { Cultivo, idEtapa } from '../src/paquetes/jardin/cultivo';
@@ -44,7 +44,7 @@ describe('crecimiento', () => {
 });
 
 it('las plantas se atraviesan y se apuntan, y no agregan cubos a la malla', () => {
-  const m = huerta(), caras = mallar(m, 0).length / BYTES;
+  const m = huerta(), caras = mallar(m, trozoEn(0, 0)).length / BYTES;
   expect(choca(m, 4.5, 6, 4.5, 0.3, 1.7)).toBe(false);
   expect(rayo(m, [4.5, 6.5, 1], [0, 0, 1], 6)?.num).toBe(n(idEtapa(baya, 1)));
   expect(rayo(m, [4.5, 6.5, 1], [0, 0, 1], 6, true)).toBeNull();
@@ -52,7 +52,7 @@ it('las plantas se atraviesan y se apuntan, y no agregan cubos a la malla', () =
   m.sucios.clear();
   m.cambiar(4, 6, 4, 0);
   expect(m.sucios.size).toBe(0);
-  expect(mallar(m, 0).length / BYTES).toBe(caras);
+  expect(mallar(m, trozoEn(0, 0)).length / BYTES).toBe(caras);
 });
 
 it('crecen silvestres, apoyadas, en todos los mundos', () => {

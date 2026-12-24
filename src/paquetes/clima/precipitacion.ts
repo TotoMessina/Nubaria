@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Juego } from '../../motor/juego';
-import { ANCHO } from '../../motor/mundo';
 import type { DefBioma, Vec3 } from '../../motor/tipos';
 
 const GOTAS = 900, RAFAGAS = 45, LADO = 26, ALTO = 20;
@@ -10,7 +9,7 @@ const CAIDA_LLUVIA = 19;
 const envolver = (a: number, centro: number, largo: number) => centro + ((((a - centro) % largo) + largo * 1.5) % largo) - largo / 2;
 const bajoTecho = (j: Juego, x: number, y: number, z: number) => {
   const a = Math.floor(x), c = Math.floor(z);
-  return a >= 0 && c >= 0 && a < ANCHO && c < ANCHO && y < j.mundo.techo[a + ANCHO * c]! + 1;
+  return j.mundo.dentro(a, 0, c) && y < j.mundo.techo[j.mundo.columna(a, c)]! + 1;
 };
 
 /** Lo que cae (rayitas o copos, según el bioma) y las ráfagas que muestran hacia dónde sopla. */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Juego } from '../../motor/juego';
-import { ANCHO, type Mundo } from '../../motor/mundo';
+import { type Mundo } from '../../motor/mundo';
 import { sonar, tronar } from '../../motor/sonido';
 import type { Vec3 } from '../../motor/tipos';
 
@@ -10,7 +10,7 @@ export const PARARRAYOS = 'clima:pararrayos';
 
 const alAire = (m: Mundo, [x, y, z]: Vec3) => {
   const a = Math.floor(x), c = Math.floor(z);
-  return !m.dentro(a, 0, c) || y >= m.techo[a + ANCHO * c]!;
+  return !m.dentro(a, 0, c) || y >= m.techo[m.columna(a, c)]!;
 };
 
 /** Elige sobre qué bloque cae: a veces cerca de quien está a la intemperie. Un pararrayos lo atrae. */
@@ -23,7 +23,7 @@ export function elegirBlanco(m: Mundo, pararrayos: number, jugador: Vec3, azar: 
     let mejor: Vec3 = [x, y, z], md = ATRAE;
     for (const { pos } of m.luces.values()) {
       const p = pos.map(Math.floor) as Vec3, l = Math.hypot(p[0] - x, p[2] - z);
-      if (l < md && m.get(...p) === pararrayos && m.techo[p[0] + ANCHO * p[2]] === p[1]) { mejor = p; md = l; }
+      if (l < md && m.get(...p) === pararrayos && m.techo[m.columna(p[0], p[2])] === p[1]) { mejor = p; md = l; }
     }
     return mejor;
   }

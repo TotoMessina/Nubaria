@@ -1,4 +1,4 @@
-import { ANCHO, type Mundo } from '../../motor/mundo';
+import { type Mundo } from '../../motor/mundo';
 import type { Registro } from '../../motor/registro';
 import { plantas, type DefPlanta } from './plantas';
 
@@ -30,7 +30,7 @@ export class Cultivo {
   ritmo(p: DefPlanta, { mundo, esNoche, lluvia }: Entorno, i: number): number {
     const pos = mundo.posicion(i), [x, y, z] = pos, suelo = this.registro.bloques[mundo.get(x, y - 1, z)]?.id;
     let r = this.registro.biomas.some((b) => b.id in p.silvestre && b.suelo.cima === suelo) ? SUELO_IDEAL : 1;
-    if (lluvia > 0.2 && mundo.techo[x + ANCHO * z]! < y) r *= CON_LLUVIA;
+    if (lluvia > 0.2 && mundo.techo[mundo.columna(x, z)]! < y) r *= CON_LLUVIA;
     if (esNoche && !mundo.luzFuerte(pos)) r *= DE_NOCHE;
     return r;
   }

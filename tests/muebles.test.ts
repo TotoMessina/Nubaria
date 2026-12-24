@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { choca, rayo } from '../src/motor/fisica';
 import { Jugador, type Intencion } from '../src/motor/jugador';
-import { Mundo } from '../src/motor/mundo';
+import { Mundo, trozoEn } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import { paquetes } from '../src/paquetes';
 import { Asiento } from '../src/paquetes/muebles/asiento';
@@ -16,7 +16,7 @@ const QUIETO: Intencion = { lateral: 0, avance: 0, salta: false, corre: false };
 
 describe('ventana', () => {
   it('frena el paso y cierra la pared, pero deja ver lo de atrás', () => {
-    const m = piso(), caras = () => mallar(m, 0).length / BYTES / 4;
+    const m = piso(), caras = () => mallar(m, trozoEn(0, 0)).length / BYTES / 4;
     m.cambiar(6, 6, 6, 1);
     const antes = caras();
     m.cambiar(7, 6, 6, n('ventana'));
