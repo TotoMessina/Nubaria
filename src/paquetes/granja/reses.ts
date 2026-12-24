@@ -2,6 +2,7 @@ import { crearAzar } from '../../motor/azar';
 import type { Mundo } from '../../motor/mundo';
 import type { Registro } from '../../motor/registro';
 import type { Isla, Vec3 } from '../../motor/tipos';
+import { epoca } from '../fauna/epoca';
 import { claro, apoyar } from '../fauna/lugares';
 import type { Especie as Cuerpo } from '../fauna/suelo';
 
@@ -97,7 +98,7 @@ export function pasar(a: Res, dt: number): boolean {
   const cria = esCria(a);
   if (cria) a.edad += dt; else a.falta = Math.max(0, a.falta - dt * (a.contenta > 0 ? 2 : 1));
   a.contenta = Math.max(0, a.contenta - dt);
-  a.descanso = Math.max(0, a.descanso - dt);
+  a.descanso = Math.max(0, a.descanso - dt * epoca.crias());
   a.busca = Math.max(0, a.busca - dt);
   return cria && !esCria(a);
 }

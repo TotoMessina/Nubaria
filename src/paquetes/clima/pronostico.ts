@@ -1,4 +1,5 @@
 import { climas, INICIAL, type DefClima } from './climas';
+import { tendencia } from './tendencia';
 
 type Mezcla = Pick<DefClima, 'lluvia' | 'nubes' | 'viento' | 'alcance'>;
 const CAMPOS = ['lluvia', 'nubes', 'viento', 'alcance'] as const;
@@ -44,7 +45,7 @@ export class Pronostico {
     return true;
   }
   private sortear(): string {
-    const opciones = Object.entries(this.def.sigue);
+    const opciones = Object.entries(this.def.sigue).map(([id, p]) => [id, p * tendencia.peso(id)] as const);
     let t = this.azar() * opciones.reduce((s, [, p]) => s + p, 0);
     for (const [id, p] of opciones) if ((t -= p) < 0) return id;
     return INICIAL;

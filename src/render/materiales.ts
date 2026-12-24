@@ -25,6 +25,8 @@ function cuboDeRuido(): THREE.Data3DTexture {
 }
 /** Datos de la escena que comparten todos los materiales. Los actualiza Render en cada cuadro. */
 export const comunes = {
+  /** Época del año: brotes, sol, hojas secas y nieve, de 0 a 1. La cambia el paquete de estaciones. */
+  uEpoca: { value: new THREE.Vector4() },
   uHor: v3(), uCen: v3(), uSol: v3(), uSolCol: v3(), uSeg: { value: 0 }, uViento: { value: 1 }, uPasto: { value: 45 }, uSombra: { value: 48 }, /** 0 al aire libre, 1 bajo tierra: apaga la luz del cielo y la niebla. */ uEncierro: { value: 0 }, uRuido: { value: cuboDeRuido() }, uLuces: { value: 0 },
   uLuzPos: { value: Array.from({ length: LUCES }, () => new THREE.Vector4()) },
   uLuzCol: { value: Array.from({ length: LUCES }, () => new THREE.Vector3()) },
@@ -33,6 +35,23 @@ export const comunes = {
 export const RUIDO = `
 uniform highp sampler3D uRuido;
 float vn(vec3 p){return texture(uRuido,p/32.).x;}`;
+/** Cómo se ve lo verde en cada época. `lugar` es la posición en el mundo; hace falta RUIDO. */
+export const EPOCA = `
+uniform vec4 uEpoca;
+vec3 hojaEpoca(vec3 c,vec3 lugar){
+  float luz=c.g*4.6,t=vn(vec3(lugar.x,3.,lugar.z)*.21),u=vn(lugar*.6+40.);
+  vec3 seca=mix(mix(vec3(.5,.27,.03),vec3(.42,.12,.02),smoothstep(.42,.58,t)),vec3(.36,.06,.015),smoothstep(.62,.76,t))*(.75+.5*u);
+  c*=mix(vec3(1.),vec3(1.02,1.12,.98),uEpoca.x);
+  c=mix(c,seca*max(luz,c.r*2.6),uEpoca.z*.92);
+  return mix(c,vec3(.13,.105,.08)*max(luz,c.r*2.6),uEpoca.w*.7);}
+vec3 pastoEpoca(vec3 c,vec3 lugar){
+  float seco=smoothstep(.3,.7,vn(lugar*.12+9.));
+  c*=mix(vec3(1.),vec3(.96,1.07,.93),uEpoca.x);
+  c*=mix(vec3(1.),vec3(1.22,1.05,.8),uEpoca.y*(.35+.65*seco));
+  c*=mix(vec3(1.),mix(vec3(1.25,.95,.7),vec3(1.55,.9,.55),seco),uEpoca.z);
+  return mix(c,vec3(dot(c,vec3(.4)))*vec3(1.15,1.,.8),uEpoca.w*.8);}
+/** Cuánta nieve hay en ese punto si le da el cielo: primero en manchones y después pareja. */
+float nevado(vec3 lugar){return smoothstep(.3,.62,uEpoca.w+(vn(lugar*.45+17.)-.5)*.6);}`;
 export const LAMPARAS = `
 uniform vec4 uLuzPos[${LUCES}];uniform vec3 uLuzCol[${LUCES}];uniform int uLuces;
 vec3 lamparas(vec3 w,vec3 N){vec3 L=vec3(0);for(int i=0;i<uLuces;i++){vec3 v=uLuzPos[i].xyz-w;float r=uLuzPos[i].w,d=length(v);

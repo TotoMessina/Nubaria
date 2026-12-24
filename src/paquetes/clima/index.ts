@@ -1,10 +1,11 @@
 import { crearFondo } from '../../motor/sonido';
-import type { Paquete, Vec3 } from '../../motor/tipos';
+import type { DefBioma, Paquete, Vec3 } from '../../motor/tipos';
 import { biomaActual } from '../archipielago/biomas';
 import { climas } from './climas';
 import { Precipitacion } from './precipitacion';
 import { Pronostico } from './pronostico';
 import { elegirBlanco, PARARRAYOS, Rayo } from './rayo';
+import { NIEVE, tendencia } from './tendencia';
 
 /** Horas a las que llevan los botones: la mañana, y la noche ya cerrada. */
 const DIA = 0.12, NOCHE = 0.65;
@@ -17,13 +18,15 @@ export default {
   instalar(r) {
     let pron = new Pronostico(), cae = new Precipitacion(), rayos: Rayo[] = [], espera = 4, seg = 0, oyendo = false, cargado = false, refresco = 0;
     const sonidoLluvia = crearFondo('highpass'), sonidoViento = crearFondo('bandpass');
+    /** Lo propio de la isla donde está; si no tiene, en la época fría cae nieve. */
+    const queCae = (b: DefBioma | undefined) => b?.precipitacion ?? (tendencia.nieva() ? NIEVE : undefined);
     const callar = () => { sonidoLluvia(0, 1800); sonidoViento(0, 300); };
 
     r.bloque({ id: PARARRAYOS, nombre: 'Pararrayos', detalle: 'Los rayos caen en él y no en tu casa', arriba: '#c9b27a', lado: '#7b828c', textura: 'liso', pisada: 'dura', dureza: 0.6, brillo: 0.3, luz: { color: [0.5, 0.45, 0.25], radio: 3 } });
     r.receta({ da: PARARRAYOS, cantidad: 1, pide: { 'base:ladrillo': 2, 'base:esquirla': 2 } });
     r.contador({
       id: 'clima', etiqueta: '', color: '#cfe6f5',
-      valor: (j) => (pron.actual === 'lluvia' && biomaActual(j)?.precipitacion?.nombre) || pron.def.nombre,
+      valor: (j) => (pron.actual === 'lluvia' && queCae(biomaActual(j))?.nombre) || pron.def.nombre,
     });
 
     r.mando({ id: 'hora', rotulo: 'Hora', opciones: [
@@ -66,7 +69,7 @@ export default {
       actualizar(j, dt) {
         seg += dt;
         if (pron.avanzar(dt)) { j.avisar(pron.def.aviso, 4500); espera = 4; }
-        const { ahora, def } = pron, { tiempo } = j.render, bioma = biomaActual(j), [x, y, z] = j.jugador.pos;
+        const { ahora, def } = pron, { tiempo } = j.render, que = queCae(biomaActual(j)), [x, y, z] = j.jugador.pos;
 
         const rafaga = ahora.viento * (0.75 + 0.25 * Math.sin(seg * 0.9) * Math.sin(seg * 0.37));
         const viento: Vec3 = [Math.cos(pron.rumbo) * rafaga, 0, Math.sin(pron.rumbo) * rafaga];
@@ -75,10 +78,10 @@ export default {
         tiempo.nubes = ahora.nubes;
         tiempo.alcance = ahora.alcance;
         tiempo.destello = Math.max(0, tiempo.destello - dt * 4);
-        cae.actualizar(j, dt, seg, ahora.lluvia < 0.02 ? 0 : ahora.lluvia, viento, bioma?.precipitacion);
+        cae.actualizar(j, dt, seg, ahora.lluvia < 0.02 ? 0 : ahora.lluvia, viento, que);
 
         const a = Math.floor(x), c = Math.floor(z), techado = j.mundo.dentro(a, 0, c) && y < j.mundo.techo[j.mundo.columna(a, c)]!;
-        const callada = bioma?.precipitacion ? 0.25 : 1; // la nieve y las esporas casi no suenan
+        const callada = que ? 0.25 : 1; // la nieve y las esporas casi no suenan
         sonidoLluvia(ahora.lluvia * 0.07 * callada * (techado ? 0.4 : 1), techado ? 900 : 2200);
         sonidoViento(Math.min(0.16, rafaga * 0.022) * (techado ? 0.5 : 1), 220 + rafaga * 55);
 

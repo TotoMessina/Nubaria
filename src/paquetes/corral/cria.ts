@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../motor/tipos';
 import type { Tipo } from '../fauna/adopcion';
 import { GALLO } from '../fauna/dibujo';
+import { epoca } from '../fauna/epoca';
 
 /** Segundos que tarda en crecer una cría, y qué parte adelanta cada comida. */
 export const CRECE = 300, ADELANTA = 0.15;
@@ -38,7 +39,7 @@ export function alimentar(a: Manso, todos: readonly Manso[], azar: () => number 
 export function pasar(a: Manso, dt: number): boolean {
   const cria = esCria(a);
   if (cria) a.edad += dt;
-  a.descanso = Math.max(0, a.descanso - dt);
+  a.descanso = Math.max(0, a.descanso - dt * epoca.crias());
   a.busca = Math.max(0, a.busca - dt);
   a.da = Math.max(0, a.da - dt);
   return cria && !esCria(a);
@@ -50,7 +51,7 @@ export interface Colmena { pos: Vec3; miel: number; avance: number }
 /** Junta miel según cuántas flores tiene cerca. Devuelve true cuando completa un frasco. */
 export function juntar(c: Colmena, flores: number, dt: number): boolean {
   if (c.miel >= LLENA) return false;
-  c.avance += (dt * Math.min(1, flores / FLORES)) / POR_FRASCO;
+  c.avance += (dt * Math.min(1, (flores * epoca.flores()) / FLORES)) / POR_FRASCO;
   if (c.avance < 1) return false;
   c.avance = 0;
   c.miel++;

@@ -45,7 +45,7 @@ export default {
       },
     });
     r.ficha({ id: 'feria:cohete', capitulo: 'Viajes', nombre: 'Feria del puerto', objeto: COHETE, detalle: `Cada ${CADA} mañanas bajan barcos junto al mercado del puerto, hasta que anochece: compran caro, venden cosas raras y hay música.`, pista: 'Poné un mercado del puerto y esperá unos días.' });
-    r.nota({ id: 'feria', renglones: () => (agenda.abierta ? [{ titulo: 'Feria del puerto:', detalle: 'hoy, hasta que anochezca', listo: true }] : []) });
+    r.nota({ id: 'feria', renglones: () => (agenda.abierta ? [{ titulo: agenda.abierta.cosecha ? 'Feria de la cosecha:' : 'Feria del puerto:', detalle: 'hoy, hasta que anochezca', listo: true }] : []) });
     r.lugar({ id: 'feria', lista: () => (agenda.abierta ? [{ id: 'feria', nombre: 'Feria del puerto', detalle: 'Hasta que anochezca', pos: agenda.abierta.lugar, signo: 'pueblo', color: '#ff9f6b', propio: true } as const] : []) });
 
     /* ---- Las charlas ---- */
@@ -109,14 +109,14 @@ export default {
         if (cohetes.length) subir(j, dt);
         const { hora } = j;
         if (hora < antes - 0.5) {
-          agenda = amanecer(agenda, puerto(j).mercados()[0], existe, Math.random);
+          agenda = amanecer(agenda, puerto(j).mercados()[0], existe, Math.random, (j.datos.estacion as { actual: string } | undefined)?.actual === 'otono');
           if (agenda.abierta) {
             anuncio = ESPERA;
             [392, 494, 587, 784, 988].forEach((tono, i) => sonar({ tono, dura: 0.5, onda: 'triangle', volumen: 0.08, demora: i * 0.13 }));
           }
         } else if (antes < VISPERA && hora >= VISPERA && hora < 0.9 && agenda.falta === 1 && puerto(j).mercados().length) j.avisar('Mañana hay feria en el puerto. Es un buen momento para juntar lo que quieras vender.', 6000);
         antes = hora;
-        if (anuncio > 0 && (anuncio -= dt) <= 0 && agenda.abierta) j.avisar('¡Hoy hay feria en el puerto! Ya se ven los barcos. Se quedan hasta que anochezca.', 7000);
+        if (anuncio > 0 && (anuncio -= dt) <= 0 && agenda.abierta) j.avisar(agenda.abierta.cosecha ? '¡Hoy es la feria de la cosecha! Compran el doble y traen más rarezas. Se quedan hasta que anochezca.' : '¡Hoy hay feria en el puerto! Ya se ven los barcos. Se quedan hasta que anochezca.', 7000);
         const a = agenda.abierta;
         if (a && (hora >= CIERRA || !puerto(j).mercados().some((p) => p.join() === a.lugar.join()))) { agenda.abierta = null; if (visita?.lista) j.avisar('Los barcos de la feria levantan ancla. Hasta la próxima.', 4000); }
         // Al abrir la partida en plena feria, ya están.

@@ -3,15 +3,21 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash2 } from '../motor/azar';
 import { ALTO, esquina, TROZO, type Mundo } from '../motor/mundo';
 import type { Registro } from '../motor/registro';
-import { comunes, LAMPARAS, retocar } from './materiales';
+import { comunes, EPOCA, LAMPARAS, retocar, RUIDO } from './materiales';
 
 const VECINOS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const;
 const SECO = new THREE.Color('#8a6a2c'), OTONO = new THREE.Color('#a8622a');
 
 /** Ramas de hojas sobre las copas y pasto sobre el suelo, que se mueven con el viento. */
 export class Vegetacion {
-  private hoja = materialVerde('hojas', { map: dibujarHojas(), alphaTest: 0.4 }, 'float mece=.05;');
-  private pasto = materialVerde('pasto', { vertexColors: true }, 'float mece=position.y*position.y*1.1;transformed*=1.-smoothstep(.7,1.,distance((instanceMatrix*vec4(0,0,0,1)).xyz,cameraPosition)/uPasto);');
+  private hoja = materialVerde('hojas', { map: dibujarHojas(), alphaTest: 0.4 }, 'float mece=.05;transformed*=1.-.3*uEpoca.w;', `
+    diffuseColor.rgb=hojaEpoca(diffuseColor.rgb,vLugar);
+    {float arriba=(vec4(normalize(vNormal),0.)*viewMatrix).y;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9)*(.75+.5*vn(vLugar*3.)),nevado(vLugar)*smoothstep(.1,.75,arriba+vn(vLugar*1.7)-.5));}`);
+  private pasto = materialVerde('pasto', { vertexColors: true }, 'float mece=position.y*position.y*1.1;transformed*=1.-smoothstep(.7,1.,distance((instanceMatrix*vec4(0,0,0,1)).xyz,cameraPosition)/uPasto);transformed.y*=1.-.45*uEpoca.w;vPunta=position.y;vMata=fract(sin(dot(floor(instanceMatrix[3].xz*16.),vec2(12.9898,78.233)))*4375.5453);', `
+    diffuseColor.rgb=pastoEpoca(diffuseColor.rgb,vLugar);
+    // En primavera, algunas matas tienen flores en las puntas.
+    if(vMata<.16){vec3 flor=vMata<.05?vec3(.85,.8,.72):vMata<.09?vec3(.85,.58,.06):vMata<.125?vec3(.72,.16,.3):vec3(.3,.2,.68);diffuseColor.rgb=mix(diffuseColor.rgb,flor,uEpoca.x*smoothstep(.27,.3,vPunta));}
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),nevado(vLugar)*(.35+.6*smoothstep(.05,.25,vPunta)));`);
   private ramo = ramoDeHojas();
   private mata = mataDePasto();
   private mallas = new Map<number, { hojas?: THREE.InstancedMesh; pasto?: THREE.InstancedMesh }>();
@@ -89,14 +95,15 @@ export class Vegetacion {
   }
 }
 
-function materialVerde(clave: string, p: THREE.MeshStandardMaterialParameters, mece: string): THREE.MeshStandardMaterial {
+function materialVerde(clave: string, p: THREE.MeshStandardMaterialParameters, mece: string, pinta: string): THREE.MeshStandardMaterial {
   return retocar(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.75, ...p }), clave, comunes, [
-    ['common', '@\nuniform float uSeg,uViento,uPasto;varying vec3 vLugar;'],
+    ['common', '@\nuniform float uSeg,uViento,uPasto;uniform vec4 uEpoca;varying vec3 vLugar;varying float vPunta,vMata;'],
     ['begin_vertex', `@
       {${mece}vec3 l=(instanceMatrix*vec4(position,1.)).xyz;float o=sin(uSeg*1.6+l.x*.55+l.z*.4)+.5*sin(uSeg*3.7+l.x*1.7-l.z*1.3+l.y);
       transformed.x+=o*mece*uViento;transformed.z+=o*.6*mece*uViento;vLugar=l;}`],
   ], [
-    ['common', `@\nvarying vec3 vLugar;uniform vec3 uSol,uSolCol;${LAMPARAS}`],
+    ['common', `@\nvarying vec3 vLugar;varying float vPunta,vMata;uniform vec3 uSol,uSolCol;${RUIDO}${EPOCA}${LAMPARAS}`],
+    ['color_fragment', `@${pinta}`],
     ['normal_fragment_maps', 'normal=normalize(vNormal);'],
     ['aomap_fragment', `@
       // A contraluz, las hojas dejan pasar el sol.

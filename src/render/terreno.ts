@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BLOQUES, type Registro } from '../motor/registro';
 import { TEXTURAS } from '../motor/tipos';
-import { comunes, LAMPARAS, retocar, RUIDO } from './materiales';
+import { comunes, EPOCA, LAMPARAS, retocar, RUIDO } from './materiales';
 
 /** Hacia dónde mira cada rampa: de costado y hacia arriba, contra su subida. */
 const RAMPA = `
@@ -21,7 +21,7 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
   ], [
     ['common', `@
       varying vec3 vPos,vLugar;varying vec2 vTapa;flat varying int vId,vCara,vBorde;
-      uniform sampler2D uBloques;uniform highp sampler2DArray uColor,uRelieve;uniform vec3 uHor,uCen;uniform float uSombra;uniform mat3 normalMatrix;${RUIDO}${LAMPARAS}${RAMPA}`],
+      uniform sampler2D uBloques;uniform highp sampler2DArray uColor,uRelieve;uniform vec3 uHor,uCen;uniform float uSombra;uniform mat3 normalMatrix;${RUIDO}${EPOCA}${LAMPARAS}${RAMPA}`],
     ['map_fragment', `
       bool cae=vCara>5;int eje=cae?1:vCara/2;vec3 N=vec3(0);if(cae)N=rampa(vCara);else N[eje]=vCara%2==0?1.:-1.;
       vec3 qq=vPos-N*.002;vec2 uv=eje==0?qq.zy:eje==1?qq.xz:qq.xy;
@@ -43,9 +43,20 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
       if(capa==${k('mineral')})diffuseColor.rgb=mix(vec3(.156,.162,.171)*diffuseColor.rgb/max(tinte,.01),diffuseColor.rgb,smoothstep(.5,.75,tC.a));
       if(capa==${k('hojas')})diffuseColor.rgb*=.5;
       if(capa==${k('hierba')})diffuseColor.rgb*=mix(vec3(1.),vec3(1.35,1.02,.7),smoothstep(.45,.8,vn(vPos*.09+3.)));
+      // La época se ve en el mundo, no en lo que se lleva en la mano, en el piso ni en los íconos: sólo el terreno está sin mover.
+      bool puesto=distance(vPos,vLugar)<.02;
+      if(puesto&&capa==${k('hojas')})diffuseColor.rgb=hojaEpoca(diffuseColor.rgb,vLugar);
+      if(puesto&&capa==${k('hierba')})diffuseColor.rgb=pastoEpoca(diffuseColor.rgb,vLugar);
       // Tejas: hileras que se pisan, corridas media teja una de otra.
       if(cae){float s=uv.y*2.8284,fila=floor(s),h=fract(s),j=abs(fract(uv.x*3.+fila*.5)-.5);
         diffuseColor.rgb*=(1.-.5*smoothstep(.72,1.,h))*(1.-.4*smoothstep(.44,.49,j))*(.86+.28*fract(sin(dot(vec2(floor(uv.x*3.+fila*.5+.5),fila),vec2(12.99,78.23)))*4375.5));}
+      // La nieve se junta donde da el cielo. En la arena, la tierra suelta y lo que brilla no queda.
+      if(uEpoca.w>.01){
+        vec3 nv=texture(uColor,vec3(uv*.5,${k('nieve')})).rgb;
+        float agarra=!puesto||bA.a>.05||capa==${k('arena')}||capa==${k('tierra')}||capa==${k('cristal')}||capa==${k('hielo')}||capa==${k('seta')}||capa==${k('farol')}||capa==${k('nieve')}?0.:capa==${k('surcos')}?.45:1.;
+        float cubre=cima?smoothstep(.55,.95,vTapa.y)*nevado(vLugar):capa==${k('hierba')}?nevado(vLugar)*step(.3,vTapa.y):0.;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.86,.91)*nv*nv*2.*(.78+.44*mancha),cubre*agarra);
+      }
       // Cantos gastados: donde termina el bloque, la superficie se redondea.
       vec3 Nw=N;float gasta=0.;
       {int eu=(eje+1)%3,ev=(eje+2)%3;float r=.05+.09*vn(vPos*6.+11.);vec3 f=fract(qq);

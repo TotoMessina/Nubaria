@@ -43,12 +43,13 @@ export class Cultivo {
     const pos = mundo.posicion(i), [x, y, z] = pos, suelo = this.registro.bloques[mundo.get(x, y - 1, z)]?.id;
     let r = esLabrada(suelo) || this.registro.biomas.some((b) => b.id in p.silvestre && b.suelo.cima === suelo) ? SUELO_IDEAL : 1;
     // Lo que ya moja la lluvia no crece más por tener agua al lado.
-    if (lluvia > 0.2 && mundo.techo[mundo.columna(x, z)]! < y) r *= CON_LLUVIA;
-    else if (regado(mundo, pos) || ambiente.riego(pos)) r *= CON_RIEGO;
+    const llueve = lluvia > 0.2 && mundo.techo[mundo.columna(x, z)]! < y, agua = llueve || regado(mundo, pos) || ambiente.riego(pos);
+    if (llueve) r *= CON_LLUVIA;
+    else if (agua) r *= CON_RIEGO;
     else if (p.labrada) r *= SIN_AGUA;
-    // El invernadero guarda el calor: ahí la noche no cuenta.
+    // El invernadero guarda el calor: ahí la noche y la época no cuentan.
     if (ambiente.invernadero(pos)) r *= CON_VIDRIO;
-    else if (esNoche && !mundo.luzFuerte(pos)) r *= DE_NOCHE;
+    else r *= ambiente.estacion(p.id, agua) * (esNoche && !mundo.luzFuerte(pos) ? DE_NOCHE : 1);
     if (polen.hay(pos)) r *= CON_ABEJAS;
     return r;
   }

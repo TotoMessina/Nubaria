@@ -10,6 +10,8 @@ export const CIERRA = 0.47;
 /** Cuánto más que un pueblo pagan los compradores, y soles que trae cada uno para cada cosa. */
 export const PRIMA = 1.4, TRAE = 45;
 const COMPRAN = 4, VENDEN = 5;
+/** En la feria de la cosecha, que es la del otoño: cuántas cosas más buscan y venden, y cuántas veces más llevan. */
+export const DE_MAS = 2, COSECHA = 2;
 
 /** Lo que buscan. Nada de lo que venda algún mercader, para que revender no dé ganancia. */
 export const BUSCAN: readonly string[] = [
@@ -25,7 +27,7 @@ export const RAREZAS: readonly Rareza[] = [
 
 export interface Compra { id: string; /** Lotes que todavía quieren. */ lotes: number }
 export interface Venta { id: string; cantidad: number; soles: number; vendida: boolean }
-export interface Abierta { lugar: Vec3; compras: Compra[]; ventas: Venta[]; /** Ya se bailó en el pueblo. */ baile: boolean }
+export interface Abierta { lugar: Vec3; compras: Compra[]; ventas: Venta[]; /** Ya se bailó en el pueblo. */ baile: boolean; /** Es la grande, la del otoño. */ cosecha?: boolean }
 export interface Agenda { falta: number; abierta: Abierta | null }
 export const agendaNueva = (): Agenda => ({ falta: PRIMERA, abierta: null });
 
@@ -33,19 +35,19 @@ export const paga = (id: string, lotes: number): number => Math.floor(lotes * PR
 /** Cuántos lotes de esos se venden con lo que hay. */
 export const entran = (c: Compra, hay: number): number => Math.min(c.lotes, Math.floor(hay / PRECIOS[c.id]![0]));
 
-export function abrir(lugar: Vec3, existe: (id: string) => boolean, azar: () => number): Abierta {
+export function abrir(lugar: Vec3, existe: (id: string) => boolean, azar: () => number, cosecha = false): Abierta {
   const sacar = <T>(mazo: T[], n: number): T[] => { const l: T[] = []; while (l.length < n && mazo.length) l.push(...mazo.splice(Math.floor(azar() * mazo.length), 1)); return l; };
   const hay = RAREZAS.filter((x) => existe(x.da[0])), fijas = hay.filter((x) => x.siempre);
   return {
-    lugar, baile: false,
-    compras: sacar(BUSCAN.filter((id) => existe(id) && PRECIOS[id]), COMPRAN).map((id) => ({ id, lotes: Math.max(1, Math.round(TRAE / (PRECIOS[id]![1] * PRIMA))) })),
-    ventas: [...fijas, ...sacar(hay.filter((x) => !x.siempre), VENDEN - fijas.length)].map(({ da: [id, cantidad], soles }) => ({ id, cantidad, soles, vendida: false })),
+    lugar, baile: false, ...(cosecha ? { cosecha } : {}),
+    compras: sacar(BUSCAN.filter((id) => existe(id) && PRECIOS[id]), COMPRAN + (cosecha ? DE_MAS : 0)).map((id) => ({ id, lotes: Math.max(1, Math.round((TRAE * (cosecha ? COSECHA : 1)) / (PRECIOS[id]![1] * PRIMA))) })),
+    ventas: [...fijas, ...sacar(hay.filter((x) => !x.siempre), VENDEN + (cosecha ? DE_MAS : 0) - fijas.length)].map(({ da: [id, cantidad], soles }) => ({ id, cantidad, soles, vendida: false })),
   };
 }
 /** Lo de cada mañana. Los días sin mercado del puerto no cuentan. */
-export function amanecer(a: Agenda, lugar: Vec3 | undefined, existe: (id: string) => boolean, azar: () => number): Agenda {
+export function amanecer(a: Agenda, lugar: Vec3 | undefined, existe: (id: string) => boolean, azar: () => number, cosecha = false): Agenda {
   if (!lugar) return { ...a, abierta: null };
-  return a.falta > 1 ? { falta: a.falta - 1, abierta: null } : { falta: CADA, abierta: abrir(lugar, existe, azar) };
+  return a.falta > 1 ? { falta: a.falta - 1, abierta: null } : { falta: CADA, abierta: abrir(lugar, existe, azar, cosecha) };
 }
 
 /** Dónde se paran `n` feriantes: a cielo abierto, cerca del mercado y con lugar entre uno y otro. */
