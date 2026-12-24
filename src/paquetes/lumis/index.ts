@@ -4,7 +4,7 @@ import type { Juego } from '../../motor/juego';
 import type { Paquete } from '../../motor/tipos';
 import { Mariposa } from './mariposa';
 
-const POR_GRUPO = 2, ATRAE = 14, HUYE = 3;
+const POR_GRUPO = 2, ATRAE = 14, HUYE = 3, DUERME = 100;
 
 interface Lumi { cuerpo: THREE.Group; mariposas: Mariposa[]; casa: THREE.Vector3; vel: THREE.Vector3; fase: number }
 
@@ -31,7 +31,9 @@ export default {
         jugador.set(...j.jugador.ojos);
         const conLampara = j.inventario.actual === j.registro.num('base:lampara') && j.inventario.cuenta(j.inventario.actual) > 0;
         for (const l of lumis) {
-          const p = l.cuerpo.position, d = p.distanceTo(jugador), t = seg * 0.25 + l.fase;
+          const p = l.cuerpo.position, d = p.distanceTo(jugador);
+          if (!(l.cuerpo.visible = d < DUERME)) continue;
+          const t = seg * 0.25 + l.fase;
           meta.set(l.casa.x + Math.cos(t) * 5, l.casa.y + Math.sin(t * 2.3) * 1.2, l.casa.z + Math.sin(t * 0.8) * 5);
           if (d < HUYE) meta.copy(p).sub(jugador).normalize().multiplyScalar(6).add(p);
           else if (conLampara && d < ATRAE) meta.copy(jugador);

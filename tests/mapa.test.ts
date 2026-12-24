@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { generar } from '../src/motor/generador';
+import { generar, generarLejos } from '../src/motor/generador';
 import { celda, codigo, deArchivo, desempacar, empacar, aArchivo, type Partida } from '../src/motor/guardado';
 import { Inventario } from '../src/motor/inventario';
-import { ALTO, CENTRO, DESDE, enNucleo, esquina, HASTA, Mundo, NUCLEO, TROZO, trozoEn, TROZOS } from '../src/motor/mundo';
+import { ALTO, CENTRO, DESDE, enAnillo, enNucleo, esquina, HASTA, Mundo, NUCLEO, TROZO, trozoEn, TROZOS, ZONA_VIEJA } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import type { Isla, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
 import type { Corriente } from '../src/paquetes/corrientes/trazado';
+import { TIERRAS } from '../src/paquetes/horizonte/continentes';
 import { ronda } from '../src/paquetes/hondo/ronda';
 
 const registro = crearRegistro(paquetes), hechos = [1, 2, 99].map((s) => ({ s, ...generar(registro, s) }));
-const afuera = (I: Isla) => !enNucleo(I.x, I.z);
+const afuera = (I: Isla) => !enNucleo(I.x, I.z) && !enAnillo(I.x, I.z), { desde: A, hasta: B } = ZONA_VIEJA;
 const inventario = () => new Inventario(registro, { emitir() {} } as never);
 
 describe('el borde del mundo', () => {
@@ -22,7 +23,7 @@ describe('el borde del mundo', () => {
       expect(new Set(lejanas.map((i) => i.bioma!.id)).size).toBe(registro.biomas.length);
       for (const I of lejanas) {
         const R = I.r * 1.2;
-        expect(I.x - R > DESDE && I.x + R < HASTA && I.z - R > DESDE && I.z + R < HASTA).toBe(true);
+        expect(I.x - R > A && I.x + R < B && I.z - R > A && I.z + R < B).toBe(true);
         expect(I.x + R < 0 || I.x - R > NUCLEO || I.z + R < 0 || I.z - R > NUCLEO).toBe(true);
         expect(mundo.cima(I.x, I.z)).toBeGreaterThan(5);
       }
@@ -52,6 +53,41 @@ describe('el borde del mundo', () => {
   });
 });
 
+describe('el anillo de afuera', () => {
+  // Se miran una casa y otro archipiélago.
+  const lejano = { s: 3, l: 2, ...generarLejos(registro, 3, 2) }, todos = [...hechos.map((h) => ({ l: 0, ...h })), lejano];
+  it('no cambia nada de lo que ya estaba: las partidas viejas encajan', () => {
+    const solo = crearRegistro(paquetes);
+    solo.etapas.splice(0, solo.etapas.length, ...solo.etapas.map((e) => ({ ...e, anillo: undefined })).filter((e) => e.id !== 'islas-del-anillo' && e.id !== 'tierras-del-anillo'));
+    for (const { s, l, mundo, islas, datos } of [todos[0]!, lejano]) {
+      const antes = l ? generarLejos(solo, s, l) : generar(solo, s);
+      let distintas = 0;
+      for (let y = 0; y < ALTO; y++) for (let z = A; z < B; z++) for (let x = A; x < B; x++) if (antes.mundo.get(x, y, z) !== mundo.get(x, y, z)) distintas++;
+      expect(distintas, `semilla ${s}`).toBe(0);
+      expect(islas.slice(0, antes.islas.length)).toEqual(antes.islas);
+      // Lo nuevo va siempre al final de cada lista.
+      for (const k of ['ruinas', 'cuevas', 'vecindad', 'liquidos', 'corrientes']) { const v = antes.datos[k] as unknown[]; expect((datos[k] as unknown[]).slice(0, v.length), k).toEqual(v); expect((datos[k] as unknown[]).length, k).toBeGreaterThan(v.length); }
+    }
+  }, 120_000);
+  it('tiene tierras grandes con montañas, islas y pueblos, enteros y sin tocar lo de adentro', () => {
+    for (const { s, islas, mundo, datos } of todos) {
+      const suyas = islas.filter((I) => enAnillo(I.x, I.z)), de = (t: string) => suyas.filter((I) => I.tipo === t);
+      expect(de('vasta')).toHaveLength(TIERRAS);
+      expect(de('grande').length, `semilla ${s}`).toBeGreaterThan(7);
+      expect(de('islote').length, `semilla ${s}`).toBeGreaterThan(30);
+      for (const I of suyas) {
+        const R = I.r * 1.2;
+        expect(I.x - R > DESDE && I.x + R < HASTA && I.z - R > DESDE && I.z + R < HASTA, `${I.tipo} ${I.x},${I.z}`).toBe(true);
+        expect(I.x + R < A || I.x - R > B || I.z + R < A || I.z - R > B, `${I.tipo} ${I.x},${I.z}`).toBe(true);
+        expect(mundo.cima(I.x, I.z)).toBeGreaterThan(5);
+      }
+      const pueblos = datos.vecindad as { nombre: string; centro: Vec3 }[];
+      expect(pueblos.filter((p) => enAnillo(p.centro[0], p.centro[2])).length, `semilla ${s}`).toBeGreaterThanOrEqual(3);
+      expect(new Set(pueblos.map((p) => p.nombre)).size).toBe(pueblos.length);
+    }
+  });
+});
+
 describe('las celdas', () => {
   const m = new Mundo(registro);
   it('van y vuelven, también con coordenadas negativas', () => {
@@ -66,14 +102,14 @@ describe('las celdas', () => {
     expect(celda(m, 160 * 160 * 64 + 5)).toBe(-1);
   });
   it('una partida guarda lo construido en los dos lados y pasa por un archivo', () => {
-    const a = generar(registro, 7).mundo, tabla = registro.num('base:tabla'), puestos: Vec3[] = [[CENTRO, 50, CENTRO], [-60, 40, 200], [250, 12, -90]];
+    const a = generar(registro, 7).mundo, tabla = registro.num('base:tabla'), puestos: Vec3[] = [[CENTRO, 50, CENTRO], [-60, 40, 200], [250, 12, -90], [-190, 40, 340]];
     a.indexar();
     for (const p of puestos) a.cambiar(...p, tabla);
     const p = { version: 1, semilla: 7, ...empacar(registro, a, inventario()), jugador: { pos: [1, 2, 3], yaw: 0, pitch: 0, nacer: [1, 2, 3] }, hora: 0.2, sistemas: {} } as Partida;
     const b = generar(registro, 7).mundo;
     desempacar(registro, b, inventario(), deArchivo(aArchivo(p)));
     for (const q of puestos) expect(b.get(...q)).toBe(tabla);
-    expect(b.cambios.size).toBe(3);
+    expect(b.cambios.size).toBe(puestos.length);
   });
 });
 

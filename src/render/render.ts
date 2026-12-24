@@ -304,9 +304,9 @@ export class Render {
     this.objetos.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) { o.receiveShadow = true; o.castShadow = !o.material.transparent && !diminuto(o, ojos); } });
     this.encierroMeta = encierro(j.mundo, [x, y, z]);
     const cerca = [...j.mundo.luces.values(), ...this.luces]
-      .map((l) => ({ l, d: Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) - l.radio })).sort((a, b) => a.d - b.d);
+      .map((l) => ({ l, d: Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) - l.radio })).filter((c) => c.d < 40).sort((a, b) => a.d - b.d);
     // El primer lugar queda para lo que se lleva en la mano.
-    this.elegidas = [this.deMano, ...cerca.filter((c) => c.d < 40).slice(0, LUCES - 1).map((c) => c.l)];
+    this.elegidas = [this.deMano, ...cerca.slice(0, LUCES - 1).map((c) => c.l)];
     comunes.uLuces.value = this.elegidas.length;
   }
   /** Un bloque con luz también alumbra en la mano, un poco menos que puesto. */

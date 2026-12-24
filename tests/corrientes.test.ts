@@ -26,7 +26,8 @@ describe('corrientes entre islas', () => {
     let llega = 0, total = 0, posibles = 0;
     for (const s of [1, 2, 3, 99]) {
       const { mundo, islas } = generar(registro, s), { corrientes, tramos } = trazar(mundo, islas);
-      posibles += (islas.length - 1) * 2;
+      // Las comarcas son partes de una misma tierra: entre ellas no hay vacío que cruzar.
+      posibles += (islas.filter((I) => I.tipo !== 'comarca').length - 1) * 2;
       for (const { corriente: c, a } of tramos) {
         const j = new Jugador();
         // Entra cayendo por la parte baja, sube y sale hacia la isla.

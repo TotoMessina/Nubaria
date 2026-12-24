@@ -1,5 +1,5 @@
 import { hash2, ruido } from '../../motor/azar';
-import { ALTO, CENTRO, DESDE, HASTA, type Mundo } from '../../motor/mundo';
+import { ALTO, CENTRO, type Mundo } from '../../motor/mundo';
 import type { ContextoGeneracion, DefBioma, Isla } from '../../motor/tipos';
 
 export const ORO = 'horizonte:oro';
@@ -13,12 +13,14 @@ const ROCA = 12, NIEVE = 19;
 /** Medio ancho del río y de su valle, en unidades del ruido que lo dibuja, y radio de isla desde el que hay uno. */
 const RIO = 0.028, VALLE = 0.12, CON_RIO = 40;
 const HONDO = 20;
+/** Cuántas tierras grandes hay en el anillo. */
+export const TIERRAS = 6;
 
 /**
  * Las islas de otro archipiélago. Las `vastas` son las enormes. Adentro llevan `comarcas`, que no agregan tierra:
  * cada una tiene su bioma, y para las etapas que siguen es una isla más donde poner árboles, ruinas, cuevas o un pueblo.
  */
-export function repartir({ islas, azar }: ContextoGeneracion): void {
+export function repartir({ islas, azar, zona: { desde, hasta } }: ContextoGeneracion): void {
   const vastas: Isla[] = [], otras: Isla[] = [], entre = (a: number, b: number) => a + azar() * (b - a);
   const altura = () => 23 + Math.floor(azar() * 5);
   const lejos = (i: Isla, l: Isla[]) => l.every((o) => Math.hypot(o.x - i.x, o.z - i.z) > (o.r + i.r) * 1.14 + 4);
@@ -29,19 +31,35 @@ export function repartir({ islas, azar }: ContextoGeneracion): void {
   else { const n = 5; for (let k = 0; k < n; k++) { const a = giro + (k / n) * Math.PI * 2; vasta(Math.cos(a) * 98, Math.sin(a) * 98, entre(34, 41)); } } // un anillo
   const poner = (cuantas: number, chica: number, varia: number, tipo: string) => {
     for (let t = 0, n = 0; t < 3000 && n < cuantas; t++) {
-      const r = chica + azar() * varia, borde = Math.ceil(r * 1.2) + AIRE, en = () => Math.round(DESDE + borde + azar() * (HASTA - DESDE - 2 * borde));
+      const r = chica + azar() * varia, borde = Math.ceil(r * 1.2) + AIRE, en = () => Math.round(desde + borde + azar() * (hasta - desde - 2 * borde));
       const i: Isla = { x: en(), y: 24 + Math.floor(azar() * 15), z: en(), r, tipo };
       if (lejos(i, vastas) && lejos(i, otras)) { otras.push(i); n++; }
     }
   };
   poner(5, 16, 8, 'grande');
   poner(26, 6, 6, 'islote');
-  // Las comarcas van primero: para saber dónde se está parado, gana la primera que lo contenga.
+  islas.push(...comarcas(vastas, azar), ...vastas, ...otras);
+}
+
+/** Tierras altas a lo largo del anillo, con montañas y dos o tres comarcas cada una. */
+export function tierras({ islas, azar, zona: { desde, hasta, hueco } }: ContextoGeneracion): void {
+  const medio = (hueco!.desde - desde) / 2, lado = hasta - desde - 2 * medio, corre = azar(), vastas: Isla[] = [];
+  for (let k = 0; k < TIERRAS; k++) {
+    // Se da la vuelta por el medio del anillo, con las tierras a la misma distancia una de otra.
+    const t = ((k + corre) / TIERRAS) * 4, a = (t % 1) * lado, [x, z] = ([[a, 0], [lado, a], [lado - a, lado], [0, lado - a]] as const)[Math.floor(t) % 4]!;
+    vastas.push({ x: Math.round(desde + medio + x), y: 23 + Math.floor(azar() * 5), z: Math.round(desde + medio + z), r: 32 + azar() * 3, tipo: 'vasta' });
+  }
+  islas.push(...comarcas(vastas, azar), ...vastas);
+}
+
+/** Van antes que las tierras en la lista de islas: para saber dónde se está parado, gana la primera que lo contenga. */
+function comarcas(vastas: readonly Isla[], azar: () => number): Isla[] {
+  const todas: Isla[] = [];
   for (const V of vastas) for (let t = 0, puestas: Isla[] = []; t < 60; t++) {
     const a = azar() * Math.PI * 2, d = Math.sqrt(azar()) * (V.r - COMARCA * 0.9), i: Isla = { x: Math.round(V.x + Math.cos(a) * d), y: V.y, z: Math.round(V.z + Math.sin(a) * d), r: COMARCA, tipo: 'comarca' };
-    if (puestas.every((o) => Math.hypot(o.x - i.x, o.z - i.z) > ENTRE)) { puestas.push(i); islas.push(i); }
+    if (puestas.every((o) => Math.hypot(o.x - i.x, o.z - i.z) > ENTRE)) { puestas.push(i); todas.push(i); }
   }
-  islas.push(...vastas, ...otras);
+  return todas;
 }
 
 const suave = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };

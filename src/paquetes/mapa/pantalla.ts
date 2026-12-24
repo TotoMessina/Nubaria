@@ -7,7 +7,7 @@ import { pintar } from './terreno';
 
 interface Datos { bitacora: Bitacora; fichas: readonly Ficha[]; lugares: Lugar[] }
 /** Puntos de pantalla por bloque: de lejos, de cerca y al abrir. */
-const LEJOS = 1.2, CERCA = 10, AL_ABRIR = 3.2;
+const LEJOS = 0.9, CERCA = 10, AL_ABRIR = 3.2;
 /** Puntos que puede moverse el mouse para que siga siendo un clic. */
 const TEMBLOR = 4;
 

@@ -68,7 +68,7 @@ export default {
     registrarPozos(r, BALDE, lleno(AGUA));
 
     // Al final, para no caer encima de nada.
-    r.etapa({ id: 'liquidos', orden: 99, borde: 'tambien', generar: (ctx) => brotar(ctx, r, AGUA, LAVA) });
+    r.etapa({ id: 'liquidos', orden: 99, anillo: 'tambien', borde: 'tambien', generar: (ctx) => brotar(ctx, r, AGUA, LAVA) });
 
     let corriente: Corriente | null = null, canales: Canales | null = null, oyendo = false, sabia = false, aire = AIRE, quema = 0, estaba = false, brazada = 0, oido = 0;
     let velo: HTMLElement | undefined, suena: ReturnType<typeof crearFondo> | undefined;

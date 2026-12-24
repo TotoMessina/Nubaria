@@ -5,7 +5,7 @@ import type { Corriente } from '../corrientes/trazado';
 import { GENTES } from './gentes';
 
 export const CAMA = 'vecindad:cama', PUERTA = 'vecindad:puerta', PUESTO = 'vecindad:puesto', MUELLE = 'vecindad:muelle';
-/** Cuántos pueblos, radio del terreno que se empareja, y el de la bajada hasta el suelo de siempre. */
+/** Cuántos pueblos en el borde, y otros tantos en el anillo; radio del terreno que se empareja, y el de la bajada hasta el suelo de siempre. */
 export const PUEBLOS = 4, RADIO = 11, BAJADA = 6;
 /** Cuántos pueblos hay por lo menos, si se puede. Metros al medio desde los que puede faltar suelo, cuántas columnas, y cuánto se busca alrededor del centro de la isla. */
 const MINIMO = 3, FIRME = 7, FALTAN = 45, BUSCA = 11;
@@ -33,12 +33,12 @@ const MATERIAL: Record<string, { pared: string; poste: string; techo: string }> 
 
 /** Va última: todo lo demás ya está en su lugar, así las partidas empezadas no notan más cambio que éste. */
 export function poblar(ctx: ContextoGeneracion, ventanas: boolean): void {
-  const lista: Poblado[] = [], usadas = new Set<Isla>(), grandes = ctx.islas.filter((I) => (I.tipo === 'grande' || I.tipo === 'comarca') && GENTES[I.bioma!.id]);
+  const lista: Poblado[] = [], previos = (ctx.previos.vecindad as Poblado[] | undefined) ?? [], usadas = new Set<Isla>(), grandes = ctx.islas.filter((I) => (I.tipo === 'grande' || I.tipo === 'comarca') && GENTES[I.bioma!.id]);
   // Primero uno en cada tierra; si falta alguna, se repite. Si aun así son pocos, se acepta un lugar con más repisa.
   for (const [repite, faltan, hasta] of [[false, FALTAN, PUEBLOS], [true, FALTAN, PUEBLOS], [true, FALTAN * 3, MINIMO]] as const) for (const I of grandes) {
     const bioma = I.bioma!.id, iguales = lista.filter((p) => p.bioma === bioma).length;
     if (lista.length >= hasta || usadas.has(I) || (iguales && !repite)) continue;
-    const nombre = GENTES[bioma]!.nombres[iguales], p = nombre && asentar(ctx, I, nombre, ventanas, faltan);
+    const nombre = GENTES[bioma]!.nombres[iguales + previos.filter((p) => p.bioma === bioma).length], p = nombre && asentar(ctx, I, nombre, ventanas, faltan);
     if (p) { lista.push(p); usadas.add(I); }
   }
   ctx.datos.vecindad = lista;

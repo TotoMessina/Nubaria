@@ -41,7 +41,7 @@ export default {
     /* ---- Minerales ---- */
     for (const m of MINERALES) r.bloque({ id: m.id as DefBloque['id'], nombre: m.nombre, detalle: m.detalle, pisada: 'dura', arriba: m.color, textura: 'mineral', dureza: m.dureza, pide: m.pide, suelta: { [m.suelta]: 1 } });
     // Después de todo: sólo cambia piedra que haya quedado enterrada.
-    r.etapa({ id: 'minerales', orden: 110, borde: 'tambien', generar: sembrar });
+    r.etapa({ id: 'minerales', orden: 110, anillo: 'tambien', borde: 'tambien', generar: sembrar });
 
     /* ---- Herramientas y armas ---- */
     // Los paquetes de las demás van antes en el abecedario, así que ya están instalados.

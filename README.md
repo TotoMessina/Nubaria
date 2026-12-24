@@ -114,10 +114,11 @@ Para dejar algo desde un paquete: `juego.soltar('base:esquirla', 2, pos)`. Para 
 
 ## Tamaño del mundo
 
-En `motor/mundo.ts`: `NUCLEO` es el archipiélago de siempre, con los faros y los personajes, y `BORDE` son los bloques que se suman a cada lado. El centro queda en `CENTRO`, así que en el borde hay coordenadas negativas: para recorrer el mundo usá `DESDE` y `HASTA`, y para leer `techo`, `mundo.columna(x, z)`.
+En `motor/mundo.ts`: `NUCLEO` es el archipiélago de siempre, con los faros y los personajes, `BORDE` son los bloques que se suman a cada lado y `ANILLO`, los que rodean a todo eso. El centro queda en `CENTRO`, así que en el borde hay coordenadas negativas: para recorrer el mundo usá `DESDE` y `HASTA`, y para leer `techo`, `mundo.columna(x, z)`.
 
-- El mundo se hace en dos vueltas (`motor/generador.ts`). Una etapa sin `borde` sólo corre en el centro; con `borde: 'tambien'` se repite para las islas de afuera, y con `'solo'` corre nada más que ahí. Cuántas islas hay y de qué tamaño está en `islasLejanas`, en `paquetes/archipielago/terreno.ts`.
-- El centro no puede cambiar por algo que se haga en el borde: las partidas guardan sólo las diferencias con el mundo generado. Por lo mismo, cambiar `BORDE` o las islas de afuera descoloca lo que ya se construyó ahí.
+- El mundo se hace en tres vueltas (`motor/generador.ts`): centro, borde y anillo. Una etapa sin `borde` sólo corre en el centro; con `borde: 'tambien'` se repite para las islas de afuera, y con `'solo'` corre nada más que ahí. Cuántas islas hay y de qué tamaño está en `islasLejanas`, en `paquetes/archipielago/terreno.ts`.
+- En el anillo corren sólo las etapas que llevan `anillo`, en casa y en los demás archipiélagos. Una etapa que busca lugar o recorre el mundo usa `ctx.zona`, nunca `DESDE` y `HASTA`: si no, se mete en otra vuelta. `ctx.previos` tiene los `datos` de las vueltas anteriores. Las tierras grandes con montañas salen de `tierras`, en `paquetes/horizonte/continentes.ts`.
+- Lo de adentro no puede cambiar por algo que se haga más afuera: las partidas guardan sólo las diferencias con el mundo generado. Por lo mismo, cambiar `BORDE`, `ANILLO` o las islas de afuera descoloca lo que ya se construyó ahí.
 - Para guardar una celda usá `codigo` y `celda` (`motor/guardado.ts`), nunca el índice, que depende del tamaño del mundo.
 
 ## Otros archipiélagos
@@ -126,7 +127,7 @@ Al llevar el barco hasta el final del mundo se cruza a otro archipiélago, sin l
 
 - Hay uno solo en memoria, `juego.archipielago`. `juego.viajar` guarda el que se deja en la base de datos del navegador (`motor/deposito.ts`) y carga el otro; el de ahora sigue en localStorage. El archivo que se descarga los lleva todos.
 - `viaja`, en un sistema, dice qué pasa con lo que guarda: sin eso, cada archipiélago tiene lo suyo; `true`, va con quien juega; o una función que mezcla las dos cosas. Mientras no se está, allá no pasa el tiempo.
-- Se generan de una sola vuelta, con las etapas que llevan `borde` y las que dicen `lejos: 'solo'`. `ctx.lejos` y `juego.distancia` son los archipiélagos hasta casa.
+- El centro y el borde se generan de una sola vuelta, con las etapas que llevan `borde` y las que dicen `lejos: 'solo'`. `ctx.lejos` y `juego.distancia` son los archipiélagos hasta casa.
 - `paquetes/horizonte/continentes.ts` reparte y levanta las islas enormes (`vasta`), con montañas y ríos. Se dividen en `comarcas`: cada una tiene su bioma, y para las demás etapas es una isla más.
 - Un bioma con `desde` sale sólo lejos y va a `r.lejanos`; `r.tierras` son todos. No cuentan para el contador de biomas ni cambian las islas de casa.
 - Los bloques distintos pueden ser hasta 1023 (`BLOQUES`, en `motor/registro.ts`).
@@ -304,7 +305,7 @@ Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo 
 
 ## Pueblos vecinos
 
-`paquetes/vecindad`: hasta cuatro pueblos de otra gente en las islas grandes del borde, con amistad, trueques, encargos y rutas de barco.
+`paquetes/vecindad`: hasta cuatro pueblos de otra gente en las islas grandes del borde y otros cuatro en el anillo, con amistad, trueques, encargos y rutas de barco.
 
 - `gentes.ts` es la tabla de cada tierra: nombres, lo que ofrecen (`da`), lo que buscan (`quiere`; el primero es su regalo preferido), lo que sólo se hace ahí (`arte`) y lo que dicen. Todo lo que se nombre necesita precio en `pueblo/economia.ts`, y nada puede estar en las dos listas.
 - `trato.ts` son las reglas sin dibujo: puntos de amistad, cuánto rinde un trueque y qué se abre con cada corazón (`VENDE_ARTE`, `ABRE_RUTA`, `MANDA_DOBLE`). `RINDE` queda siempre debajo de lo que recarga el mercader, para que comprar y cambiar no dé ganancia; una prueba lo cuida.

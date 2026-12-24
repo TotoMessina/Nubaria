@@ -1,5 +1,5 @@
 import type { Juego } from '../../motor/juego';
-import { enNucleo } from '../../motor/mundo';
+import { enAnillo, enNucleo } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { Golpeable, Interactuable, Isla, Paquete, Vec3 } from '../../motor/tipos';
 import { idSemilla, plaga } from '../jardin/cultivo';
@@ -207,6 +207,8 @@ export default {
         if (!casas.length) casas = hogares(j.mundo, r, j.islas, j.semilla);
         // Una partida de antes de que hubiera islas en el borde.
         else if (casas.every((h) => enNucleo(h.pos[0], h.pos[2]))) casas = [...casas, ...hogares(j.mundo, r, j.islas, j.semilla).filter((h) => !enNucleo(h.pos[0], h.pos[2]))];
+        // Y una de antes de que hubiera anillo.
+        else if (!casas.some((h) => enAnillo(h.pos[0], h.pos[2]))) casas = [...casas, ...hogares(j.mundo, r, j.islas, j.semilla).filter((h) => enAnillo(h.pos[0], h.pos[2]))];
         vacios.clear();
         grupos = new Map(); gaviotas = []; abejas = []; flores = [];
         puesta = 0; revisar = 0; voz = 5; eraNoche = j.esNoche;

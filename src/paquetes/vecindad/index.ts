@@ -48,7 +48,7 @@ export default {
     r.bloque({ id: FUENTE, nombre: 'Fuente', arriba: '#6fc0d6', lado: '#b4836c', pisada: 'dura', dureza: 0.5, choca: true, modelo: fuente, miniatura: chico(fuente), detalle: `Para una plaza linda. ${hecho}` });
 
     // Después de las cuevas: no mueve nada de lo que ya estaba.
-    r.etapa({ id: 'vecindad', orden: 98, borde: 'solo', generar: (ctx) => poblar(ctx, r.existe('muebles:ventana')) });
+    r.etapa({ id: 'vecindad', orden: 98, anillo: 'tambien', borde: 'solo', generar: (ctx) => poblar(ctx, r.existe('muebles:ventana')) });
     const conocidos = () => vecinos.filter((v) => v.e.conocido);
     r.contador({ id: 'vecindad', etiqueta: 'pueblos amigos', color: CELESTE, valor: () => (conocidos().length ? `${vecinos.filter((v) => v.corazones >= AMIGO).length}/${vecinos.length}` : '') });
     r.lugar({ id: 'vecindad', lista: () => vecinos.map((v) => ({

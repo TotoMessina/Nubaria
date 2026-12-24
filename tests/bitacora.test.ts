@@ -21,7 +21,7 @@ describe('lo explorado', () => {
     b.explorar(DESDE, HASTA);
     expect(b.conoce(DESDE, HASTA - 1)).toBe(true);
     const texto = JSON.stringify(b.guardar());
-    expect(texto.length).toBeLessThan(2000);
+    expect(texto.length).toBeLessThan(3500);
     expect(new Bitacora(JSON.parse(texto)).explorado).toEqual(b.explorado);
   });
   it('si el mundo se agranda, lo explorado queda en su lugar', () => {

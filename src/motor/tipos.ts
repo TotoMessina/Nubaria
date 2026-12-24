@@ -4,7 +4,7 @@ import type { Impacto } from './fisica';
 import type { DefForma } from './formas';
 import type { Juego } from './juego';
 import type { Nivel } from './liquidos';
-import type { Mundo } from './mundo';
+import type { Mundo, Zona } from './mundo';
 import type { Registro } from './registro';
 
 export type Vec3 = [number, number, number];
@@ -163,8 +163,12 @@ export interface ContextoGeneracion {
   azar: () => number;
   num: (id: string) => number;
   islas: Isla[];
-  /** Al hacer el borde, las islas del centro, que ya están terminadas. */
+  /** Las islas de las vueltas anteriores, que ya están terminadas: al hacer el borde, las del centro; al hacer el anillo, todas las demás. */
   vecinas: readonly Isla[];
+  /** Dónde van las islas de esta vuelta. Afuera de la zona no se construye: o es de otra vuelta, o todavía no está hecho. */
+  zona: Zona;
+  /** Lo que dejaron en `datos` las vueltas anteriores. */
+  previos: Readonly<Record<string, unknown>>;
   biomas: readonly DefBioma[];
   /** Archipiélagos de distancia hasta casa: 0 es casa. */
   lejos: number;
@@ -176,6 +180,8 @@ export interface EtapaGeneracion {
   orden: number;
   /** El mundo se hace en dos vueltas: el centro y el borde. Sin esto, sólo corre en el centro. Las listas que deje en `datos` se suman. */
   borde?: 'tambien' | 'solo';
+  /** Hay una última vuelta para el anillo de afuera, en casa y en los demás archipiélagos: corren sólo las etapas que lo dicen. 'solo' es una que no corre en ninguna otra. */
+  anillo?: 'tambien' | 'solo';
   /** Los demás archipiélagos se hacen de una vuelta, con las etapas que llevan `borde`. 'no' la deja afuera; 'solo' es una que no corre en casa. */
   lejos?: 'no' | 'solo';
   generar(ctx: ContextoGeneracion): void;

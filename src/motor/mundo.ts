@@ -5,12 +5,20 @@ import type { Registro } from './registro';
 import type { Vec3 } from './tipos';
 
 /**
- * El mundo va de DESDE a HASTA en x y en z. Las celdas de 0 a NUCLEO son el archipiélago de siempre, y el BORDE
- * que lo rodea se sumó después: por eso hay coordenadas negativas y el centro sigue en el mismo lugar.
+ * El mundo va de DESDE a HASTA en x y en z. Las celdas de 0 a NUCLEO son el archipiélago de siempre. El BORDE que lo
+ * rodea se sumó después, y el ANILLO, alrededor de todo eso, más tarde todavía: por eso hay coordenadas negativas y
+ * el centro sigue en el mismo lugar.
  */
-export const NUCLEO = 160, BORDE = 96, ANCHO = NUCLEO + 2 * BORDE, DESDE = -BORDE, HASTA = NUCLEO + BORDE, CENTRO = NUCLEO / 2;
+export const NUCLEO = 160, BORDE = 96, ANILLO = 96, ANCHO = NUCLEO + 2 * (BORDE + ANILLO), DESDE = -BORDE - ANILLO, HASTA = NUCLEO + BORDE + ANILLO, CENTRO = NUCLEO / 2;
 export const ALTO = 64, TROZO = 16, TROZOS = ANCHO / TROZO;
 export const enNucleo = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < NUCLEO && z < NUCLEO;
+/** Un cuadrado del mundo, de `desde` a `hasta` en x y en z, menos el `hueco` del medio, que ya estaba hecho. */
+export interface Zona { desde: number; hasta: number; hueco?: Zona }
+export const ZONA_CENTRO: Zona = { desde: 0, hasta: NUCLEO }, ZONA_BORDE: Zona = { desde: -BORDE, hasta: NUCLEO + BORDE, hueco: ZONA_CENTRO };
+/** El centro y el borde juntos: lo que medía el mundo antes del anillo, y lo que ocupa la primera vuelta de los demás archipiélagos. */
+export const ZONA_VIEJA: Zona = { desde: -BORDE, hasta: NUCLEO + BORDE }, ZONA_ANILLO: Zona = { desde: DESDE, hasta: HASTA, hueco: ZONA_VIEJA };
+export const enZona = (o: Zona, x: number, z: number): boolean => x >= o.desde && z >= o.desde && x < o.hasta && z < o.hasta && !(o.hueco && enZona(o.hueco, x, z));
+export const enAnillo = (x: number, z: number): boolean => !enZona(ZONA_VIEJA, x, z);
 /** Trozo que contiene una columna, y la esquina de un trozo. */
 export const trozoEn = (x: number, z: number): number => Math.floor((x - DESDE) / TROZO) + TROZOS * Math.floor((z - DESDE) / TROZO);
 export const esquina = (k: number): [x: number, z: number] => [DESDE + (k % TROZOS) * TROZO, DESDE + Math.floor(k / TROZOS) * TROZO];
@@ -26,6 +34,8 @@ export class Mundo {
   /** Lo mismo, pero sin contar lo que deja pasar la luz: hasta dónde llega el cielo. */
   readonly cielo = new Int16Array(ANCHO * ANCHO).fill(-1);
   readonly luces = new Map<number, Luz>();
+  /** Las de `luces` que protegen. Van aparte porque son pocas: casi todas las luces son esquirlas sueltas. */
+  private readonly fuertes = new Map<number, Luz>();
   /** Celdas con bloques de forma propia (plantas), y un contador que sube cuando cambian. */
   readonly sueltos = new Map<number, number>();
   versionSueltos = 0;
@@ -76,8 +86,8 @@ export class Mundo {
 
   /** Una luz fuerte (lámpara, faro…) que alcance ese punto, o null. */
   luzFuerte([x, y, z]: Vec3, margen = 0): Luz | null {
-    for (const l of this.luces.values())
-      if (l.radio >= LUZ_FUERTE && Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) < l.radio + margen) return l;
+    for (const l of this.fuertes.values())
+      if (Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) < l.radio + margen) return l;
     return null;
   }
 
@@ -123,6 +133,7 @@ export class Mundo {
   /** Recalcula alturas y luces de todo el mundo y marca todo para dibujar. */
   indexar(): void {
     this.luces.clear();
+    this.fuertes.clear();
     this.sueltos.clear();
     this.versionSueltos++;
     this.liquidos.clear();
@@ -142,7 +153,11 @@ export class Mundo {
     const luz = this.registro.bloques[this.celdas[i]!]?.luz;
     // Un charco que alumbra lo hace desde sus esquinas: una luz por celda taparía a todas las demás.
     const repetida = nivel && (this.liquido(x - 1, y, z)?.def === nivel.def || this.liquido(x, y, z - 1)?.def === nivel.def || nivel.clase === 'cae');
-    if (luz && !repetida) this.luces.set(i, { pos: [x + 0.5, y + 0.5, z + 0.5], ...luz });
-    else this.luces.delete(i);
+    this.luces.delete(i);
+    this.fuertes.delete(i);
+    if (!luz || repetida) return;
+    const una: Luz = { pos: [x + 0.5, y + 0.5, z + 0.5], ...luz };
+    this.luces.set(i, una);
+    if (una.radio >= LUZ_FUERTE) this.fuertes.set(i, una);
   }
 }

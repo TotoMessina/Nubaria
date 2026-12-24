@@ -72,7 +72,7 @@ export default {
     r.receta({ da: FAROL, cantidad: 1, pide: { [CRISTAL]: 3, 'base:ladrillo': 1 } });
 
     // Después de todo lo demás: así, tapar las cuevas deja el mundo exactamente como era sin ellas.
-    r.etapa({ id: 'cuevas', orden: 95, borde: 'tambien', generar: cavarCuevas });
+    r.etapa({ id: 'cuevas', orden: 95, anillo: 'tambien', borde: 'tambien', generar: cavarCuevas });
     r.contador({ id: 'cuevas', etiqueta: 'cuevas', color: '#b7a6f2', valor: (j) => (cuevas.length ? `${cuevas.filter((c) => !cerrado(j, c)).length}/${cuevas.length}` : '–') });
 
     const sacarArana = (j: Juego, a: VivaArana) => { j.render.objetos.remove(a.figura.objeto); a.figura.liberar(); j.golpeables.delete(a.blanco); };

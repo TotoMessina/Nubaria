@@ -1,4 +1,5 @@
 import type { Juego } from '../../motor/juego';
+import { enAnillo } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { DefBloque, Golpeable, Interactuable, Lugar, Paquete, Vec3 } from '../../motor/tipos';
 import { apoyar } from '../fauna/lugares';
@@ -28,7 +29,7 @@ const UNA: Record<Especie, { una: string; cria: string; de: string }> = {
   vacas: { una: 'la vaca', cria: 'el ternero', de: 'leche' }, ovejas: { una: 'la oveja', cria: 'el cordero', de: 'lana' }, cabras: { una: 'la cabra', cria: 'el cabrito', de: 'leche' },
 };
 interface Viva { dato: Res; logica: DeTierra; figura: FiguraRes; blanco: Golpeable; charla: Interactuable }
-interface Datos { reses?: Res[]; compost: [pos: string, Compost][]; comida: [pos: string, Record<string, number>][]; vistos: string[] }
+interface Datos { reses?: Res[]; /** Falta en partidas de antes de que hubiera anillo. */ anillo?: boolean; compost: [pos: string, Compost][]; comida: [pos: string, Record<string, number>][]; vistos: string[] }
 
 const lejos = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 const mayuscula = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -235,12 +236,13 @@ export default {
 
     r.sistema({
       id: 'granja',
-      guardar: (): Datos => ({ reses: reses.map((x) => ({ ...x, pos: [...x.pos], casa: [...x.casa] })), compost: [...compost].filter(([, c]) => c.puntos || c.abono).map(([k, c]) => [k, { ...c }]), comida: [...comida].filter(([, c]) => total(c)).map(([k, c]) => [k, { ...c }]), vistos: [...vistos] }),
+      guardar: (): Datos => ({ anillo: true, reses: reses.map((x) => ({ ...x, pos: [...x.pos], casa: [...x.casa] })), compost: [...compost].filter(([, c]) => c.puntos || c.abono).map(([k, c]) => [k, { ...c }]), comida: [...comida].filter(([, c]) => total(c)).map(([k, c]) => [k, { ...c }]), vistos: [...vistos] }),
       cargar(_, d) { guardado = d as Datos; },
       viaja: (d, alla) => ({ compost: [], comida: [], ...(alla as Datos | undefined), vistos: (d as Datos).vistos }),
       iniciar(j) {
         juego = j;
-        reses = guardado?.reses ?? manadas(j.mundo, r, j.islas, j.semilla);
+        const parte = (afuera: boolean) => manadas(j.mundo, r, j.islas.filter((I) => enAnillo(I.x, I.z) === afuera), afuera ? ~j.semilla : j.semilla);
+        reses = [...(guardado?.reses ?? parte(false)), ...(guardado?.reses && guardado.anillo ? [] : parte(true))];
         compost = new Map(guardado?.compost);
         comida = new Map((guardado?.comida ?? []).map(([k, c]) => [k, Object.fromEntries(Object.entries(c).filter(([id]) => r.existe(id)))]));
         vistos = new Set(guardado?.vistos);

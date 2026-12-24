@@ -1,34 +1,47 @@
 import { crearAzar, hashTexto } from './azar';
-import { Mundo } from './mundo';
+import { Mundo, ZONA_ANILLO, ZONA_BORDE, ZONA_CENTRO, ZONA_VIEJA, type Zona } from './mundo';
 import type { Registro } from './registro';
 import type { EtapaGeneracion, Isla } from './tipos';
 
-/** Cambia la semilla del borde, para que no repita los dibujos del centro. */
-const DEL_BORDE = 0x5bd1e995;
+/** Cambian la semilla del borde y la del anillo, para que no repitan los dibujos del centro. */
+const DEL_BORDE = 0x5bd1e995, DEL_ANILLO = 0x1b873593;
 
-/**
- * Primero se hace el centro completo y después el borde, con islas y datos propios. Así el centro sale siempre
- * igual, y las partidas de antes de que existiera el borde siguen encajando.
- */
-export function generar(registro: Registro, semilla: number) {
-  const mundo = new Mundo(registro), islas: Isla[] = [], datos: Record<string, unknown> = {};
-  const hacer = (etapas: EtapaGeneracion[], s: number, suyas: Isla[], suyos: Record<string, unknown>, vecinas: Isla[]) => {
-    for (const e of etapas)
-      e.generar({ mundo, semilla: s, islas: suyas, vecinas, datos: suyos, num: (id) => registro.num(id), biomas: registro.biomas, lejos: 0, azar: crearAzar(s ^ hashTexto(e.id)) });
-  };
-  hacer(registro.etapas.filter((e) => e.borde !== 'solo' && e.lejos !== 'solo'), semilla, islas, datos, []);
-  const lejanas: Isla[] = [], mas: Record<string, unknown> = {};
-  hacer(registro.etapas.filter((e) => e.borde), semilla ^ DEL_BORDE, lejanas, mas, islas);
-  islas.push(...lejanas);
-  for (const [k, v] of Object.entries(mas)) datos[k] = Array.isArray(v) && Array.isArray(datos[k]) ? [...datos[k], ...v] : v;
-  return { mundo, islas, datos };
+/** Un mundo que se hace en vueltas, de adentro hacia afuera. Cada vuelta tiene islas y datos propios, y al terminar se suman a los demás. */
+class Obra {
+  readonly mundo: Mundo;
+  readonly islas: Isla[] = [];
+  readonly datos: Record<string, unknown> = {};
+  constructor(private registro: Registro, private lejos: number) { this.mundo = new Mundo(registro); }
+
+  vuelta(zona: Zona, semilla: number, toca: (e: EtapaGeneracion) => unknown): void {
+    const { registro, mundo, lejos } = this, islas: Isla[] = [], datos: Record<string, unknown> = {}, vecinas = [...this.islas], previos = { ...this.datos };
+    const biomas = lejos ? registro.tierras.filter((b) => (b.desde ?? 0) <= lejos) : registro.biomas;
+    for (const e of registro.etapas) if (toca(e))
+      e.generar({ mundo, semilla, zona, islas, vecinas, datos, previos, num: (id) => registro.num(id), biomas, lejos, azar: crearAzar(semilla ^ hashTexto(e.id)) });
+    this.islas.push(...islas);
+    for (const [k, v] of Object.entries(datos)) this.datos[k] = Array.isArray(v) && Array.isArray(previos[k]) ? [...previos[k], ...v] : v;
+  }
+  anillo(semilla: number) {
+    this.vuelta(ZONA_ANILLO, semilla ^ DEL_ANILLO, (e) => e.anillo);
+    const { mundo, islas, datos } = this;
+    return { mundo, islas, datos };
+  }
 }
 
-/** Otro archipiélago, a `lejos` de casa. Es todo nuevo, así que va de una sola vuelta. */
+/**
+ * Primero se hace el centro completo, después el borde y al final el anillo. Así lo de adentro sale siempre igual,
+ * y las partidas de antes de que existiera lo de afuera siguen encajando.
+ */
+export function generar(registro: Registro, semilla: number) {
+  const o = new Obra(registro, 0);
+  o.vuelta(ZONA_CENTRO, semilla, (e) => e.borde !== 'solo' && e.lejos !== 'solo' && e.anillo !== 'solo');
+  o.vuelta(ZONA_BORDE, semilla ^ DEL_BORDE, (e) => e.borde);
+  return o.anillo(semilla);
+}
+
+/** Otro archipiélago, a `lejos` de casa. Es todo nuevo, así que el centro y el borde van de una sola vuelta. */
 export function generarLejos(registro: Registro, semilla: number, lejos: number): ReturnType<typeof generar> {
-  const mundo = new Mundo(registro), islas: Isla[] = [], datos: Record<string, unknown> = {};
-  const biomas = registro.tierras.filter((b) => (b.desde ?? 0) <= lejos);
-  for (const e of registro.etapas) if (e.lejos === 'solo' || (e.borde && e.lejos !== 'no'))
-    e.generar({ mundo, semilla, islas, vecinas: [], datos, num: (id) => registro.num(id), biomas, lejos, azar: crearAzar(semilla ^ hashTexto(e.id)) });
-  return { mundo, islas, datos };
+  const o = new Obra(registro, lejos);
+  o.vuelta(ZONA_VIEJA, semilla, (e) => e.lejos === 'solo' || (e.borde && e.lejos !== 'no'));
+  return o.anillo(semilla);
 }

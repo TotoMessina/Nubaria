@@ -179,6 +179,7 @@ function camino(obra: Obra, cofre: Vec3, hueco: Set<number>, [bx, bz]: [number, 
 
 /** Deja el mundo como si no hubiera cuevas, sin tocar lo que haya cambiado quien juega. */
 export function tapar(m: Mundo, cuevas: Cueva[]): void {
-  for (const { antes } of cuevas) for (const [i, num] of antes) if (!m.cambios.has(i)) m.celdas[i] = num;
+  // De la última a la primera: en una tierra grande dos cuevas pueden tocarse.
+  for (const { antes } of [...cuevas].reverse()) for (const [i, num] of antes) if (!m.cambios.has(i)) m.celdas[i] = num;
   m.indexar();
 }

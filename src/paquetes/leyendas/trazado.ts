@@ -1,5 +1,5 @@
 import { hash2 } from '../../motor/azar';
-import { ALTO, ANCHO, DESDE, HASTA, NUCLEO, type Mundo } from '../../motor/mundo';
+import { ALTO, ANCHO, DESDE, HASTA, type Mundo } from '../../motor/mundo';
 import type { ContextoGeneracion, Isla, Vec3 } from '../../motor/tipos';
 import type { Corriente } from '../corrientes/trazado';
 import { CAMPANA, PETALOS, POLEN, TALLO, TOLDO, type Cual } from './historias';
@@ -235,12 +235,12 @@ function jardin({ num, semilla }: ContextoGeneracion, l: Lapiz, id: Cual): Sitio
 }
 
 /** Un lugar en el aire, lejos de todo. Si está muy lleno, se acepta un poco más cerca. */
-function hueco({ azar, islas, vecinas, datos }: ContextoGeneracion, sitios: Sitio[]): Vec3 | null {
+function hueco({ azar, islas, vecinas, datos, zona: { desde, hasta, hueco: centro } }: ContextoGeneracion, sitios: Sitio[]): Vec3 | null {
   const todas = [...islas, ...vecinas], aires = (datos.corrientes as Corriente[] | undefined) ?? [], pueblos = (datos.vecindad as { centro: Vec3 }[] | undefined) ?? [], margen = 24;
   for (const aire of [AIRE, AIRE - 3]) {
     for (let t = 0; t < 4000; t++) {
-      const x = Math.round(DESDE + margen + azar() * (HASTA - DESDE - 2 * margen)), z = Math.round(DESDE + margen + azar() * (HASTA - DESDE - 2 * margen)), y = 33 + Math.floor(azar() * 6);
-      if (Math.max(-x, x - NUCLEO, -z, z - NUCLEO) < 18 || todas.some((I) => Math.hypot(I.x - x, I.z - z) < I.r * 1.2 + aire) || aires.some((a) => Math.hypot(a.x - x, a.z - z) < aire + a.radio) || [...pueblos, ...sitios].some((p) => Math.hypot(p.centro[0] - x, p.centro[2] - z) < DE_PUEBLO)) continue;
+      const x = Math.round(desde + margen + azar() * (hasta - desde - 2 * margen)), z = Math.round(desde + margen + azar() * (hasta - desde - 2 * margen)), y = 33 + Math.floor(azar() * 6);
+      if ((centro && Math.max(centro.desde - x, x - centro.hasta, centro.desde - z, z - centro.hasta) < 18) || todas.some((I) => Math.hypot(I.x - x, I.z - z) < I.r * 1.2 + aire) || aires.some((a) => Math.hypot(a.x - x, a.z - z) < aire + a.radio) || [...pueblos, ...sitios].some((p) => Math.hypot(p.centro[0] - x, p.centro[2] - z) < DE_PUEBLO)) continue;
       return [x, y, z];
     }
   }

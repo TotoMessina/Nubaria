@@ -89,7 +89,7 @@ export default {
     });
     r.receta({ da: 'jardin:azada', cantidad: 1, pide: { 'base:tronco': 2, 'base:pizarra': 2 } });
 
-    r.etapa({ id: 'silvestres', orden: 70, borde: 'tambien', generar: silvestres });
+    r.etapa({ id: 'silvestres', orden: 70, anillo: 'tambien', borde: 'tambien', generar: silvestres });
 
     let cultivo: Cultivo | null = null, guardado: [number, number][] = [], espera = 1, oyendo = false, labranza: Labranza | null = null, labradas = 0, caia = 0, piso = false;
     let cargada: { labradas: number; avisos: string[] } | null = null;

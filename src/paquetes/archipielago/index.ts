@@ -1,11 +1,11 @@
 import type { Paquete } from '../../motor/tipos';
 import { asignarBiomas, BIOMA_INICIAL, decorar, descubrimientos } from './biomas';
 import { arboles, brotes } from './decoracion';
-import { islaCentral, islasLejanas, islotes, terreno } from './terreno';
+import { islaCentral, islasDelAnillo, islasLejanas, islotes, terreno } from './terreno';
 
 /**
  * Forma del mundo. Las etapas van por orden:
- * Después se repiten, las que llevan `borde`, para las islas que rodean al archipiélago.
+ * Después se repiten, las que llevan `borde`, para las islas que rodean al archipiélago, y las que llevan `anillo`, para las de más afuera.
  *   0–24 decidir dónde hay islas · 25 repartir biomas · 30 terreno · 40+ poner cosas encima
  */
 export default {
@@ -15,10 +15,11 @@ export default {
     r.etapa({ id: 'isla-central', orden: 0, generar: islaCentral });
     r.etapa({ id: 'islotes', orden: 20, generar: islotes });
     r.etapa({ id: 'islas-lejanas', orden: 22, borde: 'solo', lejos: 'no', generar: islasLejanas });
-    r.etapa({ id: 'biomas', orden: 25, borde: 'tambien', generar: asignarBiomas });
-    r.etapa({ id: 'terreno', orden: 30, borde: 'tambien', generar: terreno });
-    r.etapa({ id: 'decoracion', orden: 40, borde: 'tambien', generar: decorar });
-    r.etapa({ id: 'brotes', orden: 50, borde: 'tambien', generar: brotes });
+    r.etapa({ id: 'islas-del-anillo', orden: 23, anillo: 'solo', generar: islasDelAnillo });
+    r.etapa({ id: 'biomas', orden: 25, anillo: 'tambien', borde: 'tambien', generar: asignarBiomas });
+    r.etapa({ id: 'terreno', orden: 30, anillo: 'tambien', borde: 'tambien', generar: terreno });
+    r.etapa({ id: 'decoracion', orden: 40, anillo: 'tambien', borde: 'tambien', generar: decorar });
+    r.etapa({ id: 'brotes', orden: 50, anillo: 'tambien', borde: 'tambien', generar: brotes });
     r.bioma({
       id: BIOMA_INICIAL, nombre: 'Bosque Paraguas', aire: '#ffedb8',
       suelo: { cima: 'base:musgo', relleno: 'base:arcilla', fondo: 'base:pizarra' }, decorar: arboles,

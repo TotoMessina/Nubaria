@@ -1,10 +1,12 @@
 import { hash2, ruido } from '../../motor/azar';
-import { CENTRO, DESDE, HASTA, NUCLEO } from '../../motor/mundo';
+import { CENTRO, NUCLEO } from '../../motor/mundo';
 import type { ContextoGeneracion } from '../../motor/tipos';
 
 const ISLOTES = 15, MARGEN = 12;
 /** En el borde: islas grandes, donde entra un pueblo entero, y otras chicas entre medio. */
 const GRANDES = 9, CHICAS = 30;
+/** Lo mismo en el anillo, además de las tierras grandes que pone `horizonte`. */
+const GRANDES_ANILLO = 11, CHICAS_ANILLO = 40;
 /** Aire que se deja hasta el fin del mundo y hasta el centro. */
 const AIRE = 4;
 
@@ -21,24 +23,27 @@ export function islotes({ islas, azar }: ContextoGeneracion): void {
   }
 }
 
-/** Las del borde, siempre afuera del centro: ahí puede haber cosas construidas en partidas de antes. */
-export function islasLejanas({ islas, azar }: ContextoGeneracion): void {
+export const islasLejanas = (ctx: ContextoGeneracion): void => rodear(ctx, GRANDES, CHICAS);
+export const islasDelAnillo = (ctx: ContextoGeneracion): void => rodear(ctx, GRANDES_ANILLO, CHICAS_ANILLO);
+
+/** Siempre afuera de lo que ya estaba: ahí puede haber cosas construidas en partidas de antes. */
+function rodear({ islas, azar, zona: { desde, hasta, hueco } }: ContextoGeneracion, grandes: number, chicas: number): void {
   const poner = (cuantas: number, chica: number, varia: number, tipo: string) => {
     for (let t = 0, n = 0; t < 4000 && n < cuantas; t++) {
-      const r = chica + azar() * varia, aire = Math.ceil(r * 1.2) + AIRE, en = () => Math.round(DESDE + aire + azar() * (HASTA - DESDE - 2 * aire));
+      const r = chica + azar() * varia, aire = Math.ceil(r * 1.2) + AIRE, en = () => Math.round(desde + aire + azar() * (hasta - desde - 2 * aire));
       const i = { x: en(), y: 25 + Math.floor(azar() * 15), z: en(), r, tipo };
-      if (Math.max(-i.x, i.x - NUCLEO, -i.z, i.z - NUCLEO) < aire) continue;
+      if (hueco && Math.max(hueco.desde - i.x, i.x - hueco.hasta, hueco.desde - i.z, i.z - hueco.hasta) < aire) continue;
       if (islas.every((o) => Math.hypot(o.x - i.x, o.z - i.z) > (o.r + i.r) * 1.12 + 3)) { islas.push(i); n++; }
     }
   };
-  poner(GRANDES, 16, 7, 'grande');
-  poner(CHICAS, 6, 6, 'islote');
+  poner(grandes, 16, 7, 'grande');
+  poner(chicas, 6, 6, 'islote');
 }
 
 export function terreno({ islas, mundo, num, semilla: s }: ContextoGeneracion): void {
   const esquirla = num('base:esquirla');
   for (const I of islas) {
-    if (I.tipo === 'vasta' || I.tipo === 'comarca') continue; // las hace `continentes`
+    if (I.tipo === 'vasta' || I.tipo === 'comarca') continue; // las hace `horizonte`
     const suelo = I.bioma!.suelo, cimaB = num(suelo.cima), relleno = num(suelo.relleno), piedra = num(suelo.fondo);
     const R = Math.ceil(I.r * 1.2);
     for (let z = I.z - R; z <= I.z + R; z++) for (let x = I.x - R; x <= I.x + R; x++) {

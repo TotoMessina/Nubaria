@@ -1,5 +1,5 @@
 import { hash2 } from '../../motor/azar';
-import { DESDE, enNucleo, HASTA, ALTO } from '../../motor/mundo';
+import { ALTO, enZona } from '../../motor/mundo';
 import type { Color, ContextoGeneracion } from '../../motor/tipos';
 
 export interface Mineral {
@@ -42,14 +42,13 @@ export function elegir(lista: readonly Mineral[], hondo: number, azar: number): 
  * Cambia piedra enterrada por vetas. Corre al final y no toca nada más: ni lo construido, ni el aire, ni la superficie.
  * Así las partidas empezadas también tienen minerales donde todavía no cavaron.
  */
-export function sembrar({ mundo: m, num, semilla, vecinas, lejos, datos }: ContextoGeneracion): void {
+export function sembrar({ mundo: m, num, semilla, zona, datos }: ContextoGeneracion): void {
   const piedra = num('base:pizarra'), hay = MINERALES.map((x) => ({ x, n: num(x.id) }));
   const ajeno = new Set(((datos.vecindad as { obra?: [number, number][] }[] | undefined) ?? []).flatMap((p) => (p.obra ?? []).map(([i]) => i)));
   /** Roca de verdad: con una sola cara al aire como mucho, así no cae en una pared angosta. */
   const roca = (x: number, y: number, z: number) => m.get(x, y, z) === piedra && !ajeno.has(m.indice(x, y, z)) && LADOS.filter(([a, b, c]) => !m.solido(x + a, y + b, z + c)).length < 2;
-  const centro = !lejos && !vecinas.length;
-  for (let y = 0; y < ALTO; y += CASILLA) for (let cz = DESDE; cz < HASTA; cz += CASILLA) for (let cx = DESDE; cx < HASTA; cx += CASILLA) {
-    if (!lejos && enNucleo(cx, cz) !== centro) continue;
+  for (let y = 0; y < ALTO; y += CASILLA) for (let cz = zona.desde; cz < zona.hasta; cz += CASILLA) for (let cx = zona.desde; cx < zona.hasta; cx += CASILLA) {
+    if (!enZona(zona, cx, cz)) continue;
     const s = semilla + y * 131, h = hash2(cx, cz, s);
     if (h > CHANCE) continue;
     let x = cx + Math.floor(hash2(cx, cz, s + 1) * CASILLA), b = y + Math.floor(hash2(cx, cz, s + 2) * CASILLA), z = cz + Math.floor(hash2(cx, cz, s + 3) * CASILLA);
@@ -58,7 +57,7 @@ export function sembrar({ mundo: m, num, semilla, vecinas, lejos, datos }: Conte
     if (!que) continue;
     const n = hay.find((o) => o.x === que)!.n, largo = 1 + Math.floor(hash2(cx, cz, s + 5) * que.veta);
     for (let k = 0; k < largo; k++) {
-      if (!lejos && enNucleo(x, z) !== centro) break;
+      if (!enZona(zona, x, z)) break;
       if (roca(x, b, z) && m.cima(x, z) - b >= TAPADO) m.poner(x, b, z, n);
       const [dx, dy, dz] = LADOS[Math.floor(hash2(cx + k * 7, cz - k * 3, s + 6) * 6)]!;
       x += dx; b += dy; z += dz;
