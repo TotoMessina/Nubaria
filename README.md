@@ -111,6 +111,8 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 
 - Algo que lleva a quien juega implementa `Montura` (`motor/jugador.ts`): se pone en `jugador.montura` y reemplaza a caminar hasta que vuelve a `null`. Lo usan el ciervo y el barco.
 - `paquetes/barco`: `nave.ts` tiene velocidad, giro, límites y choques, sin dibujo. Necesita `cofres` por los engranajes.
+- `paquetes/botes`: `bote.ts` tiene las reglas, sin dibujo. `superficie` dice dónde hay agua para flotar; en un canal el bote va por el medio (`porCanal`), y cargado lo lleva la corriente (`DERIVA`).
+- El casco no puede pasar de 0,36 a cada lado por debajo del borde de un canal: si no, lo atraviesa. Entran `CUPO` cosas en el cajón.
 
 ## Pesca
 
