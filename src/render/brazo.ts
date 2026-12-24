@@ -1,4 +1,4 @@
-import type { BufferGeometry } from 'three';
+import { TorusGeometry, type BufferGeometry } from 'three';
 import { en, esfera, lomo, miembro, piel } from './animales';
 import { unir, type Tres } from './piezas';
 
@@ -73,3 +73,11 @@ export function tieneMango(g: BufferGeometry): boolean {
   }
   return alcanza;
 }
+
+/** Rueda de timón con manijas, mirando hacia +z y con el centro en el origen. `radio` es el del aro. */
+export const rueda = (radio: number): BufferGeometry => unir(
+  piel(new TorusGeometry(radio, 0.021, 9, 48), '#6d4a2e', 0.12),
+  piel(new TorusGeometry(radio * 0.93, 0.008, 6, 48).translate(0, 0, 0.014), '#b88a3e', 0.05),
+  ...Array.from({ length: 8 }, (_, i) => piel(miembro([[0, 0.03, 0, 0.017], [0, radio * 0.5, 0, 0.022], [0, radio, 0, 0.015], [0, radio + 0.05, 0, 0.021], [0, radio + 0.11, 0, 0.012]], 8, 14).rotateZ(((i + 0.5) / 8) * Math.PI * 2), '#8a5f3a', 0.12)),
+  piel(en(esfera(0.055, 12), [0, 0, 0], [1, 1, 0.7]), '#b88a3e', 0.05),
+);

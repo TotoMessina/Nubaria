@@ -255,14 +255,22 @@ export class Juego {
   usar(): void {
     this.esperaColocar = 0.28;
     this.buscarCharla();
-    if (this.aQuien) return this.aQuien.alUsar(this);
+    if (this.aQuien) {
+      // Antes de usarlo: después puede no quedar nada en la mano.
+      const { gesto } = this.aQuien;
+      if (gesto) this.render.gesto(gesto);
+      return this.aQuien.alUsar(this);
+    }
     const r = this.apuntar();
     if (r && this.registro.def(r.num).alUsar?.(this, r.pos)) { this.esperaColocar = 0.8; return; }
-    const num = this.inventario.actual, enMano = this.registro.bloques[num]?.enMano;
+    const num = this.inventario.actual, vida = this.salud.vida, enMano = this.registro.bloques[num]?.enMano;
     if (enMano) {
       this.esperaColocar = 0.8;
       if (!this.inventario.cuenta(num)) this.avisar(`No te queda ${this.registro.def(num).nombre.toLowerCase()}.`, 1500);
-      else if (enMano(this, r)) this.inventario.gastar(num);
+      else if (enMano(this, r)) {
+        this.inventario.gastar(num);
+        if (this.salud.vida > vida) this.render.gesto('come');
+      }
       return;
     }
     if (!r || this.registro.bloques[num]?.herramienta) return;

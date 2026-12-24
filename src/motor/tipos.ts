@@ -141,12 +141,17 @@ export interface Paquete {
 
 export type Estado = 'menu' | 'juego' | 'taller' | 'caido' | 'dialogo';
 
+/** Lo que hacen las manos: comer lo que se lleva, ofrecerlo o acariciar. */
+export type Gesto = 'come' | 'da' | 'acaricia';
+
 /** Alguien o algo que responde al clic derecho. Agregalo a juego.interactuables. */
 export interface Interactuable {
   centro(): Vec3;
   radio: number;
   /** Lo que se lee al apuntarle, por ejemplo "Hablar con Tila". */
   rotulo: string;
+  /** Cómo se mueven las manos al usarlo. */
+  gesto?: Gesto;
   alUsar(juego: Juego): void;
 }
 

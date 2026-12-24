@@ -4,7 +4,7 @@ import type { Juego } from '../motor/juego';
 import { encierro } from '../motor/encierro';
 import { TROZOS, type Luz } from '../motor/mundo';
 import type { Registro } from '../motor/registro';
-import type { Vec3 } from '../motor/tipos';
+import type { Gesto, Vec3 } from '../motor/tipos';
 import { Acabado } from './acabado';
 import { DibujoCaidos } from './caidos';
 import { Iconos } from './iconos';
@@ -105,6 +105,9 @@ export class Render {
     this.escena.add(this.mano.ancla, this.sueltos.objeto, this.caidos.objeto, cielo, this.objetos, this.contorno, this.particulas.objeto, this.solLuz, this.solLuz.target, this.cieloLuz);
     this.aplicarCalidad();
   }
+
+  /** Hace un gesto con las manos, una sola vez. */
+  gesto(g: Gesto): void { this.mano.hacer(g); }
 
   /** Imagen de un objeto para los menús. */
   icono(num: number): string { return this.iconos.de(this.gl, num); }

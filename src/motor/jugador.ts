@@ -7,6 +7,12 @@ import type { Bloque, Vec3 } from './tipos';
 export interface Intencion { lateral: number; avance: number; salta: boolean; corre: boolean; agacha?: boolean }
 /** Algo que lleva a quien juega: un animal, un barco. Mientras está puesto, reemplaza a caminar. */
 export interface Montura {
+  /** Dónde van las manos libres: al timón o a la crin. Si no está, siguen como siempre. */
+  readonly manos?: 'timon' | 'crin';
+  /** Cuánto dobla, de −1 a 1, para girar el timón. */
+  readonly vira?: number;
+  /** Hacia dónde apunta, como el `yaw` de quien juega. */
+  readonly rumbo?: number;
   /** Se mueve y deja a quien juega en su lugar: `pos`, `vel` y `enSuelo`. */
   llevar(j: Jugador, m: Mundo, i: Intencion, dt: number): void;
 }

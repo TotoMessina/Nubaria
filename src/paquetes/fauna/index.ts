@@ -65,6 +65,7 @@ export default {
           centro: () => logica.centro,
           get radio() { return logica.animo !== 'huye' && (!gallina || gusta.gallinas(enMano(j))) ? 0.45 : 0; },
           get rotulo() { return gallina ? 'Darle semillas' : gusta.conejos(enMano(j)) ? 'Convidarle al conejo' : 'Acariciar al conejo'; },
+          get gesto() { return gallina || gusta.conejos(enMano(j)) ? 'da' : 'acaricia'; },
           alUsar(juego) {
             corazones(juego, logica.centro);
             if (gallina) {
