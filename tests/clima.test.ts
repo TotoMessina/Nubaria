@@ -31,6 +31,13 @@ describe('pronóstico', () => {
     for (let k = 0; k < 300; k++) p.avanzar(0.1);
     expect(p.ahora.lluvia).toBeGreaterThan(0.95);
   });
+  it('elegido a mano cambia en el momento y no se va enseguida', () => {
+    const p = new Pronostico(crearAzar(1));
+    p.imponer('lluvia');
+    expect(p.ahora.lluvia).toBe(climas.lluvia!.lluvia);
+    for (let k = 0; k < 6000; k++) expect(p.avanzar(0.1)).toBe(false);
+    expect(p.actual).toBe('lluvia');
+  });
 });
 
 describe('viento', () => {

@@ -6,6 +6,9 @@ import { Precipitacion } from './precipitacion';
 import { Pronostico } from './pronostico';
 import { elegirBlanco, PARARRAYOS, Rayo } from './rayo';
 
+/** Horas a las que llevan los botones: la mañana, y la noche ya cerrada. */
+const DIA = 0.12, NOCHE = 0.65;
+
 interface Guardado { actual: string; queda: number; rumbo: number }
 
 export default {
@@ -22,6 +25,22 @@ export default {
       id: 'clima', etiqueta: '', color: '#cfe6f5',
       valor: (j) => (pron.actual === 'lluvia' && biomaActual(j)?.precipitacion?.nombre) || pron.def.nombre,
     });
+
+    r.mando({ id: 'hora', rotulo: 'Hora', opciones: [
+      { nombre: 'Día', elegida: (j) => !j.esNoche, elegir: (j) => { j.hora = DIA; } },
+      { nombre: 'Noche', elegida: (j) => j.esNoche, elegir: (j) => { j.hora = NOCHE; } },
+    ] });
+    r.mando({ id: 'clima', rotulo: 'Clima', opciones: ['despejado', 'lluvia'].map((id) => ({
+      nombre: climas[id]!.nombre,
+      elegida: () => pron.actual === id,
+      elegir: (j) => {
+        pron.imponer(id);
+        // En el menú el juego está quieto: el cielo se cambia acá para verlo enseguida.
+        j.render.tiempo.nubes = pron.ahora.nubes;
+        j.render.tiempo.alcance = pron.ahora.alcance;
+        j.eventos.emitir('contadores', undefined);
+      },
+    })) });
 
     r.sistema({
       id: 'clima',

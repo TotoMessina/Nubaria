@@ -1,6 +1,6 @@
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
-import type { Paquete, Vec3 } from '../../motor/tipos';
+import type { Dialogo, Paquete, Pieza, Trato, Vec3 } from '../../motor/tipos';
 import { Misiones, type Avance } from './misiones';
 import type { Mision, Personaje } from './personajes';
 import { construir } from './refugio';
@@ -8,6 +8,7 @@ import { Vecino } from './vecino';
 
 /** Bajada al planear con el manto de Pipa. */
 const CON_MANTO = 1.2, MANTO = 'pipa-manto';
+const OFICIO: Record<Personaje['pinta'], string> = { pollera: 'Dulces y lámparas', farero: 'Cuidado de faros', mameluco: 'Inventos', tapado: 'Cristales y canciones' };
 /** Lo que se agrega cuando un encargo necesita algo que ya no sale. */
 const EN_CALMA = 'Claro que, con las noches en calma, no va a salir ninguno. Tocá un faro encendido y pedile al Hondo que vuelvan.';
 
@@ -42,15 +43,34 @@ export default {
       if (m.premio.manto) j.jugador.caidaPlaneo = CON_MANTO;
       [523, 659, 784, 1047].forEach((tono, i) => sonar({ tono, dura: 0.4, volumen: 0.08, demora: i * 0.1 }));
     };
+    /** El encargo, dibujado como intercambio. */
+    const cambio = (j: Juego, p: Personaje, m: Mision): Trato => {
+      const { meta, premio } = m, cuenta = misiones!.progreso(j, p), va = misiones!.aceptada(p);
+      const cosas = (c: Record<string, number>): Pieza[] => Object.entries(c).map(([id, cantidad]) => ({ id, cantidad }));
+      const da: Pieza[] = cosas(premio.cosas ?? {});
+      if (premio.corazon) da.push({ signo: '♥', color: '#ff5a4a', que: 'Un corazón más', cantidad: 1 });
+      if (premio.manto) da.push({ signo: '☂\uFE0E', color: '#ffcf7a', que: 'Manto para planear', cantidad: 1 });
+      const frase = `${cuenta.map((x) => x.que).join(', ')} por ${da.map((x) => (x.id ? r.def(r.num(x.id)).nombre : x.que!).toLowerCase()).join(' y ')}`;
+      return {
+        da, pide: meta.tipo === 'traer' ? cosas(meta.pide).map((x) => ({ ...x, hay: j.inventario.cuentaDe(x.id!) }))
+          : cuenta.map((x) => ({ signo: '!', color: '#ffc65c', que: x.que, cantidad: x.pide, ...(va ? { hay: x.hay } : {}) })),
+        detalle: `${frase.charAt(0).toUpperCase()}${frase.slice(1)}`,
+      };
+    };
     const hablar = (j: Juego, p: Personaje) => {
-      const ms = misiones!, m = ms.actual(p), decir = (parrafos: string[], opciones: { texto: string; accion?(): void }[]) => {
+      const ms = misiones!, m = ms.actual(p), decir = (parrafos: string[], opciones: Dialogo['opciones'], tratos: Trato[] = []) => {
         [1, 1.2, 0.9, 1.1].forEach((k, i) => sonar({ tono: p.voz * k * (0.97 + Math.random() * 0.06), dura: 0.07, onda: 'triangle', volumen: 0.05, demora: i * 0.09 }));
-        j.hablar({ nombre: p.nombre, color: p.llama, parrafos, opciones });
+        const total = p.misiones.length, hechas = p.misiones.filter((x) => ms.hecha(x.id)).length;
+        j.hablar({ nombre: p.nombre, color: p.llama, oficio: OFICIO[p.pinta], avance: { texto: `Encargos cumplidos: ${hechas} de ${total}`, parte: total ? hechas / total : 1 }, parrafos, opciones, tratos });
       };
       if (!m) return decir(p.despedida, [{ texto: 'Hasta luego' }]);
-      if (!ms.aceptada(p)) return decir(m.pedido, [{ texto: 'Contá conmigo', accion: () => { ms.aceptar(p); refrescar(j); } }, { texto: 'Ahora no' }]);
-      if (!ms.lista(j, p)) return decir([m.espera, ...(m.nocturna && j.nocheEnCalma ? [EN_CALMA] : [])], [{ texto: 'Sigo en eso' }]);
-      ms.entregar(j, p);
+      if (!ms.aceptada(p)) return decir(m.pedido, [{ texto: 'Contá conmigo', accion: () => { ms.aceptar(p); refrescar(j); } }, { texto: 'Ahora no' }], [cambio(j, p, m)]);
+      if (!ms.lista(j, p)) return decir([m.espera, ...(m.nocturna && j.nocheEnCalma ? [EN_CALMA] : [])], [{ texto: 'Sigo en eso' }], [cambio(j, p, m)]);
+      decir(['¡Lo lograste! ¿Hacemos el cambio?'], [{ texto: 'Entregar', trato: cambio(j, p, m), accion: () => cobrar(j, p, m, decir) }, { texto: 'Todavía no' }]);
+    };
+    const cobrar = (j: Juego, p: Personaje, m: Mision, decir: (parrafos: string[], opciones: Dialogo['opciones']) => void) => {
+      const ms = misiones!;
+      if (!ms.entregar(j, p)) return hablar(j, p);
       premiar(j, m);
       refrescar(j);
       const cosas = Object.entries(m.premio.cosas ?? {}).map(([id, k]) => `${k} × ${r.def(r.num(id)).nombre}`);

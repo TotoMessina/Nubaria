@@ -2,11 +2,11 @@ import type { Ajuste } from '../motor/ajustes';
 import type { Juego } from '../motor/juego';
 import { activarSonido, aplicarVolumen, sonar, volumenGeneral } from '../motor/sonido';
 import { ACCIONES, type Accion } from '../motor/teclas';
-import type { Bloque, Dialogo } from '../motor/tipos';
+import type { Bloque, Dialogo, Pieza, Trato } from '../motor/tipos';
 
-/** Corazón de Nubaria: asimétrico, como una brasa, y se vacía de arriba hacia abajo. */
-const CORAZON = 'M15 28C6 22 2 16.5 2 10.5 2 5.6 5.4 2.5 9.2 2.5c3 0 5 1.7 6.2 4.3C16.8 3.6 19 1.5 22.2 1.5c3.6 0 5.8 3 5.8 7.4C28 16.5 22 22.5 15 28Z';
-const corazon = (clase: string) => `<svg class="${clase}" viewBox="0 0 30 30"><path d="${CORAZON}"/></svg>`;
+/** Corazón de cuadraditos. Se vacía de arriba hacia abajo. */
+const CORAZON = 'M5 3H13V7H17V3H25V7H29V15H25V19H21V23H17V27H13V23H9V19H5V15H1V7H5Z';
+const corazon = (clase: string) => `<svg class="${clase}" viewBox="0 0 30 30"><path class="forma" d="${CORAZON}"/>${clase === 'lleno' ? '<path class="brillo" d="M5 7H9V11H5Z"/>' : ''}</svg>`;
 
 const $ = (id: string) => document.getElementById(id)!;
 const CLASES = ['Herramientas', 'Bloques', 'Comida y semillas', 'Materiales'] as const;
@@ -50,6 +50,15 @@ export class Interfaz {
     eventos.on('dialogo', (d) => this.pintarDialogo(d));
     $('jugar').onclick = () => juego.ir('juego');
     $('nuevo').onclick = () => this.nuevo();
+    const modo = () => {
+      $('creativo').textContent = juego.creativo ? 'Volver a tu partida' : 'Modo creativo';
+      $('historia').hidden = juego.creativo;
+      $('modo-aviso').hidden = !juego.creativo;
+      $('hud').classList.toggle('creativo', juego.creativo);
+      this.pintarMandos();
+    };
+    $('creativo').onclick = () => { if (juego.cambiarModo()) this.listo(true); modo(); };
+    modo();
     this.prepararCopia();
     const pantalla = $('pantalla'), nombrar = () => { pantalla.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; };
     pantalla.onclick = () => void juego.entrada.pantallaCompleta();
@@ -76,6 +85,7 @@ export class Interfaz {
     $('restablecer').onclick = () => { juego.entrada.mapa.restablecer(); this.pintarTeclas(); };
     this.pintarTeclas();
     void juego.entrada.mapa.leerTeclado().then(() => this.pintarTeclas());
+    this.prepararPestanas();
     $('configurar').onclick = () => this.configurar(!!$('ajustes').hidden);
     addEventListener('keydown', (e) => this.atajo(e));
     // Soltar algo fuera del panel lo tira al mundo.
@@ -88,11 +98,53 @@ export class Interfaz {
     this.mostrar();
   }
 
+  /** Botones de los paquetes para probar cosas, sólo en modo creativo. */
+  private pintarMandos(): void {
+    const { juego } = this;
+    $('mandos').hidden = !juego.creativo;
+    if (!juego.creativo) return;
+    $('mandos').replaceChildren(...juego.registro.mandos.map((m) => {
+      const g = nodo('div', '', nodo('b', '', m.rotulo), ...m.opciones.map((o, i) => {
+        const b = nodo('button', '', o.nombre);
+        b.dataset.mando = `${m.id}-${i}`;
+        b.setAttribute('aria-pressed', String(o.elegida(juego)));
+        b.onclick = () => { o.elegir(juego); this.pintarMandos(); (document.querySelector(`[data-mando="${m.id}-${i}"]`) as HTMLElement | null)?.focus(); };
+        return b;
+      }));
+      g.setAttribute('role', 'group');
+      g.setAttribute('aria-label', m.rotulo);
+      return g;
+    }));
+  }
+
   /** Muestra la configuración en lugar de los controles. */
   private configurar(si: boolean): void {
     $('ajustes').hidden = !si;
     $('controles').hidden = si;
     $('configurar').setAttribute('aria-expanded', String(si));
+  }
+  /** Una hoja de la configuración a la vez. Con las flechas se pasa de una pestaña a otra. */
+  private prepararPestanas(): void {
+    const todas = [...$('pestanas').children] as HTMLElement[];
+    const abrir = (p: HTMLElement) => {
+      for (const t of todas) {
+        t.setAttribute('aria-selected', String(t === p));
+        t.tabIndex = t === p ? 0 : -1;
+        $(t.getAttribute('aria-controls')!).hidden = t !== p;
+      }
+    };
+    todas.forEach((t, i) => {
+      t.onclick = () => abrir(t);
+      t.onkeydown = (e) => {
+        const paso = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
+        if (!paso) return;
+        e.preventDefault();
+        const otra = todas[(i + paso + todas.length) % todas.length]!;
+        abrir(otra);
+        otra.focus();
+      };
+    });
+    abrir(todas[0]!);
   }
   private interruptor(id: string, a: Ajuste, rotulo: string, no: string, si: string, alCambiar = () => {}): void {
     const b = $(id), decir = () => { b.textContent = `${rotulo}: ${a.activo ? si : no}`; };
@@ -171,7 +223,7 @@ export class Interfaz {
   private mostrar(): void {
     const e = this.juego.estado;
     $('menu').classList.toggle('on', e === 'menu');
-    if (e !== 'menu') this.configurar(false);
+    if (e !== 'menu') this.configurar(false); else this.pintarMandos();
     $('taller').classList.toggle('on', e === 'taller');
     $('hud').classList.toggle('abierta', e === 'taller');
     $('caido').classList.toggle('on', e === 'caido');
@@ -234,6 +286,9 @@ export class Interfaz {
     this.reloj = window.setTimeout(() => $('aviso').classList.remove('on'), ms);
   }
 
+  /** En modo creativo no hay nada que contar. */
+  private cantidad(k: number): string { return this.juego.inventario.sinFin ? '' : String(k); }
+
   private pintarVida(): void {
     const { vida, max } = this.juego.salud;
     if ($('vida').children.length !== max / 2) $('vida').innerHTML = `<span>${corazon('hueco')}${corazon('lleno')}</span>`.repeat(max / 2);
@@ -250,7 +305,7 @@ export class Interfaz {
     $('barra').replaceChildren(...inv.barra.map((n, i) => {
       const b = registro.bloques[n], cant = n ? inv.cuenta(n) : 0, color = this.icono(n);
       return nodo('div', `item${i === inv.elegido ? ' sel' : ''}${b ? (cant ? '' : ' vacio') : ' libre'}`,
-        nodo('span', 'n', b?.nombre ?? 'Vacío'), nodo('span', 'c', b && (!b.herramienta || cant > 1) ? String(cant) : ''), color);
+        nodo('span', 'n', b?.nombre ?? 'Vacío'), nodo('span', 'c', b && (!b.herramienta || cant > 1) ? this.cantidad(cant) : ''), color);
     }));
     $('notas').replaceChildren(...registro.notas.flatMap((n) => n.renglones(this.juego)).map((n) => nodo('div', n.listo ? 'listo' : '', nodo('b', '', n.titulo), ` ${n.detalle}`)));
     $('metas').replaceChildren(...registro.contadores.filter((c) => c.valor(this.juego) !== '').map((c) => {
@@ -261,15 +316,53 @@ export class Interfaz {
   }
 
   private pintarDialogo(d: Dialogo): void {
+    const { inventario: inv, registro } = this.juego, antes = $('quien').textContent === d.nombre ? $('tratos').scrollTop : 0;
     $('quien').textContent = d.nombre;
-    $('quien').style.color = d.color;
+    $('quien').style.setProperty('--suyo', d.color);
+    $('oficio').textContent = d.oficio ?? '';
+    $('avance').hidden = !d.avance;
+    if (d.avance) {
+      ($('avance').firstElementChild as HTMLElement).style.setProperty('--parte', String(d.avance.parte));
+      $('avance').lastElementChild!.textContent = d.avance.texto;
+    }
     $('dicho').replaceChildren(...d.parrafos.map((t) => nodo('p', '', t)));
-    $('opciones').replaceChildren(...d.opciones.map((o, i) => {
-      const b = nodo('button', '', o.texto);
+    const filas: HTMLElement[] = [], botones: HTMLElement[] = [];
+    d.opciones.forEach((o, i) => {
+      const b = o.trato ? this.fila(o.trato, o.texto) : nodo('button', '', o.texto);
       b.onclick = () => this.juego.responder(i);
-      return b;
-    }));
-    ($('opciones').firstElementChild as HTMLElement | null)?.focus();
+      (o.trato ? filas : botones).push(b);
+    });
+    for (const t of d.tratos ?? []) {
+      const b = this.fila(t);
+      b.disabled = true;
+      filas.push(b);
+    }
+    $('tratos').replaceChildren(...filas);
+    $('opciones').replaceChildren(...botones);
+    $('tratos').hidden = $('encima').hidden = !filas.length;
+    $('tratos').scrollTop = antes;
+    // Abajo, lo que se lleva encima, para ver con qué se puede pagar.
+    const tengo = filas.length ? [...inv.cantidades].filter(([, k]) => k > 0) : [], huecos = Math.max(9, Math.ceil(tengo.length / 9) * 9);
+    $('encima').replaceChildren(...(filas.length ? Array.from({ length: huecos }, (_, i) => {
+      const t = tengo[i];
+      return t ? this.pieza({ id: registro.def(t[0]).id, cantidad: t[1] }) : nodo('span', 'pieza');
+    }) : []));
+    (d.opciones[0]?.trato ? filas[0] : botones[0])?.focus();
+  }
+  /** Un intercambio: lo que se pide, la flecha y lo que se recibe. */
+  private fila(t: Trato, texto = ''): HTMLButtonElement {
+    const nombrar = (ps: Pieza[]) => ps.map((p) => `${p.cantidad} × ${this.nombrePieza(p)}`).join(', ');
+    const b = nodo('button', 'trato', nodo('span', 'pide', ...t.pide.map((p) => this.pieza(p))), nodo('span', 'flecha'), nodo('span', 'da', ...t.da.map((p) => this.pieza(p))), nodo('small', '', t.detalle ?? texto));
+    b.setAttribute('aria-label', [t.pide.length ? `Das ${nombrar(t.pide)}` : '', t.da.length ? `Recibís ${nombrar(t.da)}` : '', t.detalle ?? texto].filter(Boolean).join('. '));
+    return b;
+  }
+  private nombrePieza(p: Pieza): string { return p.id ? this.juego.registro.def(this.juego.registro.num(p.id)).nombre : p.que ?? ''; }
+  private pieza(p: Pieza): HTMLElement {
+    const falta = p.hay !== undefined && p.hay < p.cantidad, dibujo = p.id ? this.icono(this.juego.registro.num(p.id)) : nodo('b', '', p.signo ?? '!');
+    if (!p.id && p.color) dibujo.style.color = p.color;
+    const e = nodo('span', `pieza${falta ? ' falta' : ''}`, dibujo, nodo('span', '', p.hay !== undefined ? `${Math.min(p.hay, p.cantidad)}/${p.cantidad}` : p.cantidad > 1 ? String(p.cantidad) : ''));
+    e.title = this.nombrePieza(p);
+    return e;
   }
 
   private icono(n: number): HTMLElement {
@@ -314,10 +407,10 @@ export class Interfaz {
       const suyos = tengo.filter(({ b }) => clase(b) === c).sort((a, b) => a.b.num - b.b.num);
       if (!suyos.length) return [];
       return [nodo('h3', '', c), nodo('div', 'grilla', ...suyos.map(({ b, k }) => {
-        const e = nodo('button', `casilla${b.num === this.ficha ? ' sel' : ''}`, this.icono(b.num), nodo('span', '', b.herramienta && k === 1 ? '' : String(k)));
+        const e = nodo('button', `casilla${b.num === this.ficha ? ' sel' : ''}`, this.icono(b.num), nodo('span', '', b.herramienta && k === 1 ? '' : this.cantidad(k)));
         e.dataset.k = `m${b.num}`;
         e.title = b.nombre;
-        e.setAttribute('aria-label', `${b.nombre}, ${k}`);
+        e.setAttribute('aria-label', inv.sinFin ? b.nombre : `${b.nombre}, ${k}`);
         e.setAttribute('aria-pressed', String(b.num === this.ficha));
         e.onclick = () => { this.ficha = b.num; this.pendiente = true; };
         e.ondblclick = () => { if (b.colocable) inv.asignar(b.num); };
@@ -331,7 +424,7 @@ export class Interfaz {
     const { inventario: inv, registro } = this.juego;
     $('ranuras').replaceChildren(...inv.barra.map((n, i) => {
       const b = registro.bloques[n], cant = n ? inv.cuenta(n) : 0;
-      const e = nodo('button', `casilla${i === inv.elegido ? ' sel' : ''}${b && !cant ? ' vacio' : ''}`, nodo('small', '', String(i + 1)), this.icono(n), nodo('span', '', b && (!b.herramienta || cant > 1) ? String(cant) : ''));
+      const e = nodo('button', `casilla${i === inv.elegido ? ' sel' : ''}${b && !cant ? ' vacio' : ''}`, nodo('small', '', String(i + 1)), this.icono(n), nodo('span', '', b && (!b.herramienta || cant > 1) ? this.cantidad(cant) : ''));
       e.dataset.k = `b${i}`;
       e.title = b?.nombre ?? 'Vacío';
       e.setAttribute('aria-label', `Lugar ${i + 1} de la barra: ${b?.nombre ?? 'vacío'}`);
@@ -365,7 +458,7 @@ export class Interfaz {
     $('ficha').replaceChildren(this.icono(n), nodo('div', '', nodo('b', '', b.nombre), nodo('p', '', [b.detalle ? `${b.detalle}.` : '', usos.length ? `Con esto se hace: ${[...new Set(usos)].join(', ').toLowerCase()}.` : ''].filter(Boolean).join(' '))),
       nodo('div', 'acciones',
         ...(!b.colocable ? [] : [lugar >= 0 ? boton('f-barra', 'Sacar de la barra', () => inv.despejar(lugar)) : boton('f-barra', 'Poner en la barra', () => { const libre = inv.barra.indexOf(0); inv.poner(libre >= 0 ? libre : inv.elegido, n); })]),
-        boton('f-una', cant > 1 ? 'Tirar 1' : 'Tirar', () => this.juego.tirar(false, n)),
-        ...(cant > 1 ? [boton('f-todo', `Tirar ${cant}`, () => this.juego.tirar(true, n))] : [])));
+        boton('f-una', cant > 1 && !inv.sinFin ? 'Tirar 1' : 'Tirar', () => this.juego.tirar(false, n)),
+        ...(cant > 1 && !inv.sinFin ? [boton('f-todo', `Tirar ${cant}`, () => this.juego.tirar(true, n))] : [])));
   }
 }

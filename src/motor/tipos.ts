@@ -142,6 +142,13 @@ export interface Sistema {
   cargar?(juego: Juego, datos: unknown): void;
 }
 
+/** Botones del menú que sólo aparecen en modo creativo. */
+export interface Mando {
+  id: string;
+  rotulo: string;
+  opciones: { nombre: string; elegida(juego: Juego): boolean; elegir(juego: Juego): void }[];
+}
+
 /** Si `valor` da un texto vacío, no se muestra. */
 export interface Contador { id: string; etiqueta: string; color: Color; valor(juego: Juego): string | number }
 

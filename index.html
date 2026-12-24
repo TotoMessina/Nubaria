@@ -13,26 +13,41 @@
 </div>
 <div id="menu" class="capa on"><div>
   <h1>Nubaria</h1>
-  <p>La bruma se tragó el archipiélago. Juntá diamantes, tendé puentes entre las islas y encendé los cinco faros para despejarla.</p>
-  <div class="acc"><button id="jugar">Jugar</button><button id="nuevo">Mundo nuevo</button><button id="pantalla"></button><button id="configurar" aria-expanded="false" aria-controls="ajustes">Configuración</button></div>
+  <p id="historia">La bruma se tragó el archipiélago. Juntá diamantes, tendé puentes entre las islas y encendé los cinco faros para despejarla.</p>
+  <p id="modo-aviso" role="status" hidden><b>Modo creativo.</b> Tocá <span data-t="saltar">Espacio</span> dos veces para volar: <span data-t="saltar">Espacio</span> sube y <span data-t="agacharse">Shift</span> baja. Tu partida está guardada aparte.</p>
+  <div class="acc"><button id="jugar">Jugar</button><button id="nuevo">Mundo nuevo</button><button id="creativo">Modo creativo</button><button id="pantalla"></button><button id="configurar" aria-expanded="false" aria-controls="ajustes">Configuración</button></div>
+  <div id="mandos" hidden></div>
   <div id="ajustes" hidden>
-    <label for="sensibilidad">Sensibilidad del mouse</label><output id="sensibilidad-valor" for="sensibilidad"></output>
-    <input id="sensibilidad" type="range" step="5">
-    <label for="fov">Campo de visión (FOV)</label><output id="fov-valor" for="fov"></output>
-    <input id="fov" type="range" step="1">
-    <label for="volumen">Volumen</label><output id="volumen-valor" for="volumen"></output>
-    <input id="volumen" type="range" step="5">
-    <p>Doble clic en una barra para volver al valor original.</p>
-    <div class="acc"><button id="toque-agacha"></button><button id="toque-corre"></button><button id="invertir"></button><button id="fov-fijo"></button><button id="balanceo"></button><button id="graficos"></button></div>
-    <h2>Partida</h2>
-    <p>Se guarda sola en este navegador. Descargala para tener una copia o seguir en otra computadora.</p>
-    <div class="acc"><button id="descargar">Descargar</button><button id="cargar">Cargar archivo</button><button id="reemplazar" hidden>Reemplazar la actual</button></div>
-    <input id="archivo" type="file" accept=".json,application/json" hidden>
-    <p id="copia-aviso" role="status"></p>
-    <h2>Teclas</h2>
-    <div id="mapa"></div>
-    <p id="mapa-aviso" role="status"></p>
-    <div class="acc"><button id="restablecer">Volver a las teclas originales</button></div>
+    <div id="pestanas" role="tablist" aria-label="Configuración"><button id="p-camara" role="tab" aria-controls="h-camara">Cámara</button><button id="p-teclado" role="tab" aria-controls="h-teclado">Controles</button><button id="p-sonido" role="tab" aria-controls="h-sonido">Sonido</button><button id="p-imagen" role="tab" aria-controls="h-imagen">Gráficos</button><button id="p-partida" role="tab" aria-controls="h-partida">Partida</button></div>
+    <div id="h-camara" class="hoja" role="tabpanel" aria-labelledby="p-camara">
+      <label for="sensibilidad">Sensibilidad del mouse</label><output id="sensibilidad-valor" for="sensibilidad"></output>
+      <input id="sensibilidad" type="range" step="5">
+      <label for="fov">Campo de visión (FOV)</label><output id="fov-valor" for="fov"></output>
+      <input id="fov" type="range" step="1">
+      <p>Doble clic en una barra para volver al valor original.</p>
+      <div class="acc"><button id="invertir"></button><button id="fov-fijo"></button><button id="balanceo"></button></div>
+    </div>
+    <div id="h-teclado" class="hoja" role="tabpanel" aria-labelledby="p-teclado">
+      <div class="acc"><button id="toque-agacha"></button><button id="toque-corre"></button></div>
+      <div id="mapa"></div>
+      <p id="mapa-aviso" role="status"></p>
+      <div class="acc"><button id="restablecer">Volver a las teclas originales</button></div>
+    </div>
+    <div id="h-sonido" class="hoja" role="tabpanel" aria-labelledby="p-sonido">
+      <label for="volumen">Volumen</label><output id="volumen-valor" for="volumen"></output>
+      <input id="volumen" type="range" step="5">
+      <p>Doble clic en la barra para volver al valor original.</p>
+    </div>
+    <div id="h-imagen" class="hoja" role="tabpanel" aria-labelledby="p-imagen">
+      <div class="acc"><button id="graficos"></button></div>
+      <p>Si el juego va lento, probá con los livianos.</p>
+    </div>
+    <div id="h-partida" class="hoja" role="tabpanel" aria-labelledby="p-partida">
+      <p>Se guarda sola en este navegador. Descargala para tener una copia o seguir en otra computadora.</p>
+      <div class="acc"><button id="descargar">Descargar</button><button id="cargar">Cargar archivo</button><button id="reemplazar" hidden>Reemplazar la actual</button></div>
+      <input id="archivo" type="file" accept=".json,application/json" hidden>
+      <p id="copia-aviso" role="status"></p>
+    </div>
   </div>
   <dl id="controles">
     <dt><span data-t="avanzar">W</span> <span data-t="izquierda">A</span> <span data-t="atras">S</span> <span data-t="derecha">D</span></dt><dd>Moverse (Ctrl, doble <span data-t="avanzar">W</span> o <span data-t="correr">R</span> para correr; con Ctrl conviene la pantalla completa)</dd>
@@ -48,7 +63,11 @@
   </dl>
 </div></div>
 <div id="caido" class="capa"><div><h2>Te apagaste</h2><p id="causa"></p><p>Volvés al último faro que encendiste. Perdiste la mitad de tus diamantes.</p><button id="levantarse">Volver a encenderte</button></div></div>
-<div id="dialogo" class="capa"><div role="dialog" aria-labelledby="quien"><h2 id="quien"></h2><div id="dicho"></div><div id="opciones"></div></div></div>
+<div id="dialogo" class="capa"><div class="ventana" role="dialog" aria-labelledby="quien">
+  <section id="tratos" aria-label="Intercambios"></section>
+  <section id="charla"><header><h2 id="quien"></h2><span id="oficio"></span></header><div id="avance"><i></i><span></span></div><div id="dicho"></div><div id="opciones"></div></section>
+  <section id="encima" aria-label="Lo que llevás"></section>
+</div></div>
 <div id="taller" class="capa"><div class="panel" role="dialog" aria-label="Mochila y taller">
   <button id="cerrar" aria-label="Cerrar">×</button>
   <section><h2>Mochila</h2><div id="mochila"></div><h3>Barra rápida</h3><div id="ranuras"></div><div id="ficha"></div></section>

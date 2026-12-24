@@ -4,6 +4,8 @@ type Mezcla = Pick<DefClima, 'lluvia' | 'nubes' | 'viento' | 'alcance'>;
 const CAMPOS = ['lluvia', 'nubes', 'viento', 'alcance'] as const;
 /** Segundos que tarda, más o menos, en pasar de un clima a otro. */
 const TRANSICION = 5;
+/** Segundos que dura un clima elegido a mano. */
+const IMPUESTO = 1800;
 
 /** Decide qué clima hay y hace los cambios de a poco. No dibuja ni suena. */
 export class Pronostico {
@@ -26,6 +28,11 @@ export class Pronostico {
     this.actual = id;
     const [a, b] = this.def.dura;
     this.queda = queda ?? a + this.azar() * (b - a);
+  }
+  /** Lo cambia ya mismo, sin transición, y lo deja por un buen rato. */
+  imponer(id: string): void {
+    this.cambiar(id, IMPUESTO);
+    for (const c of CAMPOS) this.ahora[c] = this.def[c];
   }
   /** Devuelve true en el momento en que cambia el clima. */
   avanzar(dt: number): boolean {

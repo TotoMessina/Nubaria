@@ -1,4 +1,5 @@
 import { Render } from '../render/render';
+import { Ajuste } from './ajustes';
 import { Caidos } from './caidos';
 import { Entrada } from './entrada';
 import { Eventos } from './eventos';
@@ -16,6 +17,8 @@ import type { Dialogo, Estado, Golpe, Golpeable, Herramienta, Interactuable, Isl
 /** Metros a los que se llega a pegar, segundos entre golpes y daño de caer a la bruma. */
 const ALCANCE_GOLPE = 3.8, ENTRE_GOLPES = 0.4, DANO_BRUMA = 3;
 const ALCANCE_CHARLA = 4.5;
+/** Segundos entre bloque y bloque al romper en modo creativo. */
+const ENTRE_ROTURAS = 0.22;
 const ALCANCE = 5.5, DURACION_DIA = 480, FONDO = -14;
 
 /** Une las piezas y maneja la partida. Es lo que reciben los paquetes. */
@@ -51,6 +54,9 @@ export class Juego {
   /** Avance de lo que se está picando, de 0 a 1. */
   picado = 0;
   private celdaPicada = -1;
+  private esperaRomper = 0;
+  /** Queda guardado: al volver a abrir el juego se sigue en el mismo modo. */
+  private readonly modo = new Ajuste('nubaria-modo-creativo', 0, 0, 1);
   private esperaColocar = 0;
   /** Con quienes se puede hablar. Se vacía al cambiar de mundo. */
   readonly interactuables = new Set<Interactuable>();
@@ -79,7 +85,22 @@ export class Juego {
   }
 
   /* ---- Partida ---- */
-  continuar(): boolean { const p = leer(); this.cargar(p); return !!p; }
+  continuar(): boolean { const p = leer(this.creativo); this.cargar(p); return !!p; }
+  /** Volar, tener de todo, romper al instante y no recibir daño. */
+  get creativo(): boolean { return this.modo.activo; }
+  /**
+   * Pasa del modo normal al creativo o al revés. Cada uno tiene su propia partida: la primera vez,
+   * el creativo empieza con una copia de la normal. Devuelve false, sin cambiar nada, si no se pudo guardar.
+   */
+  cambiarModo(): boolean {
+    const actual = this.partida(), va = !this.creativo;
+    if (!escribir(actual, this.creativo)) { this.avisar('No se pudo guardar la partida en este navegador.'); return false; }
+    const otra = leer(va) ?? (va ? JSON.parse(JSON.stringify(actual)) as Partida : null);
+    this.modo.valor = Number(va);
+    this.cargar(otra);
+    this.guardar();
+    return true;
+  }
   nuevo(): void { this.cargar(null); }
 
   cargar(p: Partida | null): void {
@@ -90,10 +111,13 @@ export class Juego {
     const j = this.jugador, c = CENTRO;
     if (p) desempacar(this.registro, this.mundo, this.inventario, p);
     else for (const [id, k] of Object.entries(this.registro.inicio)) this.inventario.sumar(this.registro.num(id), k);
+    if (this.creativo) this.inventario.llenar();
     this.mundo.indexar();
     j.nacer = p?.jugador.nacer ?? [c + 0.5, this.mundo.cima(c, c) + 1, c + 0.5];
     j.pos = p?.jugador.pos ?? [...j.nacer];
     j.montura = null;
+    j.puedeVolar = this.creativo;
+    j.volando = false;
     j.liberar(this.mundo);
     j.vel = [0, 0, 0];
     j.yaw = p?.jugador.yaw ?? 0;
@@ -131,7 +155,7 @@ export class Juego {
       caidos: [...this.caidos.lista].map((c) => [this.registro.def(c.num).id, c.cantidad, c.pos]),
     };
   }
-  guardar(): void { if (!escribir(this.partida())) this.avisar('No se pudo guardar la partida en este navegador.'); }
+  guardar(): void { if (!escribir(this.partida(), this.creativo)) this.avisar('No se pudo guardar la partida en este navegador.'); }
   /** El texto de un archivo con la partida actual. */
   exportar(): string { return aArchivo(this.partida()); }
   /** Reemplaza la partida por la de un archivo. Si algo falla, avisa con un error y deja la que estaba. */
@@ -162,7 +186,7 @@ export class Juego {
    */
   herir(dano: number, causa: string, { empuje, siempre = false }: { empuje?: Vec3; siempre?: boolean } = {}): boolean {
     if (!siempre) dano = Math.ceil(dano * this.jugador.aguante);
-    if (this.estado !== 'juego' || !this.salud.herir(dano, siempre)) return false;
+    if (this.estado !== 'juego' || this.creativo || !this.salud.herir(dano, siempre)) return false;
     const j = this.jugador;
     if (empuje) {
       j.empujar(empuje);
@@ -235,7 +259,7 @@ export class Juego {
   romper({ pos, num }: Pick<Impacto, 'pos' | 'num'>, callado = false): void {
     const bloque = this.registro.def(num);
     this.mundo.cambiar(...pos, 0);
-    for (const [id, k] of Object.entries(bloque.suelta ?? { [bloque.id]: 1 })) this.soltar(id, k, pos);
+    if (!this.creativo) for (const [id, k] of Object.entries(bloque.suelta ?? { [bloque.id]: 1 })) this.soltar(id, k, pos);
     this.render.particulas.estallar(pos, bloque);
     if (!callado) sonar(bloque.luz ? { tono: 880, hasta: 1320, dura: 0.3 } : { tono: 190, hasta: 80, dura: 0.12, onda: 'triangle', volumen: 0.12 });
     this.eventos.emitir('bloque:romper', { pos, bloque });
@@ -247,7 +271,7 @@ export class Juego {
   }
   /** Tira hacia adelante lo que está en la mano, o lo que se elija en la mochila: uno, o todos. */
   tirar(todo = false, num = this.inventario.actual): void {
-    const { inventario: inv, jugador: j } = this, k = todo ? inv.cuenta(num) : 1;
+    const { inventario: inv, jugador: j } = this, k = todo && !inv.sinFin ? inv.cuenta(num) : 1;
     if (!num || !k || !inv.gastar(num, k)) return this.avisar('No tenés nada en la mano para tirar.', 1500);
     const [x, y, z] = j.ojos, d = j.mirada;
     this.caidos.soltar(num, k, [x, y - 0.3, z], [d[0] * 6 + j.vel[0] * 0.5, d[1] * 6 + 1.5, d[2] * 6 + j.vel[2] * 0.5], 1.2, true);
@@ -337,13 +361,18 @@ export class Juego {
       if (g === this.enMira || Math.hypot(...g.centro().map((v, i) => v - centro[i]!)) < (h?.barrido ?? 0)) g.alGolpear(this, d, golpe);
   }
   private picar(dt: number): void {
+    this.esperaRomper -= dt;
     this.blanco = this.enMira ? null : this.apuntar();
     const celda = this.blanco ? this.mundo.indice(...this.blanco.pos) : -1;
     if (celda !== this.celdaPicada || !this.entrada.pica) { this.picado = 0; this.celdaPicada = celda; }
     if (!this.blanco || !this.entrada.pica) return;
     const b = this.registro.def(this.blanco.num);
     if (b.dureza === Infinity) return;
-    this.picado += (dt / b.dureza) * (this.herramienta?.pica?.[b.pisada] ?? 1);
+    if (this.creativo) {
+      if (this.esperaRomper > 0) return;
+      this.esperaRomper = ENTRE_ROTURAS;
+      this.picado = 1;
+    } else this.picado += (dt / b.dureza) * (this.herramienta?.pica?.[b.pisada] ?? 1);
     if (Math.random() < dt * 14) this.render.particulas.estallar(this.blanco.pos, b, 1);
     if (this.picado >= 1) { this.romper(this.blanco); this.herramienta?.alRomper?.(this, this.blanco.pos, b); this.picado = 0; this.celdaPicada = -1; }
   }

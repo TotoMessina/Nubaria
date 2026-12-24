@@ -3,7 +3,8 @@ import { ALTO, enNucleo, NUCLEO, type Mundo } from './mundo';
 import type { Registro } from './registro';
 import type { Vec3 } from './tipos';
 
-const CLAVE = 'nubaria-partida';
+/** El modo creativo se guarda aparte, para no tocar la partida de verdad. */
+const clave = (creativo: boolean) => (creativo ? 'nubaria-creativo' : 'nubaria-partida');
 export const VERSION = 1;
 
 /** Los bloques se guardan por nombre: sumar o reordenar paquetes no rompe partidas viejas. */
@@ -59,14 +60,14 @@ export function desempacar(r: Registro, m: Mundo, inv: Inventario, p: Pick<Parti
   p.barra.forEach((id, i) => { inv.barra[i] = num(id); });
 }
 
-export function leer(): Partida | null {
+export function leer(creativo = false): Partida | null {
   try {
-    const p = JSON.parse(localStorage.getItem(CLAVE) ?? 'null') as Partida | null;
+    const p = JSON.parse(localStorage.getItem(clave(creativo)) ?? 'null') as Partida | null;
     return p?.version === VERSION ? p : null;
   } catch { return null; }
 }
-export function escribir(p: Partida): boolean {
-  try { localStorage.setItem(CLAVE, JSON.stringify(p)); return true; } catch { return false; }
+export function escribir(p: Partida, creativo = false): boolean {
+  try { localStorage.setItem(clave(creativo), JSON.stringify(p)); return true; } catch { return false; }
 }
 
 /* ---- Copia en un archivo ---- */

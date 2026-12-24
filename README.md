@@ -222,6 +222,10 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 - En los textos de `index.html`, `<span data-t="tirar">` muestra la tecla elegida.
 - El volumen general (`nubaria-volumen`) está en `src/motor/sonido.ts`. Todo sonido nuevo tiene que conectarse a `salida`, no a los parlantes.
 
+## Modo creativo
+
+Se activa desde el menú. Tiene su propia partida (`nubaria-creativo`), que empieza como copia de la normal, así que probar cosas no toca el progreso. `Juego.creativo` decide las reglas: `herir` no hace nada, `romper` es inmediato y no suelta objetos, `Inventario.llenar` da todo lo colocable y todo lo que aparece en recetas, y `Jugador.puedeVolar` habilita el vuelo. Un bloque o una receta nuevos aparecen solos en la mochila. Un paquete suma botones al menú de este modo con `r.mando(...)`, como hace `clima` con la hora y el clima.
+
 ## Copia de la partida
 
 En Configuración se descarga la partida como archivo y se vuelve a cargar. `deArchivo` (`src/motor/guardado.ts`) revisa el archivo antes de aceptarlo; si agregás un campo a `Partida`, sumalo también ahí.

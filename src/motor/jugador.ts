@@ -29,6 +29,8 @@ const SUSTENTO = 3.5;
 const ARRANQUE = 8, FRENADO = 11, EN_AIRE = 2.5, INERCIA_AIRE = 0.8;
 /** Margen para saltar recién salido del borde, y para apretar salto un poco antes de tocar el piso. */
 const GRACIA = 0.1, ANTICIPO = 0.12;
+/** Volar, en modo creativo: velocidad, corriendo, al subir o bajar, y segundos entre los dos toques de salto. */
+const VUELA = 11, VUELA_RAPIDO = 22, SUBE = 9, RESPUESTA_VUELO = 8, DOBLE_SALTO = 0.3;
 /** Metros entre pisadas. */
 const ZANCADA = 1.9, ZANCADA_CORRIENDO = 2.6;
 /** Velocidad de caída desde la que el aterrizaje se siente en las piernas. */
@@ -43,6 +45,9 @@ export class Jugador {
   enSuelo = false;
   planeando = false;
   montura: Montura | null = null;
+  /** En modo creativo, tocar salto dos veces empieza o termina el vuelo. */
+  puedeVolar = false;
+  volando = false;
   /** Agachado no se cae de los bordes, va lento y no hace ruido al pisar. */
   agachado = false;
   /** Metros por segundo que se bajan al planear. */
@@ -65,6 +70,7 @@ export class Jugador {
   private anticipo = 0;
   private apretaba = false;
   private subiendo = false;
+  private dobleSalto = 0;
 
   get ojos(): Vec3 { return [this.pos[0], this.pos[1] + OJOS - this.bajada, this.pos[2]]; }
   get mirada(): Vec3 {
@@ -97,6 +103,7 @@ export class Jugador {
   /** Avanza en pasos cortos para no atravesar bloques. */
   mover(m: Mundo, r: Registro, i: Intencion, dt: number): void {
     if (this.montura) {
+      this.volando = false;
       this.planeando = this.agachado = this.subiendo = this.enSuelo = false;
       this.bajada = 0;
       // Al bajarse con la tecla apretada no salta.
@@ -116,7 +123,32 @@ export class Jugador {
     return r.bloques[m.get(Math.floor(x), Math.floor(y - 0.5), Math.floor(z))] ?? undefined;
   }
 
+  private volar(m: Mundo, i: Intencion, dt: number): void {
+    const { pos, vel } = this, l = Math.hypot(i.lateral, i.avance) || 1, k = 1 - Math.exp(-dt * RESPUESTA_VUELO);
+    const v = i.corre && i.avance > 0 ? VUELA_RAPIDO : VUELA, mx = (i.lateral / l) * v, mz = (i.avance / l) * v;
+    const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
+    this.planeando = this.agachado = this.subiendo = this.enSuelo = false;
+    this.bajada *= 1 - k;
+    this.pesadez = this.gracia = this.anticipo = 0;
+    vel[0] += (mx * cs + mz * sn - vel[0]) * k;
+    vel[1] += ((Number(i.salta) - Number(!!i.agacha)) * SUBE - vel[1]) * k;
+    vel[2] += (mx * sn - mz * cs - vel[2]) * k;
+    for (const e of [0, 2, 1] as const) {
+      const p: Vec3 = [...pos];
+      p[e] += vel[e] * dt;
+      if (!this.toca(m, p)) { pos[e] = p[e]; continue; }
+      // Bajar hasta el piso termina el vuelo.
+      if (e === 1 && vel[1] < 0 && i.agacha) { this.volando = false; this.enSuelo = true; }
+      vel[e] = 0;
+    }
+  }
+
   private paso(m: Mundo, r: Registro, i: Intencion, dt: number): void {
+    this.dobleSalto -= dt;
+    if (this.puedeVolar && i.salta && !this.apretaba) {
+      if (this.dobleSalto > 0) { this.volando = !this.volando; this.dobleSalto = 0; this.vel[1] = 0; } else this.dobleSalto = DOBLE_SALTO;
+    }
+    if (this.volando) { this.apretaba = i.salta; return this.volar(m, i, dt); }
     const { pos, vel } = this, l = Math.hypot(i.lateral, i.avance) || 1, camina = !!(i.lateral || i.avance);
     this.planeando = !this.enSuelo && i.salta && (vel[1] < 0 || this.ascenso > 0);
     this.agachado = !!i.agacha && !this.planeando;
