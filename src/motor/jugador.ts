@@ -1,4 +1,4 @@
-import { choca } from './fisica';
+import { choca, tope } from './fisica';
 import type { Mundo } from './mundo';
 import type { Registro } from './registro';
 import { sonar } from './sonido';
@@ -31,6 +31,8 @@ const ARRANQUE = 8, FRENADO = 11, EN_AIRE = 2.5, INERCIA_AIRE = 0.8;
 const GRACIA = 0.1, ANTICIPO = 0.12;
 /** Volar, en modo creativo: velocidad, corriendo, al subir o bajar, y segundos entre los dos toques de salto. */
 const VUELA = 11, VUELA_RAPIDO = 22, SUBE = 9, RESPUESTA_VUELO = 8, DOBLE_SALTO = 0.3;
+/** Lo más alto que se sube sin saltar: medio bloque. */
+const ESCALON = 0.55;
 /** Metros entre pisadas. */
 const ZANCADA = 1.9, ZANCADA_CORRIENDO = 2.6;
 /** Velocidad de caída desde la que el aterrizaje se siente en las piernas. */
@@ -115,12 +117,21 @@ export class Jugador {
   }
   private toca(m: Mundo, p: Vec3): boolean { return choca(m, ...p, MEDIO, ESTATURA); }
 
-  /** ¿Hay algo donde apoyarse justo debajo de `p`? */
-  private sostiene(m: Mundo, p: Vec3): boolean { return this.toca(m, [p[0], p[1] - 0.05, p[2]]); }
+  /** ¿Hay algo donde apoyarse justo debajo de `p`, o medio bloque más abajo? */
+  private sostiene(m: Mundo, p: Vec3): boolean { return this.toca(m, [p[0], p[1] - 0.05, p[2]]) || this.toca(m, [p[0], p[1] - ESCALON, p[2]]); }
+  /** Si lo que hay en `p` es un escalón bajo, lo sube. La vista lo sigue de a poco. */
+  private subir(m: Mundo, p: Vec3): boolean {
+    const { pos } = this, y = tope(m, ...p, MEDIO);
+    if (y <= p[1] || y - p[1] > ESCALON || this.toca(m, [p[0], y, p[2]]) || this.toca(m, [pos[0], y, pos[2]])) return false;
+    this.bajada = Math.min(0.7, this.bajada + y - p[1]);
+    this.pos = [p[0], y, p[2]];
+    return true;
+  }
 
   private piso(m: Mundo, r: Registro): Bloque | undefined {
     const [x, y, z] = this.pos;
-    return r.bloques[m.get(Math.floor(x), Math.floor(y - 0.5), Math.floor(z))] ?? undefined;
+    const en = (b: number) => r.bloques[m.get(Math.floor(x), Math.floor(b), Math.floor(z))];
+    return en(y - 0.1) ?? en(y - 0.5) ?? undefined;
   }
 
   private volar(m: Mundo, i: Intencion, dt: number): void {
@@ -149,7 +160,7 @@ export class Jugador {
       if (this.dobleSalto > 0) { this.volando = !this.volando; this.dobleSalto = 0; this.vel[1] = 0; } else this.dobleSalto = DOBLE_SALTO;
     }
     if (this.volando) { this.apretaba = i.salta; return this.volar(m, i, dt); }
-    const { pos, vel } = this, l = Math.hypot(i.lateral, i.avance) || 1, camina = !!(i.lateral || i.avance);
+    const { vel } = this, l = Math.hypot(i.lateral, i.avance) || 1, camina = !!(i.lateral || i.avance);
     this.planeando = !this.enSuelo && i.salta && (vel[1] < 0 || this.ascenso > 0);
     this.agachado = !!i.agacha && !this.planeando;
     this.bajada += ((this.agachado ? BAJA_VISTA : 0) - this.bajada) * (1 - Math.exp(-dt * RAPIDEZ_AGACHE));
@@ -181,12 +192,14 @@ export class Jugador {
     if (this.planeando && this.ascenso > 0) vel[1] += (this.ascenso - vel[1]) * (1 - Math.exp(-dt * SUSTENTO));
     else vel[1] = Math.max(vel[1] - GRAVEDAD * peso * dt, this.planeando ? -this.caidaPlaneo * this.planeo : -38);
 
-    const antes: Vec3 = [...pos], apoyado = this.enSuelo;
+    const antes: Vec3 = [...this.pos], apoyado = this.enSuelo;
     for (const e of [0, 2] as const) {
-      const p: Vec3 = [...pos];
+      const p: Vec3 = [...this.pos];
       p[e] += vel[e] * dt;
-      if (this.toca(m, p) || (this.agachado && apoyado && !this.sostiene(m, p))) vel[e] = 0; else pos[e] = p[e];
+      if (apoyado && this.toca(m, p) && this.subir(m, p)) continue;
+      if (this.toca(m, p) || (this.agachado && apoyado && !this.sostiene(m, p))) vel[e] = 0; else this.pos[e] = p[e];
     }
+    const { pos } = this;
     if (apoyado && camina) {
       const pie = Math.floor(this.marcha);
       this.marcha += Math.hypot(pos[0] - antes[0], pos[2] - antes[2]) / (corre ? ZANCADA_CORRIENDO : ZANCADA);
@@ -194,9 +207,18 @@ export class Jugador {
     }
     const y = pos[1] + vel[1] * dt;
     this.enSuelo = false;
-    if (!this.toca(m, [pos[0], y, pos[2]])) { pos[1] = y; return; }
+    if (!this.toca(m, [pos[0], y, pos[2]])) {
+      // Al bajar una escalera los pies siguen los escalones, en vez de caer de uno en uno.
+      const abajo = pos[1] - ESCALON, piso = apoyado && vel[1] <= 0 && this.toca(m, [pos[0], abajo, pos[2]]) ? tope(m, pos[0], abajo, pos[2], MEDIO) : pos[1];
+      if (piso >= pos[1] || this.toca(m, [pos[0], piso, pos[2]])) { pos[1] = y; return; }
+      this.bajada = Math.max(-0.7, this.bajada + piso - pos[1]);
+      pos[1] = piso;
+      vel[1] = 0;
+      this.enSuelo = true;
+      return;
+    }
     if (vel[1] >= 0) { vel[1] = 0; return; }
-    const piso = Math.floor(y) + 1;
+    const piso = tope(m, pos[0], y, pos[2], MEDIO);
     if (!this.toca(m, [pos[0], piso, pos[2]])) pos[1] = piso;
     const rebote = this.piso(m, r)?.rebote ?? 0;
     if (rebote && vel[1] < -3) {

@@ -3,30 +3,37 @@ import type { Registro } from '../motor/registro';
 import { TEXTURAS } from '../motor/tipos';
 import { comunes, LAMPARAS, retocar, RUIDO } from './materiales';
 
+/** Hacia dónde mira cada rampa: de costado y hacia arriba, contra su subida. */
+const RAMPA = `
+vec3 rampa(int c){vec2 r=c==6?vec2(0,1):c==7?vec2(1,0):c==8?vec2(0,-1):vec2(-1,0);return normalize(vec3(-r.x,1.,-r.y));}`;
+
 /** El material de todos los bloques. Los datos de cada uno salen de una tabla y las texturas, de dos pilas. */
 export function materialTerreno(registro: Registro, t: { color: THREE.Texture; relieve: THREE.Texture }): THREE.MeshStandardMaterial {
   const k = (n: (typeof TEXTURAS)[number]) => `${TEXTURAS.indexOf(n)}.`;
   const uniforms = { ...comunes, uBloques: { value: tabla(registro) }, uColor: { value: t.color }, uRelieve: { value: t.relieve } };
   return retocar(new THREE.MeshStandardMaterial(), 'terreno', uniforms, [
-    ['common', `@
+    ['common', `@${RAMPA}
       attribute float aCara;attribute vec4 aDat;varying vec3 vPos,vLugar;varying vec2 vTapa;flat varying int vId,vCara,vBorde;`],
-    ['beginnormal_vertex', `vCara=int(aCara+.5);vec3 objectNormal=vec3(0);objectNormal[vCara/2]=vCara%2==0?1.:-1.;`],
+    ['beginnormal_vertex', `vCara=int(aCara+.5)&15;vec3 objectNormal=vec3(0);
+      if(vCara>5)objectNormal=rampa(vCara);else objectNormal[vCara/2]=vCara%2==0?1.:-1.;`],
     ['begin_vertex', `@
-      vPos=position.xyz;vLugar=(modelMatrix*vec4(position.xyz,1.)).xyz;vTapa=vec2(aDat.x/3.,aDat.z/4.);vId=int(aDat.y+.5);vBorde=int(aDat.w+.5);`],
+      vPos=position;vLugar=(modelMatrix*vec4(position,1.)).xyz;vTapa=vec2(aDat.x/3.,aDat.z/4.);vId=int(aDat.y+.5);vBorde=int(aDat.w+.5);`],
   ], [
     ['common', `@
       varying vec3 vPos,vLugar;varying vec2 vTapa;flat varying int vId,vCara,vBorde;
-      uniform sampler2D uBloques;uniform highp sampler2DArray uColor,uRelieve;uniform vec3 uHor,uCen;uniform float uSombra;uniform mat3 normalMatrix;${RUIDO}${LAMPARAS}`],
+      uniform sampler2D uBloques;uniform highp sampler2DArray uColor,uRelieve;uniform vec3 uHor,uCen;uniform float uSombra;uniform mat3 normalMatrix;${RUIDO}${LAMPARAS}${RAMPA}`],
     ['map_fragment', `
-      int eje=vCara/2;vec3 N=vec3(0);N[eje]=vCara%2==0?1.:-1.;
+      bool cae=vCara>5;int eje=cae?1:vCara/2;vec3 N=vec3(0);if(cae)N=rampa(vCara);else N[eje]=vCara%2==0?1.:-1.;
       vec3 qq=vPos-N*.002;vec2 uv=eje==0?qq.zy:eje==1?qq.xz:qq.xy;
+      // En una rampa la textura sigue la pendiente: uv.y sube con ella.
+      if(cae)uv=vCara%2==0?vec2(qq.x,qq.y*1.4142):vec2(qq.z,qq.y*1.4142);
       vec4 bA=texelFetch(uBloques,ivec2(vId,0),0),bL=texelFetch(uBloques,ivec2(vId,1),0),bX=texelFetch(uBloques,ivec2(vId,2),0);
-      bool cima=vCara==2;float capa=cima?bX.x:bX.y;vec3 tinte=cima?bA.rgb:bL.rgb;
+      bool cima=vCara==2||cae;float capa=cima?bX.x:bX.y;vec3 tinte=cima?bA.rgb:bL.rgb;
       // El pasto y la nieve cuelgan un poco sobre los costados cuando arriba no hay nada.
       int arriba=eje==0?2:8;
       if(eje!=1&&bX.x==${k('hierba')}&&(vBorde&arriba)!=0){
-        float cae=texture(uColor,vec3(uv*vec2(.5,.2),${k('hierba')})).a*.34+vn(vPos*7.)*.16-.05;
-        if(1.-fract(qq.y)<cae){capa=bX.x;tinte=bA.rgb*.85;}
+        float cuelga=texture(uColor,vec3(uv*vec2(.5,.2),${k('hierba')})).a*.34+vn(vPos*7.)*.16-.05;
+        if(1.-fract(qq.y)<cuelga){capa=bX.x;tinte=bA.rgb*.85;}
       }
       vec4 tC=texture(uColor,vec3(uv*.5,capa)),tR=texture(uRelieve,vec3(uv*.5,capa));
       // Manchas grandes, para que no se note que la textura se repite.
@@ -34,6 +41,9 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
       diffuseColor.rgb=tinte*tC.rgb*tC.rgb*2.*(.72+.56*mancha);
       if(capa==${k('hojas')})diffuseColor.rgb*=.5;
       if(capa==${k('hierba')})diffuseColor.rgb*=mix(vec3(1.),vec3(1.35,1.02,.7),smoothstep(.45,.8,vn(vPos*.09+3.)));
+      // Tejas: hileras que se pisan, corridas media teja una de otra.
+      if(cae){float s=uv.y*2.8284,fila=floor(s),h=fract(s),j=abs(fract(uv.x*3.+fila*.5)-.5);
+        diffuseColor.rgb*=(1.-.5*smoothstep(.72,1.,h))*(1.-.4*smoothstep(.44,.49,j))*(.86+.28*fract(sin(dot(vec2(floor(uv.x*3.+fila*.5+.5),fila),vec2(12.99,78.23)))*4375.5));}
       // Cantos gastados: donde termina el bloque, la superficie se redondea.
       vec3 Nw=N;float gasta=0.;
       {int eu=(eje+1)%3,ev=(eje+2)%3;float r=.05+.09*vn(vPos*6.+11.);vec3 f=fract(qq);
@@ -51,7 +61,7 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
       vec3 Nm=normalize((vec4(normal,0.)*viewMatrix).xyz);
       // Más allá de donde llegan las sombras, y bajo tierra para que no se cuele sol por las juntas, alcanza con saber si hay techo.
       float lejos=smoothstep(uSombra*.8,uSombra,length(vLugar-cameraPosition));
-      reflectedLight.directDiffuse*=mix(1.,smoothstep(.2,.9,vTapa.y),max(lejos,uEncierro));reflectedLight.directSpecular*=1.-lejos;
+      reflectedLight.directDiffuse*=mix(1.,smoothstep(.2,.9,vTapa.y),(vBorde&16)!=0?1.:max(lejos,uEncierro));reflectedLight.directSpecular*=1.-lejos;
       reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamparas(vLugar,Nm)*mix(.5,1.,vTapa.x);
       {vec3 V=normalize(cameraPosition-vLugar),R=reflect(-V,Nm);float s=1.-roughnessFactor;
       reflectedLight.indirectSpecular+=mix(uHor,uCen,clamp(R.y,0.,1.))*(.04+.96*pow(1.-max(dot(Nm,V),0.),5.))*s*s*cielo*step(-.3,R.y);}`],

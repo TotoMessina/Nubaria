@@ -1,5 +1,6 @@
 import type { BufferGeometry, Object3D } from 'three';
 import type { Impacto } from './fisica';
+import type { DefForma } from './formas';
 import type { Juego } from './juego';
 import type { Mundo } from './mundo';
 import type { Registro } from './registro';
@@ -61,6 +62,8 @@ export interface DefBloque {
    * Se puede atravesar caminando, salvo que tenga `choca`.
    */
   modelo?(variante?: number): BufferGeometry;
+  /** En lugar de un cubo entero: medio bloque, escalera o techo, con la misma textura y choque a medida (ver `motor/formas.ts`). */
+  forma?: DefForma;
   /** Con `modelo`: cuál de sus formas va en cada lugar, según lo que tenga al lado. Un número de 0 a 255 que recibe `modelo`. */
   variante?(mundo: Mundo, pos: Vec3): number;
   /** Con `modelo`: frena el paso como un cubo y cuenta como pared, por ejemplo una ventana. */
@@ -84,6 +87,8 @@ export interface DefBloque {
    * Devolvé true para gastar uno.
    */
   enMano?(juego: Juego, apuntado: Impacto | null): boolean;
+  /** Qué bloque queda al colocarlo, por ejemplo girado hacia donde se mira. Devuelve su número. */
+  alColocar?(juego: Juego, apuntado: Impacto): number;
   /** Clic derecho sobre el bloque. Devolvé true si ya hizo algo, para que no se coloque otro. */
   alUsar?(juego: Juego, pos: Vec3): boolean;
 }

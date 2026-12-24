@@ -241,8 +241,8 @@ export class Juego {
     }
   }
   private distanciaAlBloque(o: Vec3, d: Vec3): number {
-    const r = rayo(this.mundo, o, d, ALCANCE_CHARLA, true)!, e = r.normal.findIndex((v) => v !== 0);
-    return e < 0 ? 0 : (r.pos[e]! + (r.normal[e]! > 0 ? 1 : 0) - o[e]!) / d[e]!;
+    const { punto } = rayo(this.mundo, o, d, ALCANCE_CHARLA, true)!;
+    return Math.hypot(...punto.map((v, i) => v - o[i]!));
   }
 
   /* ---- Acciones ---- */
@@ -304,9 +304,10 @@ export class Juego {
     if (!this.mundo.dentro(...pos)) return this.avisar('Ahí termina el archipiélago.', 1500);
     if (this.mundo.get(...pos) || this.jugador.ocupa(pos)) return;
     if (!this.inventario.gastar(num)) return this.avisar(`No te queda ${bloque.nombre.toLowerCase()}.`, 1500);
-    this.mundo.cambiar(...pos, num);
+    const puesto = bloque.alColocar?.(this, r) ?? num;
+    this.mundo.cambiar(...pos, puesto);
     sonar({ tono: 260, hasta: 330, dura: 0.08, onda: 'triangle', volumen: 0.1 });
-    this.eventos.emitir('bloque:poner', { pos, bloque });
+    this.eventos.emitir('bloque:poner', { pos, bloque: this.registro.def(puesto) });
   }
   private apuntar(): Impacto | null { return rayo(this.mundo, this.jugador.ojos, this.jugador.mirada, ALCANCE); }
 

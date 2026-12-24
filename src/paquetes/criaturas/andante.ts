@@ -1,4 +1,4 @@
-import { choca } from '../../motor/fisica';
+import { choca, tope } from '../../motor/fisica';
 import type { Mundo } from '../../motor/mundo';
 import type { Vec3 } from '../../motor/tipos';
 
@@ -40,14 +40,14 @@ export class Andante {
         p[e] += vel[e] * h;
         if (cuidaBorde && this.enSuelo && !Andante.piso(m, p, 2)) { vel[e] = 0; corte = true; continue; }
         if (!this.toca(m, p)) { pos[e] = p[e]; continue; }
-        const q: Vec3 = [p[0], Math.floor(pos[1]) + 1.001, p[2]];
+        const q: Vec3 = [p[0], tope(m, ...p, this.medio) + 0.001, p[2]];
         if (this.enSuelo && !this.cercado(m, p) && !this.toca(m, q) && !this.toca(m, [pos[0], q[1], pos[2]])) { pos[1] = q[1]; pos[e] = p[e]; } else { vel[e] = 0; corte = true; }
       }
       vel[1] = Math.max(-CAIDA_MAX, vel[1] - GRAVEDAD * h);
       const y = pos[1] + vel[1] * h;
       this.enSuelo = false;
       if (!this.toca(m, [pos[0], y, pos[2]])) { pos[1] = y; continue; }
-      if (vel[1] < 0) { pos[1] = Math.floor(y) + 1; this.enSuelo = true; }
+      if (vel[1] < 0) { pos[1] = tope(m, pos[0], y, pos[2], this.medio); this.enSuelo = true; }
       vel[1] = 0;
     }
     return corte;

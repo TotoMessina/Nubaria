@@ -9,7 +9,8 @@ export const parable = (m: Mundo, x: number, y: number, z: number): boolean => m
 /** La celda donde está parado alguien, o la más cercana hacia abajo. */
 export function celdaDe(m: Mundo, [x, y, z]: Vec3): Vec3 | null {
   const a = Math.floor(x), c = Math.floor(z);
-  for (let b = Math.floor(y + 0.1), k = 0; k < 4; k++, b--) if (parable(m, a, b, c)) return [a, b, c];
+  // Parado sobre medio bloque o un escalón, los pies están adentro de esa celda: su lugar es el de arriba.
+  for (let b = Math.floor(y + 0.1) + Number(!!m.forma(a, Math.floor(y + 0.1), c)), k = 0; k < 4; k++, b--) if (parable(m, a, b, c)) return [a, b, c];
   return null;
 }
 

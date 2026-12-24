@@ -1,3 +1,4 @@
+import type { DefForma } from './formas';
 import type { Bloque, Contador, DefBioma, DefBloque, DefLugares, DefReceta, EtapaGeneracion, Ficha, Mando, Nota, Paquete, Sistema } from './tipos';
 
 /** Todo el contenido del juego. Los paquetes escriben acá y el motor sólo lee. */
@@ -18,6 +19,8 @@ export class Registro {
   readonly solidos = new Uint8Array(256);
   /** 1 si se dibuja como un cubo que tapa lo de atrás, 0 si es aire o tiene forma propia. */
   readonly cubos = new Uint8Array(256);
+  /** Los que no llenan su celda pero se dibujan como los cubos. */
+  readonly formas: (DefForma | undefined)[] = [];
   /** 1 si no se trepa caminando. */
   readonly cercas = new Uint8Array(256);
   private porId = new Map<string, number>();
@@ -27,7 +30,8 @@ export class Registro {
     const num = this.bloques.length;
     if (num > 255) throw Error('El mundo admite hasta 255 bloques distintos.');
     this.porId.set(def.id, num);
-    this.cubos[num] = def.modelo ? 0 : 1;
+    this.formas[num] = def.forma;
+    this.cubos[num] = def.modelo || def.forma ? 0 : 1;
     this.solidos[num] = def.modelo && !def.choca ? 0 : 1;
     this.cercas[num] = def.cerca ? 1 : 0;
     this.bloques.push({ lado: def.arriba, dureza: 0.5, brillo: 0, rebote: 0, agarre: 1, pisada: 'blanda', colocable: true, ...def, num, texturas: typeof def.textura === 'object' ? def.textura : [def.textura ?? 'liso', def.textura ?? 'liso'] });

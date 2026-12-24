@@ -1,3 +1,4 @@
+import type { DefForma } from './formas';
 import type { Registro } from './registro';
 import type { Vec3 } from './tipos';
 
@@ -41,6 +42,8 @@ export class Mundo {
   cubo(x: number, y: number, z: number): boolean { return this.registro.cubos[this.get(x, y, z)] === 1; }
   /** Algo que no se puede trepar caminando. */
   cerca(x: number, y: number, z: number): boolean { return this.registro.cercas[this.get(x, y, z)] === 1; }
+  /** Su forma, si no es un cubo entero ni tiene modelo propio. */
+  forma(x: number, y: number, z: number): DefForma | undefined { return this.registro.formas[this.get(x, y, z)]; }
   posicion(i: number): Vec3 { return [DESDE + (i % ANCHO), Math.floor(i / (ANCHO * ANCHO)), DESDE + (Math.floor(i / ANCHO) % ANCHO)]; }
 
   /** Hasta `max` bloques iguales conectados con una celda, sin alejarse más de `lejos` en cada eje. */
@@ -103,7 +106,7 @@ export class Mundo {
 
   private iluminar(i: number, x: number, y: number, z: number): void {
     const num = this.celdas[i]!;
-    if (num && !this.registro.cubos[num]) { this.sueltos.set(i, num); this.versionSueltos++; }
+    if (num && !this.registro.cubos[num] && !this.registro.formas[num]) { this.sueltos.set(i, num); this.versionSueltos++; }
     else if (this.sueltos.delete(i)) this.versionSueltos++;
     const luz = this.registro.bloques[this.celdas[i]!]?.luz;
     if (luz) this.luces.set(i, { pos: [x + 0.5, y + 0.5, z + 0.5], ...luz });

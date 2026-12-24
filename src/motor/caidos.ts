@@ -1,4 +1,4 @@
-import { choca } from './fisica';
+import { choca, tope } from './fisica';
 import { ESTATURA } from './jugador';
 import type { Mundo } from './mundo';
 import type { Vec3 } from './tipos';
@@ -82,7 +82,7 @@ export class Caidos {
     const y = pos[1] + vel[1] * dt;
     c.apoyado = false;
     if (!toca([pos[0], y, pos[2]])) { pos[1] = y; return; }
-    if (vel[1] < 0) { pos[1] = Math.floor(y) + 1; c.apoyado = true; }
+    if (vel[1] < 0) { pos[1] = tope(m, pos[0], y, pos[2], MEDIO); c.apoyado = true; }
     vel[1] = 0;
   }
   private hayPiso(m: Mundo, [x, y, z]: Vec3): boolean {

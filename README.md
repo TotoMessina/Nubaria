@@ -136,6 +136,14 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - `vidrio` es la parte transparente de un modelo y se pinta con `vidriar` (`render/vidrio.ts`). Si el bloque da luz, esa parte brilla sola: así se hacen las llamas.
 - Los faroles y el hogar tienen radio suficiente para proteger, curar y contar como la luz de una casa del pueblo.
 
+## Escaleras, medios bloques y techos
+
+`paquetes/formas` los hace en madera, piedra y ladrillo; un material nuevo es un renglón en `MATERIALES` y usa 10 números de bloque. Cada rumbo es un bloque aparte, porque en el mundo entra un solo número por celda: `alColocar` elige cuál queda según hacia dónde se mira, y al romperlo `suelta` siempre el mismo.
+
+- `forma`, en un bloque, reemplaza al cubo entero. `motor/formas.ts` dice qué altura tiene en cada punto y con qué cajas se choca, y dobla las esquinas según los de al lado; `render/formas.ts` lo dibuja con la misma textura que los cubos.
+- Para lo demás son bloques sólidos: cierran una casa como cualquier pared. `choca` y `rayo` cuentan sólo la parte llena.
+- Quien juega sube solo hasta `ESCALON` (`motor/jugador.ts`), algo más de medio bloque. Para apoyar algo en el piso, usá `tope` (`motor/fisica.ts`) en vez de redondear la altura.
+
 ## Cocina
 
 `paquetes/cocina`: cada hogar a leña tiene una sartén. Clic derecho con un ingrediente lo agrega, y el cartel dice qué plato saldría. `platos.ts` es la tabla de ingredientes, platos y efectos; `fogon.ts`, la cocción, sin dibujo. Para sumar un plato, agregá un renglón en `PLATOS` y su forma en `COMIDAS` (`modelos.ts`). A cada plato se llega agregando de a una cosa, así que los pasos del medio también tienen que ser platos.

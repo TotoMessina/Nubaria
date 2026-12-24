@@ -24,10 +24,9 @@ export interface Mira { punto: Vec3; celda: Vec3; normal: Vec3 }
 
 /** Dónde se clavaría el gancho, o null si no hay nada al alcance. */
 export function apuntar(m: Mundo, o: Vec3, d: Vec3): Mira | null {
-  const r = rayo(m, o, d, ALCANCE, true), e = r ? r.normal.findIndex((v) => v !== 0) : -1;
-  if (!r || e < 0) return null;
-  const t = (r.pos[e]! + (r.normal[e]! > 0 ? 1 : 0) - o[e]!) / d[e]!;
-  return t < MINIMO ? null : { punto: o.map((v, i) => v + d[i]! * t) as Vec3, celda: r.pos, normal: r.normal };
+  const r = rayo(m, o, d, ALCANCE, true);
+  if (!r || !r.normal.some(Boolean)) return null;
+  return Math.hypot(...r.punto.map((v, i) => v - o[i]!)) < MINIMO ? null : { punto: r.punto, celda: r.pos, normal: r.normal };
 }
 
 /** Un tiro de gancho: sale, se clava, arrastra a quien lo tiró y se suelta. Sin dibujo. */

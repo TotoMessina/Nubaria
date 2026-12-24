@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ALTO, esquina, TROZO, type Mundo } from '../motor/mundo';
+import { mallarForma, MEDIOS } from './formas';
 
 const ESQUINAS = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
 /** Bytes por vértice, con x y z contados desde la esquina del trozo: x y z cara | oclusión bloque cielo bordes. Bordes: 1 u-, 2 u+, 4 v-, 8 v+, donde el bloque termina al aire. */
@@ -11,12 +12,16 @@ export function mallar(m: Mundo, k: number): Uint8Array<ArrayBuffer> {
   const lleno = (p: number[]) => (m.cubo(p[0]!, p[1]!, p[2]!) ? 1 : 0);
   const abierto = (p: number[]) => {
     const [x, y, z] = p as [number, number, number];
-    return !m.dentro(x, 0, z) || y > m.techo[m.columna(x, z)]! ? 1 : 0;
+    if (!m.dentro(x, 0, z)) return 1;
+    const t = m.techo[m.columna(x, z)]!;
+    // Al hueco de una escalera o de un techo también le llega el cielo.
+    return y > t || (y === t && m.forma(x, y, z)) ? 1 : 0;
   };
   const c = [0, 0, 0], p = [0, 0, 0], t = [0, 0, 0], ao = [0, 0, 0, 0], cielo = [0, 0, 0, 0];
   for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) for (let x = x0; x < x0 + TROZO; x++) {
     const num = m.celdas[m.indice(x, y, z)]!;
-    if (!num || !m.cubo(x, y, z)) continue;
+    if (!num) continue;
+    if (!m.cubo(x, y, z)) { if (m.forma(x, y, z)) mallarForma(m, x, y, z, num, [x - x0, y, z - z0], out, (...q) => abierto(q)); continue; }
     c[0] = x; c[1] = y; c[2] = z;
     for (let cara = 0; cara < 6; cara++) {
       const d = cara >> 1, s = cara & 1 ? -1 : 1, u = (d + 1) % 3, v = (d + 2) % 3;
@@ -54,10 +59,11 @@ export function mallar(m: Mundo, k: number): Uint8Array<ArrayBuffer> {
 export function geometriaDe(datos: Uint8Array<ArrayBuffer>, [x0, z0]: readonly [number, number] = [0, 0]): THREE.BufferGeometry {
   const caras = datos.length / BYTES / 4, indices = new Uint32Array(caras * 6), b = new THREE.InterleavedBuffer(datos, BYTES);
   for (let i = 0; i < caras; i++) indices.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
-  const lugar = new Int16Array(caras * 16);
-  for (let v = 0; v < caras * 4; v++) { lugar[v * 4] = datos[v * BYTES]! + x0; lugar[v * 4 + 1] = datos[v * BYTES + 1]!; lugar[v * 4 + 2] = datos[v * BYTES + 2]! + z0; }
+  const lugar = new Float32Array(caras * 12);
+  for (let v = 0; v < caras * 4; v++) for (let e = 0; e < 3; e++)
+    lugar[v * 3 + e] = datos[v * BYTES + e]! + (datos[v * BYTES + 3]! & MEDIOS[e]! ? 0.5 : 0) + (e === 0 ? x0 : e === 2 ? z0 : 0);
   return new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(indices, 1))
-    .setAttribute('position', new THREE.BufferAttribute(lugar, 4))
+    .setAttribute('position', new THREE.BufferAttribute(lugar, 3))
     .setAttribute('aCara', new THREE.InterleavedBufferAttribute(b, 1, 3))
     .setAttribute('aDat', new THREE.InterleavedBufferAttribute(b, 4, 4));
 }
