@@ -1,8 +1,10 @@
 import { rayo } from '../../motor/fisica';
 import type { Juego } from '../../motor/juego';
+import { Canales } from '../../motor/canales';
 import { Corriente, type DefLiquido } from '../../motor/liquidos';
 import { crearFondo, sonar } from '../../motor/sonido';
 import type { Paquete, Vec3 } from '../../motor/tipos';
+import { registrar, enterrar } from './canales';
 import { brotar, respetar, type Ojo } from './lagunas';
 import './liquidos.css';
 import { balde } from './modelos';
@@ -70,10 +72,12 @@ export default {
     r.receta({ da: BALDE, cantidad: 1, pide: { 'base:tabla': 3, 'base:pizarra': 1 } });
     r.ficha({ id: 'liquidos:balde', capitulo: 'Huerta', nombre: 'Riego', objeto: lleno(AGUA), detalle: 'Las plantas que tienen agua a menos de 4 bloques crecen el doble de rápido. Con dos baldes, uno en cada punta de un pozo de tres, el agua no se acaba.', pista: 'Llená un balde en una laguna.' });
 
+    registrar(r);
+
     // Al final, para no caer encima de nada.
     r.etapa({ id: 'liquidos', orden: 99, borde: 'tambien', generar: (ctx) => brotar(ctx, r, AGUA, LAVA) });
 
-    let corriente: Corriente | null = null, sabia = false, aire = AIRE, quema = 0, estaba = false, brazada = 0, oido = 0;
+    let corriente: Corriente | null = null, canales: Canales | null = null, oyendo = false, sabia = false, aire = AIRE, quema = 0, estaba = false, brazada = 0, oido = 0;
     let velo: HTMLElement | undefined, suena: ReturnType<typeof crearFondo> | undefined;
     r.contador({ id: 'aire', etiqueta: 'de aire', color: '#8fd3e8', valor: (j) => (aire < AIRE && !j.creativo ? `${Math.max(0, Math.ceil(aire))} s` : '') });
     r.sistema({
@@ -92,10 +96,16 @@ export default {
           }
           m.cambiar(x, y, z, b);
         });
+        canales = new Canales(m);
+        canales.asentar();
         corriente.despertar();
         aire = AIRE; estaba = false; quema = 0;
+        if (oyendo) return;
+        oyendo = true;
+        j.eventos.on('bloque:poner', ({ pos, bloque }) => { if (bloque.canal) enterrar(j, pos, bloque.id); });
       },
       actualizar(j, dt) {
+        canales!.actualizar(dt);
         corriente!.actualizar(dt);
         const yo = j.jugador, moja = yo.mojado, def = moja?.def, bajo = yo.sumergido;
         if (!velo) { velo = document.createElement('div'); velo.id = 'velo'; document.querySelector('canvas')!.after(velo); }

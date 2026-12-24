@@ -1,3 +1,4 @@
+import type { Cauce, DefCanal } from './canales';
 import type { DefForma } from './formas';
 import type { Nivel } from './liquidos';
 import type { Registro } from './registro';
@@ -30,6 +31,8 @@ export class Mundo {
   readonly liquidos = new Map<number, number>();
   readonly liquidosSucios = new Set<number>();
   readonly alterados = new Set<number>();
+  /** Los canales que tienen agua. Los lleva `Canales`. */
+  readonly cauces = new Map<number, Cauce>();
   /** Lo que cambió respecto del mundo generado. */
   readonly cambios = new Map<number, number>();
   readonly sucios = new Set<number>();
@@ -50,6 +53,7 @@ export class Mundo {
   /** Su forma, si no es un cubo entero ni tiene modelo propio. */
   forma(x: number, y: number, z: number): DefForma | undefined { return this.registro.formas[this.get(x, y, z)]; }
   liquido(x: number, y: number, z: number): Nivel | undefined { return this.registro.niveles[this.get(x, y, z)]; }
+  canal(x: number, y: number, z: number): DefCanal | undefined { return this.registro.bloques[this.get(x, y, z)]?.canal; }
   posicion(i: number): Vec3 { return [DESDE + (i % ANCHO), Math.floor(i / (ANCHO * ANCHO)), DESDE + (Math.floor(i / ANCHO) % ANCHO)]; }
 
   /** Hasta `max` bloques iguales conectados con una celda, sin alejarse más de `lejos` en cada eje. */

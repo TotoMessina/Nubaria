@@ -95,9 +95,11 @@ export class Corriente {
       if ([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, c, d]) => m.liquido(x + a!, y + c!, z + d!)?.def.id === con)) return this.numDe(queda);
     }
     if (hay?.clase === 'fuente') return b;
+    /** Un canal que termina ahí al lado y se vuelca hacia acá. */
+    const vuelca = m.cauces.size > 0 && LADOS.some(([a, c], k) => { const q = m.dentro(x + a, y, z + c) && m.cauces.get(m.indice(x + a, y, z + c)); return q && q.def === t.def && q.vierte & (1 << (k ^ 1)); });
     if (t.def.renace && this.apoya(t, x, y, z) && LADOS.filter(([a, c]) => suyo(x + a, y, z + c)?.clase === 'fuente').length > 1) return t.fuente;
     if (suyo(x, y + 1, z)) return t.cae;
-    let valor = 0;
+    let valor = vuelca ? t.def.alcance : 0;
     LADOS.forEach(([a, c], k) => {
       const v = suyo(x + a, y, z + c);
       // Desde el vecino, hacia acá es el lado contrario: los lados van de a pares.
@@ -107,7 +109,8 @@ export class Corriente {
   }
   /** Lo que puede caer, cae: sólo se desparrama si abajo hay algo que lo sostenga. */
   private apoya(t: Tipo, x: number, y: number, z: number): boolean {
-    if (y <= 0) return false;
+    // Un canal abierto se traga lo que le pasa por encima.
+    if (y <= 0 || (t.def.riega && this.m.canal(x, y - 1, z)?.abre)) return false;
     const abajo = this.m.get(x, y - 1, z), l = this.m.liquido(x, y - 1, z);
     return l ? l.def !== t.def || l.clase === 'fuente' : abajo !== 0;
   }
@@ -177,6 +180,6 @@ export function empuje(m: Mundo, x: number, y: number, z: number): Vec3 {
 /** ¿Hay agua cerca para lo que crece en esa celda? Cuenta la que está a la altura de la tierra o de la planta. */
 export function regado(m: Mundo, [x, y, z]: Readonly<Vec3>): boolean {
   for (const b of [y - 1, y]) for (let dz = -RIEGO; dz <= RIEGO; dz++) for (let dx = -RIEGO; dx <= RIEGO; dx++)
-    if (m.liquido(x + dx, b, z + dz)?.def.riega) return true;
+    if (m.liquido(x + dx, b, z + dz)?.def.riega || (m.cauces.size && m.dentro(x + dx, b, z + dz) && m.cauces.has(m.indice(x + dx, b, z + dz)))) return true;
   return false;
 }

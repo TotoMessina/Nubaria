@@ -152,6 +152,9 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - Lo que puede caer, cae; si no, va hacia el desnivel más cercano (hasta `OLFATO` bloques) o se desparrama perdiendo alto. Sólo se revisan las celdas con algo cambiado cerca, así que lo quieto no gasta.
 - Un líquido no es `solido` ni `cubo`, y `rayo` lo pasa de largo salvo que se lo pidan. No arrastra plantas ni muebles: los rodea.
 - `render/liquidos.ts` lo dibuja aparte del terreno, para no rehacer los cubos cada vez que corre.
+- **Canales** (`motor/canales.ts`): el agua que llevan no es un bloque ni se guarda. `Canales` la calcula en `mundo.cauces` según a qué está unido cada uno, hasta `LARGO` bloques desde donde entra. Entra por el costado desde una fuente o una cascada, o cae de arriba; la que corre por el piso no entra.
+- Para que otro bloque lleve agua, dale `canal: { abre: true }`. Con `compuerta` va sólo derecho, y con `abre: false` corta el paso. `regado` ya cuenta los canales.
+- Un canal con una sola unión se vuelca por la punta. Al ponerlo baja a ras del suelo si toca una laguna, si sigue a otro enterrado o si quien juega está agachado (`enterrar`, en `paquetes/liquidos/canales.ts`).
 - `lagunas.ts` los reparte al generar. En partidas de antes, `respetar` saca los que quedan cerca de algo que cambió quien juega.
 - Para un cultivo que necesite agua, usá `regado(mundo, pos)`. La huerta ya crece el doble con riego (`CON_RIEGO`, en `jardin/cultivo.ts`).
 

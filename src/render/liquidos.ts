@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ALTO_CAUCE } from '../motor/canales';
 import { altoDe, empuje, type DefLiquido } from '../motor/liquidos';
 import { esquina, TROZO, trozoEn, type Mundo } from '../motor/mundo';
 import type { Vec3 } from '../motor/tipos';
@@ -43,14 +44,20 @@ function materialLiquido(def: DefLiquido): THREE.MeshStandardMaterial {
 
 interface Datos { pos: number[]; normal: number[]; corre: number[]; indices: number[] }
 
-/** Las caras que se ven de un líquido, sólo con las celdas de esa lista. */
-export function mallarLiquido(m: Mundo, celdas: readonly number[]): Datos {
+/** Las caras que se ven de un líquido, sólo con las celdas de esa lista y los canales de la otra. */
+export function mallarLiquido(m: Mundo, celdas: readonly number[], cauces: readonly number[] = []): Datos {
   const d: Datos = { pos: [], normal: [], corre: [], indices: [] };
   const cara = (puntos: Vec3[], n: Vec3, corre: Vec3, luz: number) => {
     const k = d.pos.length / 3;
     for (const p of puntos) { d.pos.push(...p); d.normal.push(...n); d.corre.push(...corre, luz); }
     d.indices.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
+  for (const i of cauces) {
+    // Las esquinas tapan lo que sobra, así que alcanza con una cara que llegue hasta los lados abiertos.
+    const [x, y, z] = m.posicion(i), { lados, corre } = m.cauces.get(i)!, h = y + ALTO_CAUCE, borde = (k: number) => (lados & (1 << k) ? 0 : 0.1);
+    const x0 = x + borde(1), x1 = x + 1 - borde(0), z0 = z + borde(3), z1 = z + 1 - borde(2);
+    cara([[x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0]], [0, 1, 0], [corre[0] * 0.8, 0, corre[2] * 0.8], y >= m.techo[m.columna(x, z)]! ? 1 : 0);
+  }
   for (const i of celdas) {
     const [x, y, z] = m.posicion(i), l = m.liquido(x, y, z)!, mismo = (a: number, b: number, c: number) => m.liquido(a, b, c)?.def === l.def;
     const v = empuje(m, x, y, z), luz = (a: number, c: number) => (!m.dentro(a, 0, c) || y >= m.techo[m.columna(a, c)]! ? 1 : 0), lleno = mismo(x, y + 1, z);
@@ -95,17 +102,17 @@ export class DibujoLiquidos {
   actualizar(m: Mundo, ojo: Vec3, hasta: number): void {
     const { liquidosSucios: sucios } = m;
     if (sucios.size) {
-      const porTrozo = new Map<number, Map<DefLiquido, number[]>>();
-      for (const i of m.liquidos.keys()) {
+      const porTrozo = new Map<number, Map<DefLiquido, [celdas: number[], cauces: number[]]>>();
+      for (const lista of [m.liquidos, m.cauces]) for (const i of lista.keys()) {
         const [x, y, z] = m.posicion(i), k = trozoEn(x, z);
         if (!sucios.has(k)) continue;
-        const def = m.liquido(x, y, z)!.def, t = porTrozo.get(k) ?? new Map<DefLiquido, number[]>();
+        const def = (m.liquido(x, y, z) ?? m.cauces.get(i)!).def, t = porTrozo.get(k) ?? new Map<DefLiquido, [number[], number[]]>();
         porTrozo.set(k, t);
-        const l = t.get(def);
-        if (l) l.push(i); else t.set(def, [i]);
+        if (!t.has(def)) t.set(def, [[], []]);
+        t.get(def)![lista === m.cauces ? 1 : 0].push(i);
       }
       for (const k of sucios) this.sacar(k);
-      for (const [k, t] of porTrozo) this.mallas.set(k, [...t].map(([def, celdas]) => this.malla(m, def, celdas)));
+      for (const [k, t] of porTrozo) this.mallas.set(k, [...t].map(([def, [celdas, cauces]]) => this.malla(m, def, celdas, cauces)));
       sucios.clear();
     }
     for (const [k, l] of this.mallas) {
@@ -113,8 +120,8 @@ export class DibujoLiquidos {
       for (const malla of l) malla.visible = cerca;
     }
   }
-  private malla(m: Mundo, def: DefLiquido, celdas: number[]): THREE.Mesh {
-    const d = mallarLiquido(m, celdas), g = new THREE.BufferGeometry().setIndex(d.indices);
+  private malla(m: Mundo, def: DefLiquido, celdas: number[], cauces: number[]): THREE.Mesh {
+    const d = mallarLiquido(m, celdas, cauces), g = new THREE.BufferGeometry().setIndex(d.indices);
     g.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(d.normal, 3));
     g.setAttribute('aCorre', new THREE.Float32BufferAttribute(d.corre, 4));

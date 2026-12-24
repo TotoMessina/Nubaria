@@ -1,4 +1,5 @@
 import type { BufferGeometry, Object3D } from 'three';
+import type { DefCanal } from './canales';
 import type { Impacto } from './fisica';
 import type { DefForma } from './formas';
 import type { Juego } from './juego';
@@ -67,6 +68,8 @@ export interface DefBloque {
   forma?: DefForma;
   /** Lo completa `registro.liquido`: no hace falta escribirlo a mano. */
   liquido?: Nivel;
+  /** Lleva agua adentro (ver `motor/canales.ts`). */
+  canal?: DefCanal;
   /** Con `modelo`: cuál de sus formas va en cada lugar, según lo que tenga al lado. Un número de 0 a 255 que recibe `modelo`. */
   variante?(mundo: Mundo, pos: Vec3): number;
   /** Con `modelo`: frena el paso como un cubo y cuenta como pared, por ejemplo una ventana. */
