@@ -11,7 +11,7 @@ import { Iconos } from './iconos';
 import { ambiente, type Tiempo } from './ambiente';
 import { Mano } from './mano';
 import { Cuerpo } from './cuerpo';
-import { geometriaDe, mallar } from './mallador';
+import { esferaDe, geometriaDe, mallar } from './mallador';
 import { comunes, LUCES } from './materiales';
 import { Modelos } from './modelos';
 import { Particulas } from './particulas';
@@ -28,6 +28,8 @@ const CALIDAD = 'nubaria-graficos';
 const EXPOSICION_CUEVA = 1.7;
 /** Al cargar, lo que está más cerca que esto se arma de una vez; el resto, de a poco, sin gastar más que estos milisegundos por cuadro. */
 const DE_UNA = 56, POR_CUADRO = 10;
+/** Cuántas veces el alcance de la niebla: más allá, el terreno ya tiene el color del aire y no hace falta dibujarlo. */
+const TAPADO = 2.6;
 const CALIDADES = {
   alta: { sombra: 2048, radio: 44, pasto: 40, muestras: 2, pixeles: 1.6e6, rayos: 1 },
   liviana: { sombra: 1024, radio: 30, pasto: 20, muestras: 0, pixeles: 0.6e6, rayos: 0 },
@@ -159,7 +161,6 @@ export class Render {
     this.regular(dt);
     this.ajustar(w, h);
     this.rehacerSucios(j);
-    this.sueltos.actualizar(j.mundo);
     const lejos = j.visibilidad * this.tiempo.alcance;
     this.niebla = this.niebla ? this.niebla + (lejos - this.niebla) * Math.min(1, dt * 0.6) : lejos;
 
@@ -184,7 +185,8 @@ export class Render {
     this.bruma.far = this.niebla * 1.25;
     this.iluminar(a, ojo);
     this.caidos.actualizar(j.caidos, comunes.uSeg.value, ojo, Math.min(60, this.niebla * 1.25));
-    this.vegetacion.recortar(ojo[0], ojo[2]);
+    this.recortar(ojo);
+    this.sueltos.actualizar(j.mundo, c, this.bruma.far * 1.3);
 
     if ((this.esperaLuces -= dt) <= 0) this.elegirLuces(j);
     this.moverLuces(j, ojo);
@@ -200,6 +202,16 @@ export class Render {
     const p = this.rayos.set(...a.sol).multiplyScalar(100).add(c.position).project(c), frente = Math.max(0, u.uF.value.dot(u.uSol.value));
     p.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, CALIDADES[this.nivel].rayos * frente ** 3 * Math.min(1, a.colorSol[0] * 1.5));
     this.acabado.dibujar(this.gl, a.exposicion + (EXPOSICION_CUEVA - a.exposicion) * this.encierro, p);
+  }
+
+  /** Saca lo que no se llega a ver. Bajo tierra no hay niebla que tape, así que ahí se dibuja todo. */
+  private recortar(ojo: Vec3): void {
+    const hasta = this.encierro > 0.02 ? Infinity : this.bruma.far * TAPADO;
+    for (const t of this.trozos) if (t) {
+      const { center: c, radius } = t.geometry.boundingSphere!;
+      t.visible = Math.hypot(c.x - ojo[0], c.z - ojo[2]) - radius < hasta;
+    }
+    this.vegetacion.recortar(ojo[0], ojo[2], hasta);
   }
 
   /** Sol o luna con sombras, siguiendo a quien juega, y la luz pareja del cielo. */
@@ -262,11 +274,11 @@ export class Render {
   }
 
   private rehacer(j: Juego, k: number): void {
-    const viejo = this.trozos[k], donde = esquina(k), esfera = new THREE.Sphere(new THREE.Vector3(donde[0] + TROZO / 2, 32, donde[1] + TROZO / 2), 35);
+    const viejo = this.trozos[k], donde = esquina(k), datos = mallar(j.mundo, k);
     if (viejo) { this.escena.remove(viejo); viejo.geometry.dispose(); this.trozos[k] = undefined; }
+    if (!datos.length) return this.vegetacion.sacar(k);
+    const esfera = esferaDe(datos, donde);
     this.vegetacion.rehacer(j.mundo, k, esfera);
-    const datos = mallar(j.mundo, k);
-    if (!datos.length) return;
     const g = geometriaDe(datos, donde), m = new THREE.Mesh(g, this.terreno);
     g.boundingSphere = esfera;
     m.castShadow = m.receiveShadow = true;

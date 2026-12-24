@@ -19,7 +19,7 @@ export class Vegetacion {
   constructor(private registro: Registro, private escena: THREE.Scene) {}
 
   vaciar(): void { for (const k of [...this.mallas.keys()]) this.sacar(k); }
-  private sacar(k: number): void {
+  sacar(k: number): void {
     const v = this.mallas.get(k);
     for (const x of [v?.hojas, v?.pasto]) if (x) { this.escena.remove(x); x.dispose(); }
     this.mallas.delete(k);
@@ -28,8 +28,8 @@ export class Vegetacion {
   rehacer(m: Mundo, k: number, esfera: THREE.Sphere): void {
     this.sacar(k);
     const [x0, z0] = esquina(k), hojas: number[][] = [], pasto: number[][] = [];
-    for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) for (let x = x0; x < x0 + TROZO; x++) {
-      const num = m.get(x, y, z), f = num && this.registro.bloques[num]?.follaje;
+    for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) for (let x = x0, celda = m.indice(x0, y, z); x < x0 + TROZO; x++, celda++) {
+      const num = m.celdas[celda]!, f = num && this.registro.bloques[num]?.follaje;
       if (!f) continue;
       if (f === 'hierba') { if (!m.solido(x, y + 1, z)) for (let i = 0; i < 3; i++) pasto.push([x, y, z, i, num]); }
       // Una rama por cada cara al aire, corrida hacia afuera: así se pierde la forma de cubo.
@@ -69,11 +69,14 @@ export class Vegetacion {
     this.mallas.set(k, { hojas: h, pasto: p });
   }
 
-  /** Lejos, el pasto no se dibuja. */
-  recortar(x: number, z: number): void {
-    for (const { pasto } of this.mallas.values()) if (pasto) {
-      const c = pasto.boundingSphere!.center;
-      pasto.visible = Math.hypot(c.x - x, c.z - z) < comunes.uPasto.value + 12;
+  /** Lejos, el pasto no se dibuja; las hojas, hasta `hojasHasta`. */
+  recortar(x: number, z: number, hojasHasta: number): void {
+    for (const { pasto, hojas } of this.mallas.values()) {
+      const esfera = (pasto ?? hojas)?.boundingSphere;
+      if (!esfera) continue;
+      const d = Math.hypot(esfera.center.x - x, esfera.center.z - z);
+      if (pasto) pasto.visible = d < comunes.uPasto.value + 12;
+      if (hojas) hojas.visible = d - esfera.radius < hojasHasta;
     }
   }
 }
