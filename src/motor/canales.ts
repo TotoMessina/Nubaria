@@ -15,8 +15,8 @@ export const ALTO_CAUCE = 0.76;
 export const LARGO = 96;
 const PASO = 0.09;
 
-/** Agua que llena un canal desde el costado: la quieta o la que cae. La que corre por el piso no, porque puede haber salido de él mismo. */
-const entra = (m: Mundo, x: number, y: number, z: number): DefLiquido | undefined => { const l = m.liquido(x, y, z); return l?.def.riega && l.clase !== 'corre' ? l.def : undefined; };
+/** Agua que llena un canal desde el costado: la quieta, la que cae o la de un surtidor. La que corre por el piso no, porque puede haber salido de él mismo. */
+const entra = (m: Mundo, x: number, y: number, z: number): DefLiquido | undefined => { const l = m.liquido(x, y, z); if (!l) return m.surtidores.size && m.dentro(x, y, z) ? m.surtidores.get(m.indice(x, y, z)) : undefined; return l.def.riega && l.clase !== 'corre' ? l.def : undefined; };
 
 /** Hacia qué lado va una compuerta: 0 sobre x, 1 sobre z. Sigue la línea de lo que tiene a los costados. */
 export function ejeDe(m: Mundo, x: number, y: number, z: number): 0 | 1 {

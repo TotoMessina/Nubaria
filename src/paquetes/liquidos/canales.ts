@@ -3,6 +3,7 @@ import type { Juego } from '../../motor/juego';
 import type { Registro } from '../../motor/registro';
 import { sonar } from '../../motor/sonido';
 import type { Vec3 } from '../../motor/tipos';
+import { BOMBA, MOLINO } from './bombas';
 import { canal, canalChico, compuerta, compuertaChica } from './modelos';
 
 export const CANAL = 'liquidos:canal', CANAL_PIEDRA = 'liquidos:canal-piedra', COMPUERTA = 'liquidos:compuerta', ABIERTA = 'liquidos:compuerta-abierta';
@@ -33,6 +34,8 @@ export function enterrar(j: Juego, [x, y, z]: Vec3, id: string): void {
   const m = j.mundo, abajo = j.registro.bloques[m.get(x, y - 1, z)];
   if (!abajo || y < 2 || !m.cubo(x, y - 1, z) || abajo.pisada !== 'blanda' || abajo.follaje === 'hojas') return;
   const alLado = (h: number) => LADOS.some(([a, c]) => m.canal(x + a, h, z + c)), laguna = LADOS.some(([a, c]) => { const l = m.liquido(x + a, y - 1, z + c); return l?.clase === 'fuente' && l.def.riega; });
+  // Pegado a una bomba se queda arriba: es de donde le va a caer el agua.
+  if (LADOS.some(([a, c]) => [BOMBA, MOLINO].includes(j.registro.bloques[m.get(x + a, y, z + c)]?.id ?? ''))) return;
   if (!j.jugador.agachado && (alLado(y) || !(alLado(y - 1) || laguna))) return;
   j.ponerBloque([x, y, z], null);
   j.ponerBloque([x, y - 1, z], id);

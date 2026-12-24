@@ -1,6 +1,6 @@
 import type { Cauce, DefCanal } from './canales';
 import type { DefForma } from './formas';
-import type { Nivel } from './liquidos';
+import type { DefLiquido, Nivel } from './liquidos';
 import type { Registro } from './registro';
 import type { Vec3 } from './tipos';
 
@@ -33,6 +33,8 @@ export class Mundo {
   readonly alterados = new Set<number>();
   /** Los canales que tienen agua. Los lleva `Canales`. */
   readonly cauces = new Map<number, Cauce>();
+  /** Bloques que dan agua a los canales que tienen pegados, como una bomba andando. Los lleva quien los hace andar; al cambiar uno hay que sumarlo a `alterados`. */
+  readonly surtidores = new Map<number, DefLiquido>();
   /** Lo que cambió respecto del mundo generado. */
   readonly cambios = new Map<number, number>();
   readonly sucios = new Set<number>();

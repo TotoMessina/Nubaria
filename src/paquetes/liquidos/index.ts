@@ -1,5 +1,4 @@
 import { rayo } from '../../motor/fisica';
-import type { Juego } from '../../motor/juego';
 import { Canales } from '../../motor/canales';
 import { Corriente, type DefLiquido } from '../../motor/liquidos';
 import { crearFondo, sonar } from '../../motor/sonido';
@@ -7,7 +6,9 @@ import type { Paquete, Vec3 } from '../../motor/tipos';
 import { registrar, enterrar } from './canales';
 import { brotar, respetar, type Ojo } from './lagunas';
 import './liquidos.css';
+import { cambiarPor, chapuzon } from './mano';
 import { balde } from './modelos';
+import { registrarPozos } from './pozos';
 
 export const AGUA = 'liquidos:agua', LAVA = 'liquidos:lava', BALDE = 'liquidos:balde';
 /** Para sumar un líquido alcanza con un renglón acá: usa `alcance` + 2 números de bloque. */
@@ -31,15 +32,6 @@ export default {
   instalar(r) {
     for (const l of LIQUIDOS) r.liquido(l);
 
-    /** Cambia lo que hay en la mano. El que se usó lo descuenta el motor. */
-    const cambiarPor = (j: Juego, id: string) => {
-      const inv = j.inventario, num = r.num(id), queda = inv.cuenta(inv.actual) > 1, lugar = inv.elegido;
-      inv.sumar(num);
-      if (queda || inv.sinFin) return;
-      const otro = inv.barra.indexOf(num);
-      if (otro >= 0 && otro !== lugar) inv.despejar(otro);
-      inv.poner(lugar, num);
-    };
     r.bloque({
       id: BALDE, nombre: 'Balde', utensilio: true, arriba: '#a07a4e', lado: '#55585c', pisada: 'madera', miniatura: () => balde(), detalle: 'Clic derecho sobre agua o lava quieta para llenarlo',
       enMano(j) {
@@ -48,7 +40,7 @@ export default {
         if (l.clase !== 'fuente') { j.avisar('La que corre no alcanza para llenarlo: buscá de dónde sale.', 2400); return false; }
         j.mundo.cambiar(...a.pos, 0);
         cambiarPor(j, lleno(l.def.id));
-        sonar({ tono: 260, hasta: 620, dura: 0.22, onda: 'sine', volumen: 0.1 });
+        chapuzon();
         return true;
       },
     });
@@ -73,6 +65,7 @@ export default {
     r.ficha({ id: 'liquidos:balde', capitulo: 'Huerta', nombre: 'Riego', objeto: lleno(AGUA), detalle: 'Las plantas que tienen agua a menos de 4 bloques crecen el doble de rápido. Con dos baldes, uno en cada punta de un pozo de tres, el agua no se acaba.', pista: 'Llená un balde en una laguna.' });
 
     registrar(r);
+    registrarPozos(r, BALDE, lleno(AGUA));
 
     // Al final, para no caer encima de nada.
     r.etapa({ id: 'liquidos', orden: 99, borde: 'tambien', generar: (ctx) => brotar(ctx, r, AGUA, LAVA) });

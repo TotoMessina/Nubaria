@@ -157,6 +157,8 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - Un líquido no es `solido` ni `cubo`, y `rayo` lo pasa de largo salvo que se lo pidan. No arrastra plantas ni muebles: los rodea.
 - `render/liquidos.ts` lo dibuja aparte del terreno, para no rehacer los cubos cada vez que corre.
 - **Canales** (`motor/canales.ts`): el agua que llevan no es un bloque ni se guarda. `Canales` la calcula en `mundo.cauces` según a qué está unido cada uno, hasta `LARGO` bloques desde donde entra. Entra por el costado desde una fuente o una cascada, o cae de arriba; la que corre por el piso no entra.
+- **Pozos y bombas** (`paquetes/liquidos/bombas.ts`, sin dibujo): un pozo tiene agua con `HONDO` bloques de suelo debajo. Una bomba baja por sus caños (`pie`) y busca de dónde sacar (`toma`): un pozo o agua quieta, nunca un canal, para que no se alimente a sí misma.
+- Para que otro bloque llene canales, sumalo a `mundo.surtidores` y avisá en `mundo.alterados`. No se guarda: se calcula al abrir la partida, antes de que se llenen los canales.
 - Para que otro bloque lleve agua, dale `canal: { abre: true }`. Con `compuerta` va sólo derecho, y con `abre: false` corta el paso. `regado` ya cuenta los canales.
 - Un canal con una sola unión se vuelca por la punta. Al ponerlo baja a ras del suelo si toca una laguna, si sigue a otro enterrado o si quien juega está agachado (`enterrar`, en `paquetes/liquidos/canales.ts`).
 - `lagunas.ts` los reparte al generar. En partidas de antes, `respetar` saca los que quedan cerca de algo que cambió quien juega.
