@@ -315,10 +315,15 @@ Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo 
 
 ## Ciudades
 
+Hay dos culturas hechas; los demás pueblos esperan la suya.
+
 Los pueblos de **Escarcha** son ciudades amuralladas: un gran salón, taberna, herrería, Casa de la Memoria, torre con campana, telar y casas de techo empinado alrededor de un fuego que no se apaga. Viven ahí hasta 15 personas, cada una con nombre, oficio y ropa propia: de día trabajan, al caer el sol van a la taberna y de noche duermen, menos la guardia. En la más grande hay una historia para resolver, que empieza hablando con quien cuida el fuego.
 
+Los del **bosque** viven en las copas: casas redondas con techo en punta, a dos alturas, unidas por puentes de soga alrededor del Abuelo, un árbol hueco y gigante que se seca. Se sube por la escalera de adentro del tronco. En la ciudad más grande hay otra historia, que termina de dos maneras y cambia el árbol; empieza con quien lo cuida.
+
 - La ciudad se acomoda a la isla: si no entra, queda el pueblo de siempre. En una partida empezada aparece sólo si no se construyó en ese lugar, y se conservan la amistad y los tratos.
-- `paquetes/ciudades/tipos.ts` define una `Cultura`: paleta, planos, roles, nombres y ropa. `trazado.ts` la funda, con plaza, avenidas, muralla, lotes y escaleras, y `vida.ts` mueve a su gente. Para sumar otra alcanza con una carpeta como `escarcha/` y un renglón en `CULTURAS`.
+- `paquetes/ciudades/tipos.ts` define una `Cultura`: roles, nombres, ropa y cómo se funda. `trazado.ts` funda las que son una `Amurallada` (paleta, planos, plaza, avenidas, muralla); `bosque/trazado.ts` la que va en los árboles, que primero arma todo en papel y recién después construye. `vida.ts` mueve a la gente de cualquiera. Para sumar otra alcanza con una carpeta y un renglón en `CULTURAS`.
+- `ajeno(ctx)` dice qué hicieron otros (ruinas, cuevas, faros...) y hasta qué altura no se puede tapar. Lo que se abre jugando va en `cierran`, en `index.ts`, para que no se arregle solo.
 - La etapa `ciudades` va última y guarda en `antes` lo que había, así se puede volver atrás. Por eso `origen` es la plaza del pueblo original: con `claveDe` se lo reconoce en lo guardado.
 
 ## Misiones

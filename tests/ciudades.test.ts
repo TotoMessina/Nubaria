@@ -5,6 +5,9 @@ import { crearRegistro } from '../src/motor/registro';
 import type { Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
 import { crecer } from '../src/paquetes/ciudades';
+import { BOSQUE } from '../src/paquetes/ciudades/bosque';
+import { BROTE, RAICES, SECA } from '../src/paquetes/ciudades/bosque/bloques';
+import { CANCION, Historia as Arbol } from '../src/paquetes/ciudades/bosque/historia';
 import { ESCARCHA } from '../src/paquetes/ciudades/escarcha';
 import { BRASA, REJA } from '../src/paquetes/ciudades/escarcha/bloques';
 import { Historia, LENA, LENOS } from '../src/paquetes/ciudades/escarcha/historia';
@@ -20,10 +23,10 @@ import type { Vecino } from '../src/paquetes/vecindad/vecino';
 // Esta etapa va última: sin ella, el mundo tiene que ser el mismo de antes.
 const registro = crearRegistro(paquetes), S = 1, con = generar(registro, S), etapa = registro.etapas.findIndex((e) => e.id === 'ciudades'), [suya] = registro.etapas.splice(etapa, 1), sin = generar(registro, S);
 registro.etapas.splice(etapa, 0, suya!);
-const m = con.mundo, ciudades = con.datos.ciudades as Ciudad[], pueblos = con.datos.vecindad as Poblado[], num = (id: string) => registro.num(id);
+const m = con.mundo, todas = con.datos.ciudades as Ciudad[], ciudades = todas.filter((c) => c.cultura === 'escarcha'), copas = todas.filter((c) => c.cultura === 'bosque'), pueblos = con.datos.vecindad as Poblado[], num = (id: string) => registro.num(id);
 m.indexar();
 const ESTORBAN = ['vecindad:cama', 'vecindad:puesto', 'vecindad:muelle', 'vecindad:banco', 'muebles:silla', 'muebles:farol-mesa'].map(num);
-const andar = (c: Ciudad) => { const [x, y, z] = c.centro; return alcanzar(m, [x + 3, y, z], 30000, undefined, (a, b, d) => ESTORBAN.includes(m.get(a, b, d))).lugares; };
+const andar = (c: Ciudad) => { const [x, y, z] = c.centro; return alcanzar(m, [x + (c.cultura === 'escarcha' ? 3 : 0), y, z], 30000, undefined, (a, b, d) => ESTORBAN.includes(m.get(a, b, d))).lugares; };
 const alLado = (l: Vec3[], [x, y, z]: Vec3, r = 1) => l.some((p) => Math.abs(p[1] - y) <= 1 && Math.abs(p[0] - x) + Math.abs(p[2] - z) === r);
 
 describe('las ciudades en el mundo', () => {
@@ -59,17 +62,19 @@ describe('las ciudades en el mundo', () => {
     for (const k of [0, 1]) m.poner(x, y + k, z, num(REJA));
   });
   it('no techa ninguna cueva ni encierra ningún cofre', () => {
-    for (const s of [S, 3, 8]) {
+    for (const s of [S, 2, 3, 8]) {
       const { mundo, datos } = s === S ? con : generar(registro, s), cs = datos.ciudades as Ciudad[], tocadas = new Set(cs.flatMap((c) => c.obra.filter(([, b]) => b).map(([i]) => { const [x, , z] = mundo.posicion(i); return mundo.columna(x, z); })));
+      // En el 2 hay dos pueblos casi pegados: ninguno le saca bloques al otro.
+      for (const c of cs) expect(c.obra.filter(([i, b]) => mundo.celdas[i] !== b).length, `semilla ${s}: ${c.clave}`).toBe(0);
       for (const { ruta: [p] } of datos.cuevas as { ruta: Vec3[] }[]) expect(tocadas.has(mundo.columna(p![0], p![2])), `semilla ${s}: ${p}`).toBe(false);
       for (const { cofre } of datos.ruinas as { cofre: Vec3 }[]) expect(seSale(mundo, [...cofre]), `semilla ${s}: ${cofre}`).toBe(true);
     }
   });
   it('no toca nada ajeno, y al sacarlas queda el mundo de siempre', () => {
-    const suyas = new Set(ciudades.flatMap((c) => c.antes.map(([i]) => i)));
+    const suyas = new Set(todas.flatMap((c) => c.antes.map(([i]) => i)));
     for (const k of ['ruinas', 'cuevas', 'liquidos', 'leyendas', 'refugios']) for (const { antes } of (con.datos[k] as { antes: [number, number][] }[] | undefined) ?? []) for (const [i] of antes) if (suyas.has(i)) expect.fail(`${k} en ${m.posicion(i)}`);
     const copia = m.celdas.slice();
-    for (const c of ciudades) quitar(m, c);
+    for (const c of todas) quitar(m, c);
     let malas = 0;
     for (let i = 0; i < m.celdas.length; i++) if (m.celdas[i] !== sin.mundo.celdas[i]) malas++;
     expect(malas).toBe(0);
@@ -96,11 +101,11 @@ describe('en una partida empezada', () => {
   });
   it('el pueblo crece sin perder con qué se lo reconoce', () => {
     const t = structuredClone(pueblos.find((p) => claveDe(p) === c.clave)!), antes = claveDe(t);
-    crecer(t, c, num(REJA));
+    crecer(t, c, [num(REJA)]);
     expect(claveDe(t)).toBe(antes);
     expect(t.centro).toEqual(c.centro);
     expect(t.obra.some(([, b]) => b === num(REJA))).toBe(false);
-    crecer(t, c, num(REJA));
+    crecer(t, c, [num(REJA)]);
     expect(claveDe(t)).toBe(antes);
   });
 });
@@ -115,9 +120,9 @@ describe('su gente', () => {
     for (const h of vida.gente) expect(m.solido(...(h.p.cuerpo.pos.map(Math.floor) as Vec3)), h.rol.id).toBe(false);
   });
   it('todos los trajes se pueden dibujar', () => {
-    for (const rol of new Map(ESCARCHA.roles.map((x) => [x.id, x])).values()) {
+    for (const cultura of [ESCARCHA, BOSQUE]) for (const rol of new Map(cultura.roles.map((x) => [x.id, x])).values()) {
       let puntos = 0;
-      new Persona(ESCARCHA.aspecto(rol, 77)).objeto.traverse((o) => { const p = (o as unknown as { geometry?: { getAttribute(k: string): { array: ArrayLike<number> } } }).geometry?.getAttribute('position'); if (p) { puntos += p.array.length / 3; for (let i = 0; i < p.array.length; i += 7) if (Number.isNaN(p.array[i]!)) expect.fail(rol.id); } });
+      new Persona(cultura.aspecto(rol, 77)).objeto.traverse((o) => { const p = (o as unknown as { geometry?: { getAttribute(k: string): { array: ArrayLike<number> } } }).geometry?.getAttribute('position'); if (p) { puntos += p.array.length / 3; for (let i = 0; i < p.array.length; i += 7) if (Number.isNaN(p.array[i]!)) expect.fail(rol.id); } });
       expect(puntos).toBeGreaterThan(1000);
     }
   });
@@ -156,4 +161,77 @@ describe('la historia del fuego', () => {
   };
   it('se puede contar la verdad', () => { const { g, vida } = jugar('Contarle la verdad a todos'); expect(g.final).toBe('contar'); expect(vida.fiesta).toBeGreaterThan(0); });
   it('o guardar el secreto', () => { const { g, vida } = jugar('Que quede entre nosotros'); expect(g.final).toBe('guardar'); expect(vida.fiesta).toBe(0); });
+});
+
+describe('las ciudades de las copas', () => {
+  const PISOS = ['base:tabla', 'ciudades:tablilla', 'formas:losa-madera'].map(num);
+  it('hay una, con sus casas en el aire y lo que pide la historia', () => {
+    expect(copas.length).toBeGreaterThan(0);
+    for (const c of copas) {
+      expect(c.edificios.length).toBeGreaterThanOrEqual(7);
+      expect(c.edificios[0]!.plano).toBe('abuelo');
+      expect(Object.keys(c.lugares)).toEqual(expect.arrayContaining(['nudo', 'campanilla', 'raices', 'corte', 'corazon', 'semilla', 'mirador']));
+      expect(c.lugares.campanilla).toHaveLength(4);
+      for (const e of c.edificios.slice(1)) expect(e.pos[1] - c.edificios[0]!.pos[1], e.plano).toBeGreaterThanOrEqual(5);
+    }
+    expect(copas.some((c) => c.lugares.anillos)).toBe(true);
+  });
+  it('se llega caminando a todos lados, y del suelo a lo más alto', () => {
+    for (const c of copas) {
+      const l = andar(c), { corte, campanilla, ...resto } = c.lugares;
+      for (const [k, q] of [...[...c.camas, c.puesto, c.muelle].map((p) => ['', p] as const), ...Object.entries(resto).flatMap(([k, v]) => v.map((p) => [k, p] as const))]) expect(alLado(l, q), `${k} ${q}`).toBe(true);
+      expect(l.some((p) => String(p) === String(c.puertas[0]))).toBe(true);
+      for (const [x, y, z] of campanilla!) expect(l.some((p) => p[0] === x && p[2] === z && y - p[1] <= 4 && y > p[1] + 1), 'campanilla').toBe(true);
+      expect(alLado(l, corte![0]!)).toBe(false);
+    }
+  });
+  it('nadie se cae: cada borde de un piso alto tiene baranda', () => {
+    for (const c of copas) {
+      const l = andar(c), base = c.centro[1] - 5;
+      let huecos = 0;
+      for (const [x, y, z] of l) if (y > base && PISOS.includes(m.get(x, y - 1, z))) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (![-3, -2, -1, 0].some((k) => m.solido(x + a, y + k, z + b))) huecos++;
+      expect(huecos, c.clave).toBe(0);
+    }
+  });
+  it('su gente vive ahí', () => {
+    for (const c of copas) {
+      const vida = new Vida({ registro, mundo: m, semilla: S } as unknown as Juego, c, BOSQUE, 0, () => ({}));
+      expect(vida.gente.length).toBeGreaterThanOrEqual(6);
+      expect(vida.quien('custodia')).toBeTruthy();
+      expect(new Set(vida.gente.map((h) => h.nombre)).size).toBe(vida.gente.length);
+      for (const h of vida.gente) expect(m.solido(...(h.p.cuerpo.pos.map(Math.floor) as Vec3)), h.rol.id).toBe(false);
+    }
+  });
+  for (const [final, texto] of [['injerto', 'Injertar la raíz'], ['semilla', 'Plantar la semilla']] as const) it(`la historia del árbol termina con: ${texto}`, () => {
+    const c = copas.find((x) => x.lugares.anillos)!, bolsa: Record<string, number> = {}, copia = m.celdas.slice();
+    let dialogo: { opciones: { texto: string; accion?(): void }[] } | null = null;
+    const j = {
+      registro, mundo: m, semilla: S, avisar() {}, guardar() {}, hablar(d: typeof dialogo) { dialogo = d; }, eventos: { emitir() {} }, render: { particulas: { estallar() {} } }, esBloque: ([x, y, z]: Vec3, id: string) => m.get(x, y, z) === num(id),
+      inventario: { sumar: (n: number, k: number) => { const { id } = registro.def(n); bolsa[id] = (bolsa[id] ?? 0) + k; } },
+    } as unknown as Juego;
+    const vida = { ciudad: c, fiesta: 0, quien: (id: string) => ({ nombre: id }) } as unknown as Vida, vecino = { t: { nombre: 'Los Robles' }, querer() {} } as unknown as Vecino, h = new Arbol(() => ({ ciudad: c, vecino, vida }));
+    h.g.capital = c.clave;
+    const hablar = (rol: string) => h.propio(vecino, vida)(j, { rol: { id: rol }, nombre: rol, cara: 1 } as never).opciones![0]!.accion!(), elegir = (x: string) => { const o = dialogo!.opciones.find((q) => q.texto === x); expect(o, x).toBeTruthy(); o!.accion?.(); };
+    hablar('custodia'); elegir('Yo las junto');
+    for (const p of c.lugares.nudo!) { h.nudo(j, c, p); h.nudo(j, c, p); }
+    expect(h.g.paso).toBe(2);
+    hablar('lector'); elegir('Voy a tocarlas');
+    // Las cuatro voces son distintas, y sólo un orden abre.
+    const voces = c.lugares.campanilla!, de = (v: number) => voces[voces.findIndex((_, i) => h.voz(j, c, i) === v)]!;
+    expect(new Set(voces.map((_, i) => h.voz(j, c, i))).size).toBe(4);
+    for (const v of [0, 1, 2, 3]) h.campanilla(j, c, de(v));
+    expect([h.g.paso, j.esBloque(c.lugares.raices![0]!, RAICES)]).toEqual([3, true]);
+    for (const v of CANCION) h.campanilla(j, c, de(v));
+    expect([h.g.paso, j.esBloque(c.lugares.raices![0]!, RAICES)]).toEqual([4, false]);
+    expect(alLado(andar(c), c.lugares.corte![0]!)).toBe(true);
+    h.corte(j, c);
+    const secas = () => c.obra.filter(([i, b]) => b === num(SECA) && m.celdas[i] === b).length, habia = secas();
+    expect(habia).toBeGreaterThan(50);
+    hablar('custodia'); elegir(texto);
+    expect([h.g.paso, h.g.final, h.renglon().length]).toEqual([6, final, 0]);
+    expect(bolsa[BROTE]).toBeGreaterThan(0);
+    expect(secas()).toBe(final === 'injerto' ? 0 : habia);
+    expect(j.esBloque(c.lugares.semilla![0]!, BROTE)).toBe(final === 'semilla');
+    m.celdas.set(copia); m.cambios.clear(); m.indexar();
+  });
 });

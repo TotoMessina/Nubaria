@@ -39,11 +39,11 @@ function techo(p: Pincel, c: Cuerpo, W: number, D: number, H: number): number {
 export function chimenea(p: Pincel, u: number, v: number, hasta: number, piedra: string): void { for (let h = 2; h <= hasta; h++) p.poner(u, h, v, piedra); }
 
 /** Techo de cuatro aguas sobre un cuadrado de medio lado `W`. */
-export function punta(p: Pincel, W: number, h: number, v0: number, techo: string, teja: string): void {
+export function punta(p: Pincel, W: number, h: number, v0: number, techo: string, teja: string, remate = `${techo}-losa`): void {
   for (let i = 0; i <= W; i++) {
     const r = W - i;
     for (let a = -r; a <= r; a++) {
-      if (!r) { p.poner(0, h + i, v0, `${techo}-losa`); continue; }
+      if (!r) { p.poner(0, h + i, v0, remate); continue; }
       p.forma(a, h + i, v0 - r, techo, FONDO); p.forma(a, h + i, v0 + r, techo, FRENTE);
       if (Math.abs(a) < r) { p.forma(-r, h + i, v0 + a, techo, DERECHA); p.forma(r, h + i, v0 + a, techo, IZQUIERDA); }
     }

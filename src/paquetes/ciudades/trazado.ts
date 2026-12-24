@@ -5,7 +5,7 @@ import type { ContextoGeneracion, Vec3 } from '../../motor/tipos';
 import type { Corriente } from '../corrientes/trazado';
 import type { Poblado } from '../vecindad/trazado';
 import { Obra, Pincel } from './pincel';
-import type { Azar, Celdas, Ciudad, Cultura, Edificio, Plano } from './tipos';
+import type { Azar, Celdas, Ciudad, Amurallada, Edificio, Plano } from './tipos';
 
 /** Hasta dónde llega una ciudad, desde el medio de su plaza, y el radio de la plaza. */
 const LARGO = 30, RADIO = 24, PLAZA = 6;
@@ -29,16 +29,19 @@ const pasos = (l: Lote, x: number, z: number): number => Math.max(l.x0 - x, 0, x
 const entreLotes = (a: Lote, b: Lote): number => Math.max(a.x0 - b.x1, 0, b.x0 - a.x1) + Math.max(a.z0 - b.z1, 0, b.z0 - a.z1);
 
 /** Lo que ya ocupa un lugar en el mundo: hasta qué altura llega en cada columna, y qué celdas son. Lo hondo no molesta. */
-function ajeno({ mundo: m, datos, previos }: ContextoGeneracion): { tope: Map<number, number>; celdas: Set<number> } {
+/** Lo que hicieron otros y no se puede tapar. `aire` es cuánto dejar libre encima de una boca o de un cofre: a una ciudad en el suelo le conviene todo. */
+export function ajeno({ mundo: m, datos, previos }: ContextoGeneracion, propio: Poblado, aire = 99): { tope: Map<number, number>; celdas: Set<number> } {
   const tope = new Map<number, number>(), celdas = new Set<number>();
   const cuidar = (x: number, y: number, z: number, r: number) => { for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (m.dentro(x + dx, 0, z + dz)) { const k = m.columna(x + dx, z + dz); if ((tope.get(k) ?? -1) < y) tope.set(k, y); } };
   const suyas = (l: Celdas | undefined, r: number) => { for (const [i] of l ?? []) { celdas.add(i); cuidar(...m.posicion(i), r); } };
   for (const de of [datos, previos]) {
     for (const k of ['ruinas', 'cuevas', 'liquidos', 'leyendas', 'refugios', 'estructuras']) for (const { antes } of (de[k] as { antes?: Celdas }[] | undefined) ?? []) suyas(antes, 1);
+    // Los demás pueblos y las ciudades que ya están: dos vecinos no se pisan.
+    for (const k of ['vecindad', 'ciudades']) for (const q of (de[k] as (Poblado | Ciudad)[] | undefined) ?? []) if (q !== propio) suyas(q.antes, 1);
     // Las bocas, con lugar de sobra para que no las tape ningún alero.
-    for (const { boca, ruta: [entra] } of (de.cuevas as { boca: Vec3; ruta: Vec3[] }[] | undefined) ?? []) for (const p of [boca, entra ?? boca]) cuidar(p[0], 99, p[2], 4);
+    for (const { boca, ruta: [entra] } of (de.cuevas as { boca: Vec3; ruta: Vec3[] }[] | undefined) ?? []) for (const p of [boca, entra ?? boca]) cuidar(p[0], p[1] + aire, p[2], 4);
     // Y los cofres de las ruinas, para que no queden en un pozo.
-    for (const { cofre } of (de.ruinas as { cofre: Vec3 }[] | undefined) ?? []) cuidar(cofre[0], 99, cofre[2], 4);
+    for (const { cofre } of (de.ruinas as { cofre: Vec3 }[] | undefined) ?? []) cuidar(cofre[0], cofre[1] + aire, cofre[2], 4);
     // Los que flotan aparte: sus repuestos también tienen que seguir libres.
     for (const k of ['granfaro', 'mar']) for (const s of (de[k] as { sitios?: { obra?: Celdas; centro?: Vec3; radio?: number; puente?: number[] }[] } | undefined)?.sitios ?? []) {
       suyas(s.obra, 2);
@@ -52,8 +55,8 @@ function ajeno({ mundo: m, datos, previos }: ContextoGeneracion): { tope: Map<nu
 }
 
 /** Convierte un pueblo en ciudad. Si no hay lugar devuelve null, y no cambió nada. */
-export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Cultura, azar: Azar, porque: (motivo: string) => void = () => {}): Ciudad | null {
-  const { mundo: m, num, semilla, biomas, islas } = ctx, { tope, celdas } = ajeno(ctx), o = new Obra(m, num, celdas);
+export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada, azar: Azar, porque: (motivo: string) => void = () => {}): Ciudad | null {
+  const { mundo: m, num, semilla, biomas, islas } = ctx, { tope, celdas } = ajeno(ctx, t), o = new Obra(m, num, celdas);
   const isla = islas.filter((i) => i.bioma && (i.tipo === 'grande' || i.tipo === 'comarca')).sort((a, b) => Math.hypot(a.x - t.centro[0], a.z - t.centro[2]) - Math.hypot(b.x - t.centro[0], b.z - t.centro[2]))[0]!, suelo = isla.bioma!.suelo;
   const suelos = new Set(biomas.flatMap((b) => [b.suelo.cima, b.suelo.relleno]).concat('base:pizarra').map(num));
   // Primero el lugar vuelve a ser como era antes del pueblo.

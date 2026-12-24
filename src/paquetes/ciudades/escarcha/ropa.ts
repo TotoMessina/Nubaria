@@ -22,12 +22,12 @@ const TRAJES: Record<string, Traje> = {
 };
 
 /** Rollo de piel con el borde peludo. */
-const rollo = (radio: number, grueso: number, y: number, z: number, tono: Color, ancho = 1, fondo = 1, giro = 0): G => piel(paño(12, 72, (u, v) => {
+export const rollo = (radio: number, grueso: number, y: number, z: number, tono: Color, ancho = 1, fondo = 1, giro = 0): G => piel(paño(12, 72, (u, v) => {
   const a = v * Math.PI * 2, b = u * Math.PI * 2, g = grueso * (1 + 0.16 * Math.sin(a * 23 + b * 3) + 0.1 * Math.sin(a * 41 - b * 2)), r = radio + Math.cos(b) * g;
   return [Math.sin(a) * r * ancho, y + Math.sin(b) * g + Math.cos(a) * r * giro, z + Math.cos(a) * r * fondo];
 }), tono, 0.24);
-const trenza = (x: number, largo: number, tono: Color): G[] => Array.from({ length: largo }, (_, i) => piel(en(esfera(0.021 - i * 0.0012, 9), [x + Math.sin(i * 1.6) * 0.004, 0.06 - i * 0.029, 0.05 + Math.min(i, 3) * 0.022 + (i > 3 ? 0.012 : 0)], [1, 1.05, 0.85], [0, 0, i % 2 ? 0.4 : -0.4]), tono, 0.2));
-const barba = (tono: Color, largo: number): G => piel(paño(14, 30, (u, v) => {
+export const trenza = (x: number, largo: number, tono: Color): G[] => Array.from({ length: largo }, (_, i) => piel(en(esfera(0.021 - i * 0.0012, 9), [x + Math.sin(i * 1.6) * 0.004, 0.06 - i * 0.029, 0.05 + Math.min(i, 3) * 0.022 + (i > 3 ? 0.012 : 0)], [1, 1.05, 0.85], [0, 0, i % 2 ? 0.4 : -0.4]), tono, 0.2));
+export const barba = (tono: Color, largo: number): G => piel(paño(14, 30, (u, v) => {
   const a = (v - 0.5) * 2.9, y = 0.078 - Math.max(0, 1 - Math.abs(a) * 1.6) * 0.052 - u * (0.06 + largo * Math.cos(a)), [, z, an, fo] = corteEn(CABEZA, Math.max(0.012, y)), g = 0.009 + 0.018 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.12)) + Math.sin(v * 60 + u * 5) * 0.003;
   return [Math.sin(a) * (an + g) * (1 - u * 0.25), y, z + Math.cos(a) * (fo + g) + u * largo * 0.25];
 }), mechado(tono), 0.16);
@@ -69,7 +69,7 @@ function vestir(p: Personaje, t: Traje): Ropa {
   if (t.falda) piernas.unshift(piel(en(paño(10, 78, (u, v) => { const a = v * Math.PI * 2, r = (0.158 + 0.085 * u ** 0.8) * (1 + Math.cos(a * 13 + Math.sin(a * 2) * 0.8) * 0.06 * u); return [Math.cos(a) * r, -u * 0.6, Math.sin(a) * r * 0.8]; }), [0, 0.95, 0]), (x, y, z) => (y < 0.4 ? '#e9dfc8' : y < 0.44 ? (Math.sin(Math.atan2(x, z) * 30) > 0 ? AZUL : ORO) : sombra), 0.07));
   return { cabeza: cabeza(t.cabeza, p.pelo, abrigo, t.capa ?? t.ropa), ropa, piernas, manga: t.ropa, puno: t.piel ? abrigo : sombra };
 }
-const juntar = (a: G, b: G): G => { const [x, y] = [a, b].map((g) => (g.index ? g.toNonIndexed() : g)); return mergeGeometries([x!, y!]); };
+export const juntar = (a: G, b: G): G => { const [x, y] = [a, b].map((g) => (g.index ? g.toNonIndexed() : g)); return mergeGeometries([x!, y!]); };
 
 export const aspecto: Cultura['aspecto'] = (rol: Rol, n: number) => {
   const t = TRAJES[rol.id] ?? TRAJES.vecino!;

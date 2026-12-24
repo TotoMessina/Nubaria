@@ -1,6 +1,7 @@
-import type { Vec3 } from '../../motor/tipos';
+import type { ContextoGeneracion, Vec3 } from '../../motor/tipos';
 import type { Personaje } from '../habitantes/personajes';
 import type { Ropa } from '../habitantes/persona';
+import type { Poblado } from '../vecindad/trazado';
 import type { Pincel } from './pincel';
 
 export type Celdas = [celda: number, num: number][];
@@ -30,6 +31,8 @@ export interface Plano {
   cuantos: number;
   /** A qué distancia de la plaza le gusta estar: 0 es pegado, 1 contra la muralla. */
   lejos: number;
+  /** Hasta dónde sube desde el piso, si es más que lo común. */
+  alto?: number;
   hacer(p: Pincel, azar: Azar): void;
 }
 
@@ -50,7 +53,20 @@ export interface Rol {
   dice: readonly string[];
 }
 
+/** Una manera de vivir: quiénes son, cómo se visten y cómo levantan su ciudad. */
 export interface Cultura {
+  id: string;
+  /** Bloques sin los que no se puede hacer. */
+  usa: readonly string[];
+  /** Convierte un pueblo en ciudad. Si no hay lugar devuelve null, y no cambió nada. */
+  fundar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, porque?: (motivo: string) => void): Ciudad | null;
+  roles: readonly Rol[];
+  nombres: { ella: readonly string[]; el: readonly string[] };
+  /** Cómo se ve cada uno. `n` lo hace distinto de los demás. */
+  aspecto(rol: Rol, n: number): Omit<Personaje, 'pinta'> & { pinta: (p: Personaje) => Ropa };
+}
+/** Lo que hace falta para una ciudad con plaza, avenidas y muralla. */
+export interface Amurallada {
   id: string;
   paleta: Paleta;
   /** El edificio principal. Se prueban del más grande al más chico; `sotano` es cuánto cava. */
@@ -61,12 +77,6 @@ export interface Cultura {
   plaza(p: Pincel, azar: Azar): void;
   /** Un árbol o un adorno para los patios. */
   patio(p: Pincel, azar: Azar): void;
-  /** Bloques sin los que no se puede hacer. */
-  usa: readonly string[];
-  roles: readonly Rol[];
-  nombres: { ella: readonly string[]; el: readonly string[] };
-  /** Cómo se ve cada uno. `n` lo hace distinto de los demás. */
-  aspecto(rol: Rol, n: number): Omit<Personaje, 'pinta'> & { pinta: (p: Personaje) => Ropa };
 }
 
 export interface Edificio { plano: string; giro: number; /** El medio del frente, a la altura del piso. */ pos: Vec3; ancho: number; fondo: number }
