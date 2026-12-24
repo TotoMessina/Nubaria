@@ -166,7 +166,8 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - `paquetes/botes`: `bote.ts` tiene las reglas, sin dibujo. `superficie` dice dónde hay agua para flotar; en un canal el bote va por el medio (`porCanal`), y cargado lo lleva la corriente (`DERIVA`).
 - El casco no puede pasar de 0,36 a cada lado por debajo del borde de un canal: si no, lo atraviesa. Entran `CUPO` cosas en el cajón.
 - `paquetes/muelles`: `grua.ts` tiene las reglas de la grúa. Cada cuadro pone `amarrado` en el bote que atiende; al vaciarlo le pone `vuelve`, y el bote sube solo hasta donde empieza el canal. Los botes del mundo están en `flota` (`botes/bote.ts`).
-- `paquetes/puerto`: el mercado del puerto. `trato.ts` tiene las reglas: qué se encarga (`LISTAS`), a cuánto (`precio`, que suma lo suyo a los `PRECIOS` del pueblo) y cómo vacía un bote. Los encargos y la bolsa del día son los mismos para todos los puestos, y los soles van al arca del reino. Un encargo empezado no vence.
+- `paquetes/puerto`: el mercado del puerto. `trato.ts` tiene las reglas: qué se encarga (`LISTAS`), a cuánto (`precio`) y cómo vacía un bote. Los encargos y la bolsa del día son los mismos para todos los puestos, y los soles van al arca del reino. Un encargo empezado no vence. Los precios están todos en `PRECIOS` (`pueblo/economia.ts`).
+- `puerto/oficios.ts` es lo que hacen los vecinos para el puerto: quien cocina prepara los platos encargados y quien lleva los botes carga lo que falta, sin tocar `RESERVA` días de comida. Para darle a un vecino un trabajo desde otro paquete, sumá una función a `faena`, en `juego.datos.pueblo` (`pueblo/puente.ts`).
 - La grúa que carga suelta el bote lleno o tras `PACIENCIA` segundos sin nada nuevo. Con las máquinas se une por `enchufes`, si ese paquete está; si no, se usa a mano.
 
 ## Pesca

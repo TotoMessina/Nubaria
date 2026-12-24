@@ -2,13 +2,8 @@ import type { Vec3 } from '../../motor/tipos';
 import { cuanto, type Bote, type Carga } from '../botes/bote';
 import { PRECIOS } from '../pueblo/economia';
 
-/** Lo que el puerto compra además de lo que ya compran los pueblos: tantos soles por cada lote. */
-const PROPIOS: Readonly<Record<string, readonly [lote: number, soles: number]>> = {
-  'molienda:harina': [2, 1], 'molienda:hierro-lavado': [1, 1], 'molienda:cobre-lavado': [1, 1], 'maquinas:lingote-hierro': [1, 3], 'maquinas:lingote-cobre': [1, 3],
-  'cocina:pan-campo': [1, 3], 'cocina:medialunas': [1, 5], 'cocina:empanadas': [1, 6], 'cocina:noquis': [1, 5], 'cocina:pastafrola': [1, 7], 'cocina:torta': [1, 7], 'cocina:fideos': [1, 4], 'cocina:bizcochuelo': [1, 5],
-  'cocina:papa-asada': [1, 2], 'cocina:tortilla-papas': [1, 5], 'cocina:guiso-verduras': [1, 5], 'cocina:pescado-asado': [1, 4], 'cocina:pescado-papas': [1, 6], 'cocina:pizza': [1, 9],
-};
-export const precio = (id: string): readonly [lote: number, soles: number] | undefined => PROPIOS[id] ?? PRECIOS[id];
+/** Se compra a lo mismo que en los pueblos: tantos soles por cada lote. */
+export const precio = (id: string): readonly [lote: number, soles: number] | undefined => PRECIOS[id];
 
 /** Lo que se encarga: un renglón de cada lista, para que siempre haya pedidos distintos. */
 export const LISTAS: readonly (readonly string[])[] = [

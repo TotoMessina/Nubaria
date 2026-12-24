@@ -33,7 +33,7 @@ export interface Datos {
   viaja?: boolean;
 }
 
-export interface Oficio { id: string; nombre: string; /** Lo que trae; se usa el primero que exista. */ trae: [id: string, cantidad: number][]; dice: string[] }
+export interface Oficio { id: string; nombre: string; /** Lo que trae; se usa el primero que exista. */ trae: [id: string, cantidad: number][]; dice: string[]; /** Nadie llega con ese oficio: se lo pedís vos a un vecino. */ aPedido?: boolean }
 
 export const OFICIOS: readonly Oficio[] = [
   { id: 'huerta', nombre: 'la huerta', trae: [['jardin:semilla-baya', 3], ['base:musgo', 8]], dice: ['Este suelo es bueno. Con lluvia, los arándanos se hacen solos.', 'Las plantas crecen mejor si nadie las apura. La gente también.'] },
@@ -44,6 +44,8 @@ export const OFICIOS: readonly Oficio[] = [
   { id: 'faroles', nombre: 'los faroles', trae: [['base:lampara', 2]], dice: ['Donde hay luz, los murciélagos no bajan. Poné una más cerca del estandarte.', 'Me gusta la hora en que se prenden todas las ventanas.'] },
   { id: 'obra', nombre: 'la obra', trae: [['base:ladrillo', 9]], dice: ['Pared derecha, techo firme y a dormir.', 'Si vas a hacer otra casa, dejale lugar para una huerta.'] },
   { id: 'telar', nombre: 'el telar', trae: [['base:nubita', 5]], dice: ['El paño del estandarte lo miré bien: está tejido a mano.', 'Estoy pensando en una frazada con el color del amanecer.'] },
+  { id: 'molino', nombre: 'el molino', trae: [['jardin:trigo', 6], ['base:tabla', 8]], dice: ['La harina buena se reconoce con dos dedos.', 'Si hay alguien en la huerta, le pido que me traiga trigo.'] },
+  { id: 'bote', nombre: 'los botes', trae: [['base:tabla', 10]], dice: ['Un bote bien cargado se maneja solo. Lo difícil es cargarlo bien.', 'En el puerto pagan mejor lo que llega por agua.'], aPedido: true },
 ];
 
 const NOMBRES = ['Alma', 'Bruno', 'Candela', 'Dante', 'Elisa', 'Fermín', 'Greta', 'Hilario', 'Irupé', 'Julián', 'Lara', 'Mateo', 'Nina', 'Oriana', 'Pascual', 'Quimey', 'Rosario', 'Simón', 'Teo', 'Uma', 'Valentín', 'Wayra', 'Yamila', 'Zoe'];
@@ -65,7 +67,7 @@ export const alDia = (d: Partial<Datos>): Datos => ({ nivel: 0, puesto: null, av
 /** Nombre y oficio que todavía no tenga nadie, mientras queden. */
 export function alguienNuevo(gente: readonly Datos[], id: number, pos: Vec3, azar: () => number): Datos {
   const elegir = <T>(todos: readonly T[], usados: readonly T[]) => { const libres = todos.filter((x) => !usados.includes(x)), l = libres.length ? libres : todos; return l[Math.floor(azar() * l.length)]!; };
-  return { id, nombre: elegir(NOMBRES, gente.map((g) => g.nombre)), oficio: elegir(OFICIOS.map((o) => o.id), gente.map((g) => g.oficio)), semilla: Math.floor(azar() * 1e6), cama: null, pos: [...pos], sinCasa: 0, regalo: false, nivel: 0, puesto: null, avance: 0, vuelta: 0, amistad: 0, hablo: 0, dio: 0 };
+  return { id, nombre: elegir(NOMBRES, gente.map((g) => g.nombre)), oficio: elegir(OFICIOS.filter((o) => !o.aPedido).map((o) => o.id), gente.map((g) => g.oficio)), semilla: Math.floor(azar() * 1e6), cama: null, pos: [...pos], sinCasa: 0, regalo: false, nivel: 0, puesto: null, avance: 0, vuelta: 0, amistad: 0, hablo: 0, dio: 0 };
 }
 /** El nombre que sigue y que no usa nadie. */
 export function otroNombreDe(desde: string, usados: readonly string[]): string {

@@ -184,7 +184,7 @@ export default {
         if (!cargado) g = reinoNuevo();
         cargado = false;
         puertas.olvidar(); sueno = null; pueblos = []; antes = j.hora;
-        j.datos.pueblo = { reino: g, pueblos: () => pueblos, muelle: [], vedado: [], charla: [],
+        j.datos.pueblo = { reino: g, pueblos: () => pueblos, muelle: [], vedado: [], charla: [], faena: [],
           vecino: (id) => g.pueblos.flatMap((p) => p.gente).find((d) => d.id === id),
           volver: (juego, id) => { for (const p of pueblos) p.vuelve(juego, id); },
           viajo: (d, que) => { const p = g.pueblos.find((x) => x.gente.includes(d)); if (p) recordar(g.lazos, { quien: d.id, pueblo: p.id, tipo: 'viaje', que, dia: g.vida.dia }); },

@@ -1,8 +1,8 @@
 import type { Juego } from '../../motor/juego';
 import type { Dialogo, Vec3 } from '../../motor/tipos';
-import type { Cosas } from './economia';
+import type { Cosas, Faena } from './economia';
 import type { Datos } from './gente';
-import type { DatosReino } from './reino';
+import type { DatosPueblo, DatosReino } from './reino';
 import type { Puerto } from './rutas';
 
 /** Un lugar donde paran los barcos: un pueblo propio o el de otra gente. */
@@ -16,6 +16,8 @@ export interface Escala {
   recibe?(id: string): boolean;
   revisar(j: Juego): void;
 }
+/** Un pueblo visto desde el trabajo. */
+export interface Taller { g: DatosPueblo; puestos: readonly Vec3[] }
 /** Lo que el paquete del pueblo comparte con otros. Queda en `juego.datos` con cada mundo. */
 export interface Puente {
   reino: DatosReino;
@@ -26,6 +28,8 @@ export interface Puente {
   vedado: ((pos: Vec3) => string | null)[];
   /** Opciones que otros paquetes suman a la charla con un vecino adulto. */
   charla: ((j: Juego, d: Datos) => Dialogo['opciones'])[];
+  /** Trabajos que otros paquetes le dan a quien ya está en su puesto. Un texto es por qué espera; undefined, que siga con lo suyo. */
+  faena: ((j: Juego, p: Taller, d: Datos) => Faena | string | undefined)[];
   vecino(id: number): Datos | undefined;
   /** Quien estaba de viaje aparece otra vez en su pueblo. */
   volver(j: Juego, id: number): void;

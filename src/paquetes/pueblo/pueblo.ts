@@ -5,7 +5,7 @@ import { sonar } from '../../motor/sonido';
 import type { Interactuable, Vec3 } from '../../motor/tipos';
 import { celdaDe } from './caminos';
 import type { Casa } from './casas';
-import { bolsaDe, CAPACIDAD, comer, CON_HAMBRE, ENTRA, LABORES, nuevoDia, porciones, posible, PROPIOS, RITMO, SALE, trabajar, type Parada } from './economia';
+import { bolsaDe, CAPACIDAD, comer, CON_HAMBRE, ENTRA, LABORES, meter, nuevoDia, PARA_MOLER, porciones, posible, PROPIOS, RITMO, SALE, total, trabajar, type Parada } from './economia';
 import type { Convivencia } from './convivencia';
 import type { Familia } from './familia';
 import { FiguraPoblador } from './figura';
@@ -14,7 +14,7 @@ import { acercar, AMIGOS, arrimar, buscar, recordar, type Estado, type Situacion
 import { Poblador, type Entorno } from './poblador';
 import { ALMACEN, biomaDe, CAMA, ESTANDARTE, MERCADO, MUELLE, otroNombre, productos, PUERTA, puebloDe, PUESTO, type DatosPueblo, type DatosReino } from './reino';
 import { CATEGORIAS, censar, FALTAS, igual, MAX_COLONIA, MAX_GENTE, muebles, nivelDe, PACIENCIA, repartir, repartirPuestos } from './registro';
-import { puenteDe } from './puente';
+import { puenteDe, type Puente } from './puente';
 import type { Puerto } from './rutas';
 import { soles, tratos } from './tratos';
 import { AMIGO, corazones, esNino, GANAS, gustoDe, juntar, lugares } from './vida';
@@ -47,7 +47,7 @@ export class Pueblo {
   private espera = PRIMERO;
   private casas: Casa[] = [];
   private libres: Vec3[] = [];
-  private puestos: Vec3[] = [];
+  puestos: Vec3[] = [];
   private almacenes = 0;
   /** Lo que queda de fiesta. */
   private fiesta = 0;
@@ -55,6 +55,8 @@ export class Pueblo {
   casaMia: Vec3[] | null = null;
   /** Por qué está parado cada uno, si lo está. */
   private paradas = new Map<number, Parada | 'camino'>();
+  /** Lo que cuenta quien hace un trabajo que le dio otro paquete. */
+  private encargos = new Map<number, string>();
   /** Con quién está cada uno ahora, y los pares que ya charlaron hoy. */
   private companias = new Map<number, { con: Poblador; estado: Estado }>();
   private charlaron = new Set<string>();
@@ -100,7 +102,7 @@ export class Pueblo {
     parrafos.push(!this.almacenes ? 'Con un almacén tendríamos dónde guardar lo que hagamos entre todos.' : !d.puesto ? `${t.labor(d)} Sólo me falta un puesto de trabajo.`
       : para === 'camino' ? 'Quiero trabajar, pero no encuentro cómo llegar a mi puesto.' : para === 'lleno' ? 'Paré porque en el almacén no entra nada más.'
         : para === 'material' ? `Estoy de brazos cruzados: en el almacén falta ${Object.keys(l.usa!).filter((id) => (g.deposito[id] ?? 0) < l.usa![id]!).map((id) => this.r.def(this.num(id)).nombre.toLowerCase()).join(' y ')}.`
-          : g.hambre ? 'Hoy no alcanzó la comida, y con la panza vacía se trabaja a media máquina.' : t.labor(d));
+          : g.hambre ? 'Hoy no alcanzó la comida, y con la panza vacía se trabaja a media máquina.' : this.encargos.get(d.id) ?? t.labor(d));
     j.hablar({ nombre: d.nombre, color: '#ffd9a0', oficio: `Trabaja en ${o.nombre}`, avance: vida.avance, parrafos, opciones: [{ texto: 'Hasta luego' }, ...entre.opciones, ...vida.opciones, ...puenteDe(j).charla.flatMap((f) => f(j, d)), ...t.mejoras(d)] });
   }
   private sumar(j: Juego, d: Datos): Poblador {
@@ -116,6 +118,7 @@ export class Pueblo {
     if (v) { j.render.objetos.remove(v.figura.objeto); v.figura.liberar(); j.interactuables.delete(v.charla); }
     this.vecinos = this.vecinos.filter((x) => x !== v);
     this.paradas.delete(d.id);
+    this.encargos.delete(d.id);
     g.gente = g.gente.filter((x) => x !== d);
   }
   /** Cambia de pueblo con todo lo suyo. */
@@ -235,13 +238,19 @@ export class Pueblo {
     const d = p.datos;
     if (p.sinPaso && d.puesto) this.paradas.set(d.id, 'camino'); else if (this.paradas.get(d.id) === 'camino') this.paradas.delete(d.id);
     if (p.animo !== 'trabaja' || !this.almacenes) return;
-    const { hizo, parada } = trabajar(d, g.deposito, this.cupo, dt * RITMO[d.nivel]! * (g.hambre ? CON_HAMBRE : 1) * (corazones(d) >= AMIGO ? GANAS : 1), this.bioma);
+    let faena: ReturnType<Puente['faena'][number]>;
+    for (const f of puenteDe(j).faena) if ((faena = f(j, this, d)) !== undefined) break;
+    const cuenta = typeof faena === 'string' ? faena : faena?.dice;
+    if (cuenta) this.encargos.set(d.id, cuenta); else this.encargos.delete(d.id);
+    if (typeof faena === 'string') { this.paradas.delete(d.id); return; }
+    const { hizo, parada } = trabajar(d, g.deposito, this.cupo, dt * RITMO[d.nivel]! * (g.hambre ? CON_HAMBRE : 1) * (corazones(d) >= AMIGO ? GANAS : 1), this.bioma, faena);
     if (parada) this.paradas.set(d.id, parada); else this.paradas.delete(d.id);
     if (!hizo) return;
+    if (d.oficio === 'huerta' && d.vuelta % 2 === 0 && total(g.deposito) + total(PARA_MOLER) <= this.cupo && g.gente.some((x) => x.oficio === 'molino' && x.puesto)) meter(g.deposito, PARA_MOLER);
     j.eventos.emitir('contadores', undefined);
     const [x, y, z] = d.puesto!, lejos = Math.hypot(x - j.jugador.pos[0], z - j.jugador.pos[2]);
     if (lejos > 14) return;
-    j.render.particulas.estallar([x, y + 0.7, z], this.r.def(this.num(Object.keys(hizo)[0]!)), 8);
+    j.render.particulas.estallar([x, y + 0.7, z], this.r.def(this.num(Object.keys({ ...hizo, ...faena?.usa })[0]!)), 8);
     sonar({ tono: 420, hasta: 560, dura: 0.12, onda: 'triangle', volumen: 0.06 / (1 + lejos * 0.2) });
   }
   abrirMercado(): void {

@@ -102,7 +102,7 @@ describe('gente', () => {
     const g: Datos[] = [];
     for (let i = 1; i <= MAX_GENTE; i++) g.push(alguienNuevo(g, i, PLAZA, Math.random));
     expect(new Set(g.map((d) => d.nombre)).size).toBe(MAX_GENTE);
-    expect(new Set(g.map((d) => d.oficio)).size).toBe(OFICIOS.length);
+    expect(new Set(g.map((d) => d.oficio)).size).toBe(OFICIOS.filter((o) => !o.aPedido).length);
     for (const d of g) { expect(regaloDe(registro, d), d.oficio).toBeDefined(); expect(aspecto(d)).toEqual(aspecto(JSON.parse(JSON.stringify(d)) as Datos)); }
     for (const o of OFICIOS) for (const [id] of o.trae) expect(registro.existe(id), id).toBe(true);
   });

@@ -103,7 +103,9 @@ export function tratos(j: Juego, g: Caja, arca: { soles: number }, cupo: number)
   };
   /** Qué hace y qué necesita, en una frase. */
   const labor = (d: Datos): string => {
-    const l = LABORES[d.oficio]!, hace = [...new Set(l.hace.flatMap((c) => Object.keys(c)))].map((id) => nombre(id).toLowerCase()).join(', ');
+    const l = LABORES[d.oficio]!;
+    if (l.dice) return l.dice;
+    const hace = [...new Set(l.hace.flatMap((c) => Object.keys(c)))].map((id) => nombre(id).toLowerCase()).join(', ');
     return `Trabajo en ${oficioDe(d).nombre} y hago ${hace}.${l.usa ? ` Para eso uso ${Object.keys(l.usa).map((id) => nombre(id).toLowerCase()).join(' y ')} del almacén.` : ''}`;
   };
   return { almacen, mercado, mejoras, labor };

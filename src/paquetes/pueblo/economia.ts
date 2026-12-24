@@ -12,7 +12,9 @@ export const CON_HAMBRE = 0.5;
 export const CAPACIDAD = 80;
 
 /** Lo que hace cada oficio: `cada` son segundos de trabajo por vuelta, y las vueltas se repiten en orden. */
-export interface Labor { cada: number; hace: Cosas[]; usa?: Cosas }
+export interface Labor { cada: number; hace: Cosas[]; usa?: Cosas; /** Sin ese bloque en el juego, el oficio no existe. */ necesita?: string; /** Cómo lo cuenta, si no alcanza con nombrar lo que hace. */ dice?: string }
+/** Un trabajo puntual que otro paquete le da a alguien en lugar del de siempre. */
+export interface Faena extends Labor { /** Cuando lo termina, con lo que usó ya fuera del almacén. */ listo?(): void }
 export const LABORES: Record<string, Labor> = {
   huerta: { cada: 38, hace: [{ 'jardin:baya': 1 }, { 'jardin:nabo': 1 }, { 'jardin:baya': 1 }] },
   pesca: { cada: 50, hace: [{ 'pesca:brumina': 1 }] },
@@ -22,12 +24,17 @@ export const LABORES: Record<string, Labor> = {
   cocina: { cada: 55, hace: [{ 'pesca:guiso': 1 }], usa: { 'pesca:brumina': 1, 'jardin:baya': 1 } },
   obra: { cada: 40, hace: [{ 'base:ladrillo': 4 }], usa: { 'base:arcilla': 3 } },
   faroles: { cada: 60, hace: [{ 'base:lampara': 2 }], usa: { 'base:esquirla': 1, 'base:pizarra': 1 } },
+  molino: { cada: 40, hace: [{ 'molienda:harina': 4 }], usa: { 'jardin:trigo': 2 } },
+  // Lo que carga depende de los encargos: se lo da el paquete del puerto.
+  bote: { cada: 12, hace: [{}], necesita: 'puerto:mercado', dice: 'Trabajo en los botes: saco del almacén lo que encargan en el puerto y lo cargo.' },
 };
 /** Lo que cada tierra da de más: ese oficio lo saca una vuelta de cada dos. Es la razón para fundar en islas distintas. */
 export const PROPIOS: Record<string, { oficio: string; da: Cosas }> = {
   bosque: { oficio: 'huerta', da: { 'jardin:soplo': 1 } }, escarcha: { oficio: 'cantera', da: { 'escarcha:hielo': 2 } },
   hongos: { oficio: 'huerta', da: { 'hongos:espora': 1 } }, prisma: { oficio: 'cantera', da: { 'prisma:cristal': 1 } },
 };
+/** Si hay quien muela, la huerta trae además este trigo, una vuelta de cada dos. */
+export const PARA_MOLER: Cosas = { 'jardin:trigo': 3 };
 /** Porciones que da cada comida. */
 export const COMIDA: Cosas = { 'jardin:baya': 1, 'jardin:nabo': 1, 'pesca:brumina': 1, 'fauna:huevo': 1, 'jardin:compota': 2, 'fauna:tortilla': 3, 'pesca:guiso': 3, 'jardin:papa': 1, 'cocina:pan': 3, 'jardin:frutilla': 1, 'jardin:tomate': 1, 'jardin:maiz': 1, 'jardin:sandia': 3, 'granja:leche': 1, 'granja:queso': 3 };
 
@@ -39,6 +46,9 @@ export const PRECIOS: Record<string, readonly [lote: number, soles: number]> = {
   'prisma:cristal': [1, 2], 'escarcha:hielo': [2, 1], 'hongos:espora': [1, 2], 'cuevas:cristal': [1, 2],
   'jardin:frutilla': [1, 2], 'jardin:tomate': [1, 2], 'jardin:maiz': [1, 2], 'jardin:calabaza': [1, 3], 'jardin:sandia': [1, 5], 'granja:leche': [1, 2], 'granja:queso': [1, 5], 'granja:lana-gris': [1, 1], 'granja:lana-marron': [1, 1], 'granja:lana-negra': [1, 1], 'granja:lana-rosa': [1, 6],
   'maquinas:carbon': [2, 1], 'maquinas:lingote-hierro': [1, 3], 'maquinas:lingote-cobre': [1, 3], 'maquinas:chapa': [1, 4],
+  'molienda:harina': [2, 1], 'molienda:hierro-lavado': [1, 1], 'molienda:cobre-lavado': [1, 1], 'corral:miel': [1, 2],
+  'cocina:pan-campo': [1, 3], 'cocina:medialunas': [1, 5], 'cocina:empanadas': [1, 6], 'cocina:noquis': [1, 5], 'cocina:pastafrola': [1, 7], 'cocina:torta': [1, 7], 'cocina:fideos': [1, 4], 'cocina:bizcochuelo': [1, 5],
+  'cocina:papa-asada': [1, 2], 'cocina:tortilla-papas': [1, 5], 'cocina:guiso-verduras': [1, 5], 'cocina:pescado-asado': [1, 4], 'cocina:pescado-papas': [1, 6], 'cocina:pizza': [1, 9],
   'horizonte:oro': [1, 6], 'cerezos:tabla': [2, 1], 'volcan:obsidiana': [1, 3],
 };
 /** Lo que puede traer el mercader. `seguido` es qué tan a menudo aparece. */
@@ -66,12 +76,12 @@ export const meter = (d: Cosas, trae: Cosas): void => { for (const [id, k] of Ob
 /** Quita lo que ya no existe porque se sacó un paquete. */
 export const existentes = (r: Registro, d: Cosas): Cosas => Object.fromEntries(Object.entries(d).filter(([id, k]) => r.existe(id) && k > 0));
 /** ¿Ese oficio puede hacer algo con los paquetes que hay? */
-export const posible = (r: Registro, oficio: string): boolean => { const l = LABORES[oficio]; return !!l && [...l.hace, l.usa ?? {}].every((c) => Object.keys(c).every((id) => r.existe(id))); };
+export const posible = (r: Registro, oficio: string): boolean => { const l = LABORES[oficio]; return !!l && (!l.necesita || r.existe(l.necesita)) && [...l.hace, l.usa ?? {}].every((c) => Object.keys(c).every((id) => r.existe(id))); };
 
 export type Parada = 'lleno' | 'material';
 /** Suma `seg` de trabajo. Devuelve lo que terminó, o por qué no puede seguir. El material se gasta al terminar. */
-export function trabajar(t: { oficio: string; avance: number; vuelta: number }, d: Cosas, cupo: number, seg: number, bioma = ''): { hizo?: Cosas; parada?: Parada } {
-  const l = LABORES[t.oficio];
+export function trabajar(t: { oficio: string; avance: number; vuelta: number }, d: Cosas, cupo: number, seg: number, bioma = '', faena?: Faena): { hizo?: Cosas; parada?: Parada } {
+  const l: Faena | undefined = faena ?? LABORES[t.oficio];
   if (!l) return {};
   const hace = l.hace[t.vuelta % l.hace.length]!;
   if (l.usa && !alcanza(d, l.usa)) return { parada: 'material' };
@@ -81,6 +91,7 @@ export function trabajar(t: { oficio: string; avance: number; vuelta: number }, 
   t.vuelta++;
   if (l.usa) sacar(d, l.usa);
   meter(d, hace);
+  l.listo?.();
   const p = PROPIOS[bioma];
   if (p?.oficio === t.oficio && t.vuelta % 2 === 0 && total(d) + total(p.da) <= cupo) { meter(d, p.da); return { hizo: { ...p.da, ...hace } }; }
   return { hizo: hace };

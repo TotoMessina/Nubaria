@@ -3,8 +3,11 @@ import { sonar } from '../../motor/sonido';
 import type { Dialogo, Paquete, Pieza, Vec3 } from '../../motor/tipos';
 import { cuanto, flota } from '../botes/bote';
 import { enchufar } from '../muelles/cinta';
+import type { Datos as Vecino } from '../pueblo/gente';
+import type { Puente, Taller } from '../pueblo/puente';
 import { alAgua, chico, giro, puesto } from './dibujo';
-import { EN_BOTE, falta, nuevoDia, paga, precio, Puesto, type Encargo, type Guardado, type Libro } from './trato';
+import { apartado, cargar, cocinar, sitio, type Sitio } from './oficios';
+import { EN_BOTE, entregar, falta, nuevoDia, paga, precio, Puesto, type Encargo, type Guardado, type Libro } from './trato';
 
 export const PUERTO = 'puerto:mercado';
 interface Datos { libro: Libro | null; puestos: Guardado[]; /** Sólo si no hay pueblos. */ caja?: number }
@@ -45,6 +48,25 @@ export default {
       if (puestos.size && !libro) amanecer(j);
     };
     const en = (pos: Readonly<Vec3>): Puesto | undefined => { if (!juego) return undefined; if (juego.mundo.versionSueltos !== version) leer(juego); return puestos.get(juego.mundo.indice(...pos)); };
+
+    /** Qué hay al lado de cada puesto de trabajo. Se vuelve a mirar cada tanto. */
+    const sitios = new Map<string, Sitio>();
+    let mira = 0;
+    const junto = (j: Juego, p: Vec3): Sitio => { const k = p.join(); let q = sitios.get(k); if (q === undefined) sitios.set(k, (q = sitio(j.mundo, p, [...puestos.values()].map((x) => x.pos)))); return q; };
+    /** El trabajo que da el puerto a quien cocina y a quien lleva los botes. */
+    const faena = (j: Juego, t: Taller, d: Vecino) => {
+      const { g } = t, vecinos = g.gente.length;
+      if (d.oficio === 'cocina') return libro && puestos.size ? cocinar(libro, g.deposito, vecinos, flota) : undefined;
+      if (d.oficio !== 'bote' || !d.puesto) return undefined;
+      if (!libro || !puestos.size) return 'Me falta un mercado del puerto adonde llevar las cosas.';
+      // Si su puesto no da al agua y hay otro que sí, se cambia con quien lo use.
+      if (!junto(j, d.puesto)) {
+        const otros = t.puestos.filter((p) => !g.gente.some((x) => x !== d && x.oficio === 'bote' && x.puesto?.join() === p.join())), mejor = otros.find((p) => junto(j, p) === 'mercado') ?? otros.find((p) => junto(j, p));
+        if (mejor) { const x = g.gente.find((v) => v.puesto?.join() === mejor.join()); if (x) x.puesto = d.puesto; d.puesto = [...mejor]; return 'Encontré un puesto mejor, cerca del agua. Voy para allá.'; }
+      }
+      return cargar(libro, g.deposito, vecinos, d.puesto, junto(j, d.puesto), flota, (id, k) => { const listos: Encargo[] = [], n = entregar(libro!, id, k, false, listos); cobrar(j, listos); return n; },
+        g.gente.some((x) => x.oficio === 'cocina' && x.puesto) ? apartado(libro, g.deposito, vecinos, [...flota]) : {});
+    };
 
     const monedas = () => [988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.18, volumen: 0.07, demora: i * 0.07 }));
     const cobrar = (j: Juego, listos: readonly Encargo[]): void => {
@@ -136,8 +158,11 @@ export default {
         puestos.clear();
         juego = j; antes = j.hora;
         leer(j);
+        sitios.clear();
+        (j.datos.pueblo as Puente | undefined)?.faena.push(faena);
       },
       actualizar(j, dt) {
+        if ((mira -= dt) <= 0) { mira = 2; sitios.clear(); }
         if (j.mundo.versionSueltos !== version) leer(j);
         if (j.hora < antes - 0.5 && libro) amanecer(j);
         antes = j.hora;

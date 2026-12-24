@@ -29,7 +29,8 @@ it('todo lo que se hace, se usa, se come y se vende existe y tiene precio', () =
 
 describe('trabajo', () => {
   it('cada oficio deja algo por día, y los que usan material valen más de lo que gastan', () => {
-    for (const o of OFICIOS) {
+    // Quien lleva los botes no hace nada nuevo: mueve lo que ya hay.
+    for (const o of OFICIOS.filter((x) => x.id !== 'bote')) {
       const l = LABORES[o.id]!, dep: Cosas = Object.fromEntries(Object.keys(l.usa ?? {}).map((id) => [id, 50])), antes = valor(dep);
       jornada(persona(1, o.id), dep);
       expect(valor(dep) - antes, o.id).toBeGreaterThan(1);
