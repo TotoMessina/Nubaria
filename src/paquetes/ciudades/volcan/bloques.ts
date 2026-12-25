@@ -51,6 +51,6 @@ export function bloques(r: Registro, usar: Partial<Record<string, DefBloque['alU
   receta({ da: REJILLA, cantidad: 4, pide: { [VIGA]: 2 } });
   receta({ da: FAROL, cantidad: 2, pide: { 'base:lampara': 1, 'maquinas:cobre': 1 } });
   receta({ da: ESTANDARTE, cantidad: 1, pide: { 'base:nubita': 2, 'maquinas:cobre': 1 } });
-  receta({ da: ENGRANAJE, cantidad: 1, pide: { 'maquinas:cobre': 2 } });
+  receta({ da: ENGRANAJE, cantidad: 1, pide: { 'maquinas:cobre': 3 } });
   receta({ da: FRIO, cantidad: 1, pide: { [VIGA]: 3 } });
 }
