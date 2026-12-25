@@ -23,6 +23,7 @@ import { instalar, pisada, quitar } from '../src/paquetes/ciudades/trazado';
 import type { Ciudad } from '../src/paquetes/ciudades/tipos';
 import { Vida } from '../src/paquetes/ciudades/vida';
 import { VOLCAN } from '../src/paquetes/ciudades/volcan';
+import { CEREZOS } from '../src/paquetes/ciudades/cerezos';
 import { seSale } from '../src/paquetes/cofres/ruinas';
 import { Persona } from '../src/paquetes/habitantes/persona';
 import { alcanzar } from '../src/paquetes/pueblo/caminos';
@@ -129,7 +130,7 @@ describe('su gente', () => {
     for (const h of vida.gente) expect(m.solido(...(h.p.cuerpo.pos.map(Math.floor) as Vec3)), h.rol.id).toBe(false);
   });
   it('todos los trajes se pueden dibujar', () => {
-    for (const cultura of [ESCARCHA, BOSQUE, HONGOS, PRISMA, VOLCAN]) for (const rol of new Map(cultura.roles.map((x) => [x.id, x])).values()) {
+    for (const cultura of [ESCARCHA, BOSQUE, HONGOS, PRISMA, VOLCAN, CEREZOS]) for (const rol of new Map(cultura.roles.map((x) => [x.id, x])).values()) {
       let puntos = 0;
       new Persona(cultura.aspecto(rol, 77)).objeto.traverse((o) => { const p = (o as unknown as { geometry?: { getAttribute(k: string): { array: ArrayLike<number> } } }).geometry?.getAttribute('position'); if (p) { puntos += p.array.length / 3; for (let i = 0; i < p.array.length; i += 7) if (Number.isNaN(p.array[i]!)) expect.fail(rol.id); } });
       expect(puntos).toBeGreaterThan(1000);

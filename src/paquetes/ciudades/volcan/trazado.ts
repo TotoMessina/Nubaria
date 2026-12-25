@@ -1,9 +1,8 @@
 import { hash2, ruido } from '../../../motor/azar';
 import { RUMBOS } from '../../../motor/formas';
-import type { ContextoGeneracion, Isla, Vec3 } from '../../../motor/tipos';
-import { GENTES } from '../../vecindad/gentes';
+import type { ContextoGeneracion, Vec3 } from '../../../motor/tipos';
 import type { Poblado } from '../../vecindad/trazado';
-import { asentar, LADOS, OCHO, type Asentada, type Sitio, type XZ } from '../asentar';
+import { asentar, LADOS, libres, OCHO, type Asentada, type Sitio, type XZ } from '../asentar';
 import { CAMA } from '../partes';
 import type { Azar, Ciudad, Edificio } from '../tipos';
 import * as B from './bloques';
@@ -32,14 +31,7 @@ const CONO: Asentada = {
 /** Funda la ciudad en la isla más cercana a `t`. Si no hay lugar devuelve null, y no cambió nada. */
 export const fundar = (ctx: ContextoGeneracion, t: Poblado, azar: Azar, porque?: (motivo: string) => void): Ciudad | null => asentar(ctx, t, azar, CONO, porque);
 
-/** En estas islas no había pueblos: se ofrecen las que estén libres, primero las que tienen más tierra alrededor. */
-export function sitios(ctx: ContextoGeneracion): Poblado[] {
-  const hay = [...((ctx.previos.vecindad as Poblado[] | undefined) ?? []), ...((ctx.datos.vecindad as Poblado[] | undefined) ?? [])], nombre = GENTES.volcan!.nombres[hay.filter((t) => t.bioma === 'volcan').length];
-  if (!nombre) return [];
-  const libre = (I: Isla) => hay.every((t) => Math.hypot(t.centro[0] - I.x, t.centro[2] - I.z) > I.r + 14);
-  return ctx.islas.filter((I) => (I.tipo === 'grande' || I.tipo === 'comarca') && I.bioma?.id === 'volcan' && libre(I)).sort((a, b) => Number(b.tipo === 'comarca') - Number(a.tipo === 'comarca') || b.r - a.r)
-    .map((I) => { const centro: Vec3 = [Math.round(I.x), Math.round(I.y) + 1, Math.round(I.z)]; return { nombre, bioma: 'volcan', centro, camas: [], puesto: centro, muelle: centro, antes: [], obra: [] }; });
-}
+export const sitios = (ctx: ContextoGeneracion): Poblado[] => libres(ctx, 'volcan');
 
 function levantar({ p, o, num, azar, giro, base: [X, h0, Z] }: Sitio): Edificio[] {
   const semilla = Math.floor(azar() * 1e6);

@@ -108,11 +108,11 @@ export class Sueltos {
     this.ponerVidrio(num, nueva);
     return nueva;
   }
-  /** La parte transparente usa los mismos lugares que el resto del modelo. */
+  /** La parte transparente usa los mismos lugares que el resto del modelo. Con mucho brillo se ve de noche aunque no alumbre. */
   private ponerVidrio(num: number, de: THREE.InstancedMesh): void {
     const def = this.registro.def(num % BLOQUES), viejo = this.vidrios.get(num);
     if (!def.vidrio) return;
-    const nuevo = new THREE.InstancedMesh(viejo?.geometry ?? def.vidrio(), materialVidrio(!!def.luz), 1);
+    const nuevo = new THREE.InstancedMesh(viejo?.geometry ?? def.vidrio(), materialVidrio(!!def.luz || (def.brillo ?? 0) >= 0.5), 1);
     nuevo.instanceMatrix = de.instanceMatrix;
     nuevo.frustumCulled = false;
     if (viejo) this.objeto.remove(viejo);

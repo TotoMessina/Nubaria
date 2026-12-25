@@ -1,6 +1,7 @@
 import { RUMBOS } from '../../motor/formas';
-import type { ContextoGeneracion, Vec3 } from '../../motor/tipos';
+import type { ContextoGeneracion, Isla, Vec3 } from '../../motor/tipos';
 import { alcanzar } from '../pueblo/caminos';
+import { GENTES } from '../vecindad/gentes';
 import type { Poblado } from '../vecindad/trazado';
 import { Obra, Pincel } from './pincel';
 import type { Azar, Ciudad, Edificio, Plano } from './tipos';
@@ -55,6 +56,15 @@ export interface Sitio {
 }
 
 interface Lote { plano: Plano; giro: number; /** El medio del frente. */ pos: XZ; y: number; porche: XZ[] }
+
+/** Para las tierras sin pueblos, dónde se podría fundar una ciudad: se ofrecen las que estén libres, primero las que tienen más tierra alrededor. */
+export function libres(ctx: ContextoGeneracion, bioma: string): Poblado[] {
+  const hay = [...((ctx.previos.vecindad as Poblado[] | undefined) ?? []), ...((ctx.datos.vecindad as Poblado[] | undefined) ?? [])], nombre = GENTES[bioma]!.nombres[hay.filter((t) => t.bioma === bioma).length];
+  if (!nombre) return [];
+  const libre = (I: Isla) => hay.every((t) => Math.hypot(t.centro[0] - I.x, t.centro[2] - I.z) > I.r + 14);
+  return ctx.islas.filter((I) => (I.tipo === 'grande' || I.tipo === 'comarca') && I.bioma?.id === bioma && libre(I)).sort((a, b) => Number(b.tipo === 'comarca') - Number(a.tipo === 'comarca') || b.r - a.r)
+    .map((I) => { const centro: Vec3 = [Math.round(I.x), Math.round(I.y) + 1, Math.round(I.z)]; return { nombre, bioma, centro, camas: [], puesto: centro, muelle: centro, antes: [], obra: [] }; });
+}
 
 /** Convierte un pueblo en una ciudad así. Si no hay lugar devuelve null, y no cambió nada. */
 export function asentar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, d: Asentada, porque: (motivo: string) => void = () => {}): Ciudad | null {

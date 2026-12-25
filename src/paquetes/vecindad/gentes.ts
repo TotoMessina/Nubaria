@@ -38,4 +38,9 @@ export const GENTES: Record<string, Gente> = {
     da: ['volcan:obsidiana', 'maquinas:lingote-hierro', 'maquinas:lingote-cobre', 'maquinas:chapa'], quiere: ['escarcha:hielo', 'jardin:baya', 'base:tronco', 'jardin:compota', 'maquinas:carbon', 'base:nubita'],
     dice: ['Con hielo te cambio lo que quieras. Acá dura menos que un secreto.', 'La ceniza ensucia, pero da los mejores nabos.', 'Si algo se te rompe, traelo. Si lo rompiste vos, también.'],
   },
+  cerezos: {
+    aparte: true, nombres: ['Valle Sereno', 'Los Faroles', 'Puente Rosado'], arte: 'ciudades:farol-papel',
+    da: ['cerezos:tabla', 'base:nubita', 'jardin:soplo', 'cocina:bizcochuelo'], quiere: ['pesca:farolito', 'escarcha:hielo', 'prisma:cristal', 'maquinas:carbon', 'corral:miel', 'jardin:frutilla'],
+    dice: ['Si se te cae un pétalo en la taza, no lo saques. Trae buena letra.', 'Las paredes son de papel. Los secretos, de otra cosa.', 'Decime tu nombre despacio. No es para el libro, es para saludarte.'],
+  },
 };
