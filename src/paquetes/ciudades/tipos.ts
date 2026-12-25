@@ -60,6 +60,8 @@ export interface Cultura {
   usa: readonly string[];
   /** Convierte un pueblo en ciudad. Si no hay lugar devuelve null, y no cambió nada. */
   fundar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, porque?: (motivo: string) => void): Ciudad | null;
+  /** Si en esas islas no hay pueblos, dónde se podría fundar uno. Se prueba en orden hasta que salga. */
+  sitios?(ctx: ContextoGeneracion): Poblado[];
   roles: readonly Rol[];
   nombres: { ella: readonly string[]; el: readonly string[] };
   /** Cómo se ve cada uno. `n` lo hace distinto de los demás. */

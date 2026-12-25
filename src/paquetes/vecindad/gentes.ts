@@ -7,6 +7,8 @@ export interface Gente {
   /** Lo que sólo se hace ahí. */
   arte: string;
   dice: readonly string[];
+  /** No tienen un pueblo común: sólo existen si se funda su ciudad (ver `ciudades`). */
+  aparte?: true;
 }
 export const BANCO = 'vecindad:banco', BRASERO = 'vecindad:brasero', BARRIL = 'vecindad:barril', FUENTE = 'vecindad:fuente';
 
@@ -30,5 +32,10 @@ export const GENTES: Record<string, Gente> = {
     nombres: ['Arenas Rosas', 'Las Dunas', 'Médano Alto'], arte: FUENTE,
     da: ['prisma:cristal', 'base:ladrillo', 'cuevas:cristal'], quiere: ['jardin:soplo', 'jardin:baya', 'base:nubita', 'base:tronco', 'fauna:huevo', 'base:tabla'],
     dice: ['En la arena no crece casi nada. Por eso miramos tanto los barcos.', 'La fuente la hicimos entre todos. El agua hubo que juntarla de la lluvia.', 'Al atardecer la isla entera se pone del color de la arena.'],
+  },
+  volcan: {
+    aparte: true, nombres: ['La Fragua', 'Monte Tizón', 'Piedra Roja'], arte: 'ciudades:engranaje',
+    da: ['volcan:obsidiana', 'maquinas:lingote-hierro', 'maquinas:lingote-cobre', 'maquinas:chapa'], quiere: ['escarcha:hielo', 'jardin:baya', 'base:tronco', 'jardin:compota', 'maquinas:carbon', 'base:nubita'],
+    dice: ['Con hielo te cambio lo que quieras. Acá dura menos que un secreto.', 'La ceniza ensucia, pero da los mejores nabos.', 'Si algo se te rompe, traelo. Si lo rompiste vos, también.'],
   },
 };

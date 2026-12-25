@@ -315,7 +315,7 @@ Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo 
 
 ## Ciudades
 
-Hay cuatro culturas hechas; los demás pueblos esperan la suya.
+Hay cinco culturas hechas; los demás pueblos esperan la suya.
 
 Los pueblos de **Escarcha** son ciudades amuralladas: un gran salón, taberna, herrería, Casa de la Memoria, torre con campana, telar y casas de techo empinado alrededor de un fuego que no se apaga. Viven ahí hasta 15 personas, cada una con nombre, oficio y ropa propia: de día trabajan, al caer el sol van a la taberna y de noche duermen, menos la guardia. En la más grande hay una historia para resolver, que empieza hablando con quien cuida el fuego.
 
@@ -325,8 +325,10 @@ Los de los **hongos** viven adentro de setas de colores, alrededor de una gigant
 
 Los de **prisma** viven en una ciudad blanca y escalonada, con una cascada en el frente, casas de cúpula y un observatorio en la terraza de arriba. Adentro hay talleres, una escuela y una sala de espejos. Ahí todos dicen que avisaron que la bruma iba a subir y que nadie les creyó; la historia empieza preguntando a quién le avisaron, al lado del reloj de sol, y termina de dos maneras.
 
+Los del **volcán** viven alrededor de un cono hueco con la Gran Fragua adentro y un lago de lava arriba, al que se sube por una escalera que rodea la ladera. Las casas son de ladrillo negro con techos de cobre. Ahí se hicieron las máquinas de los cinco faros, y todos repiten que ellos sólo hacen las piezas; la historia empieza preguntando quién hizo los faros, al lado del yunque de la plaza, y termina de dos maneras. Las tierras de volcanes empiezan a dos archipiélagos de casa, y no hay ciudad en todos.
+
 - La ciudad se acomoda a la isla: si no entra, queda el pueblo de siempre. En una partida empezada aparece sólo si no se construyó en ese lugar, y se conservan la amistad y los tratos.
-- `paquetes/ciudades/tipos.ts` define una `Cultura`: roles, nombres, ropa y cómo se funda. `trazado.ts` funda las que son una `Amurallada` (paleta, planos, plaza, avenidas, muralla); `bosque/trazado.ts` la que va en los árboles, que primero arma todo en papel y recién después construye. `hongos/trazado.ts` hace la que tiene dos pisos, y antes de darla por buena la recorre a pie: si no se llega a algún lugar, deshace y prueba con otro plan. `prisma/trazado.ts` parte de una planta fija, el escalonado, y busca metro a metro dónde entra; `prisma/rayo.ts` sigue la luz de espejo en espejo. `vida.ts` mueve a la gente de cualquiera. Para sumar otra alcanza con una carpeta y un renglón en `CULTURAS`.
+- `paquetes/ciudades/tipos.ts` define una `Cultura`: roles, nombres, ropa y cómo se funda. `trazado.ts` funda las que son una `Amurallada` (paleta, planos, plaza, avenidas, muralla); `bosque/trazado.ts` la que va en los árboles, que primero arma todo en papel y recién después construye. `hongos/trazado.ts` hace la que tiene dos pisos, y antes de darla por buena la recorre a pie: si no se llega a algún lugar, deshace y prueba con otro plan. `asentar.ts` parte de una planta fija y busca metro a metro dónde entra: la usan `prisma/trazado.ts`, con el escalonado, y `volcan/trazado.ts`, con el cono; `prisma/rayo.ts` sigue la luz de espejo en espejo, y `volcan/tren.ts` hace encajar los engranajes. `vida.ts` mueve a la gente de cualquiera. Para sumar otra alcanza con una carpeta y un renglón en `CULTURAS`. Si en esas islas no hay pueblos, `sitios(ctx)` dice dónde fundar la ciudad, y su gente va en `GENTES` con `aparte`.
 - `ajeno(ctx)` dice qué hicieron otros (ruinas, cuevas, faros...) y hasta qué altura no se puede tapar. Lo que se abre jugando va en `cierran`, en `index.ts`, para que no se arregle solo.
 - La etapa `ciudades` va última y guarda en `antes` lo que había, así se puede volver atrás. Por eso `origen` es la plaza del pueblo original: con `claveDe` se lo reconoce en lo guardado.
 

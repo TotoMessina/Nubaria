@@ -61,7 +61,7 @@ it('crecen silvestres, apoyadas, en todos los mundos', () => {
     mundo.indexar();
     for (const p of plantas.filter((q) => !q.labrada)) expect([...mundo.sueltos.values()].filter((b) => b === n(idEtapa(p, 3))).length, p.id).toBeGreaterThan(3);
     // Las estalactitas, las campanas y los faroles cuelgan del techo o de las paredes, igual que los estandartes.
-    const cuelgan = ['cuevas:estalactita', 'ciudades:campana', 'ciudades:estandarte-norte', 'ciudades:estandarte-hoja', 'ciudades:estandarte-espiral', 'ciudades:farol-seta', 'ciudades:farol-estrella', 'ciudades:estandarte-astro', 'ciudades:astro-apagado', 'ciudades:farol-flor', 'ciudades:campanilla', 'ciudades:liana', 'ciudades:soga', 'muebles:farol-colgante', 'muebles:farol-pared'].map(n);
+    const cuelgan = ['cuevas:estalactita', 'ciudades:campana', 'ciudades:estandarte-norte', 'ciudades:estandarte-hoja', 'ciudades:estandarte-espiral', 'ciudades:farol-seta', 'ciudades:farol-estrella', 'ciudades:estandarte-astro', 'ciudades:farol-fragua', 'ciudades:estandarte-rueda', 'ciudades:engranaje', 'ciudades:astro-apagado', 'ciudades:farol-flor', 'ciudades:campanilla', 'ciudades:liana', 'ciudades:soga', 'muebles:farol-colgante', 'muebles:farol-pared'].map(n);
     for (const [i, b] of mundo.sueltos) if (!cuelgan.includes(b)) { const [x, y, z] = mundo.posicion(i); expect(mundo.solido(x, y - 1, z)).toBe(true); }
   }
 });

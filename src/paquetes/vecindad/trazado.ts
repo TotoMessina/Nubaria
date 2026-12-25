@@ -38,7 +38,7 @@ const MATERIAL: Record<string, { pared: string; poste: string; techo: string }> 
 
 /** Va última: todo lo demás ya está en su lugar, así las partidas empezadas no notan más cambio que éste. */
 export function poblar(ctx: ContextoGeneracion, ventanas: boolean): void {
-  const lista: Poblado[] = [], previos = (ctx.previos.vecindad as Poblado[] | undefined) ?? [], usadas = new Set<Isla>(), grandes = ctx.islas.filter((I) => (I.tipo === 'grande' || I.tipo === 'comarca') && GENTES[I.bioma!.id]);
+  const lista: Poblado[] = [], previos = (ctx.previos.vecindad as Poblado[] | undefined) ?? [], usadas = new Set<Isla>(), grandes = ctx.islas.filter((I) => (I.tipo === 'grande' || I.tipo === 'comarca') && GENTES[I.bioma!.id] && !GENTES[I.bioma!.id]!.aparte);
   // Primero uno en cada tierra; si falta alguna, se repite. Si aun así son pocos, se acepta un lugar con más repisa.
   for (const [repite, faltan, hasta] of [[false, FALTAN, PUEBLOS], [true, FALTAN, PUEBLOS], [true, FALTAN * 3, MINIMO]] as const) for (const I of grandes) {
     const bioma = I.bioma!.id, iguales = lista.filter((p) => p.bioma === bioma).length;

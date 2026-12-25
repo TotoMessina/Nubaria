@@ -101,7 +101,7 @@ describe('el trato', () => {
       expect(g.da.filter((id) => g.quiere.includes(id))).toEqual([]);
       expect([daDe(registro, g).length, quiereDe(registro, g).length]).toEqual([g.da.length, g.quiere.length]);
     }
-    expect(Object.keys(GENTES).sort()).toEqual(registro.biomas.map((b) => b.id).sort());
+    expect(Object.keys(GENTES).filter((id) => !GENTES[id]!.aparte).sort()).toEqual(registro.biomas.map((b) => b.id).sort());
   });
   it('los trueques rinden más con la amistad, pero nunca tanto como para revender', () => {
     for (const g of gentes) for (let c = 0; c <= 5; c++) for (let s = 0; s < 40; s++) {
