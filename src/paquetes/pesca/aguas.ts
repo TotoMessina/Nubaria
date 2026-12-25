@@ -11,5 +11,7 @@ export const aguas = {
   /** Lo que suman los encantamientos de la caña: cuántas veces más seguido pican y capturas que se descuentan de la espera por un tesoro. */
   atraccion: 1,
   suerte: 0,
+  /** Cómo quedó la bruma con la gente: si volvió a dormir no hay mareas, y si viene de visita no lastima. */
+  trato: null as 'dormir' | 'visita' | null,
 };
 export function calmar(): void { aguas.nivel = BRUMA; aguas.prisa = 1; aguas.evento = null; }

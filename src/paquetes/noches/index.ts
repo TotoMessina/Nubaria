@@ -32,7 +32,7 @@ export default {
     let agenda: Agenda = nueva(), cargada = false, dibujo = new DibujoNoches(), seg = 0, ahogo = 0, sabe = false;
 
     r.bloque({ id: LUCERO, nombre: 'Estrella caída', pisada: 'cristal', arriba: '#bfe0ff', lado: '#a9cffa', textura: 'farol', dureza: 0.4, brillo: 1, luz: { color: [0.55, 0.75, 1], radio: 14 }, detalle: 'Ponela donde quieras: alumbra más lejos que una lámpara' });
-    r.nota({ id: 'noches', renglones: (j) => (agenda.actual && avanceNoche(j.hora) !== null ? [{ ...TEXTOS[agenda.actual], listo: false }] : []) });
+    r.nota({ id: 'noches', renglones: (j) => (agenda.actual && avanceNoche(j.hora) !== null && !(agenda.actual === 'marea' && aguas.trato === 'dormir') ? [{ ...TEXTOS[agenda.actual], ...(agenda.actual === 'marea' && aguas.trato ? { titulo: 'La bruma de visita:', detalle: 'no lastima, y a la mañana deja cosas en las islas bajas' } : {}), listo: false }] : []) });
 
     /** Un punto del piso, a esa distancia de quien juega y a una altura parecida. */
     const cerca = (j: Juego): Vec3 | null => {
@@ -87,22 +87,22 @@ export default {
       actualizar(j, dt) {
         seg += dt;
         // Con las noches en calma no hay marea: es lo que se pidió.
-        const posibles = NOCHES.filter((n) => (n === 'marea' ? !j.nocheEnCalma : n !== 'peces' || r.existe('pesca:cana')));
+        const posibles = NOCHES.filter((n) => (n === 'marea' ? !j.nocheEnCalma && aguas.trato !== 'dormir' : n !== 'peces' || r.existe('pesca:cana')));
         const antes = agenda.actual;
         if (avanzar(agenda, j.hora, posibles, Math.random)) {
           sabe = false;
-          j.avisar(TEXTOS[agenda.actual!].aviso, 8000);
+          j.avisar(agenda.actual === 'marea' && aguas.trato ? 'La bruma sube de visita esta noche. No lastima, y a la mañana deja cosas en las islas bajas.' : TEXTOS[agenda.actual!].aviso, 8000);
           [392, 587, 880, 784].forEach((tono, i) => sonar({ tono, dura: 0.9, volumen: 0.06, demora: i * 0.22 }));
         }
         if (antes !== agenda.actual) j.eventos.emitir('contadores', undefined);
         const t = avanceNoche(j.hora), hoy = t === null ? null : agenda.actual, p = j.jugador.pos;
 
-        const marea = hoy === 'marea' && !j.nocheEnCalma ? alturaMarea(j.hora) : BRUMA;
+        const marea = hoy === 'marea' && !j.nocheEnCalma && aguas.trato !== 'dormir' ? alturaMarea(j.hora) : BRUMA;
         aguas.nivel = marea;
         aguas.evento = hoy;
         aguas.prisa = hoy === 'peces' ? PRISA : 1;
         if (hoy === 'marea' && t! > DEJA && !agenda.dejado) { agenda.dejado = true; dejar(j); }
-        if (marea > BRUMA && tapado(j, marea)) {
+        if (marea > BRUMA && !aguas.trato && tapado(j, marea)) {
           if (!sabe) { sabe = true; j.avisar('La marea de bruma te cubre. Subí, buscá un techo o poné una lámpara.', 4500); }
           if ((ahogo += dt) > AHOGO) { ahogo = 0; j.herir(1, 'La marea de bruma te cubrió.', { siempre: true }); }
         } else ahogo = 0;

@@ -32,6 +32,8 @@ export const LETRA: readonly string[] = [
 export class Historia {
   g: Guardado = nuevo();
   juego: Juego | null = null;
+  /** Si ya se sabe el nombre que faltaba. */
+  sabe: () => boolean = () => false;
   private aguas: Aguas | null = null;
   private va: Fin | null = null;
   constructor(private donde: () => { ciudad: Ciudad; vecino: Vecino; vida: Vida } | null) {}
@@ -102,7 +104,7 @@ export class Historia {
   piedra(j: Juego, c: Ciudad, pos: Vec3): boolean {
     const { g } = this, todas = c.lugares.piedra ?? [], i = Math.max(0, todas.findIndex((p) => p.join() === pos.join()));
     if (!this.esCapital(c)) { this.decir(j, 'Una piedra grabada', [`Nombres y más nombres. Al pie dice: «Copiado del libro que está en ${this.nombre}».`], undefined, GRIS); return true; }
-    if (g.final && i === 3) { this.decir(j, 'La cuarta piedra', [g.final === 'encender' ? 'Donde estaba raspado ahora hay un faro chiquito, recién tallado. Y una vela.' : '«Un nombre. Anotado la víspera. Lo borramos por miedo. Si sabés cuál es, escribilo acá».'], undefined, GRIS); return true; }
+    if (g.final && i === 3) { this.decir(j, 'La cuarta piedra', [this.sabe() ? '«Serena. Prestó el fuego». La letra es nueva, y está hecha con una sola respiración.' : g.final === 'encender' ? 'Donde estaba raspado ahora hay un faro chiquito, recién tallado. Y una vela.' : '«Un nombre. Anotado la víspera. Lo borramos por miedo. Si sabés cuál es, escribilo acá».'], undefined, GRIS); return true; }
     const nueva = g.paso === 1 && !g.leidas.includes(i);
     if (nueva) { g.leidas.push(i); j.guardar(); }
     const listo = g.leidas.length >= todas.length;

@@ -26,6 +26,9 @@ import * as Nombre from './cerezos/historia';
 import { VOLCAN } from './volcan';
 import * as F from './volcan/bloques';
 import * as Llaves from './volcan/historia';
+import { chico, llaves as dibujoLlaves, luzLlaves, luzMesa, mesa } from './vispera/dibujo';
+import { LLAVES, MESA, nuevo as sinPedazos, Vispera, type Guardado as Carta } from './vispera/historia';
+import { ORDEN } from './vispera/textos';
 
 export const CULTURAS: Record<string, Cultura> = { escarcha: ESCARCHA, bosque: BOSQUE, hongos: HONGOS, prisma: PRISMA, volcan: VOLCAN, cerezos: CEREZOS };
 /** Metros a la plaza para que lo que se toca sea de esa ciudad. */
@@ -53,7 +56,7 @@ export default {
       const k = claveDe(t), c = ciudades.find((x) => x.clave === k);
       if (!c || !juego) return undefined;
       let v = vidas.get(k);
-      if (!v) { const vecino = vecinoDe(c); if (!vecino) return undefined; vidas.set(k, (v = new Vida(juego, c, CULTURAS[c.cultura]!, ciudades.indexOf(c), (j, h) => cuentan[c.cultura]!.propio(vecino, vidas.get(k)!)(j, h)))); }
+      if (!v) { const vecino = vecinoDe(c); if (!vecino) return undefined; vidas.set(k, (v = new Vida(juego, c, CULTURAS[c.cultura]!, ciudades.indexOf(c), (j, h) => vispera.comenta(c.cultura, h, cuentan[c.cultura]!.propio(vecino, vidas.get(k)!)(j, h))))); }
       return v;
     };
     /** Dónde pasa cada historia: en la ciudad más grande de esa cultura. */
@@ -62,6 +65,8 @@ export default {
       return ciudad && vecino && vida ? { ciudad, vecino, vida } : null;
     };
     const historia = new Historia(() => donde(g.escarcha.capital)), arbol = new Arbol.Historia(() => donde(g.bosque.capital)), hondo = new Hondo.Historia(() => donde(g.hongos.capital)), aviso = new Aviso.Historia(() => donde(g.prisma.capital)), llaves = new Llaves.Historia(() => donde(g.volcan.capital)), nombre = new Nombre.Historia(() => donde(g.cerezos.capital)), cuentan: Record<string, { propio(v: Vecino, vida: Vida): Propio }> = { escarcha: historia, bosque: arbol, hongos: hondo, prisma: aviso, volcan: llaves, cerezos: nombre };
+    const vispera = new Vispera(CULTURAS);
+    nombre.sabe = () => vispera.sabeElNombre;
     pueblosVecinos.vida = vidaDe;
 
     const con = (f: (j: Juego, c: Ciudad, p: Vec3) => boolean) => (j: Juego, p: Vec3): boolean => { const c = ciudadEn(p); return c ? f(j, c, p) : false; };
@@ -86,7 +91,12 @@ export default {
     Z.bloques(r, {
       [Z.LAPIDA]: con((j, c, p) => nombre.piedra(j, c, p)), [Z.TIMON]: con((j, c, p) => nombre.timon(j, c, p)), [Z.EMBARCADERO]: con((j, c) => nombre.soltar(j, c)), [Z.BIOMBO]: con((j, c) => nombre.biombo(j, c)), [Z.BORRADA]: con((j, c) => nombre.tablilla(j, c)), [Z.LIBRO]: (j) => nombre.libro(j),
     });
-    r.nota({ id: 'ciudades', renglones: (j) => [...historia.renglon(j), ...arbol.renglon(), ...hondo.renglon(), ...aviso.renglon(), ...llaves.renglon(), ...nombre.renglon()] });
+    r.nota({ id: 'ciudades', renglones: (j) => [...historia.renglon(j), ...arbol.renglon(), ...hondo.renglon(), ...aviso.renglon(), ...llaves.renglon(), ...nombre.renglon(), ...vispera.renglon(j)] });
+    const madera = { arriba: '#7a5236', lado: '#53361f', pisada: 'madera', dureza: 0.4 } as const;
+    r.bloque({ ...madera, id: MESA, nombre: 'Mesa de seis lugares', choca: true, brillo: 0.5, modelo: () => mesa(), vidrio: luzMesa, giro: () => 0, miniatura: chico(mesa, 0.8, 0.45), detalle: 'Acá se juntan los pedazos de una carta. Ponela en casa', alUsar: (j, p) => vispera.tocar(j, p) });
+    r.bloque({ ...madera, id: LLAVES, nombre: 'Las llaves de Serena', arriba: '#d9b25a', brillo: 0.3, luz: { color: [0.85, 0.6, 0.32], radio: 11 }, modelo: () => dibujoLlaves(), vidrio: luzLlaves, giro: () => 0, miniatura: chico(dibujoLlaves, 0.75, 0.5), detalle: 'Cinco llaves. Sirven para los dos lados: también encienden' });
+    // Por si la mesa se pierde.
+    if (r.existe('base:tabla') && r.existe('base:lampara')) r.receta({ da: MESA, cantidad: 1, pide: { 'base:tabla': 6, 'base:lampara': 1 } });
     r.ficha(
       { id: 'ciudades:escarcha', capitulo: 'Pueblos', nombre: 'Ciudades de Escarcha', objeto: B.ESTANDARTE, detalle: 'Piedra, pizarra y un fuego en la plaza que no se apaga. De noche vigila la guardia; al caer el sol, todos van a la taberna.', pista: 'Tienen muralla, en las islas nevadas de afuera.' },
       { id: 'ciudades:bosque', capitulo: 'Pueblos', nombre: 'Ciudades de las copas', objeto: V.ESTANDARTE, detalle: 'Casas redondas en los árboles, unidas por puentes de soga. Se sube por adentro del tronco más grande.', pista: 'Tienen que estar en el bosque, pero no en el suelo' },
@@ -97,6 +107,8 @@ export default {
       { id: 'ciudades:volcan', capitulo: 'Pueblos', nombre: 'Ciudades de la fragua', objeto: F.ESTANDARTE, detalle: 'Un volcán hueco con una fragua adentro y un lago de lava arriba. Alrededor, casas de ladrillo negro y techos de cobre.', pista: 'Están en las tierras de volcanes, a dos archipiélagos de casa. Buscá el humo' },
       { id: 'ciudades:cerezos', capitulo: 'Pueblos', nombre: 'Ciudades de los nombres', objeto: Z.ESTANDARTE, detalle: 'Un jardín con canales y puentes rojos, y al fondo una casa de tres techos donde se guardan los nombres de los perdidos.', pista: 'Están en el Valle de los Cerezos, en los archipiélagos vecinos al de casa' },
       { id: 'ciudades:farol-piedra', capitulo: 'Pueblos', nombre: 'Farol de piedra encendido', objeto: Z.PRENDIDO, detalle: 'Se prende para que alguien encuentre el camino de vuelta.', pista: 'Lo dan en la ciudad de los cerezos, a quien pregunta de quién es el farol que sobra' },
+      { id: MESA, capitulo: 'Pueblos', nombre: 'La víspera', objeto: MESA, detalle: 'Seis ciudades guardaron un pedazo de la misma carta. Juntos cuentan por qué subió la bruma.', pista: 'Ayudá a una de las grandes ciudades a contar su secreto, hasta el final' },
+      { id: LLAVES, capitulo: 'Pueblos', nombre: 'Las llaves de Serena', objeto: LLAVES, detalle: 'Se hicieron para apagar los cinco faros. También sirven para encenderlos.', pista: 'Juntá a las seis ciudades en la misma mesa y esperá la noche' },
       { id: 'ciudades:pebetero', capitulo: 'Pueblos', nombre: 'Pebetero encendido', objeto: F.PEBETERO, detalle: 'Metal que no termina de enfriarse. Alumbra y calienta.', pista: 'Lo dan en la ciudad de la fragua, a quien averigua qué más se hizo ahí' },
       { id: 'ciudades:brote', capitulo: 'Pueblos', nombre: 'Brote del Abuelo', objeto: V.BROTE, detalle: 'Un hijo del árbol grande. Alumbra de verde donde lo pongas.', pista: 'Lo dan en la ciudad de las copas, a quien averigua por qué se seca el árbol' },
       { id: 'ciudades:brasa', capitulo: 'Pueblos', nombre: 'Brasa eterna', objeto: B.BRASA, detalle: 'Un pedazo del fuego de los faros. Alumbra lejos y calienta como un hogar.', pista: 'La dan en la ciudad del fuego, a quien llega hasta el final de su historia.' },
@@ -182,6 +194,26 @@ export default {
         if (q) aviso.alumbrar(j, q);
         if (f) llaves.mover(j, f, dt);
         if (n) nombre.mover(j, n, dt);
+      },
+    });
+
+    /* La historia que une a las seis va aparte, porque viaja: cada ciudad puede estar en otro archipiélago. */
+    let traida = false, espera = 0;
+    r.sistema({
+      id: 'vispera',
+      viaja: true,
+      guardar: () => vispera.g,
+      cargar(_, d) { vispera.g = { ...sinPedazos(), ...(d as Partial<Carta>) }; traida = true; },
+      iniciar(j) { if (!traida) vispera.g = sinPedazos(); traida = false; espera = 1; vispera.iniciar(j); },
+      actualizar(j, dt) {
+        vispera.actualizar(j, dt);
+        // Se mira cada tanto qué ciudades ya contaron lo suyo, también las de una partida de antes.
+        if ((espera -= dt) > 0 || j.estado !== 'juego') return;
+        espera = 1;
+        for (const t of ORDEN) {
+          const { final, capital } = g[t], quien = final && !vispera.g.pistas[t] && donde(capital)?.vida.quien('custodia');
+          if (final && quien) { vispera.sumar(j, t, { final, nombre: quien.nombre, cara: quien.cara }); break; }
+        }
       },
     });
   },
