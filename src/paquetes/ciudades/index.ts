@@ -14,15 +14,18 @@ import { campanada, Historia, nuevo, type Guardado as Relato } from './escarcha/
 import { HONGOS } from './hongos';
 import * as H from './hongos/bloques';
 import * as Hondo from './hongos/historia';
+import { PRISMA } from './prisma';
+import * as P from './prisma/bloques';
+import * as Aviso from './prisma/historia';
 import { instalar, pisada, quitar } from './trazado';
 import type { Ciudad, Cultura } from './tipos';
 import { Vida, type Propio } from './vida';
 
-export const CULTURAS: Record<string, Cultura> = { escarcha: ESCARCHA, bosque: BOSQUE, hongos: HONGOS };
+export const CULTURAS: Record<string, Cultura> = { escarcha: ESCARCHA, bosque: BOSQUE, hongos: HONGOS, prisma: PRISMA };
 /** Metros a la plaza para que lo que se toca sea de esa ciudad. */
 const DE_ACA = 40;
-interface Guardado { /** Qué ciudades hay en esta partida: donde ya se había construido queda el pueblo de antes. */ hay: Record<string, boolean>; escarcha: Relato; bosque: Arbol.Guardado; hongos: Hondo.Guardado }
-const vacio = (): Guardado => ({ hay: {}, escarcha: nuevo(), bosque: Arbol.nuevo(), hongos: Hondo.nuevo() });
+interface Guardado { /** Qué ciudades hay en esta partida: donde ya se había construido queda el pueblo de antes. */ hay: Record<string, boolean>; escarcha: Relato; bosque: Arbol.Guardado; hongos: Hondo.Guardado; prisma: Aviso.Guardado }
+const vacio = (): Guardado => ({ hay: {}, escarcha: nuevo(), bosque: Arbol.nuevo(), hongos: Hondo.nuevo(), prisma: Aviso.nuevo() });
 
 /** El pueblo pasa a ser la ciudad: mismas amistades y tratos, más camas y otro centro. */
 export function crecer(t: Poblado, c: Ciudad, cierran: readonly number[]): void {
@@ -50,7 +53,7 @@ export default {
       const ciudad = ciudades.find((c) => c.clave === clave), vecino = ciudad && vecinoDe(ciudad), vida = vecino && vidaDe(vecino.t);
       return ciudad && vecino && vida ? { ciudad, vecino, vida } : null;
     };
-    const historia = new Historia(() => donde(g.escarcha.capital)), arbol = new Arbol.Historia(() => donde(g.bosque.capital)), hondo = new Hondo.Historia(() => donde(g.hongos.capital)), cuentan: Record<string, { propio(v: Vecino, vida: Vida): Propio }> = { escarcha: historia, bosque: arbol, hongos: hondo };
+    const historia = new Historia(() => donde(g.escarcha.capital)), arbol = new Arbol.Historia(() => donde(g.bosque.capital)), hondo = new Hondo.Historia(() => donde(g.hongos.capital)), aviso = new Aviso.Historia(() => donde(g.prisma.capital)), cuentan: Record<string, { propio(v: Vecino, vida: Vida): Propio }> = { escarcha: historia, bosque: arbol, hongos: hondo, prisma: aviso };
     pueblosVecinos.vida = vidaDe;
 
     const con = (f: (j: Juego, c: Ciudad, p: Vec3) => boolean) => (j: Juego, p: Vec3): boolean => { const c = ciudadEn(p); return c ? f(j, c, p) : false; };
@@ -65,12 +68,18 @@ export default {
       [H.TROMPETA]: con((j, c, p) => hondo.trompeta(j, c, p)), [H.TAMBOR]: con((j, c) => hondo.tambor(j, c)), [H.CERA]: con((j, c) => hondo.cera(j, c)), [H.SOPLO]: con((j, c) => hondo.soplo(j, c)), [H.CUADERNO]: (j) => hondo.cuaderno(j),
       [H.TAMBORCITO]: (_, p) => { Hondo.tocar(p[1]); return true; },
     });
-    r.nota({ id: 'ciudades', renglones: (j) => [...historia.renglon(j), ...arbol.renglon(), ...hondo.renglon()] });
+    P.bloques(r, {
+      [P.MIRA]: con((j, c, p) => aviso.mira(j, c, p)), [P.TELESCOPIO]: con((j, c, p) => aviso.mira(j, c, p)), [P.ESPEJO]: con((j, c, p) => aviso.espejo(j, c, p)), [P.LAMPARA]: con((j, c) => aviso.lampara(j, c)), [P.CRISTAL]: con((j, c) => aviso.cristal(j, c)), [P.CARTAS]: con((j, c) => aviso.cartas(j, c)),
+      [P.PLANETARIO]: (j) => aviso.planetario(j), [P.RELOJ]: (j) => aviso.reloj(j), [P.ARENA]: (j) => { j.avisar(Aviso.falta(j.hora, j.esNoche), 3000); return true; },
+    });
+    r.nota({ id: 'ciudades', renglones: (j) => [...historia.renglon(j), ...arbol.renglon(), ...hondo.renglon(), ...aviso.renglon()] });
     r.ficha(
       { id: 'ciudades:escarcha', capitulo: 'Pueblos', nombre: 'Ciudades de Escarcha', objeto: B.ESTANDARTE, detalle: 'Piedra, pizarra y un fuego en la plaza que no se apaga. De noche vigila la guardia; al caer el sol, todos van a la taberna.', pista: 'Tienen muralla, en las islas nevadas de afuera.' },
       { id: 'ciudades:bosque', capitulo: 'Pueblos', nombre: 'Ciudades de las copas', objeto: V.ESTANDARTE, detalle: 'Casas redondas en los árboles, unidas por puentes de soga. Se sube por adentro del tronco más grande.', pista: 'Tienen que estar en el bosque, pero no en el suelo' },
       { id: 'ciudades:hongos', capitulo: 'Pueblos', nombre: 'Ciudades que escuchan', objeto: H.ESTANDARTE, detalle: 'Casas adentro de hongos de colores y otra ciudad igual abajo, con galerías. Se baja por adentro de la seta más grande.', pista: 'Están en las islas de los hongos. Si el suelo late, es ahí' },
       { id: 'ciudades:azul', capitulo: 'Pueblos', nombre: 'Hongo despierto', objeto: H.DESPIERTO, detalle: 'Alumbra de azul y late muy despacio.', pista: 'Lo dan en la ciudad de los hongos, a quien averigua qué es lo que late' },
+      { id: 'ciudades:prisma', capitulo: 'Pueblos', nombre: 'Ciudades del cielo', objeto: P.ESTANDARTE, detalle: 'Un escalonado blanco con una cascada al frente y un observatorio arriba. Adentro hay salas y un juego de espejos.', pista: 'Están en las islas de arena rosa. Buscá las cúpulas' },
+      { id: 'ciudades:astro', capitulo: 'Pueblos', nombre: 'Astro encendido', objeto: P.ASTRO, detalle: 'Un mundo de vidrio que alumbra como un atardecer. Se cuelga del techo.', pista: 'Lo dan en la ciudad del observatorio, a quien averigua a quién avisaron' },
       { id: 'ciudades:brote', capitulo: 'Pueblos', nombre: 'Brote del Abuelo', objeto: V.BROTE, detalle: 'Un hijo del árbol grande. Alumbra de verde donde lo pongas.', pista: 'Lo dan en la ciudad de las copas, a quien averigua por qué se seca el árbol' },
       { id: 'ciudades:brasa', capitulo: 'Pueblos', nombre: 'Brasa eterna', objeto: B.BRASA, detalle: 'Un pedazo del fuego de los faros. Alumbra lejos y calienta como un hogar.', pista: 'La dan en la ciudad del fuego, a quien llega hasta el final de su historia.' },
     );
@@ -87,7 +96,7 @@ export default {
 
     /** En una partida de antes, donde alguien construyó queda el pueblo que había. */
     const preparar = (j: Juego, m: Mundo): void => {
-      const pueblos = (j.datos.vecindad as Poblado[] | undefined) ?? [], planta = (n: number) => r.def(n).id.startsWith('jardin:'), cierran = [B.REJA, V.RAICES, H.CERA].map((id) => r.num(id));
+      const pueblos = (j.datos.vecindad as Poblado[] | undefined) ?? [], planta = (n: number) => r.def(n).id.startsWith('jardin:'), cierran = [B.REJA, V.RAICES, H.CERA, P.CRISTAL, P.ESPEJO, P.ESPEJO_B, P.APAGADO].map((id) => r.num(id));
       ciudades = ((j.datos.ciudades as Ciudad[] | undefined) ?? []).filter((c) => {
         const t = pueblos.find((p) => claveDe(p) === c.clave);
         if (!t) return false;
@@ -107,10 +116,12 @@ export default {
         // Va antes que los pueblos, que ya se encuentran con la ciudad en su lugar.
         if (!cargado) g = vacio();
         cargado = false;
-        juego = historia.juego = arbol.juego = hondo.juego = j;
+        juego = historia.juego = arbol.juego = hondo.juego = aviso.juego = j;
         historia.g = g.escarcha;
         arbol.g = g.bosque;
         hondo.g = g.hongos;
+        aviso.g = g.prisma;
+        aviso.olvidar();
         vidas = new Map();
         preparar(j, j.mundo);
         const elegir = (h: { capital: string | null; paso: number }, cultura: string, ...pide: string[]) => {
@@ -120,14 +131,21 @@ export default {
         elegir(g.escarcha, 'escarcha', 'atril', 'reja');
         elegir(g.bosque, 'bosque', 'anillos', 'raices', 'nudo');
         elegir(g.hongos, 'hongos', 'cuaderno', 'cera', 'oido');
+        elegir(g.prisma, 'prisma', 'mira', 'espejo', 'cartas');
         const c = ciudades.find((x) => x.clave === g.escarcha.capital);
         if (c && g.escarcha.paso >= 5) historia.abrir(j, c);
         const b = ciudades.find((x) => x.clave === g.bosque.capital);
         if (b && g.bosque.paso >= 4) arbol.abrir(j, b);
         const h = ciudades.find((x) => x.clave === g.hongos.capital);
         if (h && g.hongos.paso >= 4) hondo.abrir(j, h);
+        const q = ciudades.find((x) => x.clave === g.prisma.capital);
+        if (q && g.prisma.paso >= 4) aviso.abrir(j, q);
       },
-      actualizar(j, dt) { const c = ciudades.find((x) => x.clave === g.hongos.capital); if (c) hondo.latir(j, c, dt); },
+      actualizar(j, dt) {
+        const c = ciudades.find((x) => x.clave === g.hongos.capital), q = ciudades.find((x) => x.clave === g.prisma.capital);
+        if (c) hondo.latir(j, c, dt);
+        if (q) aviso.alumbrar(j, q);
+      },
     });
   },
 } satisfies Paquete;

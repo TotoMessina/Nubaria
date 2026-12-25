@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generar } from '../src/motor/generador';
 import type { Juego } from '../src/motor/juego';
+import { Corriente } from '../src/motor/liquidos';
 import { crearRegistro } from '../src/motor/registro';
 import type { Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
@@ -14,6 +15,10 @@ import { Historia, LENA, LENOS } from '../src/paquetes/ciudades/escarcha/histori
 import { HONGOS } from '../src/paquetes/ciudades/hongos';
 import { CERA, DESPIERTO, DORMIDO } from '../src/paquetes/ciudades/hongos/bloques';
 import { Historia as Hondo } from '../src/paquetes/ciudades/hongos/historia';
+import { PRISMA } from '../src/paquetes/ciudades/prisma';
+import { APAGADO, ARENA, ASTRO, CRISTAL, ESPEJO, ESPEJO_B } from '../src/paquetes/ciudades/prisma/bloques';
+import { Historia as Aviso } from '../src/paquetes/ciudades/prisma/historia';
+import { recorrer } from '../src/paquetes/ciudades/prisma/rayo';
 import { instalar, pisada, quitar } from '../src/paquetes/ciudades/trazado';
 import type { Ciudad } from '../src/paquetes/ciudades/tipos';
 import { Vida } from '../src/paquetes/ciudades/vida';
@@ -26,7 +31,7 @@ import type { Vecino } from '../src/paquetes/vecindad/vecino';
 // Esta etapa va última: sin ella, el mundo tiene que ser el mismo de antes.
 const registro = crearRegistro(paquetes), S = 1, con = generar(registro, S), etapa = registro.etapas.findIndex((e) => e.id === 'ciudades'), [suya] = registro.etapas.splice(etapa, 1), sin = generar(registro, S);
 registro.etapas.splice(etapa, 0, suya!);
-const m = con.mundo, todas = con.datos.ciudades as Ciudad[], ciudades = todas.filter((c) => c.cultura === 'escarcha'), copas = todas.filter((c) => c.cultura === 'bosque'), setas = todas.filter((c) => c.cultura === 'hongos'), pueblos = con.datos.vecindad as Poblado[], num = (id: string) => registro.num(id);
+const m = con.mundo, todas = con.datos.ciudades as Ciudad[], ciudades = todas.filter((c) => c.cultura === 'escarcha'), copas = todas.filter((c) => c.cultura === 'bosque'), setas = todas.filter((c) => c.cultura === 'hongos'), blancas = todas.filter((c) => c.cultura === 'prisma'), pueblos = con.datos.vecindad as Poblado[], num = (id: string) => registro.num(id);
 m.indexar();
 const ESTORBAN = ['vecindad:cama', 'vecindad:puesto', 'vecindad:muelle', 'vecindad:banco', 'muebles:silla', 'muebles:farol-mesa'].map(num);
 const andar = (c: Ciudad) => { const [x, y, z] = c.centro; return alcanzar(m, [x + (c.cultura === 'escarcha' ? 3 : 0), y, z], 30000, undefined, (a, b, d) => ESTORBAN.includes(m.get(a, b, d))).lugares; };
@@ -123,7 +128,7 @@ describe('su gente', () => {
     for (const h of vida.gente) expect(m.solido(...(h.p.cuerpo.pos.map(Math.floor) as Vec3)), h.rol.id).toBe(false);
   });
   it('todos los trajes se pueden dibujar', () => {
-    for (const cultura of [ESCARCHA, BOSQUE, HONGOS]) for (const rol of new Map(cultura.roles.map((x) => [x.id, x])).values()) {
+    for (const cultura of [ESCARCHA, BOSQUE, HONGOS, PRISMA]) for (const rol of new Map(cultura.roles.map((x) => [x.id, x])).values()) {
       let puntos = 0;
       new Persona(cultura.aspecto(rol, 77)).objeto.traverse((o) => { const p = (o as unknown as { geometry?: { getAttribute(k: string): { array: ArrayLike<number> } } }).geometry?.getAttribute('position'); if (p) { puntos += p.array.length / 3; for (let i = 0; i < p.array.length; i += 7) if (Number.isNaN(p.array[i]!)) expect.fail(rol.id); } });
       expect(puntos).toBeGreaterThan(1000);
@@ -308,6 +313,86 @@ describe('las ciudades de los hongos', () => {
     expect([h.g.paso, h.g.final, h.renglon().length]).toEqual([6, final, 0]);
     expect(bolsa[DESPIERTO]).toBeGreaterThan(0);
     expect(duermen()).toBe(final === 'abrir' ? 0 : habia);
+    m.celdas.set(copia); m.cambios.clear(); m.indexar();
+  });
+});
+
+describe('las ciudades de prisma', () => {
+  const rayo = (c: Ciudad) => recorrer(m, c.lugares.lampara![0]!, c.lugares.lampara![1]!, [num(ESPEJO), num(ESPEJO_B)]);
+  it('hay una, con sus salas, casas alrededor y las cuatro miras', () => {
+    expect(blancas.length).toBeGreaterThan(0);
+    for (const c of blancas) {
+      expect(c.edificios.map((e) => e.plano)).toEqual(expect.arrayContaining(['observatorio', 'taller-lentes', 'escuela', 'dormitorio', 'mapas', 'taberna']));
+      expect(c.lugares.mira).toHaveLength(4);
+      expect(c.lugares.espejo).toHaveLength(5);
+      expect(c.camas.length).toBeGreaterThanOrEqual(10);
+    }
+  });
+  it('se llega caminando a todos lados, menos detrás del cristal', () => {
+    for (const c of blancas) {
+      const l = andar(c), { cartas, ...resto } = c.lugares;
+      for (const [k, q] of [...[...c.camas, c.puesto, c.muelle].map((p) => ['', p] as const), ...Object.entries(resto).flatMap(([k, v]) => v.map((p) => [k, p] as const))]) expect(alLado(l, q), `${k} ${q}`).toBe(true);
+      expect(l.some((p) => String(p) === String(c.puertas[0]))).toBe(true);
+      expect(alLado(l, cartas![0]!)).toBe(false);
+    }
+  });
+  it('el agua de la cascada y los canales ya está quieta donde tiene que estar', () => {
+    for (const c of blancas) {
+      const mio = new Set([...c.antes, ...c.obra].map(([i]) => i)), agua = [...mio].filter((i) => m.liquido(...m.posicion(i))), antes = m.celdas.slice();
+      expect(agua.length).toBeGreaterThan(40);
+      const corriente = new Corriente(m, registro.liquidos, num, (x, y, z, b) => m.poner(x, y, z, b));
+      for (const i of agua) corriente.avisar(...m.posicion(i));
+      corriente.asentar();
+      const cambio = [...antes.keys()].filter((i) => antes[i] !== m.celdas[i]);
+      m.celdas.set(antes); m.indexar();
+      expect(cambio.map((i) => m.posicion(i).join())).toEqual([]);
+    }
+  });
+  it('su gente vive ahí', () => {
+    for (const c of blancas) {
+      const vida = new Vida({ registro, mundo: m, semilla: S } as unknown as Juego, c, PRISMA, 0, () => ({}));
+      expect(vida.gente.length).toBeGreaterThanOrEqual(9);
+      for (const rol of ['custodia', 'calculista']) expect(vida.quien(rol), rol).toBeTruthy();
+      expect(new Set(vida.gente.map((h) => h.nombre)).size).toBe(vida.gente.length);
+      for (const h of vida.gente) expect(m.solido(...(h.p.cuerpo.pos.map(Math.floor) as Vec3)), h.rol.id).toBe(false);
+    }
+  });
+  for (const [final, texto] of [['cartas', 'Mandar las cartas'], ['calcular', 'Enseñar a calcular']] as const) it(`la historia del aviso termina con: ${texto}`, () => {
+    const c = blancas[0]!, bolsa: Record<string, number> = {}, copia = m.celdas.slice();
+    let dialogo: { opciones: { texto: string; accion?(): void }[] } | null = null;
+    const j = {
+      registro, mundo: m, semilla: S, avisar() {}, guardar() {}, hablar(d: typeof dialogo) { dialogo = d; }, eventos: { emitir() {} }, render: { objetos: { add() {}, remove() {} } }, esBloque: ([x, y, z]: Vec3, id: string) => m.get(x, y, z) === num(id),
+      inventario: { sumar: (n: number, k: number) => { const { id } = registro.def(n); bolsa[id] = (bolsa[id] ?? 0) + k; } },
+    } as unknown as Juego;
+    const vida = { ciudad: c, fiesta: 0, quien: (id: string) => ({ nombre: id }) } as unknown as Vida, vecino = { t: { nombre: 'Las Dunas' }, querer() {} } as unknown as Vecino, h = new Aviso(() => ({ ciudad: c, vecino, vida }));
+    h.g.capital = c.clave;
+    const hablar = (rol: string) => h.propio(vecino, vida)(j, { rol: { id: rol }, nombre: rol, cara: 1 } as never).opciones![0]!.accion!(), elegir = (x: string) => { const o = dialogo!.opciones.find((q) => q.texto === x); expect(o, x).toBeTruthy(); o!.accion?.(); };
+    const espejos = c.lugares.espejo!, girar = (p: Vec3) => h.espejo(j, c, p);
+    // Aunque se acierte antes de tiempo, sin la lámpara no pasa nada.
+    for (const p of espejos) girar(p);
+    expect([h.g.paso, j.esBloque(c.lugares.cristal![0]!, CRISTAL)]).toEqual([0, true]);
+    for (const p of espejos) girar(p);
+    hablar('custodia'); elegir('Yo miro');
+    for (const p of c.lugares.mira!) { h.mira(j, c, p); h.mira(j, c, p); }
+    expect(h.g.paso).toBe(2);
+    hablar('calculista'); elegir('Vamos a ver qué hay');
+    expect(h.g.paso).toBe(3);
+    // Cada espejo bien puesto lleva la luz hasta el siguiente; con el último llega a la puerta.
+    espejos.forEach((p, i) => {
+      expect([h.g.paso, j.esBloque(c.lugares.cristal![0]!, CRISTAL)]).toEqual([3, true]);
+      girar(p);
+      expect(rayo(c).puntos.map(String)).toEqual(expect.arrayContaining(espejos.slice(0, i + 1).map(String)));
+    });
+    expect([h.g.paso, j.esBloque(c.lugares.cristal![0]!, CRISTAL)]).toEqual([4, false]);
+    expect(alLado(andar(c), c.lugares.cartas![0]!)).toBe(true);
+    h.cartas(j, c);
+    const apagados = () => c.obra.filter(([i, b]) => b === num(APAGADO) && m.celdas[i] === b).length, habia = apagados();
+    expect(habia).toBe(7);
+    hablar('custodia'); elegir(texto);
+    expect([h.g.paso, h.g.final, h.renglon().length]).toEqual([6, final, 0]);
+    expect(bolsa[ASTRO]).toBeGreaterThan(0);
+    expect(bolsa[ARENA] ?? 0).toBe(final === 'calcular' ? 2 : 0);
+    expect(apagados()).toBe(final === 'cartas' ? 0 : habia);
     m.celdas.set(copia); m.cambios.clear(); m.indexar();
   });
 });
