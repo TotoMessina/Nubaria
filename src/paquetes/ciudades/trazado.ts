@@ -30,7 +30,7 @@ const entreLotes = (a: Lote, b: Lote): number => Math.max(a.x0 - b.x1, 0, b.x0 -
 
 /** Lo que ya ocupa un lugar en el mundo: hasta qué altura llega en cada columna, y qué celdas son. Lo hondo no molesta. */
 /** Lo que hicieron otros y no se puede tapar. `aire` es cuánto dejar libre encima de una boca o de un cofre: a una ciudad en el suelo le conviene todo. */
-export function ajeno({ mundo: m, datos, previos }: ContextoGeneracion, propio: Poblado, aire = 99): { tope: Map<number, number>; celdas: Set<number> } {
+export function ajeno({ mundo: m, datos, previos }: ContextoGeneracion, propio: Poblado, aire = 99, /** Metros a la redonda de una boca o de un cofre. */ cerca = 4): { tope: Map<number, number>; celdas: Set<number> } {
   const tope = new Map<number, number>(), celdas = new Set<number>();
   const cuidar = (x: number, y: number, z: number, r: number) => { for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (m.dentro(x + dx, 0, z + dz)) { const k = m.columna(x + dx, z + dz); if ((tope.get(k) ?? -1) < y) tope.set(k, y); } };
   const suyas = (l: Celdas | undefined, r: number) => { for (const [i] of l ?? []) { celdas.add(i); cuidar(...m.posicion(i), r); } };
@@ -39,9 +39,9 @@ export function ajeno({ mundo: m, datos, previos }: ContextoGeneracion, propio: 
     // Los demás pueblos y las ciudades que ya están: dos vecinos no se pisan.
     for (const k of ['vecindad', 'ciudades']) for (const q of (de[k] as (Poblado | Ciudad)[] | undefined) ?? []) if (q !== propio) suyas(q.antes, 1);
     // Las bocas, con lugar de sobra para que no las tape ningún alero.
-    for (const { boca, ruta: [entra] } of (de.cuevas as { boca: Vec3; ruta: Vec3[] }[] | undefined) ?? []) for (const p of [boca, entra ?? boca]) cuidar(p[0], p[1] + aire, p[2], 4);
+    for (const { boca, ruta: [entra] } of (de.cuevas as { boca: Vec3; ruta: Vec3[] }[] | undefined) ?? []) for (const p of [boca, entra ?? boca]) cuidar(p[0], p[1] + aire, p[2], cerca);
     // Y los cofres de las ruinas, para que no queden en un pozo.
-    for (const { cofre } of (de.ruinas as { cofre: Vec3 }[] | undefined) ?? []) cuidar(cofre[0], cofre[1] + aire, cofre[2], 4);
+    for (const { cofre } of (de.ruinas as { cofre: Vec3 }[] | undefined) ?? []) cuidar(cofre[0], cofre[1] + aire, cofre[2], cerca);
     // Los que flotan aparte: sus repuestos también tienen que seguir libres.
     for (const k of ['granfaro', 'mar']) for (const s of (de[k] as { sitios?: { obra?: Celdas; centro?: Vec3; radio?: number; puente?: number[] }[] } | undefined)?.sitios ?? []) {
       suyas(s.obra, 2);

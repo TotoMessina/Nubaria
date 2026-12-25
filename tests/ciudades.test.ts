@@ -11,6 +11,9 @@ import { CANCION, Historia as Arbol } from '../src/paquetes/ciudades/bosque/hist
 import { ESCARCHA } from '../src/paquetes/ciudades/escarcha';
 import { BRASA, REJA } from '../src/paquetes/ciudades/escarcha/bloques';
 import { Historia, LENA, LENOS } from '../src/paquetes/ciudades/escarcha/historia';
+import { HONGOS } from '../src/paquetes/ciudades/hongos';
+import { CERA, DESPIERTO, DORMIDO } from '../src/paquetes/ciudades/hongos/bloques';
+import { Historia as Hondo } from '../src/paquetes/ciudades/hongos/historia';
 import { instalar, pisada, quitar } from '../src/paquetes/ciudades/trazado';
 import type { Ciudad } from '../src/paquetes/ciudades/tipos';
 import { Vida } from '../src/paquetes/ciudades/vida';
@@ -23,7 +26,7 @@ import type { Vecino } from '../src/paquetes/vecindad/vecino';
 // Esta etapa va última: sin ella, el mundo tiene que ser el mismo de antes.
 const registro = crearRegistro(paquetes), S = 1, con = generar(registro, S), etapa = registro.etapas.findIndex((e) => e.id === 'ciudades'), [suya] = registro.etapas.splice(etapa, 1), sin = generar(registro, S);
 registro.etapas.splice(etapa, 0, suya!);
-const m = con.mundo, todas = con.datos.ciudades as Ciudad[], ciudades = todas.filter((c) => c.cultura === 'escarcha'), copas = todas.filter((c) => c.cultura === 'bosque'), pueblos = con.datos.vecindad as Poblado[], num = (id: string) => registro.num(id);
+const m = con.mundo, todas = con.datos.ciudades as Ciudad[], ciudades = todas.filter((c) => c.cultura === 'escarcha'), copas = todas.filter((c) => c.cultura === 'bosque'), setas = todas.filter((c) => c.cultura === 'hongos'), pueblos = con.datos.vecindad as Poblado[], num = (id: string) => registro.num(id);
 m.indexar();
 const ESTORBAN = ['vecindad:cama', 'vecindad:puesto', 'vecindad:muelle', 'vecindad:banco', 'muebles:silla', 'muebles:farol-mesa'].map(num);
 const andar = (c: Ciudad) => { const [x, y, z] = c.centro; return alcanzar(m, [x + (c.cultura === 'escarcha' ? 3 : 0), y, z], 30000, undefined, (a, b, d) => ESTORBAN.includes(m.get(a, b, d))).lugares; };
@@ -120,7 +123,7 @@ describe('su gente', () => {
     for (const h of vida.gente) expect(m.solido(...(h.p.cuerpo.pos.map(Math.floor) as Vec3)), h.rol.id).toBe(false);
   });
   it('todos los trajes se pueden dibujar', () => {
-    for (const cultura of [ESCARCHA, BOSQUE]) for (const rol of new Map(cultura.roles.map((x) => [x.id, x])).values()) {
+    for (const cultura of [ESCARCHA, BOSQUE, HONGOS]) for (const rol of new Map(cultura.roles.map((x) => [x.id, x])).values()) {
       let puntos = 0;
       new Persona(cultura.aspecto(rol, 77)).objeto.traverse((o) => { const p = (o as unknown as { geometry?: { getAttribute(k: string): { array: ArrayLike<number> } } }).geometry?.getAttribute('position'); if (p) { puntos += p.array.length / 3; for (let i = 0; i < p.array.length; i += 7) if (Number.isNaN(p.array[i]!)) expect.fail(rol.id); } });
       expect(puntos).toBeGreaterThan(1000);
@@ -232,6 +235,79 @@ describe('las ciudades de las copas', () => {
     expect(bolsa[BROTE]).toBeGreaterThan(0);
     expect(secas()).toBe(final === 'injerto' ? 0 : habia);
     expect(j.esBloque(c.lugares.semilla![0]!, BROTE)).toBe(final === 'semilla');
+    m.celdas.set(copia); m.cambios.clear(); m.indexar();
+  });
+});
+
+describe('las ciudades de los hongos', () => {
+  it('hay una, con casas arriba y cuartos abajo', () => {
+    expect(setas.length).toBeGreaterThan(0);
+    for (const c of setas) {
+      const [madre, ...resto] = c.edificios, abajo = resto.filter((e) => e.pos[1] <= madre!.pos[1] - 8);
+      expect(madre!.plano).toBe('madre');
+      expect(resto.length - abajo.length).toBeGreaterThanOrEqual(3);
+      expect(abajo.length).toBeGreaterThanOrEqual(1);
+      expect(Object.keys(c.lugares)).toEqual(expect.arrayContaining(['oido', 'tambor', 'cera', 'soplo', 'corazon']));
+      expect(c.lugares.oido).toHaveLength(4);
+    }
+    expect(setas.some((c) => c.lugares.cuaderno)).toBe(true);
+  });
+  it('se llega caminando a todos lados, menos detrás de la cera', () => {
+    for (const c of setas) {
+      const l = andar(c), { soplo, ...resto } = c.lugares;
+      for (const [k, q] of [...[...c.camas, c.puesto, c.muelle].map((p) => ['', p] as const), ...Object.entries(resto).flatMap(([k, v]) => v.map((p) => [k, p] as const))]) expect(alLado(l, q), `${k} ${q}`).toBe(true);
+      expect(l.some((p) => String(p) === String(c.puertas[0]))).toBe(true);
+      expect(alLado(l, soplo![0]!)).toBe(false);
+    }
+  });
+  it('lo de abajo tiene techo y no se cae al vacío', () => {
+    for (const c of setas) {
+      const y0 = c.edificios[0]!.pos[1] - 8;
+      for (const e of c.edificios.filter((q) => q.pos[1] === y0)) { const [x, , z] = e.pos; let k = y0 + 1; while (k < y0 + 7 && !m.cubo(x, k, z)) k++; expect(k, e.plano).toBeLessThan(y0 + 6); }
+      const l = andar(c).filter((p) => p[1] === y0 + 1);
+      expect(l.length).toBeGreaterThan(60);
+      expect(l.filter(([x, y, z]) => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([a, b]) => ![-3, -2, -1, 0].some((k) => m.solido(x + a, y + k, z + b)))).length).toBe(0);
+    }
+  });
+  it('su gente vive ahí', () => {
+    for (const c of setas) {
+      const vida = new Vida({ registro, mundo: m, semilla: S } as unknown as Juego, c, HONGOS, 0, () => ({}));
+      expect(vida.gente.length).toBeGreaterThanOrEqual(6);
+      expect(vida.quien('custodia')).toBeTruthy();
+      expect(new Set(vida.gente.map((h) => h.nombre)).size).toBe(vida.gente.length);
+      for (const h of vida.gente) expect(m.solido(...(h.p.cuerpo.pos.map(Math.floor) as Vec3)), h.rol.id).toBe(false);
+    }
+  });
+  for (const [final, texto] of [['abrir', 'Sacar la cera'], ['contestar', 'Contestarle cada noche']] as const) it(`la historia de lo que late termina con: ${texto}`, () => {
+    const c = setas.find((x) => x.lugares.cuaderno)!, bolsa: Record<string, number> = {}, copia = m.celdas.slice();
+    let dialogo: { opciones: { texto: string; accion?(): void }[] } | null = null, reloj = 100;
+    const j = {
+      registro, mundo: m, semilla: S, avisar() {}, guardar() {}, hablar(d: typeof dialogo) { dialogo = d; }, eventos: { emitir() {} }, esBloque: ([x, y, z]: Vec3, id: string) => m.get(x, y, z) === num(id),
+      inventario: { sumar: (n: number, k: number) => { const { id } = registro.def(n); bolsa[id] = (bolsa[id] ?? 0) + k; } },
+    } as unknown as Juego;
+    const vida = { ciudad: c, fiesta: 0, quien: (id: string) => ({ nombre: id }) } as unknown as Vida, vecino = { t: { nombre: 'Tierra Honda' }, querer() {} } as unknown as Vecino, h = new Hondo(() => ({ ciudad: c, vecino, vida }), () => reloj);
+    h.g.capital = c.clave;
+    const hablar = (rol: string) => h.propio(vecino, vida)(j, { rol: { id: rol }, nombre: rol, cara: 1 } as never).opciones![0]!.accion!(), elegir = (x: string) => { const o = dialogo!.opciones.find((q) => q.texto === x); expect(o, x).toBeTruthy(); o!.accion?.(); };
+    const golpear = (...silencios: number[]) => { reloj += 20; h.tambor(j, c); for (const s of silencios) { reloj += s; h.tambor(j, c); } };
+    golpear(0.4, 0.4, 1.6);
+    expect(h.g.paso).toBe(0);
+    hablar('custodia'); elegir('Yo escucho');
+    for (const p of c.lugares.oido!) { h.trompeta(j, c, p); h.trompeta(j, c, p); }
+    expect(h.g.paso).toBe(2);
+    hablar('escriba'); elegir('Voy a contestarle');
+    // Sin la pausa, o todo despacio, no es lo mismo.
+    golpear(0.4, 0.4, 0.4, 0.4); golpear(1.6, 1.6, 1.6);
+    expect([h.g.paso, j.esBloque(c.lugares.cera![0]!, CERA)]).toEqual([3, true]);
+    golpear(0.5, 0.5, 1.5);
+    expect([h.g.paso, j.esBloque(c.lugares.cera![0]!, CERA)]).toEqual([4, false]);
+    expect(alLado(andar(c), c.lugares.soplo![0]!)).toBe(true);
+    h.soplo(j, c);
+    const duermen = () => c.obra.filter(([i, b]) => b === num(DORMIDO) && m.celdas[i] === b).length, habia = duermen();
+    expect(habia).toBeGreaterThan(8);
+    hablar('custodia'); elegir(texto);
+    expect([h.g.paso, h.g.final, h.renglon().length]).toEqual([6, final, 0]);
+    expect(bolsa[DESPIERTO]).toBeGreaterThan(0);
+    expect(duermen()).toBe(final === 'abrir' ? 0 : habia);
     m.celdas.set(copia); m.cambios.clear(); m.indexar();
   });
 });
