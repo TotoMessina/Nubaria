@@ -252,6 +252,7 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - `follaje: 'hierba'` hace crecer pasto encima del bloque; `follaje: 'hojas'` le pone ramas alrededor.
 - Para criaturas y objetos usá `materialModelo({ … })` de `render/materiales.ts`: reciben sombras, lámparas y grano como todo lo demás.
 - `render/ambiente.ts` tiene la luz de cada hora y `CALIDADES`, en `render/render.ts`, los tres niveles del menú: el medio tiene la misma resolución y el mismo pasto que el alto, con sombras más simples y sin suavizar los bordes. La resolución interna baja sola si el juego va lento.
+- **Rendimiento.** Más allá de 26 metros, `render/lejos.ts` dibuja cada figura agregada a `render.objetos` (gente, animales, carros) como una sola pieza que se sigue moviendo, y saltea lo que no ocupa ni un punto de la pantalla; un paquete no tiene que hacer nada para aprovecharlo. `render/ritmo.ts` baja la resolución interna sólo si con eso se gana velocidad, y tiene el tope de 30 cuadros por segundo y el ritmo lento de los menús.
 
 ## Habitantes y misiones
 

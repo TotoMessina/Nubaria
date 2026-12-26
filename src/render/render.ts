@@ -10,12 +10,14 @@ import { DibujoCaidos } from './caidos';
 import { Iconos } from './iconos';
 import { DibujoLiquidos } from './liquidos';
 import { ambiente, type Tiempo } from './ambiente';
+import { Lejos } from './lejos';
 import { Mano } from './mano';
 import { Cuerpo } from './cuerpo';
 import { esferaDe, geometriaDe, mallar } from './mallador';
 import { comunes, LUCES } from './materiales';
 import { Modelos } from './modelos';
 import { Particulas } from './particulas';
+import { Compas, EN_MENU, mitad, Resolucion, TREINTA } from './ritmo';
 import { Sueltos } from './sueltos';
 import { cieloF } from './shaders';
 import { materialTerreno } from './terreno';
@@ -41,7 +43,7 @@ export type Calidad = keyof typeof CALIDADES;
 /** La que se eligió, o la alta si no hay ninguna guardada. */
 export const calidadDe = (c: string | null): Calidad => (c && Object.hasOwn(CALIDADES, c) ? c as Calidad : 'alta');
 /** Menos que esto, en radio sobre distancia, la sombra de una pieza (un ojo, un botón) no llega a verse. */
-const DIMINUTO = 0.006;
+const DIMINUTO = 0.01;
 const v3 = () => ({ value: new THREE.Vector3() });
 
 export class Render {
@@ -57,6 +59,7 @@ export class Render {
   readonly particulas = new Particulas();
   /** Poné acá los objetos 3D de tu paquete: se vacía solo al cambiar de mundo. */
   readonly objetos = new THREE.Group();
+  private lejos = new Lejos(this.objetos);
   private mano: Mano;
   private sueltos: Sueltos;
   private liquidos = new DibujoLiquidos();
@@ -84,11 +87,9 @@ export class Render {
   private encierroMeta = 0;
   private cuadro = 0;
   private medida = '';
-  private ritmo = 1 / 60;
-  private escala = 0.8;
-  private paciencia = 3;
-  private desdeBaja = 0;
-  private esperaRitmo = 2;
+  private resolucion = new Resolucion();
+  private compas = new Compas();
+  private estado = '';
   private nivel: Calidad = calidadDe(localStorage.getItem(CALIDAD));
   private u = { ...comunes, uOjo: v3(), uR: v3(), uU: v3(), uF: v3(), uT: { value: new THREE.Vector2() }, uNoche: { value: 0 }, uNubes: { value: 0 } };
 
@@ -114,7 +115,7 @@ export class Render {
     this.solLuz.shadow.bias = -0.0004;
     this.solLuz.shadow.normalBias = 0.05;
     this.solLuz.shadow.radius = 2.5;
-    this.escena.add(this.mano.ancla, this.sueltos.objeto, this.liquidos.objeto, this.caidos.objeto, cielo, this.objetos, this.contorno, this.particulas.objeto, this.solLuz, this.solLuz.target, this.cieloLuz);
+    this.escena.add(this.mano.ancla, this.sueltos.objeto, this.liquidos.objeto, this.caidos.objeto, cielo, this.objetos, this.lejos.objeto, this.contorno, this.particulas.objeto, this.solLuz, this.solLuz.target, this.cieloLuz);
     this.aplicarCalidad();
   }
 
@@ -140,7 +141,7 @@ export class Render {
     s.map?.dispose(); s.map = null;
     Object.assign(s.camera, { left: -c.radio, right: c.radio, top: c.radio, bottom: -c.radio, near: 1, far: 220 });
     s.camera.updateProjectionMatrix();
-    this.escala = 0.8; this.paciencia = 3; this.esperaRitmo = 2;
+    this.resolucion.reiniciar();
   }
 
   nuevoMundo(): void {
@@ -149,6 +150,7 @@ export class Render {
       o.geometry.dispose();
       for (const m of [o.material].flat()) (m as THREE.Material).dispose();
     });
+    this.lejos.vaciar();
     this.objetos.clear();
     // Lo lejano se arma de a poco: que mientras tanto no se vea el mundo anterior.
     for (const t of this.trozos) if (t) { this.escena.remove(t); t.geometry.dispose(); }
@@ -167,8 +169,11 @@ export class Render {
   dibujar(j: Juego, dt: number): void {
     const w = innerWidth, h = innerHeight;
     if (!w || !h) return;
+    // Con un menú abierto el mundo no se mueve: se dibuja menos seguido, salvo al abrirlo o cerrarlo.
+    if (j.estado === 'juego') { if (!document.hidden) this.resolucion.actualizar(dt, mitad.activo ? TREINTA : undefined); }
+    else if (!(dt = this.compas.tocar(dt, j.estado === this.estado && !j.mundo.sucios.size ? EN_MENU : 0))) return;
+    this.estado = j.estado;
     comunes.uSeg.value += dt;
-    this.regular(dt);
     this.ajustar(w, h);
     this.rehacerSucios(j);
     const lejos = j.visibilidad * this.tiempo.alcance;
@@ -207,6 +212,7 @@ export class Render {
     if (j.blanco) this.contorno.position.set(...j.blanco.pos).addScalar(0.5);
     this.particulas.actualizar(dt, comunes.uSeg.value, ojo, 1 - a.dia, h * this.gl.getPixelRatio());
     this.mano.actualizar(j, dt, c);
+    this.lejos.actualizar(dt, c.position, h / (2 * ty), this.encierro > 0.02 ? Infinity : this.bruma.far);
     this.gl.setRenderTarget(this.acabado.escena);
     this.gl.render(this.escena, c);
     // Los rayos salen del sol sólo si está delante de la cámara.
@@ -241,31 +247,13 @@ export class Render {
     if (this.cuadro++ % 3 === 0) this.gl.shadowMap.needsUpdate = true;
   }
 
-  /** Baja la resolución interna si el juego va lento y la vuelve a subir si sobra. Los textos no cambian. */
-  private regular(dt: number): void {
-    if (dt <= 0 || document.hidden) return;
-    this.ritmo += (dt - this.ritmo) * 0.06;
-    if ((this.esperaRitmo -= dt) > 0) return;
-    if (this.ritmo > 0.0205 && this.escala > 0.6) {
-      // Si subir no funcionó, tarda más en volver a probar.
-      this.paciencia = Math.min(60, this.paciencia * 1.6);
-      this.escala = Math.max(0.6, this.escala * Math.max(0.8, Math.sqrt(0.0175 / this.ritmo)));
-      this.desdeBaja = 0;
-      this.esperaRitmo = 0.8;
-    } else if (this.ritmo < 0.0178 && this.escala < 1) {
-      this.desdeBaja += 0.5;
-      this.esperaRitmo = 0.5;
-      if (this.desdeBaja >= this.paciencia) { this.escala = Math.min(1, this.escala * 1.08); this.desdeBaja = 0; }
-    } else this.esperaRitmo = 0.5;
-  }
-
   private ajustar(w: number, h: number): void {
-    const c = CALIDADES[this.nivel], pr = Math.min(devicePixelRatio, 1.5), clave = [w, h, pr, this.escala, this.nivel].join();
+    const c = CALIDADES[this.nivel], pr = Math.min(devicePixelRatio, 1.5), clave = [w, h, pr, this.resolucion.escala, this.nivel].join();
     if (clave === this.medida) return;
     this.medida = clave;
     this.gl.setPixelRatio(pr);
     this.gl.setSize(w, h, false);
-    const W = w * pr, H = h * pr, k = Math.min(1, Math.sqrt(c.pixeles / (W * H))) * this.escala;
+    const W = w * pr, H = h * pr, k = Math.min(1, Math.sqrt(c.pixeles / (W * H))) * this.resolucion.escala;
     this.acabado.medir(Math.round(W * k), Math.round(H * k), c.muestras);
     this.camara.aspect = w / h;
     this.camara.updateProjectionMatrix();

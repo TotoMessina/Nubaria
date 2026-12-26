@@ -5,6 +5,7 @@ import type { Juego } from '../motor/juego';
 import { activarSonido, aplicarVolumen, sonar, volumenGeneral } from '../motor/sonido';
 import { ACCIONES, type Accion } from '../motor/teclas';
 import { CUERPO, type Dialogo, type Pieza, type Trato } from '../motor/tipos';
+import { mitad } from '../render/ritmo';
 import { $, CLASES, clase, nodo } from './nodos';
 import { Recetas } from './recetas';
 
@@ -73,6 +74,7 @@ export class Interfaz {
     this.deslizador('fov', juego.render.vision, '°');
     this.deslizador('volumen', volumenGeneral, ' %', aplicarVolumen);
     const { entrada } = juego;
+    this.interruptor('treinta', mitad, 'Cuadros por segundo', 'los de la pantalla', '30');
     this.interruptor('invertir', entrada.invertir, 'Mouse vertical', 'normal', 'invertido');
     this.interruptor('fov-fijo', juego.render.visionFija, 'FOV al correr', 'se abre', 'fijo');
     // Al cambiar de modo se empieza sin nada activado.
