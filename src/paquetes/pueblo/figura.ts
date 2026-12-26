@@ -12,6 +12,8 @@ const COLCHON = 0.5;
 const BAJA = 0.72;
 /** Lo que hace falta saber de alguien para dibujarlo. */
 export type Visible = Pick<Poblador, 'datos' | 'cuerpo' | 'animo' | 'rapidez'>;
+/** Cómo se ve alguien. */
+export type Visto = ConstructorParameters<typeof Persona>[0];
 const vuelta = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class FiguraPoblador {
@@ -23,12 +25,21 @@ export class FiguraPoblador {
   private sentado = false;
 
   /** `visto` es cómo se ve, si no sale de su semilla. */
-  constructor(p: Visible, visto: ConstructorParameters<typeof Persona>[0] = aspecto(p.datos)) {
+  constructor(p: Visible, visto: Visto = aspecto(p.datos)) {
     this.persona = new Persona(visto);
     this.sombrilla.position.set(0.2, 1, 0.12);
     this.frazada.visible = false;
     this.objeto.add(this.persona.objeto, this.sombrilla, this.frazada);
     this.objeto.position.set(...p.cuerpo.pos);
+  }
+  /** Se cambia de ropa. */
+  vestir(visto: Visto): void {
+    const antes = this.persona.objeto;
+    antes.removeFromParent();
+    soltar(antes);
+    this.persona = new Persona(visto);
+    this.acostado = this.sentado = false;
+    this.objeto.add(this.persona.objeto);
   }
   /** `ojos` es a quién mira si está cerca. */
   actualizar(p: Visible, ojos: readonly [number, number, number], noche: boolean, dt: number, fiesta = false): void {
@@ -54,5 +65,6 @@ export class FiguraPoblador {
     if (p.animo === 'trabaja' && !mira) this.persona.trabajar();
     if (fiesta && p.animo === 'quieto') this.persona.bailar();
   }
-  liberar(): void { this.objeto.traverse((x) => { if (x instanceof THREE.Mesh) { x.geometry.dispose(); for (const m of [x.material].flat()) (m as THREE.Material).dispose(); } }); }
+  liberar(): void { soltar(this.objeto); }
 }
+function soltar(o: THREE.Object3D): void { o.traverse((x) => { if (x instanceof THREE.Mesh) { x.geometry.dispose(); for (const m of [x.material].flat()) (m as THREE.Material).dispose(); } }); }

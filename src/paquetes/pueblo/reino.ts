@@ -22,6 +22,8 @@ export interface DatosPueblo {
   mercado: Mercado | null;
   /** Hoy no alcanzó la comida. */
   hambre: boolean;
+  /** La ciudad a la que se parece, si se eligió una. */
+  estilo?: string;
 }
 export interface DatosReino {
   /** El primero es la capital. */

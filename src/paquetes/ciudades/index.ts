@@ -31,6 +31,8 @@ import { LLAVES, MESA, nuevo as sinPedazos, Vispera, type Guardado as Carta } fr
 import { ORDEN } from './vispera/textos';
 
 export const CULTURAS: Record<string, Cultura> = { escarcha: ESCARCHA, bosque: BOSQUE, hongos: HONGOS, prisma: PRISMA, volcan: VOLCAN, cerezos: CEREZOS };
+/** Las ciudades que ya terminaron su historia, en cualquier archipiélago. */
+export const contadas: { lista: () => readonly string[] } = { lista: () => [] };
 /** Metros a la plaza para que lo que se toca sea de esa ciudad. */
 const DE_ACA = 40;
 /** En cuántas islas se prueba fundar una ciudad donde no había pueblo. */
@@ -67,6 +69,7 @@ export default {
     const historia = new Historia(() => donde(g.escarcha.capital)), arbol = new Arbol.Historia(() => donde(g.bosque.capital)), hondo = new Hondo.Historia(() => donde(g.hongos.capital)), aviso = new Aviso.Historia(() => donde(g.prisma.capital)), llaves = new Llaves.Historia(() => donde(g.volcan.capital)), nombre = new Nombre.Historia(() => donde(g.cerezos.capital)), cuentan: Record<string, { propio(v: Vecino, vida: Vida): Propio }> = { escarcha: historia, bosque: arbol, hongos: hondo, prisma: aviso, volcan: llaves, cerezos: nombre };
     const vispera = new Vispera(CULTURAS);
     nombre.sabe = () => vispera.sabeElNombre;
+    contadas.lista = () => Object.keys(vispera.g.pistas);
     pueblosVecinos.vida = vidaDe;
 
     const con = (f: (j: Juego, c: Ciudad, p: Vec3) => boolean) => (j: Juego, p: Vec3): boolean => { const c = ciudadEn(p); return c ? f(j, c, p) : false; };

@@ -317,6 +317,10 @@ Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo 
 
 Hay seis culturas hechas: todas las tierras con pueblos o con ciudad propia tienen la suya.
 
+### Estilos para los pueblos propios
+
+`paquetes/estilos`: un pueblo de quien juega puede vivir como una de las seis ciudades. Se aprende con dos corazones de amistad o al terminar la historia de esa ciudad, y se elige en el estandarte. Cambia la ropa y los dichos de la gente (`estilo`, en `pueblo/puente.ts`) y deja encargar edificios. El plano muestra la silueta antes de pagar; `obra.ts` la prueba contra el terreno y no deja pisar nada que haya puesto quien juega. Después el edificio se levanta de a poco, y sigue donde estaba al volver a cargar. Los precios, los edificios y las frases están en `estilos/catalogo.ts`.
+
 Los pueblos de **Escarcha** son ciudades amuralladas: un gran salón, taberna, herrería, Casa de la Memoria, torre con campana, telar y casas de techo empinado alrededor de un fuego que no se apaga. Viven ahí hasta 15 personas, cada una con nombre, oficio y ropa propia: de día trabajan, al caer el sol van a la taberna y de noche duermen, menos la guardia. En la más grande hay una historia para resolver, que empieza hablando con quien cuida el fuego.
 
 Los del **bosque** viven en las copas: casas redondas con techo en punta, a dos alturas, unidas por puentes de soga alrededor del Abuelo, un árbol hueco y gigante que se seca. Se sube por la escalera de adentro del tronco. En la ciudad más grande hay otra historia, que termina de dos maneras y cambia el árbol; empieza con quien lo cuida.

@@ -1,6 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import type { Dialogo, Vec3 } from '../../motor/tipos';
 import type { Cosas, Faena } from './economia';
+import type { Visto } from './figura';
 import type { Datos } from './gente';
 import type { DatosPueblo, DatosReino } from './reino';
 import type { Puerto } from './rutas';
@@ -18,6 +19,7 @@ export interface Escala {
 }
 /** Un pueblo visto desde el trabajo. */
 export interface Taller { g: DatosPueblo; puestos: readonly Vec3[] }
+export interface Manera { visto(d: Datos, p: DatosPueblo): Visto | undefined; dice(p: DatosPueblo): readonly string[]; opciones(j: Juego, p: DatosPueblo): Dialogo['opciones'] }
 /** Lo que el paquete del pueblo comparte con otros. Queda en `juego.datos` con cada mundo. */
 export interface Puente {
   reino: DatosReino;
@@ -33,6 +35,10 @@ export interface Puente {
   vecino(id: number): Datos | undefined;
   /** Quien estaba de viaje aparece otra vez en su pueblo. */
   volver(j: Juego, id: number): void;
+  /** Cómo vive cada pueblo, si otro paquete lo decide: qué ropa usa alguien, qué se dice y qué se suma al estandarte. */
+  estilo: Manera | null;
+  /** Le cambia la ropa a todos, después de elegir otro estilo. */
+  revestir(): void;
   /** Suma un viaje a lo que recuerda alguien. */
   viajo(d: Datos, que: string): void;
 }

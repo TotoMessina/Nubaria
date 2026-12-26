@@ -9,7 +9,7 @@ import { bolsaDe, CAPACIDAD, comer, CON_HAMBRE, ENTRA, LABORES, meter, nuevoDia,
 import type { Convivencia } from './convivencia';
 import type { Familia } from './familia';
 import { FiguraPoblador } from './figura';
-import { alguienNuevo, oficioDe, regaloDe, type Datos } from './gente';
+import { alguienNuevo, aspecto, oficioDe, regaloDe, type Datos } from './gente';
 import { acercar, AMIGOS, arrimar, buscar, recordar, type Estado, type Situacion } from './lazos';
 import { Poblador, type Entorno } from './poblador';
 import { ALMACEN, biomaDe, CAMA, ESTANDARTE, MERCADO, MUELLE, otroNombre, productos, PUERTA, puebloDe, PUESTO, type DatosPueblo, type DatosReino } from './reino';
@@ -93,7 +93,7 @@ export class Pueblo {
     if (nino) return j.hablar({ nombre: d.nombre, color: '#ffd9a0', avance: vida.avance, parrafos: [...vida.parrafos, ...(d.cama ? [] : ['No tengo cama. ¿Dónde duermo?'])], opciones: [{ texto: 'Portate bien' }, ...vida.opciones] });
     // La primera charla es para presentarse.
     const entre = regalo || !parrafos.length ? this.convivencia.charla(j, this, d) : { parrafos: [], opciones: [] };
-    if (vida.parrafos.length) parrafos.push(...vida.parrafos); else if (parrafos.length < 1) parrafos.push(o.dice[Math.floor(Math.random() * o.dice.length)]!);
+    if (vida.parrafos.length) parrafos.push(...vida.parrafos); else if (parrafos.length < 1) { const dichos = [...o.dice, ...(puenteDe(j).estilo?.dice(g) ?? [])]; parrafos.push(dichos[Math.floor(Math.random() * dichos.length)]!); }
     parrafos.push(...entre.parrafos);
     if (!entre.parrafos.length && (!d.cama || g.gente.length < 2 || corazones(d) < 1)) parrafos.push(!d.cama ? 'Me quedé sin casa. Puedo aguantar un día, pero no mucho más.'
       : g.gente.length < 2 ? 'La casa es cómoda. Lo que falta son vecinos: con otra cama, alguien más se anima.'
@@ -106,12 +106,14 @@ export class Pueblo {
     j.hablar({ nombre: d.nombre, color: '#ffd9a0', oficio: `Trabaja en ${o.nombre}`, avance: vida.avance, parrafos, opciones: [{ texto: 'Hasta luego' }, ...entre.opciones, ...vida.opciones, ...puenteDe(j).charla.flatMap((f) => f(j, d)), ...t.mejoras(d)] });
   }
   private sumar(j: Juego, d: Datos): Poblador {
-    const p = new Poblador(d), figura = new FiguraPoblador(p), charla: Interactuable = { get radio() { return d.viaja ? 0 : 0.7; }, get nombre() { return d.nombre; }, get rotulo() { return `Hablar con ${d.nombre}`; }, centro: () => p.centro, alUsar: (juego) => this.hablar(juego, p) };
+    const p = new Poblador(d), figura = new FiguraPoblador(p, puenteDe(j).estilo?.visto(d, this.g)), charla: Interactuable = { get radio() { return d.viaja ? 0 : 0.7; }, get nombre() { return d.nombre; }, get rotulo() { return `Hablar con ${d.nombre}`; }, centro: () => p.centro, alUsar: (juego) => this.hablar(juego, p) };
     this.vecinos.push({ p, figura, charla });
     j.render.objetos.add(figura.objeto);
     j.interactuables.add(charla);
     return p;
   }
+  /** Todos se visten según el estilo del pueblo. */
+  revestir(j: Juego): void { for (const { p, figura } of this.vecinos) figura.vestir(puenteDe(j).estilo?.visto(p.datos, this.g) ?? aspecto(p.datos)); }
   private sacar(j: Juego, d: Datos): void {
     const { g } = this;
     const v = this.vecinos.find((x) => x.p.datos === d);

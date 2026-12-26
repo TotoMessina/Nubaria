@@ -58,7 +58,7 @@ export default {
         opciones: [{ texto: 'Volver', accion: () => gobernar(j, desde) }],
       });
     };
-    const gobernar = (j: Juego, p: Pueblo): void => p.gobernar(j, [{ texto: 'Ver el reino', accion: () => imperio(j, p) }, { texto: 'Ver tu vida', accion: () => familia.diario(j) }, ...familia.fiesta(j, p)]);
+    const gobernar = (j: Juego, p: Pueblo): void => p.gobernar(j, [...((j.datos.pueblo as Puente).estilo?.opciones(j, p.g) ?? []), { texto: 'Ver el reino', accion: () => imperio(j, p) }, { texto: 'Ver tu vida', accion: () => familia.diario(j) }, ...familia.fiesta(j, p)]);
     /** Los rangos se festejan una vez, cuando se llega. */
     const ascender = (j: Juego): void => {
       const u = unidos(g), n = rangoDe(u.length, vecinosDe(u));
@@ -186,6 +186,7 @@ export default {
         puertas.olvidar(); sueno = null; pueblos = []; antes = j.hora;
         j.datos.pueblo = { reino: g, pueblos: () => pueblos, muelle: [], vedado: [], charla: [], faena: [],
           vecino: (id) => g.pueblos.flatMap((p) => p.gente).find((d) => d.id === id),
+          estilo: null, revestir: () => { for (const p of pueblos) p.revestir(j); },
           volver: (juego, id) => { for (const p of pueblos) p.vuelve(juego, id); },
           viajo: (d, que) => { const p = g.pueblos.find((x) => x.gente.includes(d)); if (p) recordar(g.lazos, { quien: d.id, pueblo: p.id, tipo: 'viaje', que, dia: g.vida.dia }); },
         } satisfies Puente;
