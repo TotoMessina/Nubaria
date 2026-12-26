@@ -1,0 +1,130 @@
+import type { Accion } from '../../motor/teclas';
+
+/** Lo que hace falta mirar del juego para saber por dónde va quien empieza. */
+export interface Vista {
+  /** Cuántos lleva encima. */
+  tiene(id: string): number;
+  /** Ya puso uno en el mundo alguna vez. */
+  puso(id: string): boolean;
+  /** Lleva algún pico. */
+  pico: boolean;
+  /** Cómo va el primer encargo de Tila. */
+  encargo: 'nuevo' | 'aceptado' | 'hecho';
+  casa: boolean;
+  vecinos: number;
+  /** Está parado en otra isla. */
+  cruzo: boolean;
+  /** Quién vive en la isla a la que conviene ir. */
+  destino: string;
+  tecla(a: Accion): string;
+}
+export interface Paso {
+  id: string;
+  titulo: string;
+  /** Cómo se hace, con lo que falta. */
+  como(v: Vista): string;
+  /** Cuánto va y cuánto pide, para la barra. */
+  van?(v: Vista): [van: number, de: number];
+  hecho(v: Vista): boolean;
+  /** Bloques y sistemas sin los que el paso no tiene sentido. */
+  pide: readonly string[];
+}
+
+export const TRONCO = 'base:tronco', TABLA = 'base:tabla', LANA = 'base:nubita', HOJAS = 'base:fronda', LAMPARA = 'base:lampara';
+export const MESA = 'mesa:trabajo', PICO = 'herramientas:pico-madera', PUERTA = 'pueblo:puerta', CAMA = 'pueblo:cama', ESTANDARTE = 'pueblo:estandarte';
+/** El primer encargo de la vecina de al lado, y lo que pide. */
+export const ENCARGO = 'tila-lena', LENA = 6;
+const TRONCOS = 3;
+
+const hay = (v: Vista, id: string) => v.tiene(id) > 0 || v.puso(id);
+/** De a uno y en orden. Lo que ya se hizo por cuenta propia se saltea. */
+export const PASOS: readonly Paso[] = [
+  {
+    id: 'troncos', titulo: `Juntá ${TRONCOS} troncos`, pide: [TRONCO],
+    como: () => 'Acercate a un árbol, apuntá al tronco y mantené el clic izquierdo. Pasá por encima de lo que cae para guardarlo.',
+    van: (v) => [v.tiene(TRONCO), TRONCOS],
+    hecho: (v) => v.tiene(TRONCO) >= TRONCOS || v.pico,
+  },
+  {
+    id: 'mesa', titulo: 'Hacé una mesa de trabajo', pide: [MESA, TABLA],
+    como: (v) => (v.tiene(MESA) ? 'Elegila en la barra con la rueda del mouse y ponela en el piso con clic derecho.'
+      : `Abrí la mochila con ${v.tecla('mochila')} y llená la tabla de 2 × 2 con 4 tablas de madera.${v.tiene(TABLA) < 4 ? ' De cada tronco salen 2 tablas.' : ''}`),
+    hecho: (v) => v.puso(MESA) || v.pico,
+  },
+  {
+    id: 'pico', titulo: 'Tu primera herramienta: un pico', pide: [PICO, TABLA, TRONCO],
+    como: () => 'Clic derecho en la mesa. En «Recetas» buscá el pico de madera: lleva 3 tablas y 2 troncos. Con él se saca piedra y carbón.',
+    hecho: (v) => v.pico,
+  },
+  {
+    id: 'encargo', titulo: 'Conocé a Tila', pide: ['habitantes', LAMPARA],
+    como: (v) => (v.encargo === 'nuevo' ? 'Vive acá al lado: la brújula de arriba te la marca. Hablale con clic derecho y aceptá su encargo.'
+      : v.tiene(TRONCO) < LENA ? `Juntá ${LENA} troncos para ella. A cambio te da lámparas, que tu casa va a necesitar.` : 'Ya tenés los troncos. Volvé y entregáselos.'),
+    van: (v) => (v.encargo === 'nuevo' ? [0, LENA] : [v.tiene(TRONCO), LENA]),
+    hecho: (v) => v.encargo === 'hecho' || v.casa,
+  },
+  {
+    id: 'muebles', titulo: 'Hacé una puerta y una cama', pide: [PUERTA, CAMA, LANA, HOJAS],
+    como: (v) => {
+      if (!hay(v, PUERTA)) return 'La puerta lleva 6 tablas, en la mesa de trabajo.';
+      return v.tiene(LANA) < 3 ? `La cama lleva 3 tablas y 3 lanas. Con 3 hojas de árbol se hace 1 lana (tenés ${v.tiene(LANA)}).` : 'Ya tenés la lana: la cama lleva además 3 tablas, en la mesa de trabajo.';
+    },
+    van: (v) => [Number(hay(v, PUERTA)) + Number(hay(v, CAMA)), 2],
+    hecho: (v) => v.casa || (hay(v, PUERTA) && hay(v, CAMA)),
+  },
+  {
+    id: 'casa', titulo: 'Tu casa', pide: [ESTANDARTE, PUERTA, CAMA],
+    como: (v) => {
+      if (!v.puso(ESTANDARTE)) return v.tiene(ESTANDARTE) ? 'Plantá el estandarte en un lugar despejado: ese pueblo va a ser tuyo.' : 'Hacé un estandarte: 3 troncos, 2 lanas y 1 lingote de cobre, que se funde en un horno.';
+      return 'Cerca del estandarte, hacé paredes de 2 de alto y techo, de madera, tierra o lo que tengas, sin huecos y con lugar para 3 × 3 adentro. Poné la puerta, la cama y una lámpara. A la izquierda dice qué falta.';
+    },
+    hecho: (v) => v.casa,
+  },
+  {
+    id: 'vecino', titulo: 'Tu primer vecino', pide: [CAMA],
+    como: () => 'Poné otra cama, en tu casa o en otra igual: cada una necesita 4 lugares de piso. De día, en un ratito, alguien baja del cielo a vivir con vos.',
+    hecho: (v) => v.vecinos > 0,
+  },
+  {
+    id: 'viaje', titulo: 'Tu primer viaje', pide: [],
+    como: (v) => `Cruzá a otra isla${v.destino ? `: la brújula te marca la de ${v.destino}` : ''}. Podés hacer un puente de tablas (con ${v.tecla('agacharse')} no te caés), o planear con ${v.tecla('saltar')} apretado. Las columnas de aire te suben.`,
+    hecho: (v) => v.cruzo,
+  },
+];
+
+/** `fin`: ya terminó, o la partida es de antes. `puestos`: lo que ya se puso, de lo que miran los pasos. */
+export interface Guardado { fin: boolean; hechos: string[]; puestos: string[]; noches: number }
+export const nuevo = (): Guardado => ({ fin: false, hechos: [], puestos: [], noches: 0 });
+export const terminado = (): Guardado => ({ ...nuevo(), fin: true });
+const textos = (l: unknown): string[] => (Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []);
+export function leer(d: unknown): Guardado {
+  const g = (d ?? {}) as Partial<Guardado>;
+  return { fin: g.fin !== false, hechos: textos(g.hechos), puestos: textos(g.puestos), noches: Math.max(0, Number(g.noches) || 0) };
+}
+export const posibles = (existe: (que: string) => boolean): Paso[] => PASOS.filter((p) => p.pide.every(existe));
+export const actual = (g: Guardado, l: readonly Paso[]): Paso | undefined => (g.fin ? undefined : l.find((p) => !g.hechos.includes(p.id)));
+/** Anota lo cumplido y devuelve los pasos nuevos, uno atrás de otro. */
+export function avanzar(g: Guardado, l: readonly Paso[], v: Vista): Paso[] {
+  const nuevos: Paso[] = [];
+  for (let p = actual(g, l); p?.hecho(v); p = actual(g, l)) { g.hechos.push(p.id); nuevos.push(p); }
+  return nuevos;
+}
+
+/** Noches tranquilas, como mucho, mientras no se tiene casa. */
+export const NOCHES = 2;
+export const hayTregua = (g: Guardado): boolean => !g.fin && !g.hechos.includes('casa') && g.noches < NOCHES;
+
+/** Lo que aparece recién cuando hace falta, y después de qué paso. */
+const HASTA: Readonly<Record<string, string>> = {
+  'nota:deseos': 'casa', necesidades: 'casa',
+  'contador:biomas': 'vecino', 'contador:faros': 'vecino', 'contador:estacion': 'vecino',
+};
+/** Estos esperan a que haya algo que contar. */
+const CUENTAN: readonly string[] = ['contador:monedas', 'contador:cofres', 'contador:cuevas'];
+/** ¿Todavía no se muestra? `valor` es lo que diría el contador. */
+export function velado(g: Guardado, que: string, valor: () => string | number): boolean {
+  if (g.fin) return false;
+  const paso = HASTA[que];
+  if (paso) return !g.hechos.includes(paso);
+  return CUENTAN.includes(que) && !(parseInt(String(valor()), 10) > 0);
+}

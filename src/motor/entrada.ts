@@ -93,6 +93,7 @@ export class Entrada {
     const abre = accion === 'mochila' && (e.code !== 'Tab' || j.estado === 'juego');
     if (abre) { e.preventDefault(); if (!e.repeat) j.ir(j.estado === 'taller' ? 'juego' : 'taller'); return; }
     if (accion === 'mapa') { e.preventDefault(); if (!e.repeat) j.ir(j.estado === 'mapa' ? 'juego' : 'mapa'); return; }
+    if (accion === 'guia') { e.preventDefault(); if (!e.repeat && (j.guiado || j.estado === 'guia')) j.ir(j.estado === 'guia' ? 'juego' : 'guia'); return; }
     if (accion === 'habilidades') { e.preventDefault(); if (!e.repeat && (j.dotado || j.estado === 'habilidades')) j.ir(j.estado === 'habilidades' ? 'juego' : 'habilidades'); return; }
     if (e.code === 'Escape') return j.ir(j.estado === 'juego' ? 'menu' : 'juego');
     if (j.estado !== 'juego') return;

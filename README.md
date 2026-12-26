@@ -59,6 +59,15 @@ export default {
 
 Para reaccionar a algo que pasa, usá `juego.eventos.on('bloque:romper', …)`. La lista de eventos está en `motor/tipos.ts`. Suscribite una sola vez: `iniciar` se repite con cada mundo nuevo.
 
+## Primeros pasos y guía
+
+`paquetes/comienzo` acompaña la primera hora de una partida nueva. Las empezadas antes de que existiera no cambian.
+
+- Un cartel muestra un objetivo por vez (`PASOS`, en `reglas.ts`): troncos, mesa, pico, Tila, puerta y cama, casa, primer vecino y primer viaje. Lo que ya se hizo por cuenta propia se saltea.
+- Mientras tanto, `juego.velado(que)` dice qué espera: los deseos y las barras llegan con la casa, y los contadores, cuando tienen algo que contar. Un paquete que quiera esperar lo consulta; lo que avisa de un peligro no se tapa nunca.
+- Tila regala el primer estandarte, para que la casa no dependa del horno y el cobre. Sin casa, las dos primeras noches son tranquilas (`juego.tregua`).
+- La guía se abre con G y tiene todo lo que se puede hacer. Está en `guia.ts`: sumá un renglón cuando agregues algo. Las teclas y las recetas las toma del juego. `GUIA.md` es la misma lista y se rehace con `npx vitest run -u tests/comienzo.test.ts`.
+
 ## Clima
 
 Cada clima es una entrada de la tabla en `paquetes/clima/climas.ts`: cuánto llueve, sopla o nubla, cuánto dura y qué puede venir después. Sumar uno es agregar una entrada y nombrarlo en el `sigue` de otro. Qué cae en cada isla lo decide su bioma, con `precipitacion`.

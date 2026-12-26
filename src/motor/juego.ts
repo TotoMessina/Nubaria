@@ -66,7 +66,14 @@ export class Juego {
   /** Cuánto llueve, de 0 a 1. Lo cambia el paquete de clima. */
   lluvia = 0;
   /** Si es true, de noche no salen criaturas nuevas y las que hay se van. */
-  nocheEnCalma = false;
+  get nocheEnCalma(): boolean { return this.enCalma || this.tregua; }
+  set nocheEnCalma(v: boolean) { this.enCalma = v; }
+  private enCalma = false;
+  /** Quien recién empieza tiene las primeras noches tranquilas. */
+  tregua = false;
+  /** Lo que en pantalla espera a hacer falta: `nota:deseos`, `contador:cuevas`, `necesidades`… */
+  velo: ((que: string) => boolean) | null = null;
+  velado(que: string): boolean { return !!this.velo?.(que); }
   estado: Estado = 'menu';
   blanco: Impacto | null = null;
   /** Avance de lo que se está picando, de 0 a 1. */
@@ -80,6 +87,8 @@ export class Juego {
   private esperaColocar = 0;
   /** Hay un paquete que muestra las habilidades. */
   dotado = false;
+  /** Hay un paquete con la guía de lo que se puede hacer. */
+  guiado = false;
   /** Segundos que faltan para poder resistir otro golpe final. */
   sinAire = 0;
   /** Con quienes se puede hablar. Se vacía al cambiar de mundo. */
@@ -211,7 +220,8 @@ export class Juego {
     this.enMira = null;
     this.visibilidad = 60;
     this.lluvia = 0;
-    this.nocheEnCalma = false;
+    this.nocheEnCalma = this.tregua = false;
+    this.velo = null;
     this.blanco = null;
     this.render.nuevoMundo();
     for (const s of this.registro.sistemas) {

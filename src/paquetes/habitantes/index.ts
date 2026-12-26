@@ -65,7 +65,7 @@ export default {
       };
       if (!m) return decir(p.despedida, [{ texto: 'Hasta luego' }]);
       if (!ms.aceptada(p)) return decir(m.pedido, [{ texto: 'Contá conmigo', accion: () => { ms.aceptar(p); refrescar(j); } }, { texto: 'Ahora no' }], [cambio(j, p, m)]);
-      if (!ms.lista(j, p)) return decir([m.espera, ...(m.nocturna && j.nocheEnCalma ? [EN_CALMA] : [])], [{ texto: 'Sigo en eso' }], [cambio(j, p, m)]);
+      if (!ms.lista(j, p)) return decir([m.espera, ...(m.nocturna && j.nocheEnCalma && !j.tregua ? [EN_CALMA] : [])], [{ texto: 'Sigo en eso' }], [cambio(j, p, m)]);
       decir(['¡Lo lograste! ¿Hacemos el cambio?'], [{ texto: 'Entregar', trato: cambio(j, p, m), accion: () => cobrar(j, p, m, decir) }, { texto: 'Todavía no' }]);
     };
     const cobrar = (j: Juego, p: Personaje, m: Mision, decir: (parrafos: string[], opciones: Dialogo['opciones']) => void) => {
@@ -88,7 +88,8 @@ export default {
       viaja: true,
       cargar(_, datos) { guardado = datos as Record<string, Avance>; },
       iniciar(j) {
-        misiones = new Misiones(r, guardado);
+        const ms = (misiones = new Misiones(r, guardado));
+        j.datos.encargos = { hecho: (id: string) => ms.hecha(id), aceptado: (id: string) => ms.gente.some((p) => ms.aceptada(p) && ms.actual(p)?.id === id) };
         guardado = {};
         if (misiones.hecha(MANTO)) j.jugador.caidaPlaneo = CON_MANTO;
         const lugares = (j.datos.habitantes as Record<string, Vec3> | undefined) ?? {};
