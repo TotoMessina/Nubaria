@@ -1,7 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import type { Hueco } from '../../motor/ventana';
 import { oficios } from './extension';
-import { acomodar, ARDE, BOCA, MONTON, sumar, total, LUGAR, TRABA } from './faenas';
+import { acomodar, ARDE, BOCA, MONTON, sumar, total, LUGAR, trabaDe } from './faenas';
 import type { Puesta, Taller } from './taller';
 
 const cien = (n: number) => `${Math.round(n * 100)} %`;
@@ -29,7 +29,7 @@ export function abrir(j: Juego, t: Taller, { pos, tipo }: Puesta, andar: (dt: nu
     if (!p) return '';
     if (caja) return `Lugar usado: ${total(e.entra)} de ${LUGAR}.`;
     if (p.activa) return 'Una señal la tiene frenada.';
-    if (total(e.sale) >= TRABA) return `Se trabó: ${oficios[tipo]?.atras ? 'atrás' : 'adelante'} no hay lugar para lo que hace. Sacalo, o poné una cinta, una tolva o una caja.`;
+    if (total(e.sale) >= trabaDe(tipo)) return horno && e.mano ? 'Está lleno: sacá lo que ya hizo para que siga.' : `Se trabó: ${oficios[tipo]?.atras ? 'atrás' : 'adelante'} no hay lugar para lo que hace. Sacalo, o poné una cinta, una tolva o una caja.`;
     if (tipo === 'taladro') return t.debajo(p) ? fuerza(p) : 'Tiene que estar apoyado sobre tierra o piedra de la isla.';
     if (oficios[tipo]) return p.red?.marcha ? oficios[tipo]!.falta(j, p) || fuerza(p) : fuerza(p);
     const falta = !faenas.some((f) => Object.entries(f.pide).every(([id, k]) => (e.entra[id] ?? 0) >= k)), arde = e.lena > 0 || total(e.fuego ?? {}) > 0;
@@ -50,12 +50,12 @@ export function abrir(j: Juego, t: Taller, { pos, tipo }: Puesta, andar: (dt: nu
   };
   const alFuego = (id: string, k: number): number => {
     const f = (adentro().fuego ??= {}), hay = f[id] ?? 0, n = ARDE[id] && total(f) === hay ? Math.min(k, MONTON - hay) : 0;
-    if (n) sumar(f, id, n);
+    if (n) { sumar(f, id, n); adentro().mano = true; }
     return n;
   };
   const aLaBoca = (id: string, k: number): number => {
     const { entra } = adentro(), n = usa.has(id) ? Math.max(0, Math.min(k, BOCA - (entra[id] ?? 0))) : 0;
-    if (n) sumar(entra, id, n);
+    if (n) { sumar(entra, id, n); adentro().mano = true; }
     return n;
   };
 
@@ -85,6 +85,10 @@ export function abrir(j: Juego, t: Taller, { pos, tipo }: Puesta, andar: (dt: nu
       if (!pieza()) return 0;
       if (caja) { const n = Math.max(0, Math.min(k, LUGAR - total(e.entra))); if (n) { lugares(); sumar(e.entra, id, n); } return n; }
       // Lo que se funde va arriba; lo que sólo arde, y lo que no entró, al fuego.
+      // Un tronco también se hace carbón: si ya hay algo para fundir, primero va de leña.
+      const otra = Object.keys(e.entra).some((x) => x !== id), frio = e.lena <= 0 && !total(e.fuego ?? {});
+      const arde = horno && usa.has(id) && (otra || (frio && !!e.entra[id])) ? alFuego(id, k) : 0;
+      if (arde) return arde;
       const n = aLaBoca(id, k);
       return n + (horno && n < k ? alFuego(id, k - n) : 0);
     },

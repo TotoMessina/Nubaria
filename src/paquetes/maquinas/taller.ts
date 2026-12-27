@@ -2,7 +2,7 @@ import type { Caido } from '../../motor/caidos';
 import type { Juego } from '../../motor/juego';
 import type { Vec3 } from '../../motor/tipos';
 import { frente, GUARDAN, idDe, mas, type Clase } from './clases';
-import { entran, faenasDe, meter, sumar, TALADRA, total, trabajar, TRABA, vacio, veta, type Cosas, type Estado, type Faena } from './faenas';
+import { entran, faenasDe, meter, sumar, TALADRA, total, trabajar, TRABA, trabaDe, vacio, veta, type Cosas, type Estado, type Faena } from './faenas';
 import { enchufes, oficios, type Enchufe, type Oficio } from './extension';
 import { delAgua, delViento, enlazar, type Red } from './fuerza';
 import { Senales } from './senales';
@@ -46,7 +46,7 @@ export class Taller {
   private enlaza = false;
 
   constructor(private j: Juego, private clases: ReadonlyMap<number, Clase>, g?: Guardado) {
-    for (const [k, e] of g?.cajas ?? []) this.estados.set(k, { entra: this.limpias(e.entra), sale: this.limpias(e.sale), avance: e.avance, lena: e.lena, ...(e.fuego ? { fuego: this.limpias(e.fuego) } : {}), ...(e.orden ? { orden: e.orden } : {}) });
+    for (const [k, e] of g?.cajas ?? []) this.estados.set(k, { entra: this.limpias(e.entra), sale: this.limpias(e.sale), avance: e.avance, lena: e.lena, ...(e.fuego ? { fuego: this.limpias(e.fuego) } : {}), ...(e.mano ? { mano: true } : {}), ...(e.orden ? { orden: e.orden } : {}) });
   }
   guardar(): Guardado { return { cajas: [...this.estados].filter(([, e]) => total(e.entra) || total(e.sale) || e.lena > 0 || total(e.fuego ?? {})).map(([k, e]) => [k, { ...e, entra: { ...e.entra }, sale: { ...e.sale }, ...(e.fuego ? { fuego: { ...e.fuego } } : {}), ...(e.orden ? { orden: [...e.orden] } : {}) }]) }; }
   /** Si se sacó un paquete, lo que nombraba ya no está. */
@@ -136,7 +136,7 @@ export class Taller {
         if (!q || !GUARDAN.has(q.tipo)) return false;
         const e = this.estado(q);
         // Normal avisa cuando está llena; prendido (`on`), cuando hay algo.
-        return p.on ? total(e.entra) + total(e.sale) > 0 : q.tipo === 'caja' ? entran('caja', e, '', []) === 0 : total(e.sale) >= TRABA;
+        return p.on ? total(e.entra) + total(e.sale) > 0 : q.tipo === 'caja' ? entran('caja', e, '', []) === 0 : total(e.sale) >= trabaDe(q.tipo);
       });
       default: return false;
     }
@@ -251,7 +251,10 @@ export class Taller {
     const id = Object.keys(e.sale)[0];
     if (!id) return;
     p.espera = SUELTA;
-    if (this.entregar(mas(p.pos, frente(atras ? (p.rumbo + 2) % 4 : p.rumbo)), id, 1)) sumar(e.sale, id, -1);
+    const a = mas(p.pos, frente(atras ? (p.rumbo + 2) % 4 : p.rumbo)), sigue = this.en(a)?.tipo;
+    // Lo que cargó una persona no salta al piso: sólo pasa a otra pieza.
+    if (p.tipo === 'horno' && e.mano && sigue !== 'cinta' && sigue !== 'elevador' && !this.recibe(a)) return;
+    if (this.entregar(a, id, 1)) sumar(e.sale, id, -1);
   }
 
   /* ---- Pasar cosas de una pieza a otra ---- */
@@ -263,7 +266,11 @@ export class Taller {
     const { j } = this, m = j.mundo, q = this.en(a);
     if (!m.dentro(...a) || hondo > 8) return 0;
     if (q?.tipo === 'tolva') return q.activa ? 0 : this.entregar(mas(a, [0, -1, 0]), id, k, hondo + 1);
-    if (q && GUARDAN.has(q.tipo)) return meter(q.tipo, this.estado(q), id, k, this.faenasDe(q));
+    if (q && GUARDAN.has(q.tipo)) {
+      const e = this.estado(q), n = meter(q.tipo, e, id, k, this.faenasDe(q));
+      if (n) delete e.mano; // lo alimenta otra pieza: vuelve a soltar lo que hace
+      return n;
+    }
     const otro = q ? undefined : this.enchufe(a);
     if (otro) return otro.meter(a, id, k);
     if (m.solido(...a)) return 0;

@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Eventos } from '../src/motor/eventos';
 import { Inventario } from '../src/motor/inventario';
 import type { Juego } from '../src/motor/juego';
+import { Mundo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import type { Vec3 } from '../src/motor/tipos';
 import { clicEn, mandarA, traerDe, type Ventana } from '../src/motor/ventana';
 import { paquetes } from '../src/paquetes';
 import { acomodar, CASILLAS, faenasDe, LUGAR, total, trabajar, vacio, type Estado, type Orden } from '../src/paquetes/maquinas/faenas';
-import type { Tipo } from '../src/paquetes/maquinas/clases';
-import type { Puesta, Taller } from '../src/paquetes/maquinas/taller';
+import type { Clase, Tipo } from '../src/paquetes/maquinas/clases';
+import { Taller, type Puesta } from '../src/paquetes/maquinas/taller';
 import { abrir } from '../src/paquetes/maquinas/ventana';
 
 const r = crearRegistro(paquetes), num = (id: string) => r.num(id), POS: Vec3 = [1, 2, 3];
@@ -97,6 +98,45 @@ describe('las máquinas', () => {
     expect([inv.mano.k, total(e.fuego!)]).toEqual([3, 0]);
     clicEn(inv, v, donde('entra'));
     expect([inv.mano.k, e.entra[C]]).toEqual([3, undefined]);
+  });
+  it('con algo para fundir, los troncos van de leña; solos, se hacen carbón', () => {
+    usar('horno');
+    inv.sumar(num(H), 3); inv.sumar(num(T), 5);
+    for (const i of [0, 1]) mandarA(inv, v, i);
+    expect([e.entra, e.fuego, inv.cuentaDe(T)]).toEqual([{ [H]: 3 }, { [T]: 5 }, 0]);
+    expect(v.estado()).toMatch(/^Está fundiendo/);
+    usar('horno');
+    inv.sumar(num(T), 5); mandarA(inv, v, 0);
+    inv.sumar(num(T), 4); mandarA(inv, v, 0);
+    expect([e.entra, e.fuego]).toEqual([{ [T]: 5 }, { [T]: 4 }]);
+  });
+  it('se abre con mineral, carbón o herramientas en la mano, pero no con otra máquina', () => {
+    const sis = r.sistemas.find((x) => x.id === 'maquinas')!, m = new Mundo(r), horno = num('maquinas:horno');
+    m.indexar(); m.cambiar(...POS, horno);
+    let abierta = false, mano = 0;
+    const j = { registro: r, mundo: m, caidos: { lista: new Set() }, render: { objetos: { add() {} } }, jugador: { pos: [9, 9, 9], viento: [0, 0, 0], agachado: false }, inventario: { get actual() { return mano; }, cuenta: (k: number) => Number(!!k) }, abrirVentana: () => { abierta = true; } } as unknown as Juego;
+    sis.iniciar!(j);
+    const taller = (id: string | null) => { mano = id ? num(id) : 0; abierta = false; r.def(horno).alUsar!(j, POS); return abierta; };
+    try { sis.actualizar!(j, 0.01); } catch { /* sin pantalla no se dibuja; las piezas ya se leyeron */ }
+    expect([null, H, C, L, PICO, T].map(taller)).toEqual(Array(6).fill(true));
+    expect([taller('maquinas:horno'), taller('maquinas:sierra')]).toEqual([false, false]);
+  });
+  it('cargado a mano guarda lo hecho; alimentado por otra pieza, lo suelta adelante', () => {
+    const m = new Mundo(r), clases = new Map<number, Clase>([[num('maquinas:horno'), { tipo: 'horno', rumbo: 0, on: false }]]), cae: string[] = [];
+    m.indexar(); m.cambiar(...POS, num('maquinas:horno'));
+    const j = { registro: r, mundo: m, caidos: { lista: new Set(), soltar: (k: number) => cae.push(r.def(k).id) }, jugador: { pos: [9, 9, 9], viento: [0, 0, 0] } } as unknown as Juego;
+    const t = new Taller(j, clases), pasar = () => { for (let k = 0; k < 80; k++) t.actualizar(0.1); };
+    pasar();
+    Object.assign(t.estadoEn(POS), { entra: { [H]: 1 }, lena: 40, mano: true });
+    pasar();
+    expect([t.estadoEn(POS).sale, cae]).toEqual([{ [L]: 1 }, []]);
+    // Se guarda y se abre igual, y después una tolva o una cinta lo empieza a cargar.
+    const u = new Taller(j, clases, JSON.parse(JSON.stringify(t.guardar())));
+    u.actualizar(0.1);
+    expect(u.estadoEn(POS).mano).toBe(true);
+    expect(u.entregar(POS, H, 1)).toBe(1);
+    for (let k = 0; k < 80; k++) u.actualizar(0.1);
+    expect([u.estadoEn(POS).sale, cae]).toEqual([{}, [L, L]]);
   });
   it('quema de a uno, sólo mientras trabaja', () => {
     usar('horno');

@@ -2,7 +2,7 @@ import type { Tipo } from './clases';
 
 export type Cosas = Record<string, number>;
 /** Lo que tiene adentro una caja o una máquina. */
-export interface Estado { entra: Cosas; sale: Cosas; /** De 0 a 1. */ avance: number; /** Segundos de fuego que quedan. */ lena: number; /** Lo que espera para quemarse. */ fuego?: Cosas; /** Qué hay en cada casilla de una caja. Manda `entra`: esto es sólo el orden. */ orden?: Orden }
+export interface Estado { entra: Cosas; sale: Cosas; /** De 0 a 1. */ avance: number; /** Segundos de fuego que quedan. */ lena: number; /** Lo que espera para quemarse. */ fuego?: Cosas; /** Lo cargó una persona: lo hecho la espera adentro. */ mano?: boolean; /** Qué hay en cada casilla de una caja. Manda `entra`: esto es sólo el orden. */ orden?: Orden }
 export type Orden = ([id: string, k: number] | null)[];
 export const vacio = (): Estado => ({ entra: {}, sale: {}, avance: 0, lena: 0 });
 
@@ -37,6 +37,8 @@ const POCA_LENA = 20, MAX_LENA = 240;
 
 /** Cosas que entran en una caja, de cada cosa en la boca de una máquina, y hechas antes de que se trabe. */
 export const LUGAR = 400, BOCA = 32, TRABA = 24;
+/** En el horno entra más: una carga entera a mano se hace sin tener que vaciarlo. */
+export const trabaDe = (tipo: Tipo): number => (tipo === 'horno' ? 64 : TRABA);
 /** Lo que entra en una casilla de la caja, y las que se ven aunque esté vacía. */
 export const MONTON = 64, CASILLAS = 27, FILA = 9;
 export const total = (c: Cosas): number => Object.values(c).reduce((s, k) => s + k, 0);
@@ -79,7 +81,7 @@ export function meter(tipo: Tipo, e: Estado, id: string, k: number, faenas: read
 export function trabajar(e: Estado, faenas: readonly Faena[], ritmo: number, dt: number, conFuego: boolean): boolean {
   const f = faenas.find((x) => Object.entries(x.pide).every(([id, k]) => (e.entra[id] ?? 0) >= k));
   if (!f) { e.avance = 0; return false; }
-  if (ritmo <= 0 || total(e.sale) >= TRABA) return false;
+  if (ritmo <= 0 || total(e.sale) >= (conFuego ? trabaDe('horno') : TRABA)) return false;
   if (conFuego && e.lena <= 0) {
     const id = Object.keys(e.fuego ?? {})[0];
     if (!id) return false;

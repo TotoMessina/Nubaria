@@ -23,7 +23,11 @@ export default {
     let taller: Taller | null = null, dibujo: DibujoMaquinas | null = null, guardado: Guardado | undefined;
     const pieza = (pos: Vec3): Puesta | undefined => taller?.en(pos);
     /** Con otra pieza en la mano se construye: el clic la coloca al lado en vez de abrir la que ya está. */
-    const arma = (j: Juego) => j.jugador.agachado || (r.bloques[j.inventario.actual]?.id.startsWith('maquinas:') && j.inventario.cuenta(j.inventario.actual) > 0);
+    const arma = (j: Juego) => {
+      const b = r.bloques[j.inventario.actual];
+      // El mineral, el carbón, los lingotes y las herramientas no se construyen: con eso en la mano se abre igual.
+      return j.jugador.agachado || (!!b?.colocable && !b.herramienta && b.id.startsWith('maquinas:') && j.inventario.cuenta(b.num) > 0);
+    };
     const conVentana = (j: Juego, pos: Vec3): boolean => { const p = pieza(pos); if (!p || arma(j)) return false; abrir(j, taller!, p, (dt) => {
       // El resto del mundo espera; las máquinas y lo que llevan las cintas, no. Nada se levanta del piso.
       taller!.actualizar(dt);
