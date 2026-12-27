@@ -30,7 +30,7 @@ export function botin(r: Registro, semilla: number, orden: number): [id: string,
   const azar = crearAzar(semilla ^ Math.imul(orden + 71, 0x9e3779b1)), entre = (a: number, b: number) => a + Math.floor(azar() * (b - a + 1));
   const extra: [string, number, number][] = ([['jardin:compota', 1, 2], ['base:lampara', 2, 3], ['base:nubita', 4, 6], ['prisma:cristal', 3, 5]] as [string, number, number][]).filter(([id]) => r.existe(id));
   const [id, a, b] = extra[Math.floor(azar() * extra.length)]!;
-  return [[ENGRANAJE, 1], ['base:esquirla', entre(3, 5)], [CRISTAL, entre(3, 5)], [id, entre(a, b)], ...(orden === 0 ? [[LATIDO, 1] as [string, number]] : [])];
+  return [[ENGRANAJE, 1], ['base:moneda', entre(12, 20)], [CRISTAL, entre(3, 5)], [id, entre(a, b)], ...(orden === 0 ? [[LATIDO, 1] as [string, number]] : [])];
 }
 
 /** Cuevas dentro de las islas grandes: oscuras, con cristales, arañas, un tritón que guía y un cofre al fondo. */
@@ -58,6 +58,7 @@ export default {
       [330, 440, 554, 659, 880].forEach((tono, i) => sonar({ tono, dura: 0.6, volumen: 0.08, demora: 0.1 + i * 0.1 }));
       j.avisar('El tesoro de la cueva. Con las amatistas podés armar faroles.', 4500);
       j.eventos.emitir('experiencia', { puntos: 20 });
+      j.eventos.emitir('logro', { que: 'cueva' });
       j.eventos.emitir('contadores', undefined);
       j.guardar();
       return true;
@@ -91,7 +92,7 @@ export default {
           vencidas.set(clave, VUELVE);
           const [x, y, z] = a.centro;
           juego.caidos.soltar(r.num('base:nubita'), 1 + Math.floor(Math.random() * 2), [x, y, z], [0.8, 3, 0]);
-          if (Math.random() < 0.5) juego.caidos.soltar(r.num('base:esquirla'), 1, [x, y, z], [-0.8, 3, 0]);
+          if (Math.random() < 0.35) juego.caidos.soltar(r.num('base:moneda'), 1 + Math.floor(Math.random() * 2), [x, y, z], [-0.8, 3, 0]);
           juego.eventos.emitir('criatura:vencida', { tipo: 'arana' });
         },
       };
@@ -149,8 +150,9 @@ export default {
           espera = 0.5;
           for (const c of cuevas) {
             if (lejos(c.boca, pos) < SE_NOTA) presentar(j, 'boca', 'Sale aire frío de un agujero en el suelo: ahí hay una cueva. Llevá lámparas.');
-            for (const n of c.nidos) if (!vencidas.has(n.join()) && lejos(n, pos) < APARECE && !aranas.some((a) => a.clave === n.join()) && !m.luzFuerte([n[0] + 0.5, n[1], n[2] + 0.5]) && !m.solido(...n)) aranas.push(nuevaArana(j, n));
           }
+          // Otros lugares también pueden tener arañas: dejan sus nidos en `datos.nidos`.
+          for (const n of [...cuevas.flatMap((c) => c.nidos), ...((j.datos.nidos as Vec3[] | undefined) ?? [])]) if (!vencidas.has(n.join()) && lejos(n, pos) < APARECE && !aranas.some((a) => a.clave === n.join()) && !m.luzFuerte([n[0] + 0.5, n[1], n[2] + 0.5]) && !m.solido(...n)) aranas.push(nuevaArana(j, n));
           const cerca = cuevas.filter((c) => cerrado(j, c) && Math.min(lejos(c.boca, pos), lejos(c.cofre, pos)) < APARECE).sort((a, b) => lejos(a.boca, pos) - lejos(b.boca, pos))[0];
           if (!triton && cerca) nuevoTriton(j, cerca);
           else if (triton && Math.min(lejos(triton.cueva.boca, pos), lejos(triton.cueva.cofre, pos)) > SE_VA) sacarTriton(j);

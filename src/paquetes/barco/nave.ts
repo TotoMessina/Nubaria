@@ -23,6 +23,7 @@ const GOLPE = 4;
 /** Barco que vuela. `rumbo` es como el de la cámara: 0 mira hacia −z. No sabe nada de dibujo. */
 export class Nave implements Montura {
   readonly manos = 'timon' as const;
+  readonly pasajero = [-1.1, 0.35] as const;
   readonly vel: Vec3 = [0, 0, 0];
   abordo = false;
   /** Apoyado en algo. */

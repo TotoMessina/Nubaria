@@ -30,6 +30,19 @@ export interface Entorno {
   gente?: Vec3[];
 }
 
+/** De visita en casa de alguien. La arma otro paquete; `estado` lo va contando quien visita. */
+export interface Cita {
+  /** Celdas a las que ir: vale la primera a la que llegue. */
+  lugares: readonly Vec3[];
+  /** Si se sienta ahí: hacia dónde mira y a qué altura queda. */
+  asiento?: { rumbo: number; alto: number };
+  estado: 'va' | 'esta' | 'falla';
+  /** Sigue aunque sea de noche. */
+  trasnocha?: boolean;
+  /** Metros por segundo, si tiene apuro. */
+  paso?: number;
+}
+
 /** Alguien del pueblo: de día pasea y visita, de noche se va a su cama. Sin dibujo. */
 export class Poblador {
   animo: Animo = 'quieto';
@@ -43,15 +56,20 @@ export class Poblador {
   /** Dónde andan quienes busca al pasear y a quienes prefiere no cruzarse. */
   amigos: readonly Vec3[] = [];
   evita: readonly Vec3[] = [];
+  cita: Cita | null = null;
 
   constructor(readonly datos: Datos, private azar: () => number = Math.random) {
     this.cuerpo = new Andante([...datos.pos], 0.26, 1.7);
     this.reloj = azar() * 4;
   }
   get centro(): Vec3 { const [x, y, z] = this.cuerpo.pos; return [x, y + (this.animo === 'duerme' ? 0.6 : 0.95), z]; }
+  /** A qué altura está sentado, si es en un asiento. */
+  get asiento(): number | undefined { return this.animo === 'sentado' ? this.cita?.asiento?.alto : undefined; }
   get rapidez(): number { return this.animo === 'camina' ? Math.hypot(this.cuerpo.vel[0], this.cuerpo.vel[2]) : 0; }
   /** Baja del cielo con su sombrilla. */
   llegar(pos: Vec3): void { this.animo = 'llega'; this.mudar(pos); }
+  /** Cambia de planes: deja el camino que llevaba y va para allá. */
+  citar(cita: Cita): Cita { this.cita = cita; if (this.animo === 'camina') this.ruta = []; this.reloj = Math.min(this.reloj, this.animo === 'camina' ? 1 : 0.1); return cita; }
   /** Deja lo que estaba haciendo para charlar. */
   atender(): void { if (this.animo === 'camina') { this.animo = 'quieto'; this.ruta = []; } this.reloj = Math.max(this.reloj, 4); }
 
@@ -73,12 +91,20 @@ export class Poblador {
       this.pasar('quieto', 1 + this.azar() * 6);
       return;
     }
+    if (this.cita && !this.cita.trasnocha && (e.noche || e.fiesta)) this.cita = null;
+    if (this.animo === 'sentado') {
+      const a = this.cita?.asiento;
+      if (!a || !celdaDe(m, p)) { this.pasar('quieto', 0.4); return; }
+      c.andar(m, 0, 0, 0, dt, false);
+      c.rumbo = a.rumbo;
+      return;
+    }
     // Si quedó encima de otra persona, no espera para moverse.
     const { pos } = this.cuerpo, encima = this.animo === 'quieto' && e.gente?.some((q) => q !== pos && Math.hypot(q[0] - pos[0], q[2] - pos[2]) < 0.7 && Math.abs(q[1] - pos[1]) < 1);
     if (this.animo === 'trabaja') {
       const { puesto } = this.datos;
       c.andar(m, 0, 0, 0, dt, false);
-      if (!e.jornada || !puesto || Math.hypot(puesto[0] + 0.5 - pos[0], puesto[2] + 0.5 - pos[2]) > 1.6) { this.pasar('quieto', this.azar() * 3); return; }
+      if (this.cita || !e.jornada || !puesto || Math.hypot(puesto[0] + 0.5 - pos[0], puesto[2] + 0.5 - pos[2]) > 1.6) { this.pasar('quieto', this.azar() * 3); return; }
       c.rumbo = Math.atan2(puesto[0] + 0.5 - pos[0], puesto[2] + 0.5 - pos[2]);
       return;
     }
@@ -86,6 +112,7 @@ export class Poblador {
     if (this.animo === 'camina') { this.seguir(m, e, dt); return; }
     c.andar(m, 0, 0, 0, dt, false);
     if (this.reloj > 0) return;
+    if (this.cita && this.cita.estado !== 'falla') { this.alaCita(m, this.cita, e); return; }
     if (e.noche && cama) this.aLaCama(m, cama, e); else if (!e.jornada || !this.datos.puesto || !this.alPuesto(m, this.datos.puesto, e)) this.pasear(m, e);
   }
 
@@ -97,6 +124,18 @@ export class Poblador {
     // Si no hay camino, después de dos intentos aparece en su cama, pero nunca a la vista.
     this.reloj = REINTENTO;
     if (++this.fallas > 2 && Math.hypot(e.quien[0] - x, e.quien[2] - z) > 6 && Math.hypot(e.quien[0] - this.cuerpo.pos[0], e.quien[2] - this.cuerpo.pos[2]) > 6) { this.fallas = 0; this.acostar(m, cama); }
+  }
+  private alaCita(m: Mundo, cita: Cita, e: Entorno): void {
+    const aqui = celdaDe(m, this.cuerpo.pos), es = (p: Vec3) => cita.lugares.some((q) => q[0] === p[0] && q[1] === p[1] && q[2] === p[2]);
+    if (cita.estado === 'esta' || (aqui && es(aqui))) {
+      cita.estado = 'esta';
+      if (cita.asiento && aqui) { this.mudar([aqui[0] + 0.5, aqui[1], aqui[2] + 0.5]); this.pasar('sentado', 0); } else this.pasar('quieto', 1);
+      return;
+    }
+    const a = aqui && alcanzar(m, aqui, LEJOS, es, e.estorba);
+    if (!a?.hallado) { cita.estado = 'falla'; this.reloj = 1; return; }
+    this.ruta = a.ruta(a.hallado);
+    this.pasar('camina', 90);
   }
   /** Se para al lado de su puesto, no encima. Devuelve false si no hay cómo llegar. */
   private alPuesto(m: Mundo, [x, y, z]: Vec3, e: Entorno): boolean {
@@ -123,10 +162,10 @@ export class Poblador {
   }
   private seguir(m: Mundo, e: Entorno, dt: number): void {
     const c = this.cuerpo, sig = this.ruta[0];
-    if (!sig || this.reloj <= 0) { this.pasar('quieto', e.noche || (e.jornada && this.datos.puesto && !this.sinPaso) ? 0.2 : 3 + this.azar() * 8); return; }
+    if (!sig || this.reloj <= 0) { this.pasar('quieto', this.cita || e.noche || (e.jornada && this.datos.puesto && !this.sinPaso) ? 0.2 : 3 + this.azar() * 8); return; }
     const [dx, dz, lejos] = hacia(c.pos, [sig[0] + 0.5, sig[1], sig[2] + 0.5]);
     if (lejos < 0.22) { this.ruta.shift(); this.trabado = 0; return; }
-    c.andar(m, dx, dz, e.noche ? APURO : PASO, dt, false);
+    c.andar(m, dx, dz, this.cita?.paso ?? (e.noche ? APURO : PASO), dt, false);
     this.trabado = Math.hypot(c.vel[0], c.vel[2]) < 0.3 ? this.trabado + dt : 0;
     if (this.trabado > TRABADO) { this.trabado = 0; this.pasar('quieto', 0.5); }
   }

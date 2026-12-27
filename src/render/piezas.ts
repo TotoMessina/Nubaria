@@ -8,12 +8,47 @@ export type Tres = [number, number, number];
 /** Baja un poco la saturación: los colores puros parecen de juguete bajo luz realista. */
 function natural(color: Color): THREE.Color {
   const c = new THREE.Color(color), h = c.getHSL({ h: 0, s: 0, l: 0 });
-  return c.setHSL(h.h, h.s * 0.78, h.l * 0.8);
+  return c.setHSL(h.h, h.s * 0.86, h.l * 0.83);
+}
+
+/** Menos que esto no se nota: queda la caja común, que tiene muchos menos triángulos. */
+const FINA = 0.075;
+/** La misma caja con los cantos apenas gastados: ahí se junta la luz y se nota el volumen. `tam` es cuánto se la va a estirar. */
+function biselada(g: THREE.BoxGeometry, tam: Tres): THREE.BufferGeometry {
+  const { width, height, depth, widthSegments, heightSegments, depthSegments } = g.parameters, m = [width / 2, height / 2, depth / 2] as const;
+  const real = m.map((v, i) => Math.abs(v * 2 * tam[i]!)), menor = Math.min(...real), pos = g.getAttribute('position');
+  // Las que ya vienen divididas o deformadas se dejan como están.
+  if (menor < FINA || widthSegments * heightSegments * depthSegments > 1 || Array.from(pos.array).some((v, i) => Math.abs(Math.abs(v) - m[i % 3]!) > 1e-5)) return g;
+  const b = Math.min(0.014, menor * 0.16), corto = m.map((v, i) => v - b / Math.abs(tam[i]!)), p: number[] = [], tono: number[] = [];
+  /** El vértice que toca la cara del eje `e`, en la esquina de signos `s`. Abajo el canto queda vivo: casi no se ve y pesa lo mismo. */
+  const en = (e: number, s: readonly number[]) => s.map((k, i) => k * (i === e || (s[1]! < 0 && (i === 1 || e === 1)) ? m[i]! : corto[i]!));
+  const cara = (l: number[][], t: number) => {
+    const [a, q, r] = l as [number[], number[], number[]], u = q.map((v, i) => v - a[i]!), w = r.map((v, i) => v - a[i]!);
+    const afuera = (u[1]! * w[2]! - u[2]! * w[1]!) * (a[0]! + r[0]!) + (u[2]! * w[0]! - u[0]! * w[2]!) * (a[1]! + r[1]!) + (u[0]! * w[1]! - u[1]! * w[0]!) * (a[2]! + r[2]!);
+    const v = afuera < 0 ? [...l].reverse() : l;
+    for (let i = 1; i < v.length - 1; i++) for (const x of [v[0]!, v[i]!, v[i + 1]!]) { p.push(...x); tono.push(t); }
+  };
+  const signos = (e: number, k: number, f: number, a: number, h: number, c: number) => { const s = [0, 0, 0]; s[e] = k; s[f] = a; s[h] = c; return s; };
+  for (let e = 0; e < 3; e++) {
+    const f = (e + 1) % 3, h = (e + 2) % 3;
+    for (const k of [-1, 1]) {
+      cara([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => en(e, signos(e, k, f, a!, h, c!))), 1);
+      // Los cantos que corren a lo largo de `h`, entre las caras de `e` y de `f`.
+      for (const a of [-1, 1]) { const s = signos(e, k, f, a, h, -1), z = signos(e, k, f, a, h, 1); if (h === 1 || s[1]! > 0) cara([en(e, s), en(f, s), en(f, z), en(e, z)], 1.13); }
+    }
+  }
+  for (const x of [-1, 1]) for (const z of [-1, 1]) cara([0, 1, 2].map((e) => en(e, [x, 1, z])), 1.13);
+  const n = new THREE.BufferGeometry();
+  n.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  n.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2));
+  n.setAttribute('tono', new THREE.Float32BufferAttribute(tono, 1));
+  n.computeVertexNormals();
+  return n;
 }
 
 /** Una pieza de color lista para unir con otras en un modelo. */
 export function pieza(g: THREE.BufferGeometry, color: Color, pos: Tres, tam: Tres = [1, 1, 1], giro: Tres = [0, 0, 0]): THREE.BufferGeometry {
-  const s = g.index ? g.toNonIndexed() : g, c = natural(color), n = s.getAttribute('position').count, colores = new Float32Array(n * 3);
+  const caja = g instanceof THREE.BoxGeometry ? biselada(g, tam) : g, s = caja.index ? caja.toNonIndexed() : caja, c = natural(color), n = s.getAttribute('position').count, colores = new Float32Array(n * 3);
   s.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...giro)), new THREE.Vector3(...tam)));
   // Un poco más clara arriba, para que se lea el volumen; `tono` la aclara o la oscurece punto por punto.
   const p = s.getAttribute('position'), tono = s.getAttribute('tono');

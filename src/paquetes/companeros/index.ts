@@ -9,7 +9,7 @@ import type { Datos } from '../pueblo/gente';
 import { FiguraPoblador } from '../pueblo/figura';
 import { puenteDe } from '../pueblo/puente';
 import { PUERTA } from '../pueblo/reino';
-import { corazones, dibujados, querer } from '../pueblo/vida';
+import { corazones, dibujados, idDe, querer } from '../pueblo/vida';
 import { Caminante } from './caminante';
 import { cuenta, frente, MATERIALES, puente, refugio, type Paso } from './obras';
 import { Aguante, CONFIA, deViaje, GOLPES, relato, ROLES, talento, type DatosViaje, type Guardado, type Regreso, type Rol } from './rol';
@@ -50,7 +50,11 @@ export default {
     const sumar = (j: Juego, x: DatosViaje): Viva => {
       const c = new Caminante(x.datos, x.pos), v: Viva = {
         x, c, figura: new FiguraPoblador(c), luz: { pos: [...x.pos], color: [0.6, 0.42, 0.2], radio: 7 }, aguante: new Aguante(Math.round(GOLPES * maestria(x))), busca: PRIMERO, obra: null, abordo: false, pega: 0,
-        charla: { radio: 0.7, centro: () => c.centro, nombre: x.datos.nombre, rotulo: `Hablar con ${x.datos.nombre}`, alUsar: (juego) => hablar(juego, v) },
+        charla: { radio: 0.7, centro: () => c.centro, nombre: x.datos.nombre, rotulo: `Hablar con ${x.datos.nombre}`, alUsar: (juego) => hablar(juego, v),
+          persona: {
+            id: idDe(x.datos), semilla: x.datos.semilla, get amistad() { return x.datos.amistad; }, querer: (k) => querer(x.datos, k), reaccionar: (q) => v.figura.reaccionar(q),
+            get pareja() { return x.origen === g.lugar && puenteDe(j).reino.vida.pareja === x.datos.id; }, get disponible() { return this.pareja; },
+          } },
       };
       vivas.push(v);
       j.render.objetos.add(v.figura.objeto);

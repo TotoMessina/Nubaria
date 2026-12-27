@@ -7,17 +7,19 @@ import { Experiencia } from './experiencia';
 import { sale, type Dotes } from './dotes';
 import { rayo, rayoEsfera, type Impacto } from './fisica';
 import * as deposito from './deposito';
-import { generar, generarLejos } from './generador';
+import { generar, generarDimension, generarLejos } from './generador';
 import { aArchivo, alIrse, deArchivo, desempacar, empacar, escribir, leer, VERSION, type Lugar, type Partida } from './guardado';
 import { Inventario, type Casilla } from './inventario';
 import { CAIDA_PLANEO, Jugador } from './jugador';
 import { dondeNacer } from './arranque';
 import type { Mundo } from './mundo';
+import { ritmo } from './picado';
 import type { Registro } from './registro';
 import { danoPorCaida, Salud, VIDA_INICIAL } from './salud';
-import { alLlegar, desembarco, distancia, semillaDe } from './viaje';
-import { activarSonido, pisar, sonar } from './sonido';
-import type { Dialogo, Estado, Golpe, Golpeable, Herramienta, Interactuable, Isla, Vec3 } from './tipos';
+import { alLlegar, capaDe, desembarco, distancia, semillaDe } from './viaje';
+import { activarSonido, callarFondos, pisar, sonar } from './sonido';
+import type { DefDimension, Dialogo, Estado, Golpe, Golpeable, Herramienta, Interactuable, Isla, Persona, Vec3 } from './tipos';
+import type { Ventana } from './ventana';
 
 /** Metros a los que se llega a pegar, segundos entre golpes y daño de caer a la bruma. */
 const ALCANCE_GOLPE = 3.8, ENTRE_GOLPES = 0.4, DANO_BRUMA = 3;
@@ -27,6 +29,8 @@ const ALCANCE_VISTA = 14;
 /** Segundos entre bloque y bloque al romper en modo creativo. */
 const ENTRE_ROTURAS = 0.22;
 /** Cuánto más lento va romper a mano algo que pide un pico, y de qué es el pico de cada nivel. */
+/** Lo más que se pierde de monedas al caer. */
+const PIERDE = 50;
 const A_MANO = 0.45, PICOS = ['', 'madera', 'piedra', 'hierro', 'diamante u obsidiana'];
 /** Qué tan de frente tiene que venir un golpe para que lo pare el escudo: 1 es justo adelante. */
 const DE_FRENTE = 0.25;
@@ -34,7 +38,7 @@ const ALCANCE = 5.5, DURACION_DIA = 480, FONDO = -14;
 
 /** Une las piezas y maneja la partida. Es lo que reciben los paquetes. */
 export class Juego {
-  readonly eventos = new Eventos();
+  readonly eventos: Eventos;
   readonly render: Render;
   readonly entrada: Entrada;
   readonly jugador = new Jugador();
@@ -56,6 +60,10 @@ export class Juego {
   private origen = 0;
   /** En cuál se está: [0, 0] es casa. */
   archipielago: Lugar = [0, 0];
+  /** Si no se está en un archipiélago sino en el mundo que tiene debajo. */
+  dimension: DefDimension | null = null;
+  /** Lo guardado de los sistemas que duermen en esta dimensión, para devolverlo igual. */
+  private guardado: Record<string, unknown> = {};
   private viajando = false;
   /** true si el mundo recién se creó, false si se cargó de una partida. */
   partidaNueva = true;
@@ -89,13 +97,21 @@ export class Juego {
   dotado = false;
   /** Hay un paquete con la guía de lo que se puede hacer. */
   guiado = false;
+  /** Hay un paquete que muestra los deseos. */
+  sonador = false;
+  /** Hay un paquete que muestra a quien juega. */
+  conEspejo = false;
   /** Segundos que faltan para poder resistir otro golpe final. */
   sinAire = 0;
   /** Con quienes se puede hablar. Se vacía al cambiar de mundo. */
   readonly interactuables = new Set<Interactuable>();
   /** A quién se está apuntando. */
   aQuien: Interactuable | null = null;
+  /** Qué pasa al acercarse a una persona, antes de charlar. Si devuelve false, se charla directamente. */
+  tratar: ((quien: Interactuable & { persona: Persona }) => boolean) | null = null;
   dialogo: Dialogo | null = null;
+  /** Lo que está abierto arriba de la mochila. */
+  ventana: Ventana | null = null;
   private esperaGolpe = 0;
   private callarLlena = 0;
   private esperaLuz = 0;
@@ -105,12 +121,13 @@ export class Juego {
   get dotes(): Dotes { return this.jugador.dotes; }
 
   constructor(readonly registro: Registro, lienzo: HTMLCanvasElement) {
+    this.eventos = new Eventos(registro.dormidos);
     this.render = new Render(lienzo, registro);
     this.entrada = new Entrada(this, lienzo);
     this.jugador.alPisar = (bloque, caida) => {
       pisar(bloque?.pisada ?? 'blanda', caida ? 0.8 + caida / 12 : 0.6);
       if (caida) this.render.cuerpo.golpear(caida);
-      const dano = Math.round(danoPorCaida(caida, bloque?.amortigua) * this.dotes.caida);
+      const dano = Math.round(danoPorCaida(caida, bloque?.amortigua) * this.dotes.caida * this.jugador.efectos.caida);
       if (dano) this.herir(dano, 'Caíste de muy alto.', { siempre: true });
       if (caida > 11 && bloque) {
         const [x, y, z] = this.jugador.pos;
@@ -170,7 +187,8 @@ export class Juego {
       if (!alla && !distancia(a)) throw Error('No se encontró lo guardado de casa.');
       // Un respiro para que se llegue a ver el aviso: armar las islas lleva un momento.
       await new Promise((r) => setTimeout(r, 60));
-      this.cargar(alLlegar(this.registro, actual, a, alla, pos ?? alla?.nacer ?? [0, 0, 0]), !alla);
+      const de = this.dimension ?? this.dimensionDe(a), duermen = de && this.registro.duermenEn(de);
+      this.cargar(alLlegar(this.registro, actual, a, alla, pos ?? alla?.nacer ?? [0, 0, 0], (id) => !!duermen?.has(this.registro.duenoDe(id))), !alla);
       if (!pos && !alla) { this.jugador.pos = [...this.jugador.nacer]; this.jugador.liberar(this.mundo); }
       return true;
     } catch (e) {
@@ -184,22 +202,31 @@ export class Juego {
     }
   }
 
+  private dimensionDe(l: Lugar): DefDimension | null { const c = capaDe(l); return (c && this.registro.dimensiones.find((d) => d.capa === c)) || null; }
+
   /** `estreno`: es la primera vez que se pisa ese archipiélago, aunque la partida siga. */
   cargar(p: Partida | null, estreno = false): void {
     this.partidaNueva = !p || estreno;
     this.origen = p?.semilla ?? Math.floor(Math.random() * 1e9);
     this.archipielago = p?.archipielago ?? [0, 0];
     this.semilla = semillaDe(this.origen, this.archipielago);
-    Object.assign(this, this.distancia ? generarLejos(this.registro, this.semilla, this.distancia) : generar(this.registro, this.semilla));
+    this.dimension = this.dimensionDe(this.archipielago);
+    if (capaDe(this.archipielago) && !this.dimension) throw Error('Esa partida quedó en un mundo que ya no está.');
+    const { dormidos } = this.registro;
+    dormidos.clear();
+    if (this.dimension) for (const q of this.registro.duermenEn(this.dimension)) dormidos.add(q);
+    callarFondos();
+    Object.assign(this, this.dimension ? generarDimension(this.registro, this.semilla, this.dimension) : this.distancia ? generarLejos(this.registro, this.semilla, this.distancia) : generar(this.registro, this.semilla));
     this.inventario = new Inventario(this.registro, this.eventos);
     const j = this.jugador;
     if (this.creativo) this.inventario.llenar();
     if (p) desempacar(this.registro, this.mundo, this.inventario, p);
     else for (const [id, k] of Object.entries(this.registro.inicio)) this.inventario.sumar(this.registro.num(id), k);
     this.mundo.indexar();
-    j.nacer = p && estreno ? desembarco(this.mundo, this.registro, this.islas, p.jugador.pos) : p?.jugador.nacer ?? dondeNacer(this.mundo, this.registro);
+    j.nacer = p && estreno && !this.dimension ? desembarco(this.mundo, this.registro, this.islas, p.jugador.pos) : p?.jugador.nacer ?? dondeNacer(this.mundo, this.registro);
     j.pos = p?.jugador.pos ?? [...j.nacer];
     j.montura = null;
+    j.ascenso = 0;
     j.puedeVolar = this.creativo;
     j.volando = false;
     j.liberar(this.mundo);
@@ -218,29 +245,36 @@ export class Juego {
     this.caidos.vaciar();
     for (const [id, k, pos, gasto] of p?.caidos ?? []) if (this.registro.existe(id)) this.caidos.soltar(this.registro.num(id), k, pos, undefined, undefined, undefined, gasto);
     this.enMira = null;
-    this.visibilidad = 60;
+    this.visibilidad = this.dimension?.visibilidad ?? 60;
     this.lluvia = 0;
     this.nocheEnCalma = this.tregua = false;
     this.velo = null;
     this.blanco = null;
     this.render.nuevoMundo();
+    this.guardado = {};
     for (const s of this.registro.sistemas) {
+      const de = (this.eventos.quien = this.registro.duenoDe(s.id));
+      if (dormidos.has(de)) { if (p && s.id in p.sistemas) this.guardado[s.id] = p.sistemas[s.id]; continue; }
       if (p && s.id in p.sistemas) s.cargar?.(this, p.sistemas[s.id]);
       s.iniciar?.(this);
     }
+    this.eventos.quien = '';
     this.eventos.emitir('mundo:listo', undefined);
     this.eventos.emitir('inventario', undefined);
   }
   /** Todo lo que hace falta para seguir después. */
   private partida(): Partida {
     const j = this.jugador, sistemas: Record<string, unknown> = {};
-    for (const s of this.registro.sistemas) if (s.guardar) sistemas[s.id] = s.guardar(this);
+    for (const s of this.registro.sistemas) if (s.guardar && !this.duerme(s.id)) sistemas[s.id] = s.guardar(this);
+    Object.assign(sistemas, this.guardado);
     return {
       version: VERSION, semilla: this.origen, ...(this.distancia ? { archipielago: this.archipielago } : {}), ...empacar(this.registro, this.mundo, this.inventario),
       jugador: { pos: j.pos, yaw: j.yaw, pitch: j.pitch, nacer: j.nacer }, hora: this.hora, vida: this.salud.vida, vidaMax: this.salud.max, sistemas,
       caidos: [...this.caidos.lista].map((c) => (c.gasto ? [this.registro.def(c.num).id, c.cantidad, c.pos, c.gasto] : [this.registro.def(c.num).id, c.cantidad, c.pos])),
     };
   }
+  /** ¿Ese sistema, o el paquete de ese bloque, no anda en la dimensión en la que se está? */
+  duerme(que: string | number): boolean { return this.registro.dormidos.has(this.registro.duenoDe(que)); }
   guardar(): void { if (!escribir(this.partida(), this.creativo)) this.avisar('No se pudo guardar la partida en este navegador.'); }
   /** El texto de un archivo con la partida actual y todos los archipiélagos visitados. */
   async exportar(): Promise<string> {
@@ -263,6 +297,7 @@ export class Juego {
     this.guardar();
   }
   ir(estado: Estado): void {
+    if (estado !== 'taller') this.ventana = null;
     this.estado = estado;
     this.picado = 0;
     if (estado === 'juego') activarSonido(); else this.guardar();
@@ -282,7 +317,7 @@ export class Juego {
     const j = this.jugador;
     if (this.estado !== 'juego' || this.creativo) return false;
     if (!siempre) {
-      dano = Math.ceil(dano * j.aguante);
+      dano = Math.ceil(dano * j.aguante * j.efectos.aguante);
       if (dano <= 0 || this.salud.aSalvo) return false;
       if (sale(this.dotes.esquiva)) {
         this.salud.proteger();
@@ -336,8 +371,8 @@ export class Juego {
   curar(puntos: number): void { if (this.salud.curar(puntos)) this.eventos.emitir('salud', undefined); }
 
   private caer(causa: string): void {
-    const esquirla = 'base:esquirla';
-    if (this.registro.existe(esquirla)) this.inventario.gastar(this.registro.num(esquirla), Math.floor(this.inventario.cuentaDe(esquirla) / 2));
+    const moneda = 'base:moneda';
+    if (this.registro.existe(moneda)) this.inventario.gastar(this.registro.num(moneda), Math.min(PIERDE, Math.floor(this.inventario.cuentaDe(moneda) / 2)));
     sonar({ tono: 330, hasta: 55, dura: 1.2, onda: 'triangle', volumen: 0.12 });
     this.eventos.emitir('jugador:caido', { causa });
     this.ir('caido');
@@ -352,6 +387,9 @@ export class Juego {
     this.ir('juego');
   }
 
+  /** Muestra una caja o una máquina arriba de la mochila. */
+  abrirVentana(v: Ventana): void { this.ventana = v; this.ir('taller'); }
+
   /* ---- Diálogos ---- */
   hablar(d: Dialogo): void {
     this.dialogo = d;
@@ -360,9 +398,10 @@ export class Juego {
   }
   responder(i: number): void {
     const d = this.dialogo;
-    if (!d || this.estado !== 'dialogo') return;
+    if (!d || this.estado !== 'dialogo' || d.opciones[i]?.apagada) return;
     d.opciones[i]?.accion?.();
-    if (this.dialogo === d) this.ir('juego');
+    // La acción pudo abrir otra cosa: una charla, una ventana.
+    if (this.dialogo === d && this.estado === 'dialogo') this.ir('juego');
   }
   private buscarCharla(): void {
     const o = this.jugador.ojos, d = this.jugador.mirada;
@@ -391,7 +430,7 @@ export class Juego {
 
   romper({ pos, num }: Pick<Impacto, 'pos' | 'num'>, callado = false, perdido = false): void {
     const bloque = this.registro.def(num);
-    this.mundo.cambiar(...pos, 0);
+    this.mundo.cambiar(...pos, bloque.enAgua ? this.registro.num(bloque.enAgua) : 0);
     if (!this.creativo && !perdido) for (const [id, k] of Object.entries(bloque.suelta ?? { [bloque.id]: 1 })) this.soltar(id, k, pos);
     this.render.particulas.estallar(pos, bloque);
     if (!callado) sonar(bloque.luz ? { tono: 880, hasta: 1320, dura: 0.3 } : { tono: 190, hasta: 80, dura: 0.12, onda: 'triangle', volumen: 0.12 });
@@ -423,30 +462,37 @@ export class Juego {
     this.buscarCharla();
     if (this.aQuien) {
       // Antes de usarlo: después puede no quedar nada en la mano.
-      const { gesto } = this.aQuien;
+      const quien = this.aQuien, { gesto, persona } = quien;
+      if (persona && this.tratar?.(quien as typeof quien & { persona: Persona })) return;
       if (gesto) this.render.gesto(gesto);
-      return this.aQuien.alUsar(this);
+      this.eventos.emitir('interactuable:usar', { quien });
+      return quien.alUsar(this);
     }
     const r = this.apuntar();
-    if (r && this.registro.def(r.num).alUsar?.(this, r.pos)) { this.esperaColocar = 0.8; return; }
+    const aca = r && this.registro.def(r.num);
+    if (aca?.alUsar && this.duerme(aca.num)) { this.esperaColocar = 0.8; return this.avisar(`Acá no sirve: ${aca.nombre.toLowerCase()}.`, 1800); }
+    if (r && aca!.alUsar?.(this, r.pos)) { this.esperaColocar = 0.8; return; }
     const num = this.inventario.actual, vida = this.salud.vida, enMano = this.registro.bloques[num]?.enMano;
     if (enMano) {
       this.esperaColocar = 0.8;
+      if (this.dimension?.inutiles.includes(this.registro.def(num).id)) return this.avisar(`Acá no sirve: ${this.registro.def(num).nombre.toLowerCase()}.`, 1800);
       if (enMano(this, r)) {
         // Si en la mano quedó otra cosa, como un balde lleno, ya se cambió sola.
         if (this.inventario.actual === num) this.inventario.gastar(num);
         if (this.salud.vida > vida) this.render.gesto('come');
+        this.eventos.emitir('objeto:usar', { bloque: this.registro.def(num) });
       }
       return;
     }
+    // La ropa se pone mirando a cualquier lado: no hace falta apuntar a un bloque.
+    if (this.registro.bloques[num]?.equipo) { this.esperaColocar = 0.8; if (this.inventario.vestir(num)) sonar({ tono: 420, hasta: 560, dura: 0.12, onda: 'triangle', volumen: 0.1 }); return; }
     if (!r || this.cubierto || this.registro.bloques[num]?.herramienta) return;
     if (!num) return;
     const bloque = this.registro.def(num);
-    if (bloque.equipo) { this.esperaColocar = 0.8; if (this.inventario.vestir(num)) sonar({ tono: 420, hasta: 560, dura: 0.12, onda: 'triangle', volumen: 0.1 }); return; }
     if (!bloque.colocable) return;
     const pos = r.pos.map((v, i) => v + r.normal[i]!) as Vec3;
     if (!this.mundo.dentro(...pos)) return this.avisar('Ahí termina el archipiélago.', 1500);
-    if ((this.mundo.get(...pos) && !this.mundo.liquido(...pos)) || this.jugador.ocupa(pos)) return;
+    if ((this.mundo.get(...pos) && !this.mundo.soloLiquido(...pos)) || this.jugador.ocupa(pos)) return;
     if (!this.inventario.gastar(num)) return;
     const puesto = bloque.alColocar?.(this, r) ?? num;
     this.mundo.cambiar(...pos, puesto);
@@ -458,6 +504,7 @@ export class Juego {
   /* ---- Ciclo ---- */
   cuadro(dt: number): void {
     if (this.estado === 'juego') this.actualizar(dt);
+    else if (this.ventana) { if (this.ventana.vive()) this.ventana.actualizar(dt); else this.ir('juego'); }
     this.render.dibujar(this, dt);
   }
   actualizar(dt: number): void {
@@ -484,10 +531,10 @@ export class Juego {
       this.inventario.sumar(c.num, c.cantidad, c.gasto);
       sonar({ tono: 620, hasta: 930, dura: 0.09, onda: 'triangle', volumen: 0.07 });
     }, (c) => { const k = this.inventario.lugar(c.num); if (!k) this.avisarLlena(); return k; });
-    for (const s of this.registro.sistemas) s.actualizar?.(this, dt);
+    for (const s of this.registro.sistemas) if (!this.duerme(s.id)) s.actualizar?.(this, dt);
     if ((this.esperaLuz -= dt) <= 0) { this.esperaLuz = 0.3; this.enLuz = !!this.mundo.luzFuerte(j.pos); }
     this.sinAire -= dt;
-    if (this.salud.actualizar(dt, this.enLuz, this.dotes.cura)) this.eventos.emitir('salud', undefined);
+    if (this.salud.actualizar(dt, this.enLuz, this.dotes.cura * this.jugador.efectos.cura)) this.eventos.emitir('salud', undefined);
   }
   private golpear(dt: number): void {
     this.esperaGolpe -= dt;
@@ -505,6 +552,7 @@ export class Juego {
     this.esperaGolpe = ENTRE_GOLPES;
     sonar({ tono: 520, hasta: 160, dura: 0.1, onda: 'triangle', volumen: 0.13 });
     const golpe: Golpe = { dano: 1, empuje: 1, congela: 0, ...h?.golpe }, centro = this.enMira.centro();
+    if (this.jugador.efectos.golpe !== 1) golpe.dano = Math.ceil(golpe.dano * this.jugador.efectos.golpe);
     if (sale(this.dotes.certero)) {
       golpe.dano *= 2;
       this.render.particulas.estallar([centro[0] - 0.5, centro[1] - 0.5, centro[2] - 0.5], { arriba: '#ffe08a', lado: '#ff9d5c' }, 14);
@@ -558,7 +606,7 @@ export class Juego {
       if (this.esperaRomper > 0) return;
       this.esperaRomper = ENTRE_ROTURAS;
       this.picado = 1;
-    } else this.picado += (dt / b.dureza) * (falta ? A_MANO : this.herramienta?.pica?.[b.pisada] ?? 1) * this.dotes.pica;
+    } else this.picado += dt * ritmo(b, falta ? A_MANO : this.herramienta?.pica?.[b.pisada] ?? 1, this.dotes.pica * this.jugador.efectos.pica * this.jugador.temple * this.jugador.animo);
     if (Math.random() < dt * 14) this.render.particulas.estallar(this.blanco.pos, b, 1);
     if (this.picado >= 1) { 
       this.romper(this.blanco, false, falta);

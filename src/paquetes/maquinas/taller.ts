@@ -46,14 +46,15 @@ export class Taller {
   private enlaza = false;
 
   constructor(private j: Juego, private clases: ReadonlyMap<number, Clase>, g?: Guardado) {
-    for (const [k, e] of g?.cajas ?? []) this.estados.set(k, { entra: this.limpias(e.entra), sale: this.limpias(e.sale), avance: e.avance, lena: e.lena });
+    for (const [k, e] of g?.cajas ?? []) this.estados.set(k, { entra: this.limpias(e.entra), sale: this.limpias(e.sale), avance: e.avance, lena: e.lena, ...(e.fuego ? { fuego: this.limpias(e.fuego) } : {}), ...(e.orden ? { orden: e.orden } : {}) });
   }
-  guardar(): Guardado { return { cajas: [...this.estados].filter(([, e]) => total(e.entra) || total(e.sale) || e.lena > 0).map(([k, e]) => [k, { ...e, entra: { ...e.entra }, sale: { ...e.sale } }]) }; }
+  guardar(): Guardado { return { cajas: [...this.estados].filter(([, e]) => total(e.entra) || total(e.sale) || e.lena > 0 || total(e.fuego ?? {})).map(([k, e]) => [k, { ...e, entra: { ...e.entra }, sale: { ...e.sale }, ...(e.fuego ? { fuego: { ...e.fuego } } : {}), ...(e.orden ? { orden: [...e.orden] } : {}) }]) }; }
   /** Si se sacó un paquete, lo que nombraba ya no está. */
   private limpias(c: Cosas): Cosas { return Object.fromEntries(Object.entries(c).filter(([id]) => this.j.registro.existe(id))); }
 
   en = (p: Readonly<Vec3>): Puesta | undefined => (this.j.mundo.dentro(...p as Vec3) ? this.piezas.get(this.j.mundo.indice(...p as Vec3)) : undefined);
-  estado(p: Puesta): Estado { const k = p.pos.join(); let e = this.estados.get(k); if (!e) this.estados.set(k, (e = vacio())); return e; }
+  estado(p: Puesta): Estado { return this.estadoEn(p.pos); }
+  estadoEn(pos: Readonly<Vec3>): Estado { const k = pos.join(); let e = this.estados.get(k); if (!e) this.estados.set(k, (e = vacio())); return e; }
   faenasDe(p: Puesta): Faena[] { let f = this.faenas.get(p.tipo); if (!f) this.faenas.set(p.tipo, (f = faenasDe(p.tipo, (id) => this.j.registro.existe(id)))); return f; }
   apretar(p: Puesta): void { this.pulsos.set(this.j.mundo.indice(...p.pos), PULSO); }
 
@@ -73,7 +74,7 @@ export class Taller {
       const p = k.split(',').map(Number) as Vec3, q = this.en(p);
       if (q && GUARDAN.has(q.tipo)) continue;
       this.estados.delete(k);
-      for (const c of [e.entra, e.sale]) for (const [id, n] of Object.entries(c)) this.j.caidos.soltar(r.num(id), n, [p[0] + 0.3 + Math.random() * 0.4, p[1] + 0.3, p[2] + 0.3 + Math.random() * 0.4], [0, 2, 0]);
+      for (const c of [e.entra, e.sale, e.fuego ?? {}]) for (const [id, n] of Object.entries(c)) this.j.caidos.soltar(r.num(id), n, [p[0] + 0.3 + Math.random() * 0.4, p[1] + 0.3, p[2] + 0.3 + Math.random() * 0.4], [0, 2, 0]);
     }
     for (const i of this.pulsos.keys()) if (this.piezas.get(i)?.tipo !== 'boton') this.pulsos.delete(i);
     this.senales.armar(this.piezas.values(), this.en);

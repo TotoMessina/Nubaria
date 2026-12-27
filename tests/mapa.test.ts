@@ -31,10 +31,12 @@ describe('el borde del mundo', () => {
   });
   it('no cambia nada del centro', () => {
     const solo = crearRegistro(paquetes);
-    solo.etapas.splice(0, solo.etapas.length, ...solo.etapas.filter((e) => e.borde !== 'solo'));
+    solo.etapas.splice(0, solo.etapas.length, ...solo.etapas.filter((e) => e.borde !== 'solo' && e.id !== 'estructuras' && e.id !== 'mar'));
     for (const { s, mundo, datos } of hechos) {
-      // Las ciudades del borde pueden entrar un poco; sus pruebas controlan que se puedan sacar sin dejar rastro.
-      const m = generar(solo, s).mundo, propias = new Set((datos.ciudades as { antes: [number, number][] }[]).flatMap((c) => c.antes.map(([i]) => i)));
+      // Las estructuras y el Gran Faro pueden usar aire del centro; sus pruebas controlan que no pisen nada.
+      const m = generar(solo, s).mundo, propias = new Set((datos.estructuras as { antes: [number, number][] }[]).flatMap((e) => e.antes.map(([i]) => i)));
+      for (const [i] of (datos.granfaro as { sitios: { obra: [number, number][] }[] }).sitios[0]!.obra) propias.add(i);
+      for (const c of datos.ciudades as { antes: [number, number][] }[]) for (const [i] of c.antes) propias.add(i);
       let distintas = 0;
       for (let y = 0; y < ALTO; y++) for (let z = 0; z < NUCLEO; z++) for (let x = 0; x < NUCLEO; x++) if (m.get(x, y, z) !== mundo.get(x, y, z) && !propias.has(m.indice(x, y, z))) distintas++;
       expect(distintas, `semilla ${s}`).toBe(0);
@@ -59,11 +61,13 @@ describe('el anillo de afuera', () => {
   const lejano = { s: 3, l: 2, ...generarLejos(registro, 3, 2) }, todos = [...hechos.map((h) => ({ l: 0, ...h })), lejano];
   it('no cambia nada de lo que ya estaba: las partidas viejas encajan', () => {
     const solo = crearRegistro(paquetes);
-    solo.etapas.splice(0, solo.etapas.length, ...solo.etapas.map((e) => ({ ...e, anillo: undefined })).filter((e) => e.id !== 'islas-del-anillo' && e.id !== 'tierras-del-anillo'));
+    solo.etapas.splice(0, solo.etapas.length, ...solo.etapas.map((e) => ({ ...e, anillo: undefined, ...(e.id === 'sin-diamantes' ? { borde: 'solo' as const } : {}) })).filter((e) => e.id !== 'islas-del-anillo' && e.id !== 'tierras-del-anillo' && e.id !== 'mar'));
     for (const { s, l, mundo, islas, datos } of [todos[0]!, lejano]) {
       const antes = l ? generarLejos(solo, s, l) : generar(solo, s);
+      // El Mar Colgante puede usar aire de la zona vieja, y sólo aire.
+      const mar = (datos.mar as { sitios: { centro: Vec3; radio: number }[] } | undefined)?.sitios[0], enMar = (x: number, z: number) => !!mar && Math.hypot(x - mar.centro[0], z - mar.centro[2]) < mar.radio + 6;
       let distintas = 0;
-      for (let y = 0; y < ALTO; y++) for (let z = A; z < B; z++) for (let x = A; x < B; x++) if (antes.mundo.get(x, y, z) !== mundo.get(x, y, z)) distintas++;
+      for (let y = 0; y < ALTO; y++) for (let z = A; z < B; z++) for (let x = A; x < B; x++) { const v = antes.mundo.get(x, y, z), h = mundo.get(x, y, z); if (v !== h && (v || !enMar(x, z))) distintas++; }
       expect(distintas, `semilla ${s}`).toBe(0);
       expect(islas.slice(0, antes.islas.length)).toEqual(antes.islas);
       // Lo nuevo va siempre al final de cada lista.

@@ -17,6 +17,10 @@ const minuscula = (s: string) => s.toLowerCase();
 interface Vivo { fogon: Fogon; dibujo: DibujoFogon | null; charla: Interactuable }
 interface Datos { fogones: Guardado[]; efectos: Partial<Record<Efecto, number>>; visto: boolean }
 
+/** Qué tan bien cocina quien juega, en `juego.datos.cocina`: lo cambian otros paquetes. */
+export interface CocinaViva { rapida: number; /** Lo que espera un plato listo antes de quemarse. */ paciencia: number; /** De 0 a 1: chance de que salgan dos. */ doble: number; /** Lo que duran los efectos de la comida. */ dura: number }
+export const cocinaDe = (j: Juego): CocinaViva | undefined => j.datos.cocina as CocinaViva | undefined;
+
 /** Cocinar en el hogar a leña. Los platos dan, además de vida, algo por un rato. */
 export default {
   id: 'cocina',
@@ -34,11 +38,11 @@ export default {
         detalle: `Se come: cura ${cuanto}${da.length ? `. ${da.map((e) => EFECTOS[e].aviso).join('. ')}, por ${dura / 60 === 1 ? 'un minuto' : `${dura / 60} minutos`}` : ''}`,
         enMano(j) {
           // Con la vida completa sólo se come por lo que da.
-          if (!da.length || j.salud.vida < j.salud.max) { if (!comer(j, cura)) return false; } else {
+          if (!da.length || j.salud.vida < j.salud.max || j.jugador.conHambre) { if (!comer(j, cura)) return false; } else {
             sonar({ tono: 420, hasta: 640, dura: 0.12, onda: 'triangle' });
             j.render.gesto('come');
           }
-          for (const e of da) queda[e] = Math.max(queda[e] ?? 0, dura);
+          for (const e of da) queda[e] = Math.max(queda[e] ?? 0, dura * (cocinaDe(j)?.dura ?? 1));
           if (da.length) { j.avisar(`${da.map((e) => EFECTOS[e].aviso).join('. ')}.`, 3000); j.eventos.emitir('contadores', undefined); }
           return true;
         },
@@ -65,8 +69,11 @@ export default {
         alUsar(juego) {
           const { estado, plato } = f;
           if (estado === 'listo' || estado === 'quemado') {
-            juego.inventario.sumar(r.num(estado === 'listo' ? plato!.id : QUEMADO), 1);
+            const dos = estado === 'listo' && Math.random() < (cocinaDe(juego)?.doble ?? 0);
+            juego.inventario.sumar(r.num(estado === 'listo' ? plato!.id : QUEMADO), dos ? 2 : 1);
+            if (dos) juego.avisar(`Te rindió para dos: ${nombre(plato!.id)}.`, 2500);
             f.vaciar();
+            if (estado === 'listo') juego.eventos.emitir('logro', { que: 'cocinar', cosa: plato!.id }); else juego.eventos.emitir('logro', { que: 'quemar' });
             return sonar({ tono: 500, hasta: 720, dura: 0.12, onda: 'triangle' });
           }
           const id = enMano(juego);
@@ -143,6 +150,7 @@ export default {
         for (const g of guardado?.fogones ?? []) Object.assign(nuevo(j, g.pos).fogon, { echado: g.echado, reloj: g.reloj });
         guardado = null;
         busca = 0;
+        j.datos.cocina = { rapida: 1, paciencia: 1, doble: 0, dura: 1 } satisfies CocinaViva;
         aplicar(j);
         if (oyendo) return;
         oyendo = true;
@@ -162,7 +170,7 @@ export default {
         chispa -= dt;
         for (const v of vivos.values()) {
           const f = v.fogon, d = lejos(j, f.pos);
-          if (f.avanzar(dt) && d < CERCA) {
+          if (f.avanzar(dt, cocinaDe(j)) && d < CERCA) {
             if (f.estado === 'listo') [784, 1047].forEach((tono, i) => sonar({ tono, dura: 0.35, volumen: 0.09 / (1 + d / 4), demora: i * 0.12 }));
             else { sonar({ tono: 200, hasta: 90, dura: 0.4, onda: 'sawtooth', volumen: 0.05 }); j.avisar(`Se te quemó: ${nombre(f.plato!.id)}.`, 2500); }
           }

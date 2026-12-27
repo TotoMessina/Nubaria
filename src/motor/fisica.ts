@@ -67,7 +67,7 @@ export function rayo(m: Mundo, o: Vec3, d: Vec3, max: number, soloCubos = false,
   let recorrido = 0;
   for (;;) {
     const num = m.get(...p);
-    if (num && (!soloCubos || m.solido(...p)) && (liquidos || !m.liquido(...p))) {
+    if (num && (!soloCubos || m.solido(...p)) && (liquidos || !m.soloLiquido(...p))) {
       const en = (k: number) => o.map((v, i) => v + d[i]! * k) as Vec3;
       if (!m.forma(...p)) return { pos: p, normal: n, num, punto: en(recorrido) };
       // De una forma sólo cuenta la parte llena: por el hueco se puede apuntar a lo de atrás.

@@ -31,12 +31,13 @@ describe('generación', () => {
   it('repite el mundo con la misma semilla', () => {
     expect(generar(registro, 7).mundo.celdas).toEqual(generar(registro, 7).mundo.celdas);
   });
-  it('siempre deja cinco faros y esquirlas de sobra', () => {
+  it('siempre deja cinco faros y oro de sobra para encenderlos, sin diamantes sueltos', () => {
     for (const s of [1, 2, 3, 99, 12345]) {
       const { mundo, datos } = generar(registro, s), esquirla = registro.num('base:esquirla');
       expect((datos.faros as Vec3[]).every((p) => mundo.get(...p) === registro.num('faros:apagado'))).toBe(true);
       expect(datos.faros).toHaveLength(5);
-      expect(mundo.celdas.filter((b) => b === esquirla).length).toBeGreaterThan(40);
+      expect(mundo.celdas.includes(esquirla)).toBe(false);
+      expect(mundo.celdas.filter((b) => b === registro.num('horizonte:oro')).length).toBeGreaterThan(200);
     }
   });
 });

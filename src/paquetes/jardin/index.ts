@@ -43,6 +43,7 @@ export default {
           j.render.particulas.estallar(pos, { arriba: p.color, lado: p.hoja }, 10);
           sonar({ tono: 560, hasta: 760, dura: 0.12, onda: 'triangle' });
           j.eventos.emitir('experiencia', { puntos: 1 });
+          j.eventos.emitir('logro', { que: 'cosechar', cosa: fruto });
           return true;
         },
       });

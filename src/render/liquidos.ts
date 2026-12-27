@@ -60,7 +60,9 @@ export function mallarLiquido(m: Mundo, celdas: readonly number[], cauces: reado
   }
   for (const i of celdas) {
     const [x, y, z] = m.posicion(i), l = m.liquido(x, y, z)!, mismo = (a: number, b: number, c: number) => m.liquido(a, b, c)?.def === l.def;
-    const v = empuje(m, x, y, z), luz = (a: number, c: number) => (!m.dentro(a, 0, c) || y >= m.techo[m.columna(a, c)]! ? 1 : 0), lleno = mismo(x, y + 1, z);
+    // Lo de adentro no se ve: un mar tiene miles de celdas así.
+    if (mismo(x, y + 1, z) && mismo(x, y - 1, z) && CARAS.every(([a, , c]) => mismo(x + a, y, z + c))) continue;
+    const v = empuje(m, x, y, z), luz = (a: number, c: number) => (!m.dentro(a, 0, c) || y >= m.techo[m.columna(a, c)]! ? 1 : 0), lleno = mismo(x, y + 1, z) || altoDe(m, x, y, z) === 1;
     /** El alto de cada esquina es el promedio de las celdas que la comparten: así no quedan escalones. */
     const alto = (ex: number, ez: number) => {
       if (lleno) return 1;

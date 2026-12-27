@@ -72,6 +72,14 @@ Para reaccionar a algo que pasa, usá `juego.eventos.on('bloque:romper', …)`. 
 
 Cada clima es una entrada de la tabla en `paquetes/clima/climas.ts`: cuánto llueve, sopla o nubla, cuánto dura y qué puede venir después. Sumar uno es agregar una entrada y nombrarlo en el `sigue` de otro. Qué cae en cada isla lo decide su bioma, con `precipitacion`.
 
+### Frío y calor
+
+- Arriba, junto al clima, se ven los grados. Entre 8° y 31° se está bien; afuera de eso el frío o el calor suben hasta el 100 %. Pasada la mitad se camina y se pica más lento, y al 100 % se pierde medio corazón cada 5 segundos, aunque nunca el último.
+- **Qué los cambia**: la isla (`grados`, en su bioma), la época, la hora, el clima, la altura, la lluvia, el viento, el sol o la sombra, un techo, la lava, correr y estar mojado. Bajo tierra siempre hay cerca de 15°.
+- La **ola de calor** y la **helada** son climas de la tabla, con sus `grados`; `estaciones/calendario.ts` dice en qué época vienen.
+- **Contra el frío**: fuego a 4 bloques, techo, ropa de lana, mate y comidas de olla. **Contra el calor**: sombra, agua, hielo al lado, sombrero de paja, camisa liviana, sandalias y cantimplora (4 tragos; se llena mirando el agua). La lana y la armadura dan más calor.
+- Las reglas están en `paquetes/temperatura/cuerpo.ts`: `grados` dice cuántos hay, `cambia` lo que siente el cuerpo, y `ABRIGA` y `REFRESCA` lo que hace cada prenda. Una dimensión pone los suyos con `grados`. Otros paquetes leen `juego.datos.temperatura`.
+
 ## Herramientas
 
 Una herramienta es un `r.bloque` con el campo `herramienta`: su modelo en la mano, qué materiales pica más rápido, cómo golpea y qué hace al romper. Las básicas están en `paquetes/herramientas` y la de cada bioma vive en la carpeta de su bioma, en `herramienta.ts`.
@@ -82,9 +90,17 @@ Con `usos` la herramienta se gasta: cada golpe y cada bloque duro descuentan uno
 
 Todo vive en `paquetes/supervivencia`; si borrás la carpeta, el resto sigue andando.
 
-- **Minerales** (`minerales.ts`): carbón, cobre, hierro y diamante, dentro de la piedra enterrada. Cada uno aparece desde cierta profundidad, y los mejores están más abajo. La etapa sólo cambia piedra que nadie ve de entrada y va última, para no mover nada de los mundos ya empezados.
+- **Minerales** (`minerales.ts`): carbón, cobre, hierro, oro y diamante, dentro de la piedra enterrada. Cada uno aparece desde cierta profundidad, y los mejores están más abajo. La etapa sólo cambia piedra que nadie ve de entrada y va última, para no mover nada de los mundos ya empezados.
 - **Equipo** (`equipo.ts`): hacha, pico, arco, flechas, escudo y armadura de cobre, hierro o diamante. Cada punto de defensa ataja un 4 % del golpe, hasta un 80 %. Las caídas no se atajan. Ahí también está cuánto dura cada herramienta de los demás paquetes.
 - **Monstruos** (`monstruo.ts`, `aparicion.ts`): errante, esqueleto y gólem. Salen de noche o bajo tierra, siempre lejos de la luz y nunca sobre lo construido. El gólem sólo sale en lo hondo. Todos avisan antes de pegar, así da tiempo a cubrirse o correrse.
+
+### Monedas de oro y diamantes
+
+- Hay un solo dinero: `base:moneda`. Se lleva en la mochila, hasta 999 por casilla (`monton`). Un mineral de oro da 6 en la mesa de trabajo, lo mismo que vendido.
+- `reino.soles` se llama así por las partidas viejas, pero lee y cambia las monedas de la mochila (`monedero`, en `pueblo/reino.ts`). No se guarda. Lo que una partida vieja tenía anotado pasa a la mochila una sola vez.
+- Al caer se pierde la mitad de las monedas, hasta `PIERDE`.
+- El diamante es raro: unos 80 en todo el mundo, en lo más hondo, y algunos en los grandes tesoros. Se usa para el mejor equipo, la mesa de encantos y el anillo. Los enemigos dejan monedas; sólo el gólem suelta un diamante, muy de vez en cuando.
+- `RARO` y `DORADO`, en `minerales.ts`, dicen cuántas de las vetas de diamante lo son y cuántas salen de oro. `archipielago/vetas.ts` va al final de todo y saca los diamantes sueltos que pone el terreno. No los saques del terreno mismo: cambiaría la altura del suelo y se moverían las cosas de las partidas empezadas.
 
 ### Árbol de habilidades
 
@@ -96,8 +112,9 @@ La experiencia total (`juego.experiencia.total`, que no baja al encantar) da pun
 
 ### Qué pico pide cada bloque
 
-- `pide`, en un bloque, es el pico que hace falta para sacarlo, y `nivel`, en una herramienta, el que tiene: 1 madera, 2 piedra, 3 hierro o cuarzo, 4 diamante u obsidiana.
+- `pide`, en un bloque, es el pico que hace falta para sacarlo, y `nivel`, en una herramienta, el que tiene: 1 madera, 2 piedra, 3 hierro o cuarzo, 4 diamante u obsidiana. Con el de madera se saca piedra; con el de piedra, hierro; y recién con el de hierro, diamantes, también los que asoman en la superficie.
 - Los de nivel 1 (piedra, ladrillo, carbón) se rompen igual a mano, despacio y sin dejar nada: así nadie queda encerrado. Los de nivel 2 o más no se rompen sin su pico, para no perder algo valioso.
+- `motor/picado.ts` tiene los tiempos: `CALMA` alarga todo el picado a la vez, y `MINIMO_PICADO` es lo menos que lleva un bloque firme con todas las mejoras juntas.
 - El cartel de la mira dice qué falta (`juego.falta`). En modo creativo no se pide nada.
 - El evento `bloque:romper` lleva `perdido` cuando el bloque no dejó nada.
 
@@ -141,6 +158,29 @@ Al llevar el barco hasta el final del mundo se cruza a otro archipiélago, sin l
 - Un bioma con `desde` sale sólo lejos y va a `r.lejanos`; `r.tierras` son todos. No cuentan para el contador de biomas ni cambian las islas de casa.
 - Los bloques distintos pueden ser hasta 1023 (`BLOQUES`, en `motor/registro.ts`).
 
+## Las Brasas y otras dimensiones
+
+Un pozo de brasas lleva a unas cavernas de lava que hay debajo de cada archipiélago. Está en `paquetes/brasas`; `pozo.ts` tiene cómo se arma y se reconoce.
+
+- **Bajar:** un brocal de 12 piedras refractarias en el piso (3 por lado, sin esquinas), un balde de lava en el hueco de 3 × 3 y el fuelle. Hay que tirarse adentro.
+- **Volver:** encima de cada pozo de allá hay una columna de aire caliente que sube sola. Al llegar se baja flotando por ahí, y hay que salir antes de usarla.
+- La primera entrada fue un arco de obsidiana: `mudar` cambia por un pozo los que hayan quedado encendidos.
+
+- Una dimensión se suma con `r.dimension`: cómo se genera, qué luz tiene y qué paquetes siguen `despiertos`. Los demás paquetes con sistemas duermen: no se actualizan ni escuchan eventos, sus contadores, notas y lugares quedan vacíos, y lo que tenían guardado vuelve igual. Un paquete nuevo duerme si no se lo agrega a la lista.
+- Va en la misma grilla que los archipiélagos, corrida por su `capa` (`motor/viaje.ts`), así que se guarda y se exporta como un lugar más. La `capa` no se cambia nunca. `juego.dimension` dice en cuál se está, o `null`.
+- `mundo.techado` avisa que hay techo de punta a punta: la luz es pareja y el mapa muestra el piso.
+- Un paso allá son `ESCALA` arriba. Al cruzar se usa el pozo con el que ya está unido, uno que haya cerca, o se levanta otro donde haya lugar, sin romper nada.
+- Cambiar `brasas/terreno.ts` descoloca lo que ya se construyó ahí.
+
+### La fortaleza
+
+`brasas/fortaleza.ts` levanta una por cada Las Brasas, sobre la lava y con una calzada hasta la orilla más cercana. Usa el mismo `Plano` que las minas y los templos, girado para que el frente mire hacia el medio; los cofres, las puertas, los generadores y el jefe los mueve `paquetes/estructuras`.
+
+- Girando las tres válvulas de las torres (`estructuras:valvula`) se abre la fragua. El Maestro de la fragua hace salir fuego del piso (`llamas.ts` lo dibuja); tiempos y daño son las constantes `PRIMERA`, `LLAMEA`, `CHISPEA`, `QUEMA` y `DANO_FUEGO` de `estructuras/index.ts`.
+- El `forjado` es una clase más de `supervivencia/monstruo.ts`: sólo sale de los generadores de la fortaleza.
+- Se genera después de la caverna y recuerda qué había antes. En una partida que ya visitó Las Brasas aparece igual, salvo que se haya construido en ese lugar.
+- Cada lugar guarda lo suyo de `estructuras`, pero los días corren para todos: los jefes también vuelven mientras se anda por otro lado.
+
 ## Corrientes, ruinas y cofres
 
 - `paquetes/corrientes`: `trazado.ts` une todas las islas con el recorrido más corto y pone columnas de aire en los huecos; la fuerza, el radio y el alto son las constantes del principio. El ventilador (`corrientes:respiradero`) es un bloque que hace su propia corriente. El motor sólo conoce `jugador.ascenso`.
@@ -169,6 +209,23 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - Un bloque con `luz` también alumbra en la mano. Para una luz que se mueve, agregala a `render.luces`.
 - `cuevas` necesita `cofres` y `criaturas`: borrala antes que a ellas.
 
+## Minas, templos y mazmorras
+
+`paquetes/estructuras`: cuatro lugares por archipiélago (mina, mina abandonada, templo y mazmorra), cada uno en una isla propia de unos 42 bloques de ancho y 26 de hondo, unida por un puente a la isla vecina.
+
+- `trazado.ts` busca los huecos de aire más grandes y sólo escribe donde no había nada. Va última (orden 120): una etapa nueva que ponga islas tiene que ir antes. En una partida empezada, el lugar donde ya había algo construido queda como estaba (`pisada`, `quitar`).
+- `plano.ts` tiene las ayudas para dibujar; `mina.ts`, `abandonada.ts`, `templo.ts` y `mazmorra.ts` son los planos. Las pruebas recorren a pie cada uno, de la isla vecina a todos los cofres: si un cambio corta el paso, fallan.
+- `jefes.ts` y `botin.ts` son los números para ajustar la dificultad y los premios. Las paredes reforzadas no se rompen, para que no se pueda llegar a la bóveda cavando.
+- Los monstruos salen de `supervivencia/criadero.ts`, que sirve para cualquier paquete. Las arañas usan los nidos de `cuevas` (`datos.nidos`).
+- `vias.ts` son las reglas de los rieles y las vagonetas, sin dibujo. Un riel se une con todos los que tenga al lado, también un bloque más arriba o más abajo: dos vías paralelas pegadas se cruzan, así que conviene dejar un lugar libre. En las partidas, cada mina entrega una sola vagoneta.
+- `regreso.ts` dice cuándo vuelve un jefe y cuánto más fuerte. Vuelve si se abrió su tesoro, con quien juega lejos, y no pisa nada construido. Los días sólo pasan en el archipiélago donde se está.
+- `mapas.ts` elige qué marca un mapa del tesoro. Los mapas salen de uno de cada cuatro cofres de ruinas y los venden los pueblos vecinos desde el primer corazón.
+- `estructuras` necesita `supervivencia`: borrala antes que a ella.
+
+## Teletransportadores
+
+`paquetes/teletransporte`: se ponen dos o más y, al quedarse parado en uno, se llega a otro. Con más de dos se elige en una lista. `red.ts` tiene las reglas sin dibujo: la numeración, la espera y cuándo un destino está tapado o sin piso. Se encuentran por su luz, así que si se la sacás dejan de funcionar. Sólo unen puntos del mismo archipiélago.
+
 ## Barco y monturas
 
 - Algo que lleva a quien juega implementa `Montura` (`motor/jugador.ts`): se pone en `jugador.montura` y reemplaza a caminar hasta que vuelve a `null`. Lo usan el ciervo y el barco.
@@ -176,9 +233,9 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - `paquetes/botes`: `bote.ts` tiene las reglas, sin dibujo. `superficie` dice dónde hay agua para flotar; en un canal el bote va por el medio (`porCanal`), y cargado lo lleva la corriente (`DERIVA`).
 - El casco no puede pasar de 0,36 a cada lado por debajo del borde de un canal: si no, lo atraviesa. Entran `CUPO` cosas en el cajón.
 - `paquetes/muelles`: `grua.ts` tiene las reglas de la grúa. Cada cuadro pone `amarrado` en el bote que atiende; al vaciarlo le pone `vuelve`, y el bote sube solo hasta donde empieza el canal. Los botes del mundo están en `flota` (`botes/bote.ts`).
-- `paquetes/puerto`: el mercado del puerto. `trato.ts` tiene las reglas: qué se encarga (`LISTAS`), a cuánto (`precio`) y cómo vacía un bote. Los encargos y la bolsa del día son los mismos para todos los puestos, y los soles van al arca del reino. Un encargo empezado no vence. Los precios están todos en `PRECIOS` (`pueblo/economia.ts`).
+- `paquetes/puerto`: el mercado del puerto. `trato.ts` tiene las reglas: qué se encarga (`LISTAS`), a cuánto (`precio`) y cómo vacía un bote. Los encargos y la bolsa del día son los mismos para todos los puestos, y las monedas van a la mochila. Un encargo empezado no vence. Los precios están todos en `PRECIOS` (`pueblo/economia.ts`).
 - `puerto/oficios.ts` es lo que hacen los vecinos para el puerto: quien cocina prepara los platos encargados y quien lleva los botes carga lo que falta, sin tocar `RESERVA` días de comida. Para darle a un vecino un trabajo desde otro paquete, sumá una función a `faena`, en `juego.datos.pueblo` (`pueblo/puente.ts`).
-- `paquetes/feria`: cada `CADA` mañanas bajan barcos junto al mercado del puerto, hasta que anochece. `reglas.ts` tiene qué compran (`BUSCAN`), qué venden (`RAREZAS`, en soles) y dónde se para la gente; `visita.ts`, los barcos y los feriantes, que no cambian ningún bloque; `musica.ts`, las tonadas. Para sumar una rareza alcanza con un renglón: una prueba avisa si revenderla daría ganancia. El puerto comparte sus mercados y el arca en `juego.datos.puerto`.
+- `paquetes/feria`: cada `CADA` mañanas bajan barcos junto al mercado del puerto, hasta que anochece. `reglas.ts` tiene qué compran (`BUSCAN`), qué venden (`RAREZAS`, en monedas) y dónde se para la gente; `visita.ts`, los barcos y los feriantes, que no cambian ningún bloque; `musica.ts`, las tonadas. Para sumar una rareza alcanza con un renglón: una prueba avisa si revenderla daría ganancia. El puerto comparte sus mercados y el arca en `juego.datos.puerto`.
 - `paquetes/estaciones`: primavera, verano, otoño e invierno, de `DURA` días cada una. `calendario.ts` tiene qué cambia en cada época: clima, huerta, crías y flores. `hielo.ts` congela las lagunas que ya venían en el mundo y nunca lo que hizo quien juega. El paisaje se pinta en los shaders con `comunes.uEpoca` (ver `EPOCA` en `render/materiales.ts`), sin cambiar bloques. Otros paquetes leen la época en `juego.datos.estacion`.
 - La grúa que carga suelta el bote lleno o tras `PACIENCIA` segundos sin nada nuevo. Con las máquinas se une por `enchufes`, si ese paquete está; si no, se usa a mano.
 
@@ -213,6 +270,79 @@ Para modelar animales y personas, `render/animales.ts` tiene cuerpos por cortes 
 - `forma`, en un bloque, reemplaza al cubo entero. `motor/formas.ts` dice qué altura tiene en cada punto y con qué cajas se choca, y dobla las esquinas según los de al lado; `render/formas.ts` lo dibuja con la misma textura que los cubos.
 - Para lo demás son bloques sólidos: cierran una casa como cualquier pared. `choca` y `rayo` cuentan sólo la parte llena.
 - Quien juega sube solo hasta `ESCALON` (`motor/jugador.ts`), algo más de medio bloque. Para apoyar algo en el piso, usá `tope` (`motor/fisica.ts`) en vez de redondear la altura.
+
+## Necesidades y ánimo
+
+`paquetes/necesidades` lleva cinco barras de quien juega: comida, energía, diversión, compañía e higiene. Los tiempos, los avisos y lo que ayuda o molesta el ánimo están en `reglas.ts`. **Nunca saca vida**: sólo cambia `jugador.animo`, que multiplica lo que se camina y se pica. En modo creativo no hace nada.
+
+- Para que algo de tu paquete llene una barra: `juego.eventos.emitir('necesidad', { cual: 'diversion', puntos: 10, fuente: 'mi-juego' })`. Con `fuente`, repetirlo muy seguido rinde menos.
+- Las comidas pasan por `comer` (`paquetes/jardin/plantas.ts`), que ya avisa con `jugador:come`. Con `jugador.conHambre` se come aunque la vida esté completa.
+- Los muebles que se usan (tina, lavamanos, sillón, guitarra, mesa de juegos) son una tabla en `actividad.ts`: lo que llenan por segundo y lo que dicen.
+- `necesidadesDe(juego)` (`siesta.ts`) dice cuánto ánimo y cuánto olor tiene, y deja dormir la siesta.
+
+## Trato con la gente
+
+Al hacer clic en alguien ya conocido se abre una rueda (`paquetes/trato`): charlar, chiste, elogio, preguntar cómo está, jugar, abrazar, coquetear o besar, discutir y regalar. Cómo sale depende del carácter, del humor del día, de los corazones, de haberlo repetido y de cómo está quien juega. Todo eso está en `reglas.ts`, y las respuestas en `frases.ts`.
+
+- Para que a tu personaje se lo pueda tratar, poné `persona: { id, semilla }` en su `Interactuable`. De `semilla` sale el carácter. `reaccionar` recibe el gesto que tiene que hacer; `Persona` (`habitantes/persona.ts`) ya sabe hacerlos todos.
+- Si tu paquete lleva la amistad, sumá `amistad` y `querer`; si no, la lleva `trato`.
+- El romance es sólo con quien tenga `disponible`: adultos y sin otra pareja. Con `nino` no aparece nunca.
+- Un diálogo con `rueda: true` pone sus opciones en ronda. Cada una puede llevar `signo` (el dibujo) y `apagada` (por qué no se puede todavía).
+
+## Deseos y sueños
+
+`paquetes/deseos` inventa tres ganas por día y guarda el sueño que persigue quien juega. Las dos tablas (`DESEOS` y `SUENOS`) están en `reglas.ts`, y la ventana se abre con J.
+
+- Los deseos escuchan hechos: `juego.eventos.emitir('logro', { que: 'cocinar', cosa: 'cocina:pan' })`. Si tu paquete hace algo de todos los días, emitilo y sumá un renglón a `DESEOS`. `pide` es un bloque que tiene que existir y `desde`, el día en que aparece.
+- Salen más seguido los que ayudan a la barra más baja. Cumplirlos da estrellas, que sirven para cambiar un deseo o llenar las barras.
+- Un sueño tiene cuatro etapas, y cada una mide lo hecho en toda la partida. El premio queda para siempre: una barra que baja más lento (`necesidadesDe(juego).alivio`) o un corazón.
+- En modo creativo no se cuentan.
+
+## Tu casa
+
+`paquetes/casa` le pone nota a la casa de quien juega: la de su cama, o una comprada en una ciudad. Se ve arriba a la izquierda al estar adentro y, completa, en el libro de visitas.
+
+- `reglas.ts` cuenta lo que hay adentro y en las paredes, y da de 0 a 25 por tamaño, luz, muebles y adornos. Cuenta la variedad: repetir suma casi nada. Si tu paquete trae un mueble o un adorno, sumalo a `MUEBLES` o a `ADORNOS`.
+- Cada nivel (`NIVELES`) hace que comer y dormir ahí rinda más (`RINDE`) y que haya más visitas por día (`VISITAS`).
+- De día, si quien juega está en casa, viene alguien del pueblo: `visitas.ts` lleva la visita y `Poblador.cita` lo hace caminar hasta ahí y sentarse. Se corta de noche, en una fiesta o si quien juega se va. Lo que dicen está en `frases.ts`.
+
+## La vida entre la gente
+
+El paquete `social` une a los vecinos con lo que hacés (las cuentas, en `social/reglas.ts`).
+
+- **Chismes.** Lo que hacés con alguien lo sabe quien lo vio: a menos de 11 m y sin paredes en el medio. Cada mañana pasa de amigo a amigo, y después de dos bocas ya se exagera. Lo escuchás en "¿Qué se cuenta?" o cuando dos vecinos charlan cerca. Los buenos suben la amistad; las peleas la bajan.
+- **Celos.** Tu pareja, o quien tenga ilusiones con vos, se enoja si ve o se entera de un coqueteo, un beso o una cita con otra persona. Se pasa en tres días, o antes con escuchar, un abrazo, un regalo o pidiendo perdón. Las parejas del pueblo también se ponen celosas entre ellas.
+- **Invitar (💌 en la rueda).** *A comer*: hace falta un corazón y dos porciones de la misma comida; se repite cada 2 días. *Una cita*: hacen falta dos corazones y chispa, o ser pareja; te sigue casi dos minutos y suma lo que hagan juntos.
+- **Fiesta en casa.** Desde el libro de visitas, de día, con una casa linda, dos vecinos o más y una porción por invitado. Cada 3 días. Quienes se pelearon a veces hacen las paces.
+
+## Talentos
+
+El paquete `talentos` hace que lo que practicás te salga mejor (las cuentas, en `talentos/reglas.ts`). Son cuatro, de 0 a 10, y se ven con la H, en la pestaña Talentos. El árbol de habilidades sigue igual: ese se paga con puntos; esto se aprende haciendo. Cada talento rinde entero los primeros 60 puntos del día, y después la cuarta parte.
+
+- **Guitarra.** Se practica con la guitarra o el piano, más rápido con público. Al principio se pifian notas; con los niveles llegan canciones, propinas (4) y más amistad (7).
+- **Cocina.** Se cocina más rápido y tarda más en quemarse. A veces salen dos platos (3), lo que da la comida dura más (6) y ya no se quema nada (9).
+- **Humor.** Chistes y juegos salen mejor. Anécdota para todos los que estén cerca, una vez por día (3); chistes que funcionan con quien está mal (6).
+- **Simpatía.** Escuchar, elogiar, abrazar y coquetear salen mejor. Animar a alguien (3), que dos vecinos hagan las paces (6) y caer bien de entrada (9).
+
+## Tu personaje
+
+Al empezar un mundo nuevo se elige quién sos; después, con la **C** (o en el ropero). Las partidas de antes reciben un aviso.
+
+- **La cara** (`ropa/prendas.ts` y `ropa/figura.ts`): piel, ojos, pelo, corte, cejas, barba, marcas y contextura. Es gratis y se cambia cuando uno quiera. El **nombre** lo usan los vecinos y la gente de las ciudades.
+- **La forma de ser** (`personaje/rasgos.ts`): dos rasgos de doce. Cada uno ayuda en algo y pide algo a cambio; los opuestos no van juntos. Cambiarlos después cuesta 40 monedas. Para sumar uno alcanza con agregarlo a `RASGOS`: lo que multiplica se multiplica y lo que suma se suma.
+
+## Tu negocio
+
+`paquetes/negocio`: un local levantado con bloques. Hace falta una pieza cerrada, con techo, `pueblo:puerta`, una lámpara, y un mostrador adentro (`negocio:mostrador`). Al usarlo se elige el rubro: comedor, almacén o taller. Hasta tres locales por archipiélago.
+
+- **La nota** (`reglas.ts`): de 0 a 25 por tamaño, luz y adornos, igual que en una casa, y por equipo, que cambia con el rubro (`RUBROS`). Cada nivel trae más gente, hace pagar un poco más y, desde el primero, deja contratar.
+- **Lo que se vende**: `vale` sale de los `PRECIOS` del mercado y, si es un plato que el mercado no compra, de lo que llena. Nadie paga más de 9 monedas por una sola cosa: los peces raros y el diamante no entran.
+- **La gente** (`salon.ts` y `cliente.ts`): casi la mitad son vecinos, si hay un pueblo cerca; los demás bajan con su sombrilla. Miran, piden en la caja, comen si hay sillas, opinan y se van. Se los atiende con el mostrador o hablándoles, y dejan propina. Si nadie atiende, se sirven solos y opinan peor. No hay castigo más grande que ése.
+- **Las opiniones** mueven de a poco la fama del local, de 1 a 5, y con ella cuánta gente viene. Pesan la nota, la atención, los precios, el surtido, si hubo silla y el carácter de cada quien.
+- **Empleados**: atención (vende también cuando quien juega está lejos) y compras (repone cada mañana lo que se vendió). Usan los rasgos y la experiencia de `propiedades/empleados.ts`.
+- Al sacar el mostrador no se pierde nada: el local entero espera al próximo que se ponga.
+- `lugar.ts` mira el local y busca la calle, `deposito.ts` son las casillas y `frases.ts`, lo que dicen. En modo creativo la gente entra y opina, pero no se cuenta.
+- Para que a la gente de tu paquete se le abran las puertas de los pueblos, sumá sus posiciones a `puente.pasan`.
 
 ## Líquidos
 
@@ -278,7 +408,7 @@ Para tu propio personaje u objeto que responda al clic derecho, agregalo a `jueg
 - `gente.ts` tiene nombres, oficios, lo que trae cada quien y lo que dice. El aspecto sale de una semilla y usa la figura de `paquetes/habitantes/persona.ts`.
 - `registro.ts` tiene las categorías (campamento, caserío, aldea, pueblo, villa) con sus premios, que se dan una sola vez, y `PACIENCIA`: cuánto espera alguien sin casa antes de irse.
 - No cambia las islas: funciona en partidas empezadas.
-- `pueblo.ts` es un pueblo en marcha (gente, casas, trabajo) e `index.ts` sólo registra los bloques y une todo. Lo compartido, como los soles, tu cama y las rutas, está en `DatosReino`, en `reino.ts`, con las reglas para fundar (`SEPARACION`, `PARA_FUNDAR`), los rangos y la lectura de partidas viejas. Cada lugar es del estandarte más cercano.
+- `pueblo.ts` es un pueblo en marcha (gente, casas, trabajo) e `index.ts` sólo registra los bloques y une todo. Lo compartido, como tu cama y las rutas, está en `DatosReino`, en `reino.ts`, con las reglas para fundar (`SEPARACION`, `PARA_FUNDAR`), los rangos y la lectura de partidas viejas. Cada lugar es del estandarte más cercano.
 - `rutas.ts` son los barcos de carga sin dibujo: cuánto llevan, cuándo salen y por dónde vuelan. `flota.ts` los dibuja con el modelo del barco, lleva a quien viaja y arma las charlas del muelle.
 - `PROPIOS`, en `economia.ts`, es lo que da de más cada bioma. Es la razón para fundar en islas distintas, y los pedidos piden a veces cosas que sólo hace otro pueblo.
 - `vida.ts` son las reglas de lo personal, sin dibujo: puntos de amistad, qué le gusta a cada quien, cuánto tarda en crecer una cría y los títulos (`TITULOS`; para sumar uno alcanza con agregarlo ahí). `familia.ts` arma las charlas, la propuesta, la fiesta y el diario. La familia usa las camas de tu casa: `juntar` la trae y `reserva` evita que un vecino nuevo ocupe la cama que espera.
@@ -307,7 +437,7 @@ Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo 
 
 `paquetes/leyendas`: tres lugares únicos en las islas de afuera, cada uno con un personaje y una historia por capítulos: Villa Candil (un pueblo vacío para restaurar), el Mercado del Aire (balsas colgadas de globos, con cosas raras que cambian cada día) y el Jardín de las Gigantes. Cada capítulo se ve construido en el lugar.
 
-- `historias.ts` es la tabla: quién habla, qué dice, qué pide y qué da cada capítulo, y lo que vende el mercado (`RAREZAS`, en diamantes). Una prueba cuida que comprar ahí para revender no dé ganancia.
+- `historias.ts` es la tabla: quién habla, qué dice, qué pide y qué da cada capítulo, y lo que vende el mercado (`RAREZAS`, en monedas). Una prueba cuida que comprar ahí para revender no dé ganancia.
 - `historia.ts` son las reglas sin dibujo: el capítulo que sigue, cuándo se puede entregar y la mercadería de cada día.
 - `trazado.ts` elige el lugar y calcula cada obra. Usa una isla grande libre; si las cuevas y lagunas no dejan sitio, arma un islote propio. Es la última etapa del mundo y no toca agua, ruinas, cuevas ni pueblos.
 - Un capítulo nuevo necesita su renglón en `historias.ts` y su `l.capitulo(…)` en `trazado.ts`, siempre al final.
@@ -350,6 +480,71 @@ Los de los **cerezos** viven alrededor de un jardín con canales y puentes rojos
 - `ajeno(ctx)` dice qué hicieron otros (ruinas, cuevas, faros...) y hasta qué altura no se puede tapar. Lo que se abre jugando va en `cierran`, en `index.ts`, para que no se arregle solo.
 - La etapa `ciudades` va última y guarda en `antes` lo que había, así se puede volver atrás. Por eso `origen` es la plaza del pueblo original: con `claveDe` se lo reconoce en lo guardado.
 
+## Propiedades
+
+En las ciudades se compran casas y negocios con monedas, en el cartel que cuelga al lado de la puerta. Quien ya tenga amistad con esa ciudad puede comprar: 1 corazón para una casa, 2 para un negocio.
+
+- **Casa**: se duerme y se reaparece ahí, y lo que se cambia adentro queda. También se puede alquilar. Quien vivía en ella pasa las noches en la taberna, y vuelve si se vende o se alquila.
+- **Negocio**: cada mañana suma monedas a su caja, que tiene tope: hay que pasar a buscarlas. Si se le lleva lo que consume rinde el doble, y se amplía hasta el nivel 3.
+- **Empleados**: entra uno por cada nivel del negocio. Ventas vende más, compras consigue lo que hace falta y gerencia resuelve los problemas de un día para el otro, duplica la caja y permite retirarla desde cualquier negocio propio. Cobran cada mañana de la caja, aprenden con los días y son gente de esa ciudad: se los ve trabajando y se les puede hablar. Si la caja no alcanza tres días seguidos, el último en entrar se va.
+- **Problemas**: cada tanto hay ratones, un ladrón, un cliente enojado o algo roto, y el negocio gana la mitad hasta que se resuelve: en persona (da monedas y fama), pagando o con gerencia. Nunca más de uno nuevo por día ni dos a la vez, y con tres días tranquilos en el medio. Un pedido grande no frena nada: es una oportunidad que dura tres días. En modo creativo no aparecen.
+- **Cuánto rinden**: `SE_PAGA` dice en cuántos días se paga solo un alquiler (26) y un negocio surtido (20). A pleno, con ampliaciones y sueldos, un negocio tarda unos 23. `tests/economia.test.ts` cuida ese equilibrio: si se tocan precios o pagas, correrla.
+- Al vender vuelve el 70 % de lo que se puso. Una casa no se vende ni se alquila con cosas propias adentro.
+- `paquetes/propiedades/catalogo.ts` dice qué edificios se venden, su precio y lo que consumen, por cultura y `id` de plano; `cuentas.ts` tiene las ganancias; `empleados.ts`, los puestos y sueldos; `problemas.ts`, lo que puede pasar y cada cuánto; `escena.ts`, lo que se ve cerca del negocio. Una ciudad nueva sólo necesita su lista en `TIPOS`. Los carteles no son bloques: funcionan en partidas empezadas sin tocar el mundo.
+
+## Trabajos
+
+En cada ciudad cuelga un tablero azul, al lado de la puerta de la taberna. Cada día trae trabajos nuevos, y cada oficio tiene su carrera de 5 niveles (a los 3, 8, 16 y 28 trabajos): subir trae un premio en monedas y trabajos más grandes y mejor pagos.
+
+- **Repartos**: varios paquetes para puertas de la misma ciudad, contra reloj y en cualquier orden. Si sobra tiempo hay propina, hasta la mitad de la paga. Si se acaba, se cobra lo entregado. Cuando el reparto es de un negocio propio, la mitad de la paga entra además en su caja.
+- **Pasajeros**: alguien que quiere ir a otra puerta de la ciudad o, desde el nivel 2, a otro pueblo. Se frena al lado para que suba y otra vez al llegar. Sirve cualquier vehículo con asiento (`pasajero` en `Montura`): bicicleta, moto, avioneta o barco. La paga es fija; la propina baja con los golpes y con la demora.
+- **Recompensas**: un monstruo con nombre en una isla cercana. Aparece al acercarse; si uno se aleja o cae, sigue ahí. Se cobra en el tablero de cualquier ciudad.
+- `paquetes/trabajos/reglas.ts` tiene pagas, tiempos, niveles y a quiénes se busca. El tiempo sale de medir el camino a pie entre las puertas. La carrera viaja entre archipiélagos; los trabajos en curso, no.
+
+## Vehículos
+
+En cada ciudad hay un cartel de venta de vehículos. Lo comprado va a la mochila, se apoya con clic derecho y a golpes se vuelve a guardar. También se pintan.
+
+- **Bicicleta** (150) y **moto** (800): van por tierra, más rápido que corriendo, y suben solas escalones de un bloque.
+- **Avioneta** (2600): despega en pocos metros y vuela más rápido que el barco, hacia donde se mira. Hay que posarla para bajarse.
+- Ninguno se pierde: si cae de una isla o se hunde, vuelve a la mochila. Viajan con quien juega a otros archipiélagos.
+- `paquetes/vehiculos/rodado.ts` tiene velocidades, precios y cómo se mueven, sin nada de dibujo; `dibujo.ts`, los modelos y colores.
+
+## Ropa, mueblería y fama
+
+Para gastar lo que se gana y que se note. En cada ciudad hay una tienda de ropa (cartel bordó) y una mueblería (cartel verde).
+
+- **Ropa**: se prueba antes de pagar, en un retrato de quien juega, y se elige el color. No ocupa lugar en la mochila ni reemplaza a la armadura. Se ve en los brazos; alguna abriga o refresca. Piel, pelo y barba se cambian gratis en la pestaña "Tu cara". En casa, uno se cambia con un ropero o un espejo.
+- **Mueblería**: piano, tocadiscos, ropero, espejo, reloj de pie, globo terráqueo, lámpara, araña de techo y busto. No tienen receta. Todos suman para la nota de la casa.
+- **Fama**: 5 niveles (a los 30, 90, 200 y 400 puntos). Sube con trabajos, propiedades, vehículos, jefes, faros, la casa, la música y la ropa puesta; lo repetido tiene un tope por día. Cada nivel descuenta un 5 % en las tiendas (no en las propiedades), paga un 5 % más por los trabajos y ayuda a caer bien. La gente saluda al pasar, desde el nivel 2 pide autógrafos, y hay prendas y un busto que sólo se venden a gente conocida.
+- `paquetes/ropa/prendas.ts` tiene la lista de prendas, precios y colores; `figura.ts` las dibuja. `paquetes/fama/reglas.ts`, los niveles. Otro paquete suma fama con el evento `fama` y pregunta con `famaDe(j)`.
+- `propiedades/locales.ts` reparte las paredes entre las tiendas. Una nueva va al final de `TIENDAS`, para que las demás no se muden.
+
+## La guardia y el gran golpe
+
+Nadie pega ni lastima en ninguna de las dos cosas. En modo creativo la guardia no sale.
+
+- **La guardia** (`paquetes/guardias`): de 1 a 3 estrellas. Salen a buscar a quien rompe tres cosas de una ciudad en un día (no cuentan la casa propia ni las cosechas) o asusta dos veces a la gente con un vehículo. Son más rápidos que caminando y más lentos que corriendo. Si lo alcanzan, paga una multa (hasta 50 monedas, y nunca más del 20 % de lo que lleva) o barre la plaza; por una sola estrella puede convencerlos, y ayuda ser conocido. Cada 9 segundos sin que lo vean se va una estrella, antes si está agachado o fuera de la ciudad. Cambiarse de ropa donde no miran las borra todas.
+- **El gran golpe** (`paquetes/golpe`): es optativo. Pía Urraca espera cerca de cada taberna y quiere devolver lo que Crispín Grajo no devuelve. Se mira el lugar desde sus lados, se consiguen ganzúas, se elige cómo entrar (en silencio, con uniforme o con cohetes) y se va de noche. Cada guardia tiene pintado en el piso lo que ve. La cerradura son tres trabas que se frenan a tiempo, y errar hace ruido. Paga 220 monedas, 40 más por cada golpe hecho hasta cinco, y un 40 % extra si nadie lo vio. Si la guardia lo alcanza o amanece se pierde la bolsa, pero no lo preparado. Hay que esperar tres días entre uno y otro.
+- No construye nada: usa edificios que ya están, así que sirve en partidas empezadas. `golpe/reglas.ts` elige el edificio, la caja y las rondas (`armarSitio`) y tiene los pagos y la cerradura; `guardias/reglas.ts`, las multas y quién ve a quién. Otro paquete llama a la guardia con `guardiasDe(j)?.alerta(ciudad, estrellas, texto)`.
+
+## La plaza
+
+Cada ciudad tiene un día de mercado y una noche de fiesta por semana de siete días. Cada una va un día corrida de la anterior, así casi siempre hay algo en alguna. Lo de hoy en las ciudades conocidas sale en el cuaderno y en la brújula.
+
+- **Mercado**: tres puestos hasta la tarde. Uno compra tres cosas que ahí faltan y las paga un 25 % más que un pueblo; otro vende comida; el tercero, cosas de la zona y un mueble con un 30 % menos. Lo que venden cuesta más de lo que paga cualquiera: revender no da ganancia.
+- **Fiesta**: música, guirnaldas y, de noche, fuegos. Cada tierra le pone su nombre. En la ronda se enciende un aro por vez alrededor de la plaza; el tiempo sale del camino a pie, y ganarla da un premio por fiesta.
+- **Comentarios**: la gente habla cinco días de lo que hizo quien juega (compras, trabajos, corridas de la guardia, faros, cuevas) y de lo que hay en la plaza. A veces se lo dicen, y a veces se los oye charlar. Del gran golpe hablan, pero nadie sabe quién fue. Nadie habla encima de otro aviso.
+- `paquetes/plaza/reglas.ts` tiene los días, los puestos y la ronda; `charlas.ts`, todas las frases por tema; `escena.ts`, lo que se ve. No cambia ningún bloque: funciona en partidas empezadas. Para que se comente algo nuevo alcanza con sumar un tema y anotarlo en `index.ts`.
+
+## Pareja, convivencia y familia
+
+- **Noviazgo**: «¿Somos novios?» en la rueda, con 3 corazones y 40 de chispa o con 5 corazones. Sólo se le propone casamiento a quien ya es novio o novia, y esa persona no busca pareja en el pueblo. Las parejas de partidas anteriores siguen igual, y pueden festejar su casamiento.
+- **Casamiento**: de día, en el estandarte, con los vecinos de invitados.
+- **Convivencia**: la armonía va de 0 a 100. Cada gesto cuenta una vez por día y cada noche baja un poco; repartir las tareas de la casa la gasta más, a cambio de platos, cosecha, monedas o cuidado de los hijos. Con poca armonía hay roces, que se arreglan hablando. Nadie se va solo ni se pierde vida.
+- **Hijos**: llegan como bebés o se adoptan. Crecen en siete días (dos de bebé), y lo que se les enseña decide su oficio y con qué nivel lo empiezan.
+- `paquetes/hogar/reglas.ts` tiene los números; `encuentros.ts`, la mesa, el casamiento y el paseo; `frases.ts`, lo que dicen. Un gesto o una veta nueva se suma en `reglas.ts`.
+
 ## Misiones
 
 `paquetes/misiones`: lo que piden los pueblos vecinos, a dónde llevan y qué se gana.
@@ -362,13 +557,13 @@ Los de los **cerezos** viven alrededor de un jardín con canales y puentes rojos
 ### Vida en las montañas
 
 - En las tierras altas del anillo que llegan a ser montaña hay **cabras montesas**, un **nido de águila** cerca de la cumbre, **celestita** sobre la roca y, si la ladera da lugar, un **refugio** con fuego, catre y alacena, que sale en el mapa. No todas las tierras altas son montaña: algunas son sólo lomas.
-- **Frío**: desde 12 m sobre el llano te vas enfriando, más de noche, con nieve, en invierno y cuanto más alto. Se ve arriba, junto a los demás números, y en la escarcha del borde. Al 100 % saca medio corazón cada 5 segundos, pero siempre deja uno. En modo creativo no hay.
-- **Con qué se combate**: el fuego (hogar, fogata, farol cálido o lava) a 4 bloques lo saca en unos segundos; un techo lo hace más lento; el gorro, el abrigo y las botas suman 85 % de protección. El farol cálido sirve también en la mano.
+- **Frío**: en lo alto refresca 2° por metro. Las reglas están en [Frío y calor](#frío-y-calor).
+- **Con qué se combate**: la fogata, el farol cálido, un techo y la ropa de lana (gorro, abrigo y botas suman 85 %).
 - **Vellón**: agachado, o con comida en la mano, clic derecho sobre una cabra montés. Con comida da el doble.
 - **Águila**: si te acercás al nido de pie, chilla y se tira. Agachado no te ve. Las plumas vuelven a aparecer, y con una salen 16 flechas.
 - **Piolet**: mantené el clic derecho contra una pared para treparla.
 - **Catre**: se duerme sin fundar un pueblo, y queda como lugar donde reaparecés.
-- Todo está en `src/paquetes/altura/`: `lugares.ts` (qué va dónde), `frio.ts` (reglas), `aguila.ts` (vuelo), `figuras.ts` y `modelos.ts`. La etapa corre última y sólo toca roca pelada; en una partida de antes, donde ya se construyó no aparece nada.
+- Todo está en `src/paquetes/altura/`: `lugares.ts` (qué va dónde), `aguila.ts` (vuelo), `figuras.ts` y `modelos.ts`. La etapa corre última y sólo toca roca pelada; en una partida de antes, donde ya se construyó no aparece nada.
 
 ## Máquinas
 
@@ -378,6 +573,7 @@ Todo está en `paquetes/maquinas`, no toca la generación y anda en partidas emp
 - **Transporte y máquinas** (`taller.ts`): cintas y elevadores mueven los objetos del piso; la tolva baja cosas de a una y la caja guarda 400. Taladro, sierra, prensa y horno sacan lo hecho hacia adelante: a otra pieza o al piso. Si adelante no hay lugar, se traban sin perder nada. El taladro no gasta el suelo que tiene debajo.
 - **Señales** (`senales.ts`): palanca, botón, placa de presión y sensores de luz, de paso y de caja prenden cables, lámparas y puertas, y frenan máquinas, tolvas y embragues. El inversor da señal adelante si atrás no hay, un paso después: con varios se arman relojes y condiciones.
 - **Lo que hace cada máquina** está en `FAENAS` (`faenas.ts`): sumar algo es agregar un renglón. Las que nombran un bloque de un paquete que no está se ignoran.
+- **Ventanas** (`ventana.ts`): la caja y las máquinas se abren arriba de la mochila con `Juego.abrirVentana`. El motor sólo conoce la interfaz `Ventana` (`motor/ventana.ts`): casillas, poner, sacar y barras. Las cantidades de `entra` y `sale` son lo que vale; `orden` sólo recuerda en qué casilla de la caja va cada cosa, y `fuego` es lo que espera para quemarse. Mientras una está abierta el mundo se detiene, menos las máquinas.
 - Al romper una caja o una máquina, lo que tenía adentro queda en el piso. Cada archipiélago guarda las suyas, y sólo andan mientras estás ahí.
 
 ## El Hondo
@@ -427,7 +623,8 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 - Las reglas están en `motor/inventario.ts`. Una casilla nunca queda con cero de algo. `sumar` completa montones y después usa la primera libre; lo que no entra cae a los pies. `lugar(num)` dice cuántos más entran, y del piso se levanta sólo eso.
 - Al abrir una partida de cuando no había límite, lo que no entra queda en `espera` y pasa solo a la mochila a medida que hay lugar.
 - Con la mochila abierta: clic levanta y deja, clic derecho levanta la mitad o deja uno, doble clic junta los iguales, Shift + clic pasa de la mochila a la barra (o se pone una pieza), `1`–`9` cambia lo apuntado con ese lugar y `Q` lo tira. Soltar fuera del panel también tira. *Ordenar* junta y acomoda las 27 y no toca la barra.
-- `miniatura` en un bloque define su forma en la mano, en el piso y en la mochila. Hace falta sólo si no es un cubo ni una herramienta.
+- `miniatura` en un bloque define su forma en la mano, en el piso y en la mochila. Hace falta sólo si no es un cubo ni una herramienta; sin ella, lo que tiene `modelo` se lleva tal cual es, en chico.
+- `pieza()` suaviza sola los cantos de las cajas (`BoxGeometry`) que miden más de `FINA` en todos sus lados. Las más finas quedan como están, para no sumar triángulos que no se notan.
 - `src/render/piezas.ts` tiene las formas para armar modelos: `torno`, `tubo`, `lamina` (hojas y plumas), `tallada` (piedra), `cristal`, `cordon` y `mango`.
 
 ## Crafteo y recetas
@@ -436,6 +633,49 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 - El dibujo de cada receta está en `paquetes/mesa/formas.ts`, con una letra por material. Vale corrido o espejado. Si no hay dibujo, o no lleva lo mismo que pide la receta, vale en cualquier orden. `motor/crafteo.ts` busca cuál corresponde.
 - Si dos recetas se tapan, `tests/crafteo.test.ts` dice cuáles son.
 - El buscador (`src/ui/recetas.ts`) muestra cómo se hace cada cosa y para qué sirve, también en máquinas y al fuego. Clic muestra la receta y clic derecho los usos; `R` y `U` hacen lo mismo con lo que se apunta en la mochila. En creativo, el clic agarra y el clic derecho muestra la receta.
+
+## Aspecto de las ventanas
+
+- Los materiales están como variables al principio de `ui/estilo.css`: tablones con clavos (`--tablero`), madera hundida (`--fondo`), casillas de vidrio color bruma (`--hueco`, `--hundido`), botones (`--boton`) y luz de faro para lo principal o lo elegido (`--luz-faro`). Los estilos de los paquetes (`mapa.css`, `habilidades.css`) usan las mismas. No hay imágenes: la veta se dibuja sola.
+
+## Cofres para guardar
+
+- `paquetes/baules`: el cofre de madera guarda 27 montones por casilla. Dos pegados que miran para el mismo lado forman uno de 54; cada mitad conserva lo suyo, así que al romper una sale sólo eso. `cofre.ts` tiene las reglas, sin dibujo. Son aparte de los cofres de las ruinas (`paquetes/cofres`).
+- Mientras la tapa se mueve, el bloque es la base sola (`baules:abierto-*`) y la tapa es un dibujo aparte. Las tolvas y las cintas lo cargan y lo vacían por `enchufes`.
+
+## Pociones
+
+- `paquetes/pociones`: la mesa mezcla de dos a tres cosas en frascos con agua. Sumar una poción es un renglón en `POCIONES` (`mezclas.ts`), con su pista para el cuaderno; las que nombran algo que no está no aparecen. `caldero.ts` tiene las reglas, sin dibujo.
+- Las mezclas se descubren probando. Lo que ya se sabe y las que salieron turbias viajan con quien juega; lo que hay en cada mesa queda en su archipiélago. El diamante alarga el efecto, sólo en una mezcla conocida.
+- Los efectos por un rato están en `Efectos` (`motor/dotes.ts`, `jugador.efectos`). Dos iguales no se acumulan.
+
+## Museo
+
+- `paquetes/museo`: las colecciones están en `colecciones.ts`. Hay un solo museo, que viaja, y todas las vitrinas lo muestran. Cada premio se da una vez, aunque después se saquen las piezas.
+- Una `Ventana` puede tener botones o solapas (`botones`) y casillas que muestran la sombra de lo que falta (`pide`).
+
+## Gran Faro
+
+Una torre en ruinas, en una isla propia cerca de casa y marcada en el mapa. En la mesa con los planos, al lado de la puerta, se entregan los materiales de cada etapa; con lo último, la torre se levanta sola, capa por capa.
+
+- Son seis etapas: cimientos (Bosque), torre (Prisma), mirador (Hongos), cristalera (Escarcha), techo y jardín (Cerezos) y la gran luz (Volcanes y una estrella caída). Las dos últimas piden viajar a otros archipiélagos.
+- Cada etapa da monedas y experiencia; dos dan además un corazón. Algunas dejan ver más lejos. Al terminar gira la luz, y desde ella, la mesa o cualquier faro encendido se viaja entre faros.
+- `paquetes/granfaro`: `etapas.ts` dice qué se pide y qué se gana, `plano.ts` los bloques de cada etapa y `trazado.ts` dónde va la isla. Se hace última y sólo en el aire. Hay lugares de repuesto: en una partida de antes, si quien juega ya construyó en el primero, la isla se muda a otro.
+- Lo levantado se guarda como cualquier cambio del mundo. Si el juego se cierra a mitad de una etapa, se completa al volver a entrar.
+- Lo que sobresale de una pared le quita la luz del cielo a toda la columna de abajo: por eso el balcón es de pasarela, que tiene `claro`.
+
+## Mar Hondo
+
+Una dimensión entera bajo el agua, una por archipiélago. Reemplaza al Mar Colgante, la isla de agua que flotaba cerca de casa.
+
+- **Entrada**: un brocal de 12 piedras de marea (3 por lado, sin las esquinas) con agua adentro, que se vuelve remolino con la caracola. Se llega siempre a la cúpula de cristal del medio, que tiene aire y el remolino para volver. `remolino.ts` usa las reglas de `brasas/pozo.ts`.
+- **Zonas**, por la altura del fondo: el arrecife (sin equipo), los bosques de algas (desde 30 m de hondo, aprieta) y la fosa (desde 43 m, casi a oscuras, con el barco grande y la anguila). Hay una ciudad hundida con un cuarto seco en lo alto del templo.
+- **Aire**: las burbujas del fondo, las campanas de coral y la cúpula. El aire no se inunda porque sólo está abierto por abajo; si se rompe una pared, entra agua.
+- El traje va en el lugar de la armadura: casco, tanque, cinturón con lámpara y aletas. `traje.ts` dice cuánto da cada pieza y cuánto aprieta la presión.
+- `paquetes/mar`: `plano.ts` hace el mundo, `vida.ts` y `anguila.ts` mueven a los animales (los peces, tortugas y medusas se mudan cerca de quien nada) y `pecera.ts` a los peces de casa.
+- `Mundo.anegado` es para un mundo lleno de agua: no anota en `liquidos` las celdas quietas de adentro, que son cientos de miles. `Mundo.mar` dice a qué altura está la superficie, y `turbia`, en la dimensión, cuánto oscurece cada metro.
+- Un bloque con `enAgua` vive sumergido: su casillero cuenta como agua y al romperlo queda agua.
+- **Partidas de antes**: `trazado.ts` saca lo que quedó suelto de la isla (agua, corales, cofres tocados) la primera vez que se abren. Lo que construyó quien juega queda, y nadie aparece en el aire.
 
 ## Teclas y volumen
 

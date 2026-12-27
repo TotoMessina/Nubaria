@@ -1,8 +1,9 @@
 import './habilidades.css';
 import type { Juego } from '../../motor/juego';
+import { talentosDe } from '../talentos/index';
 import { estadoDe, HABILIDADES, RAMAS, type Grados, type Habilidad } from './ramas';
 
-export interface Datos { grados: Grados; libres: number; parte: number; faltan: number; diamantes: number; pideOlvidar: number }
+export interface Datos { grados: Grados; libres: number; parte: number; faltan: number; monedas: number; pideOlvidar: number }
 interface Acciones { leer(): Datos; aprender(id: string): void; olvidar(): void }
 
 function nodo<K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', ...hijos: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -25,11 +26,18 @@ export class Pantalla {
   private lineas: { de: string; a: string; linea: SVGLineElement }[] = [];
   private elegida = RAMAS[0]!.habilidades[0]!.id;
   private seguro = false;
+  /** Lo que se aprende haciendo, si está ese paquete. */
+  private talentos = nodo('div', 'talentos');
+  private pestanas: HTMLButtonElement[] = [];
 
-  constructor(j: Juego, private a: Acciones) {
+  constructor(private j: Juego, private a: Acciones) {
     const cerrar = boton('×', () => j.ir('juego'), 'cerrar');
     cerrar.setAttribute('aria-label', 'Cerrar');
-    const panel = nodo('div', 'panel', nodo('header', '', nodo('h2', '', 'Habilidades'), this.libres, this.avance), cerrar, nodo('div', 'ramas', ...RAMAS.map((r) => this.rama(r))), this.detalle);
+    const arbol = nodo('div', 'arboles', nodo('div', 'ramas', ...RAMAS.map((r) => this.rama(r))), this.detalle);
+    const ver = (cual: number) => { arbol.hidden = cual === 1; this.talentos.hidden = cual === 0; this.pestanas.forEach((b, i) => b.setAttribute('aria-pressed', String(i === cual))); panel.classList.toggle('en-talentos', cual === 1); };
+    this.pestanas = ['Árbol', 'Talentos'].map((t, i) => boton(t, () => ver(i), 'pestana'));
+    const panel = nodo('div', 'panel', nodo('header', '', nodo('h2', '', 'Habilidades'), ...this.pestanas, this.libres, this.avance), cerrar, arbol, this.talentos);
+    ver(0);
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Habilidades');
     this.detalle.setAttribute('aria-live', 'polite');
@@ -40,7 +48,8 @@ export class Pantalla {
       this.raiz.classList.toggle('on', e === 'habilidades');
       if (e !== 'habilidades') return;
       this.pintar();
-      this.nodos.get(this.elegida)!.focus();
+      this.pintarTalentos();
+      (this.talentos.hidden ? this.nodos.get(this.elegida)! : this.pestanas[1]!).focus();
     });
   }
   private rama({ nombre, color, habilidades }: (typeof RAMAS)[number]): HTMLElement {
@@ -68,6 +77,17 @@ export class Pantalla {
     const s = nodo('section', '', nodo('h3', '', nombre), arbol);
     s.style.setProperty('--suyo', color);
     return s;
+  }
+  private pintarTalentos(): void {
+    const filas = talentosDe(this.j)?.filas() ?? [];
+    for (const b of this.pestanas) b.hidden = !filas.length;
+    this.talentos.replaceChildren(...filas.map((f) => {
+      const barra = nodo('div', 'barra'), s = nodo('section', '', nodo('h3', '', nodo('span', '', f.signo), ` ${f.nombre}`, nodo('b', '', `Nivel ${f.nivel}`)), barra, nodo('p', '', `${f.mejora}.`),
+        nodo('ul', '', ...f.hitos.map((h) => nodo('li', h.tiene ? 'tiene' : '', nodo('b', '', String(h.nivel)), nodo('span', '', h.texto)))), nodo('small', '', f.como));
+      s.style.setProperty('--suyo', f.color);
+      barra.style.setProperty('--parte', String(f.parte));
+      return s;
+    }));
   }
   private elegir(id: string): void {
     if (id === this.elegida) return;
@@ -107,14 +127,14 @@ export class Pantalla {
       : estado === 'cara' ? `Cuesta ${puntos(h.cuesta)} y tenés ${d.libres}.` : sinFin ? '' : `Cuesta ${puntos(h.cuesta)}.`;
     const lado = nodo('div', 'lado', hacer, nodo('small', '', pide));
     if (hay) {
-      const alcanza = sinFin || d.diamantes >= d.pideOlvidar, b = boton(this.seguro ? 'Sí, empezar de nuevo' : 'Repartir de nuevo', () => {
+      const alcanza = sinFin || d.monedas >= d.pideOlvidar, b = boton(this.seguro ? 'Sí, empezar de nuevo' : 'Repartir de nuevo', () => {
         if (this.seguro) this.a.olvidar();
         this.seguro = !this.seguro;
         this.pintar();
         (this.detalle.querySelector<HTMLButtonElement>('.otra') ?? this.nodos.get(h.id)!).focus();
       }, 'otra');
       b.disabled = !alcanza;
-      lado.append(b, nodo('small', '', sinFin ? 'Devuelve todos los puntos.' : `Devuelve todos los puntos. Cuesta ${d.pideOlvidar} diamantes.`));
+      lado.append(b, nodo('small', '', sinFin ? 'Devuelve todos los puntos.' : `Devuelve todos los puntos. Cuesta ${d.pideOlvidar} monedas.`));
     }
     this.detalle.replaceChildren(texto, lado);
   }

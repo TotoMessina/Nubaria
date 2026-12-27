@@ -9,25 +9,25 @@ export default {
     // De madera se hace sin piedra: es el primero, y siempre se puede volver a hacer.
     r.bloque({
       id: 'herramientas:pico-madera', nombre: 'Pico de madera', arriba: '#a98256', lado: '#8b7762', detalle: 'El primero de todos. Saca piedra y carbón',
-      herramienta: { nivel: 1, usos: 60, pica: { dura: 1.8, cristal: 1.4 }, modelo: () => pico('#b08a5c') },
+      herramienta: { nivel: 1, usos: 60, pica: { dura: 1.6, cristal: 1.2 }, modelo: () => pico('#b08a5c') },
     });
     r.receta({ da: 'herramientas:pico-madera', cantidad: 1, pide: { 'base:tronco': 2, 'base:tabla': 3 } });
     r.bloque({
       id: 'herramientas:pala', nombre: 'Pala de piedra', arriba: '#6e7073', lado: '#a98f70', detalle: 'Cava muy rápido tierra, arena y nieve',
-      herramienta: { usos: 130, pica: { blanda: 4.4 }, modelo: () => pala('#8d8c99') },
+      herramienta: { usos: 130, pica: { blanda: 3.4 }, modelo: () => pala('#8d8c99') },
     });
     r.receta({ da: 'herramientas:pala', cantidad: 1, pide: { 'base:tronco': 2, 'base:pizarra': 1 } });
     r.bloque({
-      id: 'herramientas:cincel', nombre: 'Pico de piedra', arriba: '#6e7073', lado: '#a98f70', detalle: 'Saca también cobre, hierro, cuarzo y los diamantes que asoman',
+      id: 'herramientas:cincel', nombre: 'Pico de piedra', arriba: '#6e7073', lado: '#a98f70', detalle: 'Saca también cobre, hierro y cuarzo. Con ese hierro se hace el pico que sigue',
       herramienta: {
-        nivel: 2, pica: { dura: 3, cristal: 2.2 },
+        nivel: 2, pica: { dura: 2.2, cristal: 1.7 },
         modelo: () => pico('#8d8c99'),
       },
     });
     r.bloque({
       id: 'herramientas:garra', nombre: 'Hacha de piedra', arriba: '#6e7073', lado: '#a98f70', detalle: 'Corta rápido madera, hojas y tierra',
       herramienta: {
-        pica: { blanda: 2.6, madera: 3 },
+        pica: { blanda: 2.1, madera: 2.4 },
         modelo: () => hacha('#8d8c99'),
       },
     });

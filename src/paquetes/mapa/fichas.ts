@@ -5,7 +5,7 @@ import type { Ficha, Vec3 } from '../../motor/tipos';
 
 /** Metros a los que se reconoce un animal, y cuánto hay que estar mirándolo (1 es justo al centro). */
 const DE_LEJOS = 14, DE_FRENTE = 0.72;
-const ORDEN = ['Islas', 'Animales', 'Huerta', 'Peces', 'Cocina'];
+const ORDEN = ['Islas', 'Animales', 'Huerta', 'Peces', 'Mar', 'Cocina', 'Pociones'];
 const idBioma = (id: string) => `isla:${id}`;
 
 /** Todas las páginas del cuaderno: las de los paquetes y una por bioma. */

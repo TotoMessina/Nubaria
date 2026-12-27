@@ -1,0 +1,4 @@
+#anguila { position: fixed; left: 50%; top: 192px; transform: translateX(-50%); width: min(420px, 70vw); text-align: center; pointer-events: none; z-index: 6; color: var(--papel); text-shadow: 0 1px 3px #1d1a38, 0 0 5px #1d1a38cc; font-size: 14px; }
+#anguila[hidden] { display: none; }
+#anguila div { height: 12px; margin-top: 5px; border: 2px solid var(--oscura); border-radius: 6px; background: #123039; overflow: hidden; }
+#anguila i { display: block; height: 100%; background: linear-gradient(#46c9a9, #1f7f78); transition: width .2s; }

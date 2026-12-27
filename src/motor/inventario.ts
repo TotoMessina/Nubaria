@@ -58,7 +58,7 @@ export class Inventario {
   }
   cuentaDe(id: string): number { return this.cuenta(this.registro.num(id)); }
   /** Cuántos entran en una casilla. */
-  tope(n: number): number { const b = this.registro.bloques[n]; return b?.herramienta || b?.equipo ? 1 : MONTON; }
+  tope(n: number): number { const b = this.registro.bloques[n]; return b?.herramienta || b?.equipo ? 1 : b?.monton ?? MONTON; }
   /** Cuántos más entran en total. */
   lugar(n: number): number {
     const t = this.tope(n);
@@ -107,13 +107,20 @@ export class Inventario {
       if (c.num !== n) continue;
       const va = this.quitar(c, k);
       k -= va.k;
-      if (aparte && va.gasto) this.aparte.set(n, [...(this.aparte.get(n) ?? []), va.gasto]);
+      if (aparte) this.apartar(n, va.gasto);
     }
     this.cambio();
     return true;
   }
   /** Como `gastar`, para lo que se guarda en algún lado y puede volver: no pierde su desgaste. */
   guardar(n: number, k = 1): boolean { return this.gastar(n, k, true); }
+  /** Anota el desgaste de algo que se guardó en otro lado, y lo recupera al volver. */
+  apartar(n: number, gasto: number): void { if (gasto && !this.sinFin) this.aparte.set(n, [...(this.aparte.get(n) ?? []), gasto]); }
+  recuperar(n: number): number {
+    const l = this.aparte.get(n), gasto = l?.pop() ?? 0;
+    if (l && !l.length) this.aparte.delete(n);
+    return gasto;
+  }
   /** Saca de una casilla hasta `k`, con el desgaste que tenga. */
   sacar(lugar: number, k = Infinity): Casilla {
     const c = this.casillas[lugar]!, va = this.sinFin && c.num ? { ...c, k: 1 } : this.quitar(c, k);

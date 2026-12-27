@@ -1,0 +1,8 @@
+#estrellas { position: absolute; right: 24px; top: 200px; padding: 4px 12px 6px; border: 2px solid var(--oscura); border-radius: 10px; background: #3a271bd9; color: var(--papel); text-align: center; pointer-events: none; }
+#estrellas[hidden] { display: none; }
+#estrellas b { display: block; font-size: 26px; line-height: 1.1; letter-spacing: 3px; color: #ffcf4a; }
+#estrellas i { font-style: normal; color: #21150e; }
+#estrellas span { display: block; min-width: 116px; font-size: 14px; font-variant-numeric: tabular-nums; }
+#estrellas.oculto b { animation: estrellas 0.9s steps(2, jump-none) infinite; }
+@keyframes estrellas { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { #estrellas.oculto b { animation: none; opacity: 0.7; } }

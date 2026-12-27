@@ -10,14 +10,14 @@ export default {
   instalar(r) {
     r.bloque({ id: 'volcan:ceniza', nombre: 'Ceniza', detalle: 'Tierra volcánica. Se puede sembrar encima', arriba: '#625c5a', lado: '#59534f', textura: 'arena', dureza: 0.3, amortigua: 0.2 });
     r.bloque({ id: 'volcan:basalto', nombre: 'Basalto', detalle: 'Piedra oscura y firme', pisada: 'dura', pide: 1, arriba: '#4a4a50', lado: '#434349', textura: 'roca', dureza: 1.2 });
-    r.bloque({ id: 'volcan:obsidiana', nombre: 'Obsidiana', detalle: 'Vidrio de volcán. Con ella se hace el mejor pico', pisada: 'cristal', pide: 3, arriba: '#3a2f4c', lado: '#332a44', textura: 'cristal', dureza: 2.6, brillo: 0.05 });
+    r.bloque({ id: 'volcan:obsidiana', nombre: 'Obsidiana', detalle: 'Sale al echar agua sobre lava quieta. Con ella se hace el mejor pico', pisada: 'cristal', pide: 3, arriba: '#3a2f4c', lado: '#332a44', textura: 'cristal', dureza: 2.6, brillo: 0.05 });
     r.bloque({ id: 'volcan:magma', nombre: 'Bloque de magma', detalle: 'Roca al rojo. Alumbra', pisada: 'dura', pide: 1, arriba: '#ff8a3c', lado: '#e2632a', textura: 'roca', dureza: 1, brillo: 0.9, luz: { color: [1, 0.45, 0.15], radio: 9 } });
     r.bloque({
-      id: 'volcan:pico', nombre: 'Pico de obsidiana', arriba: '#3a2f4c', lado: '#a98f70', detalle: 'El más rápido para piedra, minerales y cristales',
-      herramienta: { nivel: 4, pica: { dura: 6, cristal: 4.5 }, modelo: () => pico('#4b3d63') },
+      id: 'volcan:pico', nombre: 'Pico de obsidiana', arriba: '#3a2f4c', lado: '#a98f70', detalle: 'Más rápido que el de hierro para piedra, minerales y cristales',
+      herramienta: { nivel: 4, pica: { dura: 3.8, cristal: 2.9 }, modelo: () => pico('#4b3d63') },
     });
     r.receta({ da: 'volcan:pico', cantidad: 1, pide: { 'base:tronco': 2, 'volcan:obsidiana': 3 } });
-    r.bioma({ id: 'volcan', nombre: 'Tierra de Volcanes', desde: 2, peso: 2, aire: '#ffb27a', precipitacion: { nombre: 'Lluvia de ceniza', color: '#8d8683', caida: 1.8, tamano: 0.12 }, suelo: { cima: 'volcan:ceniza', relleno: 'volcan:ceniza', fondo: 'volcan:basalto' }, decorar });
+    r.bioma({ id: 'volcan', nombre: 'Tierra de Volcanes', desde: 2, peso: 2, aire: '#ffb27a', grados: 31, precipitacion: { nombre: 'Lluvia de ceniza', color: '#8d8683', caida: 1.8, tamano: 0.12 }, suelo: { cima: 'volcan:ceniza', relleno: 'volcan:ceniza', fondo: 'volcan:basalto' }, decorar });
   },
 } satisfies Paquete;
 

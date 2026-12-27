@@ -6,6 +6,7 @@ import type { Vec3 } from '../../motor/tipos';
 
 const AVISO = 1.4, VISIBLE = 0.28, RADIO = 2.6, DANO = 4;
 const LEJOS = 30, ATRAE = 16;
+const CUARZO = 'prisma:cristal';
 export const PARARRAYOS = 'clima:pararrayos';
 
 const alAire = (m: Mundo, [x, y, z]: Vec3) => {
@@ -57,6 +58,7 @@ export class Rayo {
     return false;
   }
 
+  /** El suelo donde cayó se funde y queda un cuarzo. */
   private caer(j: Juego): void {
     const [x, y, z] = this.bloque, p = j.jugador.pos, dx = p[0] - x - 0.5, dz = p[2] - z - 0.5, d = Math.hypot(dx, dz, p[1] - y - 1);
     this.marca.visible = false;
@@ -66,7 +68,7 @@ export class Rayo {
     j.render.particulas.estallar([x, y + 1, z], { arriba: '#fff6d6', lado: '#a5fff0' }, 40);
     // Sólo cambia suelo natural: nunca toca lo construido.
     const suelo = j.registro.bloques[j.mundo.get(x, y, z)]?.id;
-    if (y < 62 && !j.mundo.get(x, y + 1, z) && j.registro.biomas.some((b) => b.suelo.cima === suelo) && !j.jugador.ocupa([x, y + 1, z])) j.ponerBloque([x, y + 1, z], 'base:esquirla');
+    if (j.registro.existe(CUARZO) && y < 62 && !j.mundo.get(x, y + 1, z) && j.registro.biomas.some((b) => b.suelo.cima === suelo) && !j.jugador.ocupa([x, y + 1, z])) j.ponerBloque([x, y + 1, z], CUARZO);
     if (d < RADIO && alAire(j.mundo, p)) {
       const l = Math.hypot(dx, dz) || 1;
       j.herir(DANO, 'Te alcanzó un rayo.', { empuje: [(dx / l) * 6, 5, (dz / l) * 6] });

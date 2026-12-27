@@ -47,7 +47,11 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Hacer amigos.** Clic derecho sobre alguien que ya conozcas abre la rueda: charlar, contar un chiste, elogiar, escuchar, jugar, abrazar o regalar. No repitas siempre lo mismo.
 - **Encargos de Tila, Ormo, Pipa y Lirio.** Viven en islas distintas. Hablales y cumplí lo que piden: dan corazones de vida, un manto para planear y más.
 - **Viajar acompañado.** A un vecino con 2 corazones podés pedirle que viaje con vos: explora, construye o pelea. Hasta tres a la vez.
-- **Casarte y tener familia.** Con 5 corazones de amistad y un anillo (4 × mineral de oro + 1 × diamante), elegí «Proponerle compartir la vida». Después se puede agrandar la familia.
+- **Ponerte de novio o novia.** Con un vecino de tu pueblo: coqueteá desde la rueda y salgan en citas. Con 3 corazones y bastante chispa, o con 5 corazones, elegí «¿Somos novios?».
+- **Casarte.** Con 5 corazones, un anillo (4 × mineral de oro + 1 × diamante) y otra cama en tu casa, charlá con tu novio o novia y elegí «Proponerle compartir la vida». Después, de día, desde «Nosotros» se organiza el casamiento en el estandarte.
+- **Convivir.** En la rueda de tu pareja, «Nosotros»: reparto de tareas, comidas en familia y hablar cuando algo anda mal. Un gesto por día alcanza para estar bien. Si se cocina, cada mañana hay un plato en la mesa.
+- **Tener o adoptar hijos.** Hace falta una cama libre en tu casa. En pareja, charlando: «Agrandar la familia». Sin pareja, usá un diario (2 × tabla de madera + 1 × hojas) y elegí «Adoptar».
+- **Criar.** En su rueda, «Pasar un rato»: leer, construir, correr o cantar, dos cosas por día, y salir de paseo. Lo que más le enseñes decide su oficio y qué tan bien lo hace al crecer.
 - **Invitar a comer, a una cita o a una fiesta.** A comer y a una cita se invita desde la rueda. La fiesta, desde el libro de visitas: de día, con una casa linda, dos vecinos y una porción de comida por invitado.
 - **Cumplir deseos y sueños.** J muestra los tres deseos de hoy y te deja elegir un sueño grande, con premios que quedan para siempre.
 - **Cambiar cómo sos.** C abre tu cara, tu nombre, tu ropa y tu forma de ser.

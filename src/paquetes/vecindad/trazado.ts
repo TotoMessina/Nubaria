@@ -171,9 +171,9 @@ export function instalar(m: Mundo, p: Poblado): void {
 }
 /** Deja el lugar como era, sin tocar lo que ya se cambió. */
 export function quitar(m: Mundo, p: Poblado): void { for (const [i, num] of p.antes) if (!m.cambios.has(i)) m.cambiar(...m.posicion(i), num); }
-/** Vuelve a poner lo que falta de sus casas. Devuelve cuánto arregló. */
-export function reparar(m: Mundo, p: Poblado): number {
+/** Vuelve a poner lo que falta de sus casas, menos en las que son de quien juega. Devuelve cuánto arregló. */
+export function reparar(m: Mundo, p: Poblado, ajeno: ((p: Vec3) => boolean) | null = null): number {
   let n = 0;
-  for (const [i, num] of p.obra) if (num && !m.celdas[i]) { m.cambiar(...m.posicion(i), num); m.cambios.delete(i); n++; }
+  for (const [i, num] of p.obra) if (num && !m.celdas[i] && !ajeno?.(m.posicion(i))) { m.cambiar(...m.posicion(i), num); m.cambios.delete(i); n++; }
   return n;
 }

@@ -22,6 +22,7 @@ export const enAnillo = (x: number, z: number): boolean => !enZona(ZONA_VIEJA, x
 /** Trozo que contiene una columna, y la esquina de un trozo. */
 export const trozoEn = (x: number, z: number): number => Math.floor((x - DESDE) / TROZO) + TROZOS * Math.floor((z - DESDE) / TROZO);
 export const esquina = (k: number): [x: number, z: number] => [DESDE + (k % TROZOS) * TROZO, DESDE + Math.floor(k / TROZOS) * TROZO];
+const SEIS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const;
 /** Radio desde el que una luz protege y cura. Las esquirlas sueltas no llegan. */
 export const LUZ_FUERTE = 8;
 export interface Luz { pos: Vec3; color: Vec3; radio: number }
@@ -47,6 +48,12 @@ export class Mundo {
   readonly cauces = new Map<number, Cauce>();
   /** Bloques que dan agua a los canales que tienen pegados, como una bomba andando. Los lleva quien los hace andar; al cambiar uno hay que sumarlo a `alterados`. */
   readonly surtidores = new Map<number, DefLiquido>();
+  /** Un mar hondo: adentro el agua está a presión, así que llena también lo que tiene un techo, como un barco hundido. */
+  mar: { x: number; z: number; radio: number; nivel: number } | null = null;
+  /** Una dimensión con techo de punta a punta: la luz es pareja y no viene del cielo. */
+  techado = false;
+  /** Un mundo lleno de agua: no se anotan en `liquidos` las celdas quietas rodeadas de agua o de piedra, porque son más de un millón y ni corren ni se ven. */
+  anegado = false;
   /** Lo que cambió respecto del mundo generado. */
   readonly cambios = new Map<number, number>();
   readonly sucios = new Set<number>();
@@ -67,6 +74,10 @@ export class Mundo {
   /** Su forma, si no es un cubo entero ni tiene modelo propio. */
   forma(x: number, y: number, z: number): DefForma | undefined { return this.registro.formas[this.get(x, y, z)]; }
   liquido(x: number, y: number, z: number): Nivel | undefined { return this.registro.niveles[this.get(x, y, z)]; }
+  /** ¿Es agua quieta de ese mar, por debajo de la superficie? */
+  hundido(x: number, y: number, z: number): boolean { const s = this.mar; return !!s && y < s.nivel && Math.hypot(x - s.x, z - s.z) <= s.radio && this.liquido(x, y, z)?.clase === 'fuente'; }
+  /** Sólo líquido, sin nada que viva adentro: se puede construir encima. */
+  soloLiquido(x: number, y: number, z: number): boolean { return !!this.registro.bloques[this.get(x, y, z)]?.liquido; }
   canal(x: number, y: number, z: number): DefCanal | undefined { return this.registro.bloques[this.get(x, y, z)]?.canal; }
   posicion(i: number): Vec3 { return [DESDE + (i % ANCHO), Math.floor(i / (ANCHO * ANCHO)), DESDE + (Math.floor(i / ANCHO) % ANCHO)]; }
 
@@ -112,6 +123,8 @@ export class Mundo {
   private mojar(i: number, x: number, y: number, z: number): void {
     this.alterados.add(i);
     // El alto y la luz de cada celda dependen de las de al lado.
+    // Lo que era de adentro ahora puede quedar a la vista, o al revés.
+    if (this.anegado) for (const [dx, dy, dz] of SEIS) { const a = x + dx, b = y + dy, c = z + dz; if (this.dentro(a, b, c)) this.anotar(this.indice(a, b, c), a, b, c); }
     if (!this.liquidos.size) { this.liquidosSucios.add(trozoEn(x, z)); return; }
     for (const [dx, dz] of [[1, 0], [0, 1]] as const) if (this.liquido(x + dx, y, z + dz)) this.iluminar(this.indice(x + dx, y, z + dz), x + dx, y, z + dz);
     for (const dx of [-1, 1]) for (const dz of [-1, 1]) if (this.dentro(x + dx, 0, z + dz)) this.liquidosSucios.add(trozoEn(x + dx, z + dz));
@@ -126,8 +139,17 @@ export class Mundo {
     let c = y;
     const { solidos, claros } = this.registro;
     while (c >= 0 && (!solidos[this.celdas[this.indice(x, c, z)]!] || claros[this.celdas[this.indice(x, c, z)]!])) c--;
-    this.cielo[this.columna(x, z)] = c;
+    this.cielo[this.columna(x, z)] = this.techado ? -1 : c;
     return y;
+  }
+
+  /** Lo que se ve desde arriba en el mapa. Con techo, el piso más alto que tenga aire encima. */
+  vista(x: number, z: number): number {
+    let y = this.techo[this.columna(x, z)]!;
+    if (!this.techado || y < 0) return y;
+    while (y > 0 && this.solido(x, y, z)) y--;
+    while (y > 0 && !this.solido(x, y, z)) y--;
+    return y || this.techo[this.columna(x, z)]!;
   }
 
   /** Recalcula alturas y luces de todo el mundo y marca todo para dibujar. */
@@ -144,15 +166,19 @@ export class Mundo {
     for (let k = 0; k < TROZOS * TROZOS; k++) { this.sucios.add(k); this.liquidosSucios.add(k); }
   }
 
+  private anotar(i: number, x: number, y: number, z: number): void {
+    const num = this.celdas[i]!, nivel = this.registro.niveles[num];
+    if (nivel && !(this.anegado && nivel.clase === 'fuente' && SEIS.every(([dx, dy, dz]) => { const a = x + dx, b = y + dy, c = z + dz; return !this.dentro(a, b, c) || this.liquido(a, b, c)?.clase === 'fuente' || this.cubo(a, b, c); }))) this.liquidos.set(i, num); else this.liquidos.delete(i);
+  }
   private iluminar(i: number, x: number, y: number, z: number): void {
     const num = this.celdas[i]!;
-    const nivel = this.registro.niveles[num];
-    if (nivel) this.liquidos.set(i, num); else this.liquidos.delete(i);
-    if (num && !nivel && !this.registro.cubos[num] && !this.registro.formas[num]) { this.sueltos.set(i, num); this.versionSueltos++; }
+    const nivel = this.registro.niveles[num], puro = nivel && this.registro.bloques[num]!.liquido;
+    this.anotar(i, x, y, z);
+    if (num && !puro && !this.registro.cubos[num] && !this.registro.formas[num]) { this.sueltos.set(i, num); this.versionSueltos++; }
     else if (this.sueltos.delete(i)) this.versionSueltos++;
     const luz = this.registro.bloques[this.celdas[i]!]?.luz;
     // Un charco que alumbra lo hace desde sus esquinas: una luz por celda taparía a todas las demás.
-    const repetida = nivel && (this.liquido(x - 1, y, z)?.def === nivel.def || this.liquido(x, y, z - 1)?.def === nivel.def || nivel.clase === 'cae');
+    const repetida = puro && nivel && (this.liquido(x - 1, y, z)?.def === nivel.def || this.liquido(x, y, z - 1)?.def === nivel.def || nivel.clase === 'cae');
     this.luces.delete(i);
     this.fuertes.delete(i);
     if (!luz || repetida) return;

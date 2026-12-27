@@ -18,12 +18,12 @@ export interface Faena extends Labor { /** Cuando lo termina, con lo que usó ya
 export const LABORES: Record<string, Labor> = {
   huerta: { cada: 38, hace: [{ 'jardin:baya': 1 }, { 'jardin:nabo': 1 }, { 'jardin:baya': 1 }] },
   pesca: { cada: 50, hace: [{ 'pesca:brumina': 1 }] },
-  cantera: { cada: 32, hace: [{ 'base:pizarra': 2 }, { 'base:arcilla': 2 }, { 'base:arcilla': 2 }, { 'base:esquirla': 1 }] },
+  cantera: { cada: 32, hace: [{ 'base:pizarra': 2 }, { 'base:arcilla': 2 }, { 'base:arcilla': 2 }, { 'maquinas:carbon': 2 }] },
   carpinteria: { cada: 40, hace: [{ 'base:tabla': 3 }, { 'base:tronco': 2 }] },
   telar: { cada: 45, hace: [{ 'base:nubita': 1 }] },
   cocina: { cada: 55, hace: [{ 'pesca:guiso': 1 }], usa: { 'pesca:brumina': 1, 'jardin:baya': 1 } },
   obra: { cada: 40, hace: [{ 'base:ladrillo': 4 }], usa: { 'base:arcilla': 3 } },
-  faroles: { cada: 60, hace: [{ 'base:lampara': 2 }], usa: { 'base:esquirla': 1, 'base:pizarra': 1 } },
+  faroles: { cada: 60, hace: [{ 'base:lampara': 2 }], usa: { 'maquinas:carbon': 1, 'base:pizarra': 1 } },
   molino: { cada: 40, hace: [{ 'molienda:harina': 4 }], usa: { 'jardin:trigo': 2 } },
   // Lo que carga depende de los encargos: se lo da el paquete del puerto.
   bote: { cada: 12, hace: [{}], necesita: 'puerto:mercado', dice: 'Trabajo en los botes: saco del almacén lo que encargan en el puerto y lo cargo.' },
@@ -40,7 +40,7 @@ export const COMIDA: Cosas = { 'jardin:baya': 1, 'jardin:nabo': 1, 'pesca:brumin
 
 /** Lo que paga el mercado: tantos soles por cada lote. Lo que no está acá no se compra ni entra en el almacén. */
 export const PRECIOS: Record<string, readonly [lote: number, soles: number]> = {
-  'base:tronco': [3, 1], 'base:tabla': [3, 1], 'base:pizarra': [3, 1], 'base:arcilla': [3, 1], 'base:ladrillo': [2, 1], 'base:nubita': [1, 1], 'base:esquirla': [1, 2], 'base:lampara': [1, 2],
+  'base:tronco': [3, 1], 'base:tabla': [3, 1], 'base:pizarra': [3, 1], 'base:arcilla': [3, 1], 'base:ladrillo': [2, 1], 'base:nubita': [1, 1], 'base:esquirla': [1, 40], 'base:lampara': [1, 2],
   'jardin:baya': [1, 1], 'jardin:nabo': [1, 1], 'jardin:soplo': [1, 1], 'jardin:compota': [1, 4], 'jardin:trigo': [2, 1], 'jardin:papa': [1, 1], 'cocina:pan': [1, 3], 'fauna:huevo': [1, 1], 'fauna:tortilla': [1, 4],
   'pesca:brumina': [1, 2], 'pesca:farolito': [1, 3], 'pesca:guiso': [1, 5], 'pesca:manta': [1, 6], 'pesca:cometa': [1, 10], 'pesca:luna': [1, 15],
   'prisma:cristal': [1, 2], 'escarcha:hielo': [2, 1], 'hongos:espora': [1, 2], 'cuevas:cristal': [1, 2],
@@ -54,7 +54,7 @@ export const PRECIOS: Record<string, readonly [lote: number, soles: number]> = {
 /** Lo que puede traer el mercader. `seguido` es qué tan a menudo aparece. */
 const SURTIDO: { da: [id: string, cantidad: number]; soles: number; seguido: number }[] = [
   { da: ['jardin:semilla-nabo', 3], soles: 5, seguido: 3 }, { da: ['jardin:semilla-soplo', 3], soles: 5, seguido: 2 }, { da: ['base:ladrillo', 12], soles: 9, seguido: 2 },
-  { da: ['base:esquirla', 3], soles: 9, seguido: 3 }, { da: ['prisma:cristal', 3], soles: 10, seguido: 2 }, { da: ['escarcha:hielo', 8], soles: 8, seguido: 2 },
+  { da: ['base:esquirla', 1], soles: 90, seguido: 1 }, { da: ['prisma:cristal', 3], soles: 10, seguido: 2 }, { da: ['escarcha:hielo', 8], soles: 8, seguido: 2 },
   { da: ['cuevas:farol', 1], soles: 12, seguido: 2 }, { da: ['noches:lucero', 1], soles: 30, seguido: 1 }, { da: ['cofres:engranaje', 1], soles: 40, seguido: 2 }, { da: ['cofres:latido', 1], soles: 150, seguido: 1 },
 ];
 const OFERTAS = 4, PEDIDOS = 3, PLAZO = 3;

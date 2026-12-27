@@ -1,0 +1,35 @@
+import type { Juego } from '../../motor/juego';
+import type { Reaccion, Vec3 } from '../../motor/tipos';
+import { CULTURAS } from '../ciudades';
+import type { Ciudad } from '../ciudades/tipos';
+import { Andador } from '../propiedades/escena';
+import { FiguraPoblador, type Visible } from '../pueblo/figura';
+import { alguienNuevo } from '../pueblo/gente';
+
+type Quien = { -readonly [k in keyof Visible]: Visible[k] } & { cuerpo: { pos: Vec3; rumbo: number } };
+
+/** Uno de la guardia: camina por donde le digan, vestido como en su ciudad. */
+export class Guardia {
+  readonly a: Andador;
+  private readonly visible: Quien;
+  private readonly figura: FiguraPoblador;
+  constructor(private j: Juego, c: Ciudad, readonly semilla: number, pos: Vec3) {
+    const cultura = CULTURAS[c.cultura]!, roles = cultura.roles.filter((r) => r.vela), rol = roles[semilla % roles.length] ?? cultura.roles[0]!;
+    this.a = new Andador([...pos]);
+    this.visible = { datos: { ...alguienNuevo([], semilla % 997, pos, () => 0), semilla }, cuerpo: { pos: this.a.pos, rumbo: 0 } as Quien['cuerpo'], animo: 'quieto', rapidez: 0 };
+    this.figura = new FiguraPoblador(this.visible, cultura.aspecto(rol, semilla));
+    j.render.objetos.add(this.figura.objeto);
+  }
+  get pos(): Vec3 { return this.a.pos; }
+  get rumbo(): number { return this.a.rumbo; }
+  mirar(p: Readonly<Vec3>): void { this.a.rumbo = Math.atan2(p[0] - this.pos[0], p[2] - this.pos[2]); }
+  reaccionar(r: Reaccion): void { this.figura.reaccionar(r); }
+  /** `atento`: gira la cabeza hacia quien juega cuando está cerca. */
+  actualizar(dt: number, rapidez: number, atento: boolean): void {
+    this.a.avanzar(dt, rapidez);
+    const v = this.visible;
+    v.cuerpo.pos = this.a.pos; v.cuerpo.rumbo = this.a.rumbo; v.rapidez = this.a.rapidez;
+    this.figura.actualizar(v, atento ? this.j.jugador.ojos : [1e4, 0, 1e4], this.j.esNoche, dt);
+  }
+  liberar(): void { this.j.render.objetos.remove(this.figura.objeto); this.figura.liberar(); }
+}

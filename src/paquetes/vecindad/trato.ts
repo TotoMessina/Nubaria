@@ -7,8 +7,8 @@ import type { Gente } from './gentes';
 export const VENDE_ARTE = 2, ABRE_RUTA = 3, MANDA_DOBLE = 4;
 /** Puntos de amistad por saludar una vez al día, por cambio, por encargo cumplido, y los que se pierden al romperles algo. */
 export const SALUDO = 4, CAMBIO = 4, ENCARGO = 12, ROTURA = 3;
-/** Lo que cuesta cada pieza de su arte, y cuántas hacen por día. */
-export const PRECIO_ARTE = 10, ARTE_POR_DIA = 2;
+/** Lo que cuesta cada pieza de su arte, un mapa del tesoro, y cuántas hacen por día. */
+export const PRECIO_ARTE = 10, PRECIO_MAPA = 14, ARTE_POR_DIA = 2;
 const TRUEQUES = 3, PLAZO = 3, PRIMA = 1.7, GUSTA = 1.25;
 /** Lo que recibís por cada 1 que entregás, según los corazones. El tope queda debajo de lo que recarga el mercader. */
 const RINDE = 0.85, RINDE_MAS = 0.11;

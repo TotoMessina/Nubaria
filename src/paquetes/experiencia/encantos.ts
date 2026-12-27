@@ -1,8 +1,8 @@
 import type { Golpe, Herramienta, Pisada } from '../../motor/tipos';
 
 export const CANA = 'pesca:cana';
-/** Lo que cuesta cada grado, en niveles y en diamantes, y los estantes con libros que tiene que haber cerca de la mesa. */
-export const NIVELES = [2, 4, 7, 11, 16] as const, DIAMANTES = [1, 2, 3, 4, 5] as const, ESTANTES = [0, 0, 2, 4, 7] as const;
+/** Lo que cuesta cada grado, en niveles y en monedas, y los estantes con libros que tiene que haber cerca de la mesa. */
+export const NIVELES = [2, 4, 7, 11, 16] as const, MONEDAS = [10, 20, 35, 50, 80] as const, ESTANTES = [0, 0, 2, 4, 7] as const;
 /** Lo que suma cada grado. */
 const MAS_RAPIDO = 0.35, MAS_EMPUJE = 0.7, MAS_HIELO = 0.8;
 
@@ -34,7 +34,7 @@ export const ENCANTOS: readonly Encanto[] = [
   { id: 'empuje', nombre: 'Empuje', max: 2, detalle: 'Los golpes mandan más lejos', va: pega, aplicar: (h, g) => golpe(h, { empuje: (h.golpe?.empuje ?? 1) + MAS_EMPUJE * g }) },
   { id: 'hielo', nombre: 'Aspecto helado', max: 2, detalle: 'Los golpes congelan un momento', va: pega, aplicar: (h, g) => golpe(h, { congela: (h.golpe?.congela ?? 0) + MAS_HIELO * g }) },
   { id: 'arrasador', nombre: 'Filo arrasador', max: 3, detalle: 'También pega a los que estén al lado', va: pega, aplicar: (h, g) => ({ barrido: Math.max(h.barrido ?? 0, 1.5) + g * 0.7 }) },
-  { id: 'botin', nombre: 'Botín', max: 3, detalle: 'Las criaturas vencidas a veces dejan un diamante más', va: pega },
+  { id: 'botin', nombre: 'Botín', max: 3, detalle: 'Las criaturas vencidas a veces dejan 5 monedas más', va: pega },
   { id: 'atraccion', nombre: 'Atracción', max: 3, detalle: 'Los peces pican antes', va: (_, id) => id === CANA },
   { id: 'suerte', nombre: 'Suerte marina', max: 3, detalle: 'Los tesoros tardan menos en salir', va: (_, id) => id === CANA },
 ];

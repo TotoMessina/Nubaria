@@ -17,7 +17,7 @@ interface Datos { libro: Libro | null; puestos: Guardado[]; /** Sólo si no hay 
 const QUIENES = ['Una posada de la bruma', 'Un barco de paso', 'La gente de las islas altas', 'Un taller de faroleros'];
 /** Metros a los que se ven los encargos en pantalla y se oyen las monedas. */
 const CERCA = 14;
-const DORADO = '#f0c65a', soles = (n: number) => `${n} ${n === 1 ? 'sol' : 'soles'}`;
+const DORADO = '#f0c65a', soles = (n: number) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
 
 /** Un mercado al que le llegan las cosas en bote. Las reglas están en `trato.ts`; los soles son los del pueblo. */
 export default {
@@ -84,7 +84,7 @@ export default {
 
     const abrir = (j: Juego, p: Puesto): void => {
       type Opcion = Dialogo['opciones'][number];
-      const inv = j.inventario, vive = () => en(p.pos) === p, pago = (n: number): Pieza => ({ signo: '●', color: DORADO, que: n === 1 ? 'sol' : 'soles', cantidad: n });
+      const inv = j.inventario, vive = () => en(p.pos) === p, pago = (n: number): Pieza => ({ signo: '●', color: DORADO, que: n === 1 ? 'moneda' : 'monedas', cantidad: n });
       const decir = (parrafos: string[], opciones: Opcion[], tratos: Dialogo['tratos'] = []) => j.hablar({ nombre: 'Mercado del puerto', color: '#7fb4d0', parrafos, opciones, tratos });
       const detalle = (e: Encargo) => `${e.quien} encargó ${e.pide} × ${nombre(e.id)}. Van ${e.van}. ${e.van ? 'Te esperan.' : e.dias > 1 ? `Quedan ${e.dias} días.` : 'Es el último día.'}`;
       const inicio = (): void => {

@@ -4,6 +4,7 @@ import { Jugador, type Intencion } from '../src/motor/jugador';
 import { Mundo, trozoEn } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import { paquetes } from '../src/paquetes';
+import { VENTA } from '../src/paquetes/muebleria/index';
 import { Asiento } from '../src/paquetes/muebles/asiento';
 import { rumboFrente, rumboSilla, rumboVentana } from '../src/paquetes/muebles/rumbos';
 import { BYTES, mallar } from '../src/render/mallador';
@@ -92,16 +93,19 @@ it('los faroles y el hogar protegen como una lámpara', () => {
   }
 });
 
-it('todos se pueden fabricar, entran en su celda y son livianos', () => {
-  expect(muebles.length).toBe(11);
+it('se fabrican o se compran, entran en su celda y son livianos', () => {
+  // Los de la mueblería no tienen receta, y algunos son altos como una persona.
+  const seCompra = (id: string) => VENTA.some((v) => v.id === id);
+  expect(muebles.filter((b) => !seCompra(b.id)).length).toBe(11);
+  expect(muebles.filter((b) => seCompra(b.id)).length).toBe(VENTA.length);
   for (const b of muebles) {
-    expect(registro.recetas.some((r) => r.da === b.id), b.id).toBe(true);
+    expect(registro.recetas.some((r) => r.da === b.id), b.id).toBe(!seCompra(b.id));
     for (const [g, tope] of [[b.modelo!(), 0.55], [b.vidrio?.(), 0.55], [b.miniatura!(), 0.35]] as const) {
       if (!g) continue;
       g.computeBoundingBox();
       const { min, max } = g.boundingBox!;
       expect(Math.max(-min.x, max.x, -min.z, max.z), b.id).toBeLessThan(tope);
-      if (tope > 0.5) { expect(min.y, b.id).toBeGreaterThan(-0.03); expect(max.y, b.id).toBeLessThan(1.05); }
+      if (tope > 0.5) { expect(min.y, b.id).toBeGreaterThan(-0.03); expect(max.y, b.id).toBeLessThan(seCompra(b.id) ? 2 : 1.05); }
       expect(g.getAttribute('position').count / 3, b.id).toBeLessThan(5000);
       expect(Array.from(g.getAttribute('color').array).every(Number.isFinite)).toBe(true);
     }

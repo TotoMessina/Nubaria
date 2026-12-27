@@ -5,9 +5,9 @@ import { Pantalla } from './pantalla';
 import { aplicar, CORAZON, estadoDe, gastados, HABILIDADES, LENADOR, paraPuntos, puntosDe, type Grados } from './ramas';
 import { arbolDesde } from './tala';
 
-const DIAMANTE = 'base:esquirla';
-/** Diamantes que cuesta devolver todos los puntos para repartirlos de nuevo. */
-export const OLVIDAR = 5;
+const MONEDA = 'base:moneda';
+/** Monedas que cuesta devolver todos los puntos para repartirlos de nuevo. */
+export const OLVIDAR = 40;
 interface Datos { grados: Grados }
 
 /** Árbol de habilidades: la experiencia de toda la partida da puntos, que se reparten como cada uno quiera jugar. */
@@ -36,7 +36,7 @@ export default {
       j.guardar();
     };
     const olvidar = (j: Juego): void => {
-      if (!gastados(grados) || (!j.creativo && !j.inventario.gastar(r.num(DIAMANTE), OLVIDAR))) return;
+      if (!gastados(grados) || (!j.creativo && !j.inventario.gastar(r.num(MONEDA), OLVIDAR))) return;
       const { salud } = j;
       salud.max -= 2 * (grados[CORAZON] ?? 0);
       salud.vida = Math.min(salud.vida, salud.max);
@@ -67,7 +67,7 @@ export default {
             aprender: (id) => aprender(j, id), olvidar: () => olvidar(j),
             leer: () => {
               const n = puntosDe(j.experiencia.total), desde = paraPuntos(n);
-              return { grados, libres: libres(j), parte: (j.experiencia.total - desde) / (paraPuntos(n + 1) - desde), faltan: paraPuntos(n + 1) - j.experiencia.total, diamantes: j.inventario.cuentaDe(DIAMANTE), pideOlvidar: OLVIDAR };
+              return { grados, libres: libres(j), parte: (j.experiencia.total - desde) / (paraPuntos(n + 1) - desde), faltan: paraPuntos(n + 1) - j.experiencia.total, monedas: j.inventario.cuentaDe(MONEDA), pideOlvidar: OLVIDAR };
             },
           });
         }

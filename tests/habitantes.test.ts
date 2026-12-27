@@ -82,8 +82,8 @@ describe('misiones', () => {
     expect(m.gente.map((p) => m.actual(p)?.id)).toEqual(['tila-guiso', 'ormo-topon', 'pipa-farolito', 'lirio-albor']);
   });
   it('sin la pesca ni las criaturas, esos encargos no aparecen', () => {
-    const ids = new Misiones(crearRegistro(paquetes.filter((p) => !['pesca', 'cocina', 'criaturas', 'cuevas', 'pueblo', 'companeros', 'vecindad', 'leyendas', 'estilos'].includes(p.id)))).gente.flatMap((p) => p.misiones.map((x) => x.id));
-    expect(ids).toHaveLength(personajes.flatMap((p) => p.misiones).length - 4);
+    const ids = new Misiones(crearRegistro(paquetes.filter((p) => !['pesca', 'cocina', 'criaturas', 'cuevas', 'pueblo', 'companeros', 'vecindad', 'leyendas', 'brasas', 'estilos'].includes(p.id)))).gente.flatMap((p) => p.misiones.map((x) => x.id));
+    expect(ids).toHaveLength(personajes.flatMap((p) => p.misiones).length - 5);
   });
   it('el avance sobrevive a guardar y cargar', () => {
     const { e, m } = armar(), tila = m.gente[0]!;

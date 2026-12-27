@@ -86,7 +86,7 @@ export default {
         return true;
       },
     });
-    r.receta({ da: BARCO, cantidad: 1, pide: { [ENGRANAJE]: 4, 'base:tronco': 2, 'base:nubita': 2, 'base:esquirla': 1 } });
+    r.recetaSiHay({ da: BARCO, cantidad: 1, pide: { [ENGRANAJE]: 4, 'base:tronco': 2, 'base:nubita': 2, 'horizonte:oro': 1 } });
 
     r.lugar({ id: 'barco', lista: () => (nave && !nave.abordo ? [{ id: 'barco', nombre: 'Tu barco', pos: nave.pos, signo: 'barco', color: '#9fd8ff', propio: true }] : []) });
     r.sistema({

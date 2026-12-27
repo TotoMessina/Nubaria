@@ -5,6 +5,7 @@ import { celdaDe } from '../pueblo/caminos';
 import { FiguraPoblador } from '../pueblo/figura';
 import { alDia, type Datos } from '../pueblo/gente';
 import { Poblador, type Entorno } from '../pueblo/poblador';
+import { pueblosVecinos } from '../vecindad/extension';
 import type { Vecino } from '../vecindad/vecino';
 import type { Ciudad, Cultura, Rol } from './tipos';
 
@@ -19,7 +20,7 @@ const TURNO = 28;
 /** Lo que se rodea al caminar aunque no choque. */
 const ESTORBAN = ['vecindad:cama', 'vecindad:puesto', 'vecindad:muelle', 'vecindad:banco', 'muebles:silla', 'muebles:farol-mesa'];
 
-export interface Habitante { rol: Rol; nombre: string; p: Poblador; figura: FiguraPoblador | null; cara: number }
+export interface Habitante { rol: Rol; nombre: string; p: Poblador; figura: FiguraPoblador | null; cara: number; /** Su cama de siempre, aunque ahora la casa sea de quien juega. */ cama: Vec3 | null }
 /** Lo que alguien dice y ofrece además de lo de siempre. */
 export type Propio = (j: Juego, h: Habitante) => { dice?: string; opciones?: Dialogo['opciones'] };
 
@@ -28,6 +29,8 @@ export class Vida {
   readonly gente: Habitante[] = [];
   /** Segundos que le quedan a una fiesta en la plaza. */
   fiesta = 0;
+  /** Hay mercado: los chicos y uno de cada dos dejan lo que hacen y van a mirar. */
+  mercado = false;
   private tiempo = 0;
   private estorbos: Set<number>;
   /** Muebles que chocan: tampoco se camina por arriba. */
@@ -46,7 +49,7 @@ export class Vida {
       const de = puesto ?? ciudad.centro, metros = (c: Vec3) => Math.hypot(c[0] - de[0], c[2] - de[2]), cama = rol.vela ? null : camas.splice(camas.reduce((m, c, k) => (metros(c) < metros(camas[m]!) ? k : m), 0), 1)[0]!;
       const cara = Math.floor(azar() * 1e6), lista = rol.ella ? 'ella' : 'el', nombre = cultura.nombres[lista][(desde + van[lista]++) % cultura.nombres[lista].length]!, pos = this.junto(j, puesto ?? this.lugar(rol, i) ?? ciudad.centro);
       const datos: Datos = alDia({ id: 9500 + orden * 20 + i, nombre, oficio: 'huerta', semilla: cara, cama, pos, sinCasa: 0, regalo: false, puesto, ...(rol.nino ? { edad: 1 } : {}) });
-      const h: Habitante = { rol, nombre, p: new Poblador(datos), figura: null, cara };
+      const h: Habitante = { rol, nombre, p: new Poblador(datos), figura: null, cara, cama };
       this.gente.push(h);
     }
   }
@@ -71,10 +74,13 @@ export class Vida {
     const estorba = (a: number, b: number, c: number) => this.estorbos.has(m.get(a, b, c)) || this.altos.has(m.get(a, b - 1, c));
     let hechas = 0;
     this.gente.forEach((h, i) => {
+      // Si compraron su casa, pasa la noche en la taberna.
+      h.p.datos.cama = h.cama && pueblosVecinos.mio?.(h.cama) ? null : h.cama;
       const { rol, p } = h, ronda = this.lugar(rol, i + Math.floor(this.tiempo / TURNO));
       // A la tarde se juntan en la taberna; quien vigila sigue con su vuelta.
-      const base = fiesta ? plaza : tarde && taberna && !rol.vela && !rol.nino && rol.id !== 'custodia' ? taberna : ronda ?? plaza;
-      const e: Entorno = { noche: j.esNoche && !rol.vela && !fiesta, jornada: trabaja && !fiesta, fiesta, plaza: base, quien: pos, gente: todos, visitas: [base], estorba };
+      const compra = this.mercado && !j.esNoche && !rol.vela && rol.id !== 'custodia' && (!!rol.nino || i % 2 === 0);
+      const base = fiesta || compra ? plaza : (tarde || (j.esNoche && !p.datos.cama)) && taberna && !rol.vela && !rol.nino && rol.id !== 'custodia' ? taberna : ronda ?? plaza;
+      const e: Entorno = { noche: j.esNoche && !rol.vela && !fiesta, jornada: trabaja && !fiesta && !compra, fiesta, plaza: base, quien: pos, gente: todos, visitas: [base], estorba };
       p.actualizar(m, e, dt);
       const [x, , z] = p.cuerpo.pos, lejos = Math.hypot(x - pos[0], z - pos[2]), seVe = lejos < (p.animo === 'duerme' ? SE_VE_DORMIDO : SE_VE);
       if (seVe && !h.figura && !hechas) { hechas++; this.dibujar(j, h, v); }
@@ -93,8 +99,8 @@ export class Vida {
       p.atender();
       v.voz(h.cara);
       const { dice, opciones } = this.propio(juego, h), l = h.rol.dice;
-      v.charlar(juego, nombre, { dice: dice ?? l[Math.floor(Math.random() * l.length)]!, opciones: opciones ?? [], oficio: h.rol.oficio });
-    } };
+      v.charlar(juego, nombre, { dice: dice ?? pueblosVecinos.comenta?.(this.ciudad.clave, nombre) ?? l[Math.floor(Math.random() * l.length)]!, opciones: opciones ?? [], oficio: h.rol.oficio });
+    }, persona: { id: `ciudad:${p.datos.id}`, semilla: h.cara, nino: !!h.rol.nino, get ocupado() { return p.animo === 'duerme'; }, atender: () => p.atender(), reaccionar: (r) => h.figura?.reaccionar(r) } };
     j.interactuables.add(charla);
   }
 }

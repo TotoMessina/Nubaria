@@ -16,7 +16,7 @@ export default {
     r.receta({ da: 'hongos:espora', cantidad: 1, pide: { 'hongos:laminilla': 3 } });
     maza(r);
     r.bioma({
-      id: 'hongos', nombre: 'Isla de los Hongos', aire: '#c8ff9e',
+      id: 'hongos', nombre: 'Isla de los Hongos', aire: '#c8ff9e', grados: 22,
       precipitacion: { nombre: 'Lluvia de esporas', color: '#c8ff9e', caida: 1.3, tamano: 0.1 },
       suelo: { cima: 'hongos:turba', relleno: 'hongos:turba', fondo: 'base:pizarra' }, decorar,
     });

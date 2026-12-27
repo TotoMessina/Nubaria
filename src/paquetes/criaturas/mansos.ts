@@ -10,7 +10,7 @@ export const COMIDA_URRACA = ['jardin:baya', 'jardin:nabo', 'jardin:compota', 'p
 /** Segundos entre un regalo y otro. */
 const CADA_REGALO = 200;
 const REGALOS: [id: string, cantidad: number, peso: number][] = [
-  ['base:esquirla', 1, 3], ['base:nubita', 2, 4], ['jardin:baya', 1, 4], ['jardin:semilla-baya', 2, 3], ['base:arcilla', 3, 4], ['prisma:cristal', 1, 2], ['hongos:espora', 1, 2], ['escarcha:hielo', 2, 2],
+  ['base:moneda', 3, 3], ['base:nubita', 2, 4], ['jardin:baya', 1, 4], ['jardin:semilla-baya', 2, 3], ['base:arcilla', 3, 4], ['prisma:cristal', 1, 2], ['hongos:espora', 1, 2], ['escarcha:hielo', 2, 2],
 ];
 
 export interface Guardado { urraca: { quieta: boolean; pos: Vec3; lleva: [id: string, cantidad: number] | null } | null; ciervo: { quieto: boolean; pos: Vec3 } | null }

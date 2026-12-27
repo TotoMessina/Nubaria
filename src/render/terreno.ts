@@ -13,18 +13,19 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
   const uniforms = { ...comunes, uBloques: { value: tabla(registro) }, uColor: { value: t.color }, uRelieve: { value: t.relieve } };
   return retocar(new THREE.MeshStandardMaterial(), 'terreno', uniforms, [
     ['common', `@${RAMPA}
-      attribute float aCara;attribute vec4 aDat;varying vec3 vPos,vLugar;varying vec2 vTapa;flat varying int vId,vCara,vBorde;`],
+      attribute float aCara;attribute vec4 aDat;varying vec3 vPos,vLugar;centroid varying vec3 vCanto;varying vec2 vTapa;flat varying int vId,vCara,vBorde;`],
     ['beginnormal_vertex', `vCara=int(aCara+.5)&15;vec3 objectNormal=vec3(0);
       if(vCara>5)objectNormal=rampa(vCara);else objectNormal[vCara/2]=vCara%2==0?1.:-1.;`],
     ['begin_vertex', `@
-      vPos=position;vLugar=(modelMatrix*vec4(position,1.)).xyz;int tapa=int(aDat.x+.5);vTapa=vec2(float(tapa&3)/3.,aDat.z/4.);vId=int(aDat.y+.5)+(tapa>>2)*256;vBorde=int(aDat.w+.5);`],
+      vPos=vCanto=position;vLugar=(modelMatrix*vec4(position,1.)).xyz;int tapa=int(aDat.x+.5);vTapa=vec2(float(tapa&3)/3.,aDat.z/4.);vId=int(aDat.y+.5)+(tapa>>2)*256;vBorde=int(aDat.w+.5);`],
   ], [
     ['common', `@
-      varying vec3 vPos,vLugar;varying vec2 vTapa;flat varying int vId,vCara,vBorde;
+      varying vec3 vPos,vLugar;centroid varying vec3 vCanto;varying vec2 vTapa;flat varying int vId,vCara,vBorde;
       uniform sampler2D uBloques;uniform highp sampler2DArray uColor,uRelieve;uniform vec3 uHor,uCen;uniform float uSombra;uniform mat3 normalMatrix;${RUIDO}${EPOCA}${LAMPARAS}${RAMPA}`],
     ['map_fragment', `
       bool cae=vCara>5;int eje=cae?1:vCara/2;vec3 N=vec3(0);if(cae)N=rampa(vCara);else N[eje]=vCara%2==0?1.:-1.;
-      vec3 qq=vPos-N*.002;vec2 uv=eje==0?qq.zy:eje==1?qq.xz:qq.xy;
+      // Esto no se pasa nunca del triángulo: si no, el canto de arriba asomaba como una raya en el borde de abajo.
+      vec3 qq=vPos-N*.002,enBloque=fract(vCanto-N*.002);vec2 uv=eje==0?qq.zy:eje==1?qq.xz:qq.xy;
       // En una rampa la textura sigue la pendiente: uv.y sube con ella.
       if(cae)uv=vCara%2==0?vec2(qq.x,qq.y*1.4142):vec2(qq.z,qq.y*1.4142);
       vec4 bA=texelFetch(uBloques,ivec2(vId,0),0),bL=texelFetch(uBloques,ivec2(vId,1),0),bX=texelFetch(uBloques,ivec2(vId,2),0);
@@ -33,7 +34,7 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
       int arriba=eje==0?2:8;
       if(eje!=1&&bX.x==${k('hierba')}&&(vBorde&arriba)!=0){
         float cuelga=texture(uColor,vec3(uv*vec2(.5,.2),${k('hierba')})).a*.34+vn(vPos*7.)*.16-.05;
-        if(1.-fract(qq.y)<cuelga){capa=bX.x;tinte=bA.rgb*.85;}
+        if(1.-enBloque.y<cuelga){capa=bX.x;tinte=bA.rgb*.85;}
       }
       vec4 tC=texture(uColor,vec3(uv*.5,capa)),tR=texture(uRelieve,vec3(uv*.5,capa));
       // Manchas grandes, para que no se note que la textura se repite.
@@ -41,6 +42,8 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
       diffuseColor.rgb=tinte*tC.rgb*tC.rgb*2.*(.72+.56*mancha);
       // En un mineral el color es sólo de las pepitas: el resto es piedra.
       if(capa==${k('mineral')})diffuseColor.rgb=mix(vec3(.156,.162,.171)*diffuseColor.rgb/max(tinte,.01),diffuseColor.rgb,smoothstep(.5,.75,tC.a));
+      // La junta es de cal, más clara que el ladrillo, y no toma su color.
+      if(capa==${k('ladrillo')})diffuseColor.rgb=mix((vec3(1.06,1.,.92)*dot(tinte,vec3(.3,.5,.2))*1.15+.025)*diffuseColor.rgb/max(tinte,.01),diffuseColor.rgb,smoothstep(.3,.5,tC.a));
       if(capa==${k('hojas')})diffuseColor.rgb*=.5;
       if(capa==${k('hierba')})diffuseColor.rgb*=mix(vec3(1.),vec3(1.35,1.02,.7),smoothstep(.45,.8,vn(vPos*.09+3.)));
       // La época se ve en el mundo, no en lo que se lleva en la mano, en el piso ni en los íconos: sólo el terreno está sin mover.
@@ -59,10 +62,10 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
       }
       // Cantos gastados: donde termina el bloque, la superficie se redondea.
       vec3 Nw=N;float gasta=0.;
-      {int eu=(eje+1)%3,ev=(eje+2)%3;float r=.05+.09*vn(vPos*6.+11.);vec3 f=fract(qq);
+      {int eu=(eje+1)%3,ev=(eje+2)%3;float r=.05+.09*vn(vPos*6.+11.);vec3 f=enBloque;
       float a=(vBorde&1)!=0?smoothstep(r,0.,f[eu]):0.,b=(vBorde&2)!=0?smoothstep(r,0.,1.-f[eu]):0.,c=(vBorde&4)!=0?smoothstep(r,0.,f[ev]):0.,d=(vBorde&8)!=0?smoothstep(r,0.,1.-f[ev]):0.;
       Nw[eu]+=b-a;Nw[ev]+=d-c;gasta=max(max(a,b),max(c,d));}
-      diffuseColor.rgb*=1.+.16*gasta;
+      diffuseColor.rgb*=1.+.24*gasta;
       {vec2 n=tR.xy*2.-1.;n/=sqrt(max(.2,1.-dot(n,n)));Nw+=(eje==0?vec3(0,n.y,n.x):eje==1?vec3(n.x,0,n.y):vec3(n,0));}
       Nw=normalize(Nw);`],
     ['roughnessmap_fragment', 'float roughnessFactor=clamp(tR.z,.06,1.);'],

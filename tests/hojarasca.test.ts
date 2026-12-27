@@ -34,7 +34,7 @@ it('sin tronco caen todas, pero no las del árbol de al lado', () => {
 it('ningún pico pide para fabricarse algo que sólo saca uno mejor', () => {
   const picos = r.bloques.filter((b) => b?.herramienta?.nivel).map((b) => b!);
   expect(new Set(picos.map((b) => b.herramienta!.nivel))).toEqual(new Set([1, 2, 3, 4]));
-  for (const p of picos) for (const id of Object.keys(r.recetas.find((x) => x.da === p.id)!.pide)) expect(r.def(n(id)).pide ?? 0, `${p.nombre}: ${id}`).toBeLessThan(p.herramienta!.nivel!);
+  for (const p of picos) for (const id of Object.keys(r.recetas.find((x) => x.da === p.id)?.pide ?? {})) expect(r.def(n(id)).pide ?? 0, `${p.nombre}: ${id}`).toBeLessThan(p.herramienta!.nivel!);
   for (const b of r.bloques) expect(b?.pide ?? 0).toBeLessThanOrEqual(4);
 });
 

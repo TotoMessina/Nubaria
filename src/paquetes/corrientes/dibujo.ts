@@ -12,11 +12,12 @@ export class DibujoCorrientes {
   private columnas = new Map<Corriente, ReturnType<typeof columna>>();
   private matriz = new THREE.Matrix4();
 
-  constructor() { this.hilos.frustumCulled = false; this.objeto.add(this.hilos); }
+  /** `tinte`: para el aire que no es el de siempre. */
+  constructor(private tinte?: string) { this.hilos.frustumCulled = false; this.objeto.add(this.hilos); }
 
   /** `dia` va de 0, noche cerrada, a 1: el aire no brilla solo, así que de noche se apaga. */
   actualizar(corrientes: Corriente[], seg: number, [ox, , oz]: Vec3, dia: number): void {
-    this.hilos.material.color.set('#f4fbff').multiplyScalar(0.15 + 0.85 * dia);
+    this.hilos.material.color.set(this.tinte ?? '#f4fbff').multiplyScalar(0.15 + 0.85 * dia);
     for (const [c, m] of this.columnas) if (!corrientes.includes(c)) {
       this.objeto.remove(m); m.geometry.dispose(); m.material.dispose(); this.columnas.delete(c);
     }
@@ -26,7 +27,7 @@ export class DibujoCorrientes {
       if (!m) { this.columnas.set(c, (m = columna(c))); this.objeto.add(m); }
       const lejos = Math.hypot(c.x - ox, c.z - oz);
       m.rotation.y = Math.atan2(ox - c.x, oz - c.z);
-      m.material.color.setScalar(0.05 + 0.95 * dia);
+      m.material.color.set(this.tinte ?? '#ffffff').multiplyScalar(0.05 + 0.95 * dia);
       m.material.opacity = Math.max(0, Math.min(1, (lejos - c.radio * 0.6) / c.radio));
       if (lejos > LEJOS || n >= HILOS * MAX) continue;
       const alto = c.tope - c.base, s = Math.floor(c.x * 7 + c.z);

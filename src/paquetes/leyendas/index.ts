@@ -22,7 +22,7 @@ import { campana } from './modelos';
 import { instalar, pendiente, pisado, quitar, trazar, type Sitio } from './trazado';
 
 type Opciones = Dialogo['opciones'];
-const DIAMANTE = 'base:esquirla';
+const MONEDA = 'base:moneda';
 /** Metros a los que se llega, a los que se dibuja la gente y a los que hay que estar para ver la obra. */
 const LLEGA = 22, SE_VE = 70;
 /** Segundos por bloque de una obra, y cada cuántas mañanas alguien cuenta de un lugar que no se vio. */
@@ -32,7 +32,7 @@ const SEPARACION = 36;
 /** Lo que dice la gente que volvió. */
 const DICEN: Record<Historia['id'], readonly string[]> = {
   villa: ['Vi la luz desde tres islas más allá. Pensé que me lo imaginaba.', 'Mi cama está en el mismo lugar que cuando era chico el mundo.', 'Casilda dice que no lloró cuando llegamos. No le discutimos.', 'De noche dejamos todas las ventanas prendidas. Por las dudas.'],
-  mercado: ['Mirá todo lo que quieras. Tocar cuesta un diamante. Es broma. Casi siempre.', 'Acá arriba no hay vecinos que se quejen del ruido.', 'El globo pierde un poquito. No se lo digas a Baltasar.', 'Mañana cambio todo el puesto. O pasado. Vos vení mañana.'],
+  mercado: ['Mirá todo lo que quieras. Tocar cuesta una moneda. Es broma. Casi siempre.', 'Acá arriba no hay vecinos que se quejen del ruido.', 'El globo pierde un poquito. No se lo digas a Baltasar.', 'Mañana cambio todo el puesto. O pasado. Vos vení mañana.'],
   jardin: [],
 };
 
@@ -102,12 +102,12 @@ export default {
     /* ---- Mercado ---- */
     const hoy = (j: Juego, l: Lugar) => mercaderia(j.semilla, g.dia, surtido(l.e.cap), existe);
     const vender = (j: Juego, l: Lugar): void => {
-      const quedan = hoy(j, l).filter(([id]) => !g.comprado.includes(id)), hay = j.inventario.cuentaDe(DIAMANTE);
-      const oferta = ([id, k, d]: (typeof quedan)[number]): Trato => ({ pide: [{ id: DIAMANTE, cantidad: d, hay }], da: [{ id, cantidad: k }], detalle: `${k} × ${nombre(id)}` });
+      const quedan = hoy(j, l).filter(([id]) => !g.comprado.includes(id)), hay = j.inventario.cuentaDe(MONEDA);
+      const oferta = ([id, k, d]: (typeof quedan)[number]): Trato => ({ pide: [{ id: MONEDA, cantidad: d, hay }], da: [{ id, cantidad: k }], detalle: `${k} × ${nombre(id)}` });
       decir(j, l, [quedan.length ? 'Todo a la vista, todo con garantía hasta que lo toque. Mañana hay otras cosas.' : 'Me dejó sin nada. Vuelva mañana, que esta noche salgo a buscar más.'], [
         { texto: 'Hasta luego' },
         ...quedan.filter(([, , d]) => hay >= d).map((o) => ({ texto: `Comprar ${nombre(o[0])}`, trato: oferta(o), accion: () => {
-          if (j.inventario.gastar(r.num(DIAMANTE), o[2])) { j.inventario.sumar(r.num(o[0]), o[1]); g.comprado.push(o[0]); [988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.18, volumen: 0.07, demora: i * 0.07 })); listo(j); }
+          if (j.inventario.gastar(r.num(MONEDA), o[2])) { j.inventario.sumar(r.num(o[0]), o[1]); g.comprado.push(o[0]); [988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.18, volumen: 0.07, demora: i * 0.07 })); listo(j); }
           vender(j, l);
         } })),
       ], quedan.filter(([, , d]) => hay < d).map(oferta));

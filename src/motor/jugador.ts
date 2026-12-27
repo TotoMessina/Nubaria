@@ -1,4 +1,4 @@
-import { Dotes } from './dotes';
+import { Dotes, Efectos } from './dotes';
 import { choca, tope } from './fisica';
 import { empuje, inmerso, type DefLiquido } from './liquidos';
 import type { Mundo } from './mundo';
@@ -15,6 +15,8 @@ export interface Montura {
   readonly vira?: number;
   /** Hacia dónde apunta, como el `yaw` de quien juega. */
   readonly rumbo?: number;
+  /** Si entra alguien más: metros hacia atrás de quien maneja y altura del asiento. */
+  readonly pasajero?: readonly [atras: number, alto: number];
   /** Se mueve y deja a quien juega en su lugar: `pos`, `vel` y `enSuelo`. */
   llevar(j: Jugador, m: Mundo, i: Intencion, dt: number): void;
 }
@@ -53,6 +55,11 @@ export class Jugador {
   enSuelo = false;
   planeando = false;
   montura: Montura | null = null;
+  /** Lo que da un traje de buzo: segundos de aire de más, cuánto más rápido se nada, y peso para no salir a flote solo. */
+  buceo = { aire: 0, aletas: 1, lastre: false };
+  /** Cómo está el agua donde se bucea: si ahí hay burbujas para respirar, y cuánto más rápido gasta el aire la presión. */
+  burbujas = false;
+  presion = 1;
   /** En modo creativo, tocar salto dos veces empieza o termina el vuelo. */
   puedeVolar = false;
   volando = false;
@@ -64,8 +71,16 @@ export class Jugador {
   caidaPlaneo = CAIDA_PLANEO;
   /** Cambios por un rato, por ejemplo al comer: multiplican lo que camina, lo que baja al planear y el daño que recibe. */
   brio = 1;
+  /** De 0 a 1: con frío o calor baja, y se camina y se pica más lento. */
+  temple = 1;
+  /** Multiplica lo que camina y lo que pica: sube si está de buen ánimo y baja si se descuidó. */
+  animo = 1;
+  /** Puede comer aunque tenga la vida completa. */
+  conHambre = false;
   /** Lo que aprendió para siempre. */
   readonly dotes = new Dotes();
+  /** Lo que tiene por un rato. */
+  readonly efectos = new Efectos();
   planeo = 1;
   aguante = 1;
   /** Metros por segundo que empuja el aire: entero al planear, un poco al saltar, nada en el piso. */
@@ -183,7 +198,7 @@ export class Jugador {
     const corre = i.corre && i.avance > 0 && !this.agachado;
     this.pesadez = Math.max(0, this.pesadez - dt);
 
-    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * this.dotes.paso * (this.pesadez ? 0.45 : 1) * (!moja ? 1 : nada ? moja.def.suelto * this.dotes.nado : (1 + moja.def.suelto) / 2);
+    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * this.temple * this.animo * this.dotes.paso * (this.pesadez ? 0.45 : 1) * (!moja ? 1 : nada ? moja.def.suelto * this.dotes.nado * this.efectos.nado * this.buceo.aletas : (1 + moja.def.suelto) / 2);
     const mx = (i.lateral / l) * DE_COSTADO * v, mz = (i.avance / l) * (i.avance < 0 ? HACIA_ATRAS : 1) * v;
     const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
     const ritmo = nada ? 4 : this.enSuelo ? (camina ? ARRANQUE : FRENADO) * (this.piso(m, r)?.agarre ?? 1) : camina ? EN_AIRE : INERCIA_AIRE;
@@ -203,7 +218,7 @@ export class Jugador {
     this.apretaba = i.salta;
     if (nada) this.gracia = 0;
     if (this.gracia > 0 && this.anticipo > 0) {
-      vel[1] = SALTO * this.dotes.salto * (this.pesadez ? 0.85 : 1);
+      vel[1] = SALTO * this.dotes.salto * this.efectos.salto * (this.pesadez ? 0.85 : 1);
       this.gracia = this.anticipo = 0;
       this.enSuelo = false;
       this.subiendo = true;
@@ -214,7 +229,9 @@ export class Jugador {
     if (nada) {
       // Quieto flota con la cabeza afuera; salto sube y agacharse baja.
       const flota = (moja.hondo - FLOTA) * 3, quiere = i.agacha ? -BAJA_NADANDO : i.salta ? Math.min(SUBE_NADANDO, flota + 1) : Math.max(-1, Math.min(1, flota));
-      vel[1] += (quiere * Math.min(1, moja.def.suelto * 1.6) - vel[1]) * (1 - Math.exp(-dt * 6));
+      // Con la cabeza abajo del agua, o al zambullirse mirando para abajo, se va hacia donde se mira, y con lastre se puede quedar quieto en el lugar.
+      const guia = (this.sumergido || (i.avance > 0 && this.pitch < -0.7)) && !i.agacha && !i.salta ? (i.avance > 0 && Math.abs(this.pitch) > 0.15 ? Math.sin(this.pitch) * v : this.buceo.lastre && moja.hondo > OJOS + 0.6 ? 0 : null) : null;
+      vel[1] += ((guia ?? quiere * (i.agacha || i.salta ? this.buceo.aletas : 1)) * Math.min(1, moja.def.suelto * 1.6) - vel[1]) * (1 - Math.exp(-dt * 6));
     } else if (this.planeando && this.ascenso > 0) vel[1] += (this.ascenso - vel[1]) * (1 - Math.exp(-dt * SUSTENTO));
     else vel[1] = Math.max(vel[1] - GRAVEDAD * peso * dt, this.planeando ? -this.caidaPlaneo * this.planeo * this.dotes.planeo : -38);
 

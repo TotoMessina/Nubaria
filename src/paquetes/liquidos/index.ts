@@ -14,7 +14,7 @@ export const AGUA = 'liquidos:agua', LAVA = 'liquidos:lava', BALDE = 'liquidos:b
 /** Para sumar un líquido alcanza con un renglón acá: usa `alcance` + 2 números de bloque. */
 const LIQUIDOS: DefLiquido[] = [
   { id: AGUA, nombre: 'Agua', color: '#2f6f86', alcance: 6, ritmo: 0.22, renace: true, riega: true, suelto: 0.62, opacidad: 0.5 },
-  { id: LAVA, nombre: 'Lava', color: '#ff7a22', alcance: 3, ritmo: 0.8, suelto: 0.3, opacidad: 1, quema: 2, brillo: 1, luz: { color: [1, 0.42, 0.12], radio: 7 }, endurece: { con: AGUA, queda: 'base:pizarra' } },
+  { id: LAVA, nombre: 'Lava', color: '#ff7a22', alcance: 3, ritmo: 0.8, suelto: 0.3, opacidad: 1, quema: 2, brillo: 1, luz: { color: [1, 0.42, 0.12], radio: 7 }, endurece: { con: AGUA, queda: 'base:pizarra', quieta: 'volcan:obsidiana' } },
 ];
 /** Los que se pueden llevar en un balde. */
 const lleno = (id: string) => `${BALDE}-${id.split(':')[1]}` as `${string}:${string}`;
@@ -35,7 +35,7 @@ export default {
     r.bloque({
       id: BALDE, nombre: 'Balde', utensilio: true, arriba: '#a07a4e', lado: '#55585c', pisada: 'madera', miniatura: () => balde(), detalle: 'Clic derecho sobre agua o lava quieta para llenarlo',
       enMano(j) {
-        const a = rayo(j.mundo, j.jugador.ojos, j.jugador.mirada, ALCANCE, false, true), l = a && j.mundo.liquido(...a.pos);
+        const a = rayo(j.mundo, j.jugador.ojos, j.jugador.mirada, ALCANCE, false, true), l = a && j.mundo.soloLiquido(...a.pos) && j.mundo.liquido(...a.pos);
         if (!a || !l) { j.avisar('Apuntá a una laguna para llenarlo.', 1800); return false; }
         if (l.clase !== 'fuente') { j.avisar('La que corre no alcanza para llenarlo: buscá de dónde sale.', 2400); return false; }
         j.mundo.cambiar(...a.pos, 0);
@@ -48,12 +48,19 @@ export default {
       const { id, nombre, color } = def;
       r.bloque({
         id: lleno(id), utensilio: true, nombre: `Balde con ${nombre.toLowerCase()}`, arriba: color, lado: '#a07a4e', pisada: 'madera', luz: def.luz, miniatura: () => balde(color),
-        detalle: def.riega ? 'Clic derecho para volcarla. Las plantas a menos de 4 bloques del agua crecen el doble de rápido' : 'Clic derecho para volcarla. Quema, y con agua se vuelve piedra',
+        detalle: def.riega ? 'Clic derecho para volcarla. Las plantas a menos de 4 bloques del agua crecen el doble de rápido' : 'Clic derecho para volcarla. Quema, y con agua se vuelve piedra; si está quieta, obsidiana',
         enMano(j, a) {
           if (!a) return false;
           const pos = a.pos.map((v, i) => v + a.normal[i]!) as Vec3;
-          if (!j.mundo.dentro(...pos) || (j.mundo.get(...pos) && !j.mundo.liquido(...pos))) return false;
+          if (!j.mundo.dentro(...pos) || (j.mundo.get(...pos) && !j.mundo.soloLiquido(...pos))) return false;
           if (j.mundo.liquido(...pos)?.clase === 'fuente') return false;
+          if (def.riega && j.dimension?.seca) {
+            j.render.particulas.estallar([pos[0], pos[1] + 0.4, pos[2]], { arriba: '#e8e8e8', lado: '#b9bcc0' }, 16);
+            sonar({ tono: 2400, hasta: 500, dura: 0.6, onda: 'sawtooth', volumen: 0.03 });
+            cambiarPor(j, BALDE);
+            j.avisar('Hace tanto calor que el agua se evapora.', 2400);
+            return true;
+          }
           j.ponerBloque(pos, id);
           cambiarPor(j, BALDE);
           sonar({ tono: 520, hasta: 180, dura: 0.3, onda: 'sine', volumen: 0.1 });
@@ -70,9 +77,9 @@ export default {
     // Al final, para no caer encima de nada.
     r.etapa({ id: 'liquidos', orden: 99, anillo: 'tambien', borde: 'tambien', generar: (ctx) => brotar(ctx, r, AGUA, LAVA) });
 
-    let corriente: Corriente | null = null, canales: Canales | null = null, oyendo = false, sabia = false, aire = AIRE, quema = 0, estaba = false, brazada = 0, oido = 0;
+    let corriente: Corriente | null = null, canales: Canales | null = null, oyendo = false, sabia = false, aire = AIRE, tope = AIRE, quema = 0, estaba = false, brazada = 0, oido = 0;
     let velo: HTMLElement | undefined, suena: ReturnType<typeof crearFondo> | undefined;
-    r.contador({ id: 'aire', etiqueta: 'de aire', color: '#8fd3e8', valor: (j) => (aire < AIRE && !j.creativo ? `${Math.max(0, Math.ceil(aire))} s` : '') });
+    r.contador({ id: 'aire', etiqueta: 'de aire', color: '#8fd3e8', valor: (j) => (aire < tope && !j.creativo ? `${Math.max(0, Math.ceil(aire))} s` : '') });
     r.sistema({
       id: 'liquidos',
       guardar: () => ({ hay: true }),
@@ -116,13 +123,14 @@ export default {
 
         /* Quemarse y quedarse sin aire. */
         quema -= dt;
-        if (def?.quema && quema <= 0) { quema = ENTRE_QUEMADURAS; j.herir(def.quema, 'Te quemaste con la lava.', { siempre: true }); if (j.estado !== 'juego') { velo.className = ''; return; } }
+        if (def?.quema && yo.efectos.lava && quema <= 0) { quema = ENTRE_QUEMADURAS; j.herir(def.quema, 'Te quemaste con la lava.', { siempre: true }); if (j.estado !== 'juego') { velo.className = ''; return; } }
         const antes = Math.ceil(aire);
-        if (bajo && !j.creativo) {
-          aire -= dt;
+        tope = AIRE + yo.buceo.aire;
+        if (bajo && !j.creativo && !yo.burbujas) {
+          aire = Math.min(tope, aire) - dt * yo.efectos.aire * yo.presion;
           if (antes > POCO && Math.ceil(aire) <= POCO) j.avisar('Te queda poco aire. Salí a respirar.', 2500);
           if (aire <= -AHOGO) { aire = 0; j.herir(1, 'Te quedaste sin aire.', { siempre: true }); if (j.estado !== 'juego') velo.className = ''; }
-        } else aire = Math.min(AIRE, Math.max(0, aire) + dt * 6);
+        } else aire = Math.min(tope, Math.max(0, aire) + (dt * tope) / 3);
         if (Math.ceil(aire) !== antes) j.eventos.emitir('contadores', undefined);
 
         if ((oido -= dt) > 0) return;

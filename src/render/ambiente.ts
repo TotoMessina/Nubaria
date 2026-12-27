@@ -1,4 +1,4 @@
-import type { Vec3 } from '../motor/tipos';
+import type { Ambiente, Vec3 } from '../motor/tipos';
 
 const mezcla = (a: Vec3, b: Vec3, t: number) => a.map((v, i) => v + (b[i]! - v) * t) as Vec3;
 const suave = (a: number, b: number, x: number) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -13,7 +13,7 @@ export interface Tiempo {
 }
 
 /** Luz del cielo, del sol y de la luna para una hora entre 0 y 1. Los colores son luz lineal, no de pantalla. */
-export function ambiente(hora: number, { nubes, destello }: Tiempo = { nubes: 0, alcance: 1, destello: 0 }) {
+export function ambiente(hora: number, { nubes, destello }: Tiempo = { nubes: 0, alcance: 1, destello: 0 }): Ambiente {
   const a = hora * Math.PI * 2, l = Math.hypot(1, 0.35);
   const sol: Vec3 = [Math.cos(a) / l, Math.sin(a) / l, 0.35 / l];
   const dia = suave(-0.2, 0.3, sol[1]), tarde = Math.exp(-((sol[1] * 3.4) ** 2)), fuerza = suave(-0.06, 0.12, sol[1]);
@@ -30,4 +30,17 @@ export function ambiente(hora: number, { nubes, destello }: Tiempo = { nubes: 0,
     /** De noche la vista se acostumbra a la oscuridad. */
     exposicion: 1 + 1.3 * (1 - dia),
   };
+}
+
+/** Parte de la luz del día que llega a esos metros de hondura: arriba casi toda, y a los 18 casi nada. */
+export const luzHonda = (hondo: number): number => Math.max(0.03, Math.exp(-((hondo / 10) ** 2)));
+/** Metros hasta los que se ve adentro del agua. */
+export const verEnAgua = (hondo: number): number => 38 - Math.min(1, hondo / 18) * 16;
+/** Lo mismo que `ambiente`, visto desde adentro del agua. Con `hondo` negativo no cambia nada. */
+export function bajoAgua(a: Ambiente, hondo: number, dia = (a.horizonte[0] + a.horizonte[1] + a.horizonte[2]) / 1.9): Ambiente {
+  if (hondo < 0) return a;
+  const k = luzHonda(hondo), tinte = (c: Vec3, f: number) => c.map((v) => v * dia * f) as Vec3;
+  // Cerca de la superficie los colores se ven casi enteros; más abajo el rojo se pierde primero.
+  const azul = suave(1, 11, hondo);
+  return { ...a, estrellas: 0, luna: a.luna * k, horizonte: tinte([0.035, 0.22, 0.32], k), cenit: tinte(mezcla([0.5, 0.5, 0.46], [0.12, 0.42, 0.5], azul), k), colorSol: a.colorSol.map((v, i) => v * k * mezcla([0.95, 0.97, 0.9], [0.45, 0.85, 0.9], azul)[i]!) as Vec3 };
 }

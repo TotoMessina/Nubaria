@@ -49,7 +49,7 @@ export const HISTORIAS: readonly Historia[] = [
         gracias: ['Mirá vos. Ahí, donde está la fuente, aprendí a caminar.', 'Esta noche se va a ver desde el cielo. Vamos a ver quién mira.'],
       },
       {
-        obra: 'la casa de Casilda', pide: { 'base:tabla': 24, 'base:tronco': 8 }, premio: { 'base:esquirla': 6, 'jardin:semilla-tomate': 3 },
+        obra: 'la casa de Casilda', pide: { 'base:tabla': 24, 'base:tronco': 8 }, premio: { 'base:moneda': 30, 'jardin:semilla-tomate': 3 },
         pedido: ['¡Contestaron! Anoche alguien hizo señas con un farol, allá abajo. Dos veces, como hacíamos antes.', 'Si vuelven, que haya una cama. Con 24 tablas y 8 troncos levantamos mi casa. La puerta todavía la tengo guardada.'],
         espera: '24 tablas y 8 troncos. La puerta la pongo yo.',
         gracias: ['El techo. Hacía tanto que no escuchaba la lluvia desde abajo de un techo.', 'Mirá para arriba: ¡esa sombrilla la conozco!'],
@@ -61,9 +61,9 @@ export const HISTORIAS: readonly Historia[] = [
         gracias: ['Dos casas con luz. Ya no es un lugar donde vive una vieja: es un pueblo.', 'Me falta una sola cosa. Me da vergüenza pedirla.'],
       },
       {
-        obra: 'el campanario', pide: { 'base:pizarra': 20, 'base:tronco': 8, 'base:esquirla': 5 }, premio: { [CAMPANA]: 1 }, corazon: true,
-        pedido: ['Había una campana. Sonaba cuando alguien llegaba, para que saliéramos todos a la puerta.', 'La campana la escondí yo, para que nadie se la llevara. El campanario se cayó. 20 piedras, 8 troncos, y 5 diamantes para el badajo.'],
-        espera: '20 piedras, 8 troncos y 5 diamantes. La campana ya la lustré.',
+        obra: 'el campanario', pide: { 'base:pizarra': 20, 'base:tronco': 8, 'horizonte:oro': 3 }, premio: { [CAMPANA]: 1 }, corazon: true,
+        pedido: ['Había una campana. Sonaba cuando alguien llegaba, para que saliéramos todos a la puerta.', 'La campana la escondí yo, para que nadie se la llevara. El campanario se cayó. 20 piedras, 8 troncos, y 3 de oro para el badajo.'],
+        espera: '20 piedras, 8 troncos y 3 de oro. La campana ya la lustré.',
         gracias: ['Hacela sonar vos. Dale, que te lo ganaste.', 'Encontré otra igual, más nueva. Llevátela a tu pueblo: así, cuando suene allá, nos acordamos acá.'],
       },
     ],
@@ -75,7 +75,7 @@ export const HISTORIAS: readonly Historia[] = [
     quien: alguien({ id: 'baltasar', nombre: 'Baltasar', ropa: '#a0503d', piel: '#9a6643', pelo: '#1d1512', ojos: '#3a2314', llama: '#ff9e7a', pinta: 'tapado', voz: 250 }),
     capitulos: [
       {
-        obra: 'la segunda balsa', pide: { 'base:tabla': 20, 'base:nubita': 12, 'base:lampara': 2 }, premio: { 'cofres:engranaje': 1, 'base:esquirla': 4 },
+        obra: 'la segunda balsa', pide: { 'base:tabla': 20, 'base:nubita': 12, 'base:lampara': 2 }, premio: { 'cofres:engranaje': 1, 'base:moneda': 25 },
         pedido: ['¡Pase, pase, que el piso aguanta! Soy Baltasar. Vendo lo que nadie sabe que necesita.', 'Éramos tres balsas. Una tormenta cortó las sogas y las otras dos se fueron con el viento. Sé dónde están, pero sin luces no me encuentran.', 'Con 20 tablas, 12 lanas y 2 lámparas armo el amarre y las llamo. Con otra balsa hay más para elegir.'],
         espera: '20 tablas, 12 lanas y 2 lámparas. Mientras, mire sin compromiso.',
         gracias: ['¡Ahí viene! ¡Agárrese, que siempre atracan mal!', 'Desde hoy hay más mercadería cada mañana. Y no cambié los precios. Todavía.'],
@@ -118,9 +118,9 @@ export const HISTORIAS: readonly Historia[] = [
 ];
 export const historiaDe = (id: Cual): Historia => HISTORIAS.find((h) => h.id === id)!;
 
-/** Lo que trae el mercado, con lo que cuesta en diamantes. */
-export const RAREZAS: readonly (readonly [id: string, cantidad: number, diamantes: number])[] = [
-  ['cofres:engranaje', 1, 8], ['cofres:latido', 1, 32], ['jardin:semilla-sandia', 2, 6], ['jardin:semilla-calabaza', 2, 4], ['jardin:semilla-maiz', 3, 4], ['jardin:semilla-tomate', 3, 4], ['jardin:semilla-frutilla', 3, 4],
-  ['cuevas:cristal', 3, 4], ['cuevas:farol', 1, 6], ['corrientes:respiradero', 1, 14], ['clima:pararrayos', 1, 7], ['granja:lana-rosa', 2, 7], ['vecindad:fuente', 1, 10], ['vecindad:brasero', 1, 6], ['vecindad:banco', 2, 5], ['muebles:cuadro', 2, 3], ['muebles:estante', 1, 3], ['pesca:guiso', 2, 6],
-  ['leyendas:petalo-rosa', 6, 4], ['leyendas:petalo-azul', 6, 4],
+/** Lo que trae el mercado, con lo que cuesta en monedas. */
+export const RAREZAS: readonly (readonly [id: string, cantidad: number, monedas: number])[] = [
+  ['cofres:engranaje', 1, 40], ['cofres:latido', 1, 160], ['jardin:semilla-sandia', 2, 30], ['jardin:semilla-calabaza', 2, 20], ['jardin:semilla-maiz', 3, 20], ['jardin:semilla-tomate', 3, 20], ['jardin:semilla-frutilla', 3, 20],
+  ['cuevas:cristal', 3, 20], ['cuevas:farol', 1, 30], ['corrientes:respiradero', 1, 70], ['clima:pararrayos', 1, 35], ['granja:lana-rosa', 2, 35], ['vecindad:fuente', 1, 50], ['vecindad:brasero', 1, 30], ['vecindad:banco', 2, 25], ['muebles:cuadro', 2, 15], ['muebles:estante', 1, 15], ['pesca:guiso', 2, 30],
+  ['leyendas:petalo-rosa', 6, 20], ['leyendas:petalo-azul', 6, 20],
 ];

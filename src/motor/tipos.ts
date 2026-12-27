@@ -62,7 +62,7 @@ export interface DefBloque {
    * despacio y no dejan nada, para que nadie quede encerrado; los demás no se rompen, así lo valioso no se pierde.
    */
   pide?: number;
-  /** Segundos para picarlo. Infinity = no se puede. */
+  /** Segundos para picarlo a mano, antes de `CALMA` (ver motor/picado.ts). Infinity = no se puede. */
   dureza?: number;
   /** Brillo propio, de 0 a 1. */
   brillo?: number;
@@ -78,6 +78,8 @@ export interface DefBloque {
   agarre?: number;
   /** false = se junta pero no se coloca (materiales). */
   colocable?: boolean;
+  /** Cuántos entran en una casilla. Sin esto, 64. */
+  monton?: number;
   /**
    * Forma propia en lugar de un cubo, con colores por vértice y apoyada en y = 0.
    * Se puede atravesar caminando, salvo que tenga `choca`.
@@ -87,6 +89,8 @@ export interface DefBloque {
   forma?: DefForma;
   /** Lo completa `registro.liquido`: no hace falta escribirlo a mano. */
   liquido?: Nivel;
+  /** Con `modelo`: vive sumergido. Su celda cuenta como llena de ese líquido, y al romperlo queda el líquido. */
+  enAgua?: string;
   /** Lleva agua adentro (ver `motor/canales.ts`). */
   canal?: DefCanal;
   /** Con `modelo`: cuál de sus formas va en cada lugar, según lo que tenga al lado. Un número de 0 a 255 que recibe `modelo`. */
@@ -146,6 +150,8 @@ export interface DefBioma {
   suelo: { cima: string; relleno: string; fondo: string };
   /** Color de las motas que flotan en el aire. */
   aire: Color;
+  /** Temperatura de un día templado; si no se aclara, 18. */
+  grados?: number;
   /** Qué cae cuando llueve; si no se aclara, lluvia común. */
   precipitacion?: { nombre: string; color: Color; /** m/s */ caida: number; tamano: number };
   /** Si está, sólo sale en otros archipiélagos, desde esa distancia a casa. */
@@ -187,6 +193,33 @@ export interface EtapaGeneracion {
   generar(ctx: ContextoGeneracion): void;
 }
 
+/**
+ * Otro mundo debajo de cada archipiélago, con techo y sin día ni noche. Sólo andan los sistemas de los paquetes `despiertos`:
+ * los demás duermen, y al volver siguen como estaban.
+ */
+export interface DefDimension {
+  id: string;
+  nombre: string;
+  /** Un número propio, desde 1. Se guarda en la partida: no se cambia. */
+  capa: number;
+  despiertos: readonly string[];
+  /** Lo que se usa con la mano y allá no hace nada, además de los bloques de los paquetes que duermen. */
+  inutiles: readonly string[];
+  /** El agua se evapora al volcarla. */
+  seca?: boolean;
+  /** La temperatura, siempre la misma; si no se aclara, 18. */
+  grados?: number;
+  /** Cuánto oscurece cada metro de agua: 1 es lo de siempre, y con menos se ve hasta más abajo. */
+  turbia?: number;
+  /** Metros que se llegan a ver. */
+  visibilidad: number;
+  /** Reemplaza al cielo y al sol. */
+  luz: Ambiente;
+  generar(ctx: Pick<ContextoGeneracion, 'mundo' | 'semilla' | 'azar' | 'num' | 'datos'>): void;
+}
+/** Colores en luz lineal, no de pantalla. */
+export interface Ambiente { sol: Vec3; estrellas: number; dia: number; horizonte: Vec3; cenit: Vec3; colorSol: Vec3; luna: number; exposicion: number }
+
 /** Lógica que corre durante la partida. */
 export interface Sistema {
   id: string;
@@ -222,7 +255,7 @@ export interface Paquete {
   instalar(registro: Registro): void;
 }
 
-export type Estado = 'menu' | 'juego' | 'taller' | 'mapa' | 'guia' | 'habilidades' | 'caido' | 'dialogo';
+export type Estado = 'menu' | 'juego' | 'taller' | 'mapa' | 'guia' | 'habilidades' | 'deseos' | 'ropero' | 'caido' | 'dialogo';
 
 /** Lo que hacen las manos: comer lo que se lleva, ofrecerlo o acariciar. */
 export type Gesto = 'come' | 'da' | 'acaricia';
@@ -237,7 +270,34 @@ export interface Interactuable {
   readonly nombre?: string;
   /** Cómo se mueven las manos al usarlo. */
   gesto?: Gesto;
+  /** Si es una persona: con eso se la puede tratar, además de charlar. */
+  readonly persona?: Persona;
   alUsar(juego: Juego): void;
+}
+/** Lo que hace alguien con el cuerpo cuando le pasa algo. */
+export type Reaccion = 'rie' | 'abraza' | 'asiente' | 'niega' | 'enoja' | 'baila';
+/** Alguien con carácter y humor. Lo que cambia con el tiempo conviene que sea un `get`. */
+export interface Persona {
+  /** Siempre el mismo para la misma persona. */
+  readonly id: string;
+  /** De acá sale el carácter y la voz. */
+  readonly semilla: number;
+  readonly nino?: boolean;
+  /** Es adulto y no está en pareja con nadie más: se le puede coquetear. */
+  readonly disponible?: boolean;
+  /** Es la pareja de quien juega. */
+  readonly pareja?: boolean;
+  /** Puntos de amistad, de 0 a 100, si los lleva su paquete. Si no está, los lleva quien maneja el trato. */
+  readonly amistad?: number;
+  querer?(puntos: number): void;
+  /** Algo que hoy lo tiene mal. */
+  readonly pena?: 'hambre' | 'techo' | 'pelea' | 'celos' | undefined;
+  /** Ahora no se lo puede tratar, por ejemplo porque duerme. */
+  readonly ocupado?: boolean;
+  regalar?(juego: Juego): void;
+  /** Deja lo que hacía. */
+  atender?(): void;
+  reaccionar?(r: Reaccion): void;
 }
 
 /** Una casilla de un intercambio: un objeto (`id`) o algo que no se lleva encima, dibujado con un signo. */
@@ -264,7 +324,13 @@ export interface Dialogo {
     accion?(): void;
     /** Con esto se dibuja como intercambio, en la lista de la izquierda, en vez de como botón. */
     trato?: Trato;
+    /** El dibujo del botón, en una rueda. */
+    signo?: string;
+    /** Por qué no se puede elegir ahora. */
+    apagada?: string;
   }[];
+  /** Las opciones van en ronda, alrededor de quien habla. */
+  rueda?: boolean;
   /** A qué se dedica; va al lado del nombre. */
   oficio?: string;
   /** Barra bajo el nombre. `parte` va de 0 a 1. */
@@ -333,6 +399,22 @@ export interface MapaEventos {
   /** `perdido`: se rompió sin la herramienta que pide y no dejó nada. */
   'bloque:romper': { pos: Vec3; bloque: Bloque; perdido?: boolean };
   'bloque:poner': { pos: Vec3; bloque: Bloque };
+  /** Se comió, se tomó o se gastó algo de la mano. */
+  'objeto:usar': { bloque: Bloque };
+  /** Se comió algo que cura esos medios corazones. */
+  'jugador:come': { puntos: number };
+  /** Durmió toda la noche. */
+  'jugador:durmio': undefined;
+  /** Se habló con alguien o se usó algo de `juego.interactuables`. */
+  'interactuable:usar': { quien: Interactuable };
+  /** Pasó algo que le hace bien, o mal, a lo que necesita quien juega. `fuente` es para que lo mismo muy seguido rinda menos. */
+  necesidad: { cual: string; puntos: number; fuente?: string };
+  /** Se hizo algo de todos los días, por ejemplo `cocinar` un plato (`cosa`) o hacer reír a alguien (`quien`). Lo escuchan los deseos. */
+  logro: { que: string; cosa?: string; quien?: string };
+  /** Quien juega trató a alguien con la rueda. `id` es el de la persona, único entre archipiélagos. */
+  trato: { accion: string; quien: Interactuable; id: string; resultado: 'encanta' | 'bien' | 'mal' };
+  /** Está tocando música: `pos` es dónde. */
+  musica: { pos: Vec3 };
   salud: undefined;
   /** Navegando, se llegó al final del archipiélago. `hacia` es para qué lado: x y z, de −1 a 1. */
   borde: { hacia: [number, number] };
@@ -344,6 +426,8 @@ export interface MapaEventos {
   aprendido: undefined;
   /** Algo difícil o raro que se logró, por ejemplo "criaturas:albor". Lo escuchan las misiones. */
   hazana: { id: string };
+  /** Algo que hace más conocido a quien juega. `por` es el motivo; con `unica`, vale una sola vez en la vida. */
+  fama: { por: string; puntos: number; unica?: string };
   'jugador:herido': { dano: number; causa: string };
   'jugador:caido': { causa: string };
   'jugador:reaparece': undefined;

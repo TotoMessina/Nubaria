@@ -64,6 +64,7 @@ export const PLATOS: readonly Plato[] = [
 
 const clave = (l: readonly Ingrediente[]) => [...l].sort().join('+');
 const PORLLEVA = new Map(PLATOS.map((p) => [clave(p.lleva), p]));
+export const platoDe = (id: string): Plato | undefined => PLATOS.find((p) => p.id === id);
 /** El plato que sale con esos ingredientes, en cualquier orden. */
 export const platoCon = (ids: readonly string[]): Plato | null => {
   const l = ids.map((id) => INGREDIENTES[id]);

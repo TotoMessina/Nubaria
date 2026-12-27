@@ -1,8 +1,8 @@
 import { climas, INICIAL, type DefClima } from './climas';
 import { tendencia } from './tendencia';
 
-type Mezcla = Pick<DefClima, 'lluvia' | 'nubes' | 'viento' | 'alcance'>;
-const CAMPOS = ['lluvia', 'nubes', 'viento', 'alcance'] as const;
+type Mezcla = Pick<DefClima, 'lluvia' | 'nubes' | 'viento' | 'alcance' | 'grados'>;
+const CAMPOS = ['lluvia', 'nubes', 'viento', 'alcance', 'grados'] as const;
 /** Segundos que tarda, más o menos, en pasar de un clima a otro. */
 const TRANSICION = 5;
 /** Segundos que dura un clima elegido a mano. */
@@ -18,8 +18,8 @@ export class Pronostico {
 
   constructor(private azar: () => number = Math.random) {
     this.rumbo = azar() * Math.PI * 2;
-    const { lluvia, nubes, viento, alcance } = climas[INICIAL]!;
-    this.ahora = { lluvia, nubes, viento, alcance };
+    const { lluvia, nubes, viento, alcance, grados } = climas[INICIAL]!;
+    this.ahora = { lluvia, nubes, viento, alcance, grados };
     this.cambiar(INICIAL);
   }
   get def(): DefClima { return climas[this.actual]!; }

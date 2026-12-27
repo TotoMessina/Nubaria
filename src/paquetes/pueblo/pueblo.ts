@@ -2,7 +2,7 @@ import type { Juego } from '../../motor/juego';
 import { LUZ_FUERTE, type Mundo } from '../../motor/mundo';
 import type { Registro } from '../../motor/registro';
 import { sonar } from '../../motor/sonido';
-import type { Interactuable, Vec3 } from '../../motor/tipos';
+import type { Interactuable, Persona, Vec3 } from '../../motor/tipos';
 import { celdaDe } from './caminos';
 import type { Casa } from './casas';
 import { bolsaDe, CAPACIDAD, comer, CON_HAMBRE, ENTRA, LABORES, meter, nuevoDia, PARA_MOLER, porciones, posible, PROPIOS, RITMO, SALE, total, trabajar, type Parada } from './economia';
@@ -10,14 +10,14 @@ import type { Convivencia } from './convivencia';
 import type { Familia } from './familia';
 import { FiguraPoblador } from './figura';
 import { alguienNuevo, aspecto, oficioDe, regaloDe, type Datos } from './gente';
-import { acercar, AMIGOS, arrimar, buscar, recordar, type Estado, type Situacion } from './lazos';
+import { acercar, AMIGOS, arrimar, buscar, deAlguien, enamorado, recordar, type Estado, type Situacion } from './lazos';
 import { Poblador, type Entorno } from './poblador';
 import { ALMACEN, biomaDe, CAMA, ESTANDARTE, MERCADO, MUELLE, otroNombre, productos, PUERTA, puebloDe, PUESTO, type DatosPueblo, type DatosReino } from './reino';
 import { CATEGORIAS, censar, FALTAS, igual, MAX_COLONIA, MAX_GENTE, muebles, nivelDe, PACIENCIA, repartir, repartirPuestos } from './registro';
 import { puenteDe, type Puente } from './puente';
 import type { Puerto } from './rutas';
 import { soles, tratos } from './tratos';
-import { AMIGO, corazones, esNino, GANAS, gustoDe, juntar, lugares } from './vida';
+import { AMIGO, corazones, esNino, GANAS, gustoDe, idDe, juntar, lugares, querer } from './vida';
 
 /** Segundos hasta que llega alguien cuando hay una cama libre: la primera vez, y después. */
 const PRIMERO = 15, SIGUIENTE = 60;
@@ -105,8 +105,19 @@ export class Pueblo {
           : g.hambre ? 'Hoy no alcanzó la comida, y con la panza vacía se trabaja a media máquina.' : this.encargos.get(d.id) ?? t.labor(d));
     j.hablar({ nombre: d.nombre, color: '#ffd9a0', oficio: `Trabaja en ${o.nombre}`, avance: vida.avance, parrafos, opciones: [{ texto: 'Hasta luego' }, ...entre.opciones, ...vida.opciones, ...puenteDe(j).charla.flatMap((f) => f(j, d)), ...t.mejoras(d)] });
   }
+  /** Quién es, para tratarlo. */
+  private persona(p: Poblador, figura: FiguraPoblador): Persona {
+    const d = p.datos, { vida, lazos } = this.reino, { g, convivencia } = this;
+    return {
+      id: idDe(d), semilla: d.semilla, get nino() { return esNino(d); }, get pareja() { return vida.pareja === d.id; }, get amistad() { return d.amistad; }, querer: (k) => querer(d, k),
+      get disponible() { return !esNino(d) && !d.hijo && (vida.pareja === d.id || (vida.pareja === null && !enamorado(lazos, d.id))); },
+      get pena() { return convivencia.celosos.has(d.id) ? 'celos' as const : !d.cama ? 'techo' as const : g.hambre ? 'hambre' as const : deAlguien(lazos, d.id).some((l) => l.estado === 'pelea') ? 'pelea' as const : undefined; },
+      get ocupado() { return p.animo === 'duerme' || p.animo === 'llega' || !!d.viaja; },
+      regalar: (j) => this.familia.regalar(j, d), atender: () => p.atender(), reaccionar: (r) => figura.reaccionar(r),
+    };
+  }
   private sumar(j: Juego, d: Datos): Poblador {
-    const p = new Poblador(d), figura = new FiguraPoblador(p, puenteDe(j).estilo?.visto(d, this.g)), charla: Interactuable = { get radio() { return d.viaja ? 0 : 0.7; }, get nombre() { return d.nombre; }, get rotulo() { return `Hablar con ${d.nombre}`; }, centro: () => p.centro, alUsar: (juego) => this.hablar(juego, p) };
+    const p = new Poblador(d), figura = new FiguraPoblador(p, puenteDe(j).estilo?.visto(d, this.g)), charla: Interactuable = { get radio() { return d.viaja ? 0 : 0.7; }, get nombre() { return d.nombre; }, get rotulo() { return `Hablar con ${d.nombre}`; }, centro: () => p.centro, alUsar: (juego) => this.hablar(juego, p), persona: this.persona(p, figura) };
     this.vecinos.push({ p, figura, charla });
     j.render.objetos.add(figura.objeto);
     j.interactuables.add(charla);
@@ -199,7 +210,7 @@ export class Pueblo {
   situacion(j: Juego): Situacion {
     const { g } = this, m = j.mundo, { luces } = m;
     return {
-      pueblo: g.id, dia: this.reino.vida.dia, gente: this.presentes, pareja: this.reino.vida.pareja, hambre: g.hambre, porciones: porciones(g.deposito), deposito: g.deposito, hayAlmacen: this.almacenes > 0,
+      pueblo: g.id, dia: this.reino.vida.dia, gente: this.presentes.filter((d) => (d.edad ?? 0) >= 0), pareja: this.reino.vida.pareja, reservados: puenteDe(j).reservados, hambre: g.hambre, porciones: porciones(g.deposito), deposito: g.deposito, hayAlmacen: this.almacenes > 0,
       gusto: (d) => gustoDe(d, (id) => this.r.existe(id)),
       material: (d) => { const usa = LABORES[d.oficio]?.usa; return usa && this.paradas.get(d.id) === 'material' ? Object.fromEntries(Object.entries(usa).filter(([id, k]) => (g.deposito[id] ?? 0) < k)) : null; },
       mismaCasa: (a, b) => { const c = this.casaDe(a); return !!c && c === this.casaDe(b); },

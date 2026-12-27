@@ -6,13 +6,16 @@ import { COMIDA, LABORES, porciones, PRECIOS } from './economia';
 import { alguienNuevo, oficioDe, otroNombreDe, type Datos } from './gente';
 import type { Convivencia } from './convivencia';
 import { enamorado } from './lazos';
+import type { Puente } from './puente';
 import type { Pueblo } from './pueblo';
 import { vecinosDe, type DatosReino } from './reino';
 import { soles } from './tratos';
-import { AMIGO, anotar, CHARLA, corazones, CORAZONES, CRECE, dibujados, dicho, ENTRE_FIESTAS, enCasa, esNino, ganados, gustoDe, MAX_HIJOS, querer, semillaDeCria, SOLES_TITULO, tituloDe, TITULOS, TITULOS_POR_CORAZON, vale } from './vida';
+import { AMIGO, anotar, BEBE, CHARLA, corazones, CORAZONES, CRECE, dibujados, dicho, ENTRE_FIESTAS, enCasa, esNino, ganados, gustoDe, idDe, MAX_HIJOS, querer, semillaDeCria, SOLES_TITULO, tituloDe, TITULOS, TITULOS_POR_CORAZON, vale } from './vida';
 
 export const ANILLO = 'pueblo:anillo', DIARIO = 'pueblo:diario';
 type Opcion = Dialogo['opciones'][number];
+/** Falta en las pruebas que no arman un mundo. */
+const puente = (j: Juego) => (j.datos as Juego['datos'] | undefined)?.pueblo as Puente | undefined;
 const ROSA = '#ff9fae', PAPEL = '#e9d3a8';
 /** De cada cuánto un amigo te guarda algo, y lo que cuesta una fiesta. */
 const DETALLE = 0.35, COSTO_FIESTA = 10;
@@ -53,7 +56,7 @@ export class Familia {
     }
     const opciones: Opcion[] = [];
     if (d.dio !== v.dia) opciones.push({ texto: 'Hacerle un regalo', accion: () => this.regalar(j, d) });
-    if (!d.hijo && v.pareja === null && n >= CORAZONES && !enamorado(this.g.lazos, d.id)) opciones.push({ texto: 'Proponerle compartir la vida', accion: () => this.proponer(j, d) });
+    if (!d.hijo && v.pareja === null && n >= CORAZONES && !enamorado(this.g.lazos, d.id) && (puente(j)?.propone?.(d) ?? true)) opciones.push({ texto: 'Proponerle compartir la vida', accion: () => this.proponer(j, d) });
     if (d.id === v.pareja) opciones.push(...(!v.llega && this.hijos.length < MAX_HIJOS ? [{ texto: 'Agrandar la familia', accion: () => this.agrandar(j, d) }] : []), { texto: 'Hablar de nosotros', accion: () => this.nosotros(j, d) });
     if (d.hijo) opciones.push({ texto: 'Cambiarle el nombre', accion: () => this.renombrar(j, d) });
     if (primera) j.guardar();
@@ -83,6 +86,7 @@ export class Familia {
     if (d.dio === v.dia || !j.inventario.gastar(this.r.num(id))) return;
     d.dio = v.dia;
     v.regalos++;
+    j.eventos.emitir('logro', { que: 'regalar', quien: idDe(d) });
     this.convivencia?.regalo(d, id);
     querer(d, vale(id, gusto, !!COMIDA[id]));
     this.alegrar(j, d);
@@ -98,7 +102,7 @@ export class Familia {
   /* ---- Pareja y crías ---- */
   proponer(j: Juego, d: Datos): void {
     const { v } = this, h = this.hogar, falta = [
-      ...(j.inventario.cuentaDe(ANILLO) ? [] : ['un anillo, que se arma en la mesa de trabajo con 5 diamantes']),
+      ...(j.inventario.cuentaDe(ANILLO) ? [] : ['un anillo, que se arma en la mesa de trabajo con 4 de oro y un diamante']),
       ...(!h ? ['una casa tuya terminada'] : h.casaMia!.length < 2 ? ['otra cama en tu casa'] : []),
     ];
     if (falta.length) return this.decir(j, d, [`Todavía no es el momento. Te falta ${falta.join(' y ')}.`], [{ texto: 'Ya va a llegar' }]);
@@ -121,7 +125,18 @@ export class Familia {
   private agrandar(j: Juego, d: Datos): void {
     this.decir(j, d, ['¿Alguien más en casa? Yo ya le había pensado un rincón.', 'Hace falta una cama libre en nuestra casa. Al amanecer siguiente llega.'], [
       { texto: 'Esperemos un poco' },
-      { texto: 'Sí, agrandemos la familia', accion: () => { this.v.llega = true; for (const p of this.pueblos()) p.revisa = 0; this.alegrar(j, d); j.guardar(); } },
+      { texto: 'Tengamos un bebé', accion: () => { this.esperar(false); this.alegrar(j, d); j.guardar(); } },
+      { texto: 'Adoptemos a alguien más grande', accion: () => { this.esperar(true); this.alegrar(j, d); j.guardar(); } },
+    ]);
+  }
+  private esperar(adopta: boolean): void { this.v.llega = true; this.v.adopta = adopta; for (const p of this.pueblos()) p.revisa = 0; }
+  /** También se puede formar una familia sin pareja. */
+  private adoptar(j: Juego): void {
+    const casa = !!this.hogar, hoja = (parrafos: string[], opciones: Opcion[]) => j.hablar({ nombre: 'Adoptar', color: PAPEL, parrafos, opciones });
+    if (!casa) return hoja(['Primero hace falta una casa tuya terminada, con otra cama.'], [{ texto: 'Volver', accion: () => this.diario(j) }]);
+    hoja(['Hay chicos que buscan una casa donde crecer.', 'Llega al amanecer siguiente, si en tu casa hay una cama libre. Va a necesitar que le dediques un rato cada día.'], [
+      { texto: 'Mejor más adelante', accion: () => this.diario(j) },
+      { texto: 'Que venga a casa', accion: () => { this.esperar(true); j.guardar(); this.diario(j); } },
     ]);
   }
   private nosotros(j: Juego, d: Datos): void {
@@ -130,7 +145,7 @@ export class Familia {
       { texto: 'Nada, que te quiero' },
       { texto: 'Seguir por caminos separados', accion: () => this.decir(j, d, ['¿Lo pensaste bien? Me voy a mudar a otra casa. Vamos a seguir siendo amigos.'], [
         { texto: 'No, quedate' },
-        { texto: 'Sí, es lo mejor', accion: () => { v.pareja = null; v.llega = false; d.cama = null; d.amistad = Math.min(d.amistad, AMIGO * 20); anotar(v, `${d.nombre} y vos siguieron por caminos separados.`); for (const p of this.pueblos()) p.revisa = 0; j.guardar(); } },
+        { texto: 'Sí, es lo mejor', accion: () => { v.pareja = null; v.llega = false; delete v.adopta; d.cama = null; d.amistad = Math.min(d.amistad, AMIGO * 20); anotar(v, `${d.nombre} y vos siguieron por caminos separados.`); for (const p of this.pueblos()) p.revisa = 0; j.guardar(); } },
       ]) },
     ]);
   }
@@ -150,15 +165,17 @@ export class Familia {
       if (d.edad === undefined || ++d.edad < CRECE) continue;
       delete d.edad;
       anotar(v, `${d.nombre} creció.`);
-      j.avisar(`${d.nombre} ya creció, y puede trabajar en ${oficioDe(d).nombre}. Si preferís otro oficio, hablale.`, 7000);
+      const como = puente(j)?.crece?.(d) ?? '';
+      j.avisar(`${d.nombre} ya creció, y puede trabajar en ${oficioDe(d).nombre}.${como} Si preferís otro oficio, hablale.`, 7000);
     }
     if (!v.llega) return;
     const h = this.hogar;
     h?.revisar(j);
     if (!h?.hayLugar) return j.avisar('En casa falta una cama libre para agrandar la familia.', 5000);
     const otra = this.gente.find((d) => d.id === v.pareja), d = alguienNuevo(this.gente, this.g.proximo++, h.puertaMia(), Math.random);
-    Object.assign(d, { hijo: true, edad: 0, amistad: 2 * 20, regalo: true, semilla: semillaDeCria(otra?.semilla ?? d.semilla, Math.random) });
+    Object.assign(d, { hijo: true, edad: v.adopta ? 0 : -BEBE, amistad: 2 * 20, regalo: true, ...(v.adopta ? {} : { semilla: semillaDeCria(otra?.semilla ?? d.semilla, Math.random) }) });
     v.llega = false;
+    delete v.adopta;
     h.sumarFamilia(j, d);
     anotar(v, `Llegó ${d.nombre} a la familia.`);
     j.avisar(`¡Llegó ${d.nombre} a la familia! Te espera en casa.`, 7000);
@@ -206,11 +223,14 @@ export class Familia {
     const volver: Opcion = { texto: 'Volver', accion: () => this.diario(j) };
     hoja('Tu vida', [
       `Día ${v.dia}.${tituloDe(v) ? ` Te conocen como ${tituloDe(v)}.` : ''}`,
-      pareja ? `Compartís la vida con ${pareja.nombre}.${v.llega ? ' Esperan a alguien más: falta una cama libre en casa o que amanezca.' : ''}` : 'Con 5 corazones de amistad, un anillo y otra cama en tu casa podés formar una pareja.',
+      pareja ? `Compartís la vida con ${pareja.nombre}.` : 'Con 5 corazones de amistad, un anillo y otra cama en tu casa podés formar una pareja.',
+      ...(v.llega ? ['Alguien está por llegar a la familia: falta una cama libre en casa, o que amanezca.'] : []),
       ...(hijos.length ? [`Tu familia: ${hijos.map((d) => `${d.nombre}${esNino(d) ? ` (crece en ${CRECE - d.edad!} ${CRECE - d.edad! === 1 ? 'día' : 'días'})` : ''}`).join(', ')}.`] : []),
       `Amistades: ${cercanos}. Títulos: ${v.titulos.length} de ${TITULOS.length}.`,
     ], [
       { texto: 'Cerrar' },
+      ...(puente(j)?.diario?.flatMap((f) => f(j)) ?? []),
+      ...(!v.llega && v.pareja === null && hijos.length < MAX_HIJOS ? [{ texto: 'Adoptar', accion: () => this.adoptar(j) }] : []),
       { texto: 'Amistades', accion: () => hoja('Amistades', gente.length ? [...gente].sort((a, b) => b.amistad - a.amistad).slice(0, 14).map((d) => `${dibujados(corazones(d))} ${d.nombre}${corazones(d) >= 1 ? `. Le encanta: ${this.nombre(this.gusto(d)).toLowerCase()}` : ''}${d.dio === v.dia ? '. Hoy ya le regalaste algo' : ''}.`) : ['Todavía no vive nadie en tu pueblo.'], [volver]) },
       ...(this.convivencia && gente.length > 1 ? [{ texto: 'Entre vecinos', accion: () => { const l = this.convivencia!.resumen(); hoja('Entre vecinos', l.length ? l : ['Todavía se están conociendo.'], [volver]); } }] : []),
       { texto: 'Títulos', accion: () => this.titulos(j) },

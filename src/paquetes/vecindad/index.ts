@@ -39,7 +39,7 @@ export default {
     const abrirPuesto = (j: Juego, p: Vec3): boolean => { vecinoEn(p)?.comerciar(j); return true; };
     const abrirMuelle = (j: Juego, p: Vec3): boolean => { vecinoEn(p)?.barcos(j); return true; };
     const ajeno = { colocable: false, pisada: 'madera' } as const;
-    r.bloque({ ...ajeno, id: CAMA, nombre: 'Cama', arriba: '#4d6d7c', lado: '#9a6f45', dureza: 0.5, modelo: cama, giro: rumboCama, miniatura: camaChica, suelta: { 'base:tabla': 1 }, alUsar(j) { j.avisar('Es la cama de otra persona.', 2200); return true; } });
+    r.bloque({ ...ajeno, id: CAMA, nombre: 'Cama', arriba: '#4d6d7c', lado: '#9a6f45', dureza: 0.5, modelo: cama, giro: rumboCama, miniatura: camaChica, suelta: { 'base:tabla': 1 }, alUsar(j, pos) { if (pueblosVecinos.mio?.(pos)) return puenteDe(j).dormir(j, pos); j.avisar('Es la cama de otra persona.', 2200); return true; } });
     r.bloque({ ...ajeno, id: PUERTA, nombre: 'Puerta', arriba: '#9a6f45', lado: '#6d4a2e', dureza: 0.5, modelo: marco, giro: rumboPuerta, miniatura: puertaChica, suelta: { 'base:tabla': 1 } });
     r.bloque({ ...ajeno, id: PUESTO, nombre: 'Puesto de trueque', arriba: '#c4574a', lado: '#efe3c8', dureza: 0.8, modelo: mercado, giro: rumboCama, miniatura: mercadoChico, suelta: { 'base:tabla': 1 }, alUsar: abrirPuesto });
     r.bloque({ ...ajeno, id: MUELLE, nombre: 'Muelle vecino', arriba: '#b98a5a', lado: '#6d4a2e', dureza: 0.8, modelo: muelle, giro: rumboCama, miniatura: muelleChico, suelta: { 'base:tabla': 1 }, alUsar: abrirMuelle });
@@ -72,7 +72,7 @@ export default {
         ...(mio.g.estandarte ? [{ texto: `Qué manda ${mio.g.nombre}${desde === v ? '' : ` a ${v.t.nombre}`}`, accion: () => flota!.cargar(j, mio, v, x, volver) }] : []),
       ];
       if (v.corazones < AMIGO || !desde.muelle || !hasta.muelle || arca.soles < ABRIR) return [];
-      return [{ texto: `Abrir ruta con ${hasta.g.nombre} (${ABRIR} soles)`, accion: () => {
+      return [{ texto: `Abrir ruta con ${hasta.g.nombre} (${ABRIR} monedas)`, accion: () => {
         arca.soles -= ABRIR;
         const nueva = rutaNueva(mio.g.id, v.g.id);
         nueva.manda[v.g.id] = [...v.gente.da];
@@ -93,7 +93,7 @@ export default {
       g.dia++;
       for (const v of vecinos) {
         v.amanecer(j, g.dia, g.rutas.some((x) => x.b === v.g.id));
-        if (v.lejos(j.jugador.pos) > SIN_VER) reparar(j.mundo, v.t);
+        if (v.lejos(j.jugador.pos) > SIN_VER) reparar(j.mundo, v.t, pueblosVecinos.mio);
       }
       const nuevos = vecinos.filter((v) => !v.e.conocido).sort((a, b) => a.lejos(j.jugador.pos) - b.lejos(j.jugador.pos));
       if (nuevos[0] && g.dia % RUMOR === 1) j.avisar(`Un barco de paso trajo noticias: al ${rumbo(j, nuevos[0])}, hay un pueblo que se llama ${nuevos[0].t.nombre}.`, 9000);
@@ -143,7 +143,7 @@ export default {
         oyendo = true;
         j.eventos.on('bloque:romper', ({ pos }) => {
           const v = obra.get(j.mundo.indice(...pos));
-          if (!v) return;
+          if (!v || pueblosVecinos.mio?.(pos)) return;
           v.querer(j, -ROTURA);
           reloj = 0;
           if (aviso <= 0) { aviso = 20; j.avisar(`Eso es de la gente de ${v.t.nombre}, y no les gustó. Mañana lo arreglan.`, 4500); }

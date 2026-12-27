@@ -11,7 +11,7 @@ const GRAVEDAD = 12, DURA = 6, MAXIMO = 24;
 /** Chance de que una flecha clavada se pueda volver a usar. */
 const SANA = 0.8;
 
-export interface Vuelo { pos: Vec3; vel: Vec3; dano: number; /** De quien juega, o de un esqueleto. */ mia: boolean; reloj: number }
+export interface Vuelo { pos: Vec3; vel: Vec3; dano: number; /** De quien juega, o de un esqueleto. */ mia: boolean; reloj: number; /** Qué decir si vence a quien juega. */ causa?: string }
 
 /** Mueve una flecha. Devuelve contra qué dio: un bloque, algo vivo, quien juega, o nada. */
 export function volar(f: Vuelo, m: Mundo, dt: number, vivos: Iterable<Golpeable>, pies: Vec3): { punto: Vec3; dir: Vec3; bloque?: boolean; quien?: Golpeable; yo?: boolean } | null {
@@ -37,9 +37,9 @@ export class Flechas {
     this.mallas.frustumCulled = false;
     j.render.objetos.add(this.mallas);
   }
-  disparar(pos: Vec3, vel: Vec3, dano: number, mia: boolean): void {
+  disparar(pos: Vec3, vel: Vec3, dano: number, mia: boolean, causa?: string): void {
     if (this.lista.length >= MAXIMO) this.lista.shift();
-    this.lista.push({ pos: [...pos], vel: [...vel], dano, mia, reloj: DURA });
+    this.lista.push({ pos: [...pos], vel: [...vel], dano, mia, reloj: DURA, ...(causa ? { causa } : {}) });
   }
   actualizar(j: Juego, dt: number): void {
     for (let i = this.lista.length - 1; i >= 0; i--) {
@@ -49,7 +49,7 @@ export class Flechas {
       if (!da) continue;
       const { punto, dir } = da;
       if (da.quien) da.quien.alGolpear(j, dir, { dano: f.dano, empuje: 0.7, congela: 0 });
-      else if (da.yo) j.herir(f.dano, 'Te alcanzó la flecha de un esqueleto.', { empuje: [dir[0] * 4, 1.5, dir[2] * 4] });
+      else if (da.yo) j.herir(f.dano, f.causa ?? 'Te alcanzó la flecha de un esqueleto.', { empuje: [dir[0] * 4, 1.5, dir[2] * 4] });
       else if (f.mia && !j.creativo && Math.random() < SANA) j.caidos.soltar(this.num, 1, [punto[0] - dir[0] * 0.3, punto[1] - dir[1] * 0.3, punto[2] - dir[2] * 0.3]);
       sonar({ tono: da.bloque ? 260 : 520, hasta: 140, dura: 0.09, onda: 'triangle', volumen: 0.07 });
     }

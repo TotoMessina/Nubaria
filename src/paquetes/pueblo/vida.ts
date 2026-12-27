@@ -11,7 +11,7 @@ const COMUN = 5, RICO = 9, PREFERIDO = 18;
 /** Lo que rinde de más en su oficio quien es tu amigo. */
 export const GANAS = 1.15;
 /** Días que tarda en crecer, cuántas crías puede haber y días entre una fiesta y otra. */
-export const CRECE = 5, MAX_HIJOS = 3, ENTRE_FIESTAS = 3;
+export const CRECE = 5, /** Días que pasa de bebé, contados antes de cero. */ BEBE = 2, MAX_HIJOS = 3, ENTRE_FIESTAS = 3;
 
 export interface Nota { dia: number; texto: string }
 export interface DatosVida {
@@ -20,6 +20,8 @@ export interface DatosVida {
   pareja: number | null;
   /** Alguien nuevo de la familia llega cuando haya una cama en casa. */
   llega: boolean;
+  /** Quien llega se adopta: ya camina y habla. */
+  adopta?: boolean;
   regalos: number;
   /** Día de la última fiesta. */
   fiesta: number;
@@ -35,9 +37,11 @@ export function anotar(v: DatosVida, texto: string): void { v.historia.push({ di
 /* ---- Amistad ---- */
 export const corazones = (d: Datos): number => Math.min(CORAZONES, Math.floor(d.amistad / POR_CORAZON));
 export const dibujados = (n: number): string => '♥'.repeat(n) + '♡'.repeat(CORAZONES - n);
-export const querer = (d: Datos, puntos: number): void => { d.amistad = Math.min(CORAZONES * POR_CORAZON, d.amistad + puntos); };
+export const querer = (d: Datos, puntos: number): void => { d.amistad = Math.max(0, Math.min(CORAZONES * POR_CORAZON, d.amistad + puntos)); };
+/** Siempre el mismo, también si viaja a otro archipiélago. */
+export const idDe = (d: Datos): string => `pueblo:${d.id}-${d.semilla}`;
 
-const GUSTOS = ['jardin:compota', 'pesca:guiso', 'fauna:tortilla', 'jardin:soplo', 'prisma:cristal', 'cuevas:cristal', 'base:esquirla', 'pesca:farolito', 'jardin:nabo', 'escarcha:hielo', 'fauna:huevo', 'jardin:baya'];
+const GUSTOS = ['jardin:compota', 'pesca:guiso', 'fauna:tortilla', 'jardin:soplo', 'prisma:cristal', 'cuevas:cristal', 'horizonte:oro', 'pesca:farolito', 'jardin:nabo', 'escarcha:hielo', 'fauna:huevo', 'jardin:baya'];
 /** Lo que más le gusta: siempre lo mismo para la misma persona. */
 export function gustoDe(d: Datos, existe: (id: string) => boolean): string {
   for (let k = 0; k < GUSTOS.length; k++) { const id = GUSTOS[(d.semilla + d.id * 5 + k) % GUSTOS.length]!; if (existe(id)) return id; }
@@ -115,9 +119,10 @@ const DICHOS: readonly (readonly string[])[] = [
   ['No me imagino este lugar sin vos.', 'Si me preguntan dónde queda mi casa, pienso en este pueblo y en tu cara.', 'Con vos hasta el silencio es cómodo.'],
 ];
 const PAREJA = ['Dejé algo caliente para cuando vuelvas.', 'Anoche hablabas en sueños. Algo de un barco.', 'Me gusta cómo quedó la casa. Me gusta más con vos adentro.', '¿Te acordás de cuando ni sabías mi nombre?', 'Volvé antes de que oscurezca, si podés.'];
+const GORJEOS = ['(Te agarra un dedo y no lo suelta.)', '¡Agú!', '(Señala la lámpara, muy en serio.)', '(Se ríe de algo que sólo ve desde ahí abajo.)'];
 const NINO = ['¡Hoy vi una mariposa así de grande!', '¿Las nubes se pueden comer?', 'Cuando sea grande voy a manejar el barco.', '¿Me traés algo de tu viaje? ¡Lo que sea!', 'Gané la carrera hasta el estandarte. Corría contra el viento, nada más.'];
 const GRANDE = ['Todavía me acuerdo de cuando no llegaba a la mesa.', 'Aprendí casi todo mirándote.', 'Paso a comer un día de estos. Guardame lugar.'];
 export function dicho(v: DatosVida, d: Datos, azar: () => number): string | undefined {
-  const l = esNino(d) ? NINO : d.id === v.pareja ? PAREJA : d.hijo ? GRANDE : DICHOS[corazones(d)]!;
+  const l = esNino(d) ? (d.edad! < 0 ? GORJEOS : NINO) : d.id === v.pareja ? PAREJA : d.hijo ? GRANDE : DICHOS[corazones(d)]!;
   return l[Math.floor(azar() * l.length)];
 }

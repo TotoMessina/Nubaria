@@ -14,7 +14,7 @@ export interface Categoria { desde: number; nombre: string; premio: [id: string,
 export const CATEGORIAS: readonly Categoria[] = [
   { desde: 0, nombre: 'Campamento', premio: [] },
   { desde: 1, nombre: 'Caserío', premio: [['base:lampara', 2]] },
-  { desde: 3, nombre: 'Aldea', premio: [['cofres:engranaje', 1], ['base:esquirla', 4]] },
+  { desde: 3, nombre: 'Aldea', premio: [['cofres:engranaje', 1], ['base:moneda', 25]] },
   { desde: 6, nombre: 'Pueblo', premio: [['cofres:latido', 1]] },
   { desde: 10, nombre: 'Villa', premio: [['cofres:latido', 1], ['cofres:engranaje', 3]] },
 ];

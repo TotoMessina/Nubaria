@@ -1,0 +1,18 @@
+/* Las opciones en ronda, con quien habla en el medio. */
+#dialogo .ventana.rueda{--r:min(212px,34vh,36vw);--b:min(92px,15vh,17vw);display:block;position:relative;width:calc(2*var(--r) + var(--b));height:calc(2*var(--r) + var(--b));padding:0;background:none;border:0;box-shadow:none}
+/* Con muchas opciones, más chicas para que no se encimen. */
+#dialogo .ventana.rueda:has(#opciones button:nth-child(13)){--b:min(82px,13.4vh,14.5vw)}.rueda:has(#opciones button:nth-child(13)) #opciones button{font-size:12px}.rueda:has(#opciones button:nth-child(13)) #opciones button b{font-size:23px}
+.rueda #charla{position:absolute;inset:0;display:block}
+.rueda #charla::before{content:"";position:absolute;inset:calc(var(--b) + 6px);border:6px solid #0000;border-radius:50%;background:var(--tablas),var(--marco);box-shadow:var(--flota)}
+.rueda :is(header,#avance,#dicho){position:absolute;left:50%;width:calc(2*var(--r) - var(--b) - 64px);transform:translateX(-50%);margin:0;text-align:center}
+.rueda header{top:calc(50% - 74px);justify-content:center;flex-direction:column;gap:2px}
+.rueda #quien{font-size:20px}.rueda #oficio{font-size:14px;color:var(--ambar)}
+.rueda #avance{top:calc(50% - 14px)}.rueda #avance span{color:#ff8fa6;font-size:16px}
+.rueda #dicho{top:calc(50% + 28px);max-height:none;overflow:visible}.rueda #dicho p{margin:2px 0;font-size:14px;line-height:1.3}
+.rueda #opciones{position:absolute;inset:0;max-height:none;margin:0;padding:0;overflow:visible;display:block;pointer-events:none}
+.rueda #opciones button{position:absolute;left:50%;top:50%;width:var(--b);height:var(--b);margin:calc(var(--b)/-2);padding:4px;border-radius:50%;font-size:13px;line-height:1.1;pointer-events:auto;transform:rotate(calc(var(--i)*360deg/var(--n))) translateY(calc(-1*var(--r))) rotate(calc(var(--i)*-360deg/var(--n)));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 0 0 3px #a8733f,0 0 0 5px var(--oscura),0 6px 16px #150d2480}
+.rueda #opciones button b{font-size:26px;line-height:1;font-weight:normal}
+.rueda #opciones button:hover:not(:disabled){background:var(--luz-faro);color:#3a2412}
+.rueda #opciones button:disabled{background:#4d3524;color:#cdb898;cursor:default}.rueda #opciones button:disabled b{opacity:.4}
+.rueda #opciones small{font-size:12px}
+@media (max-height:560px),(max-width:560px){.rueda #dicho p+p,.rueda #oficio{display:none}.rueda #opciones button{font-size:11px}.rueda #opciones button b{font-size:18px}}

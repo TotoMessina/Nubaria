@@ -28,6 +28,9 @@ export interface Personaje {
   ropa: Color;
   piel: Color;
   pelo: Color;
+  /** Grosor de las cejas (1 es lo de siempre) y algo en la cara. */
+  cejas?: number;
+  marca?: 'pecas' | 'lunar' | 'cicatriz';
   ojos: Color;
   /** Color de su lámpara y de su nombre al hablar. */
   llama: Color;
@@ -65,7 +68,7 @@ export const personajes: Personaje[] = [
         gracias: ['Esta noche voy a dormir. Tomá este caldo, que levanta a cualquiera.', 'Ahora tenés un corazón más.'],
       },
       {
-        id: 'tila-guiso', meta: { tipo: 'traer', pide: { 'pesca:guiso': 1 } }, premio: { cosas: { 'jardin:semilla-nabo': 3, 'base:esquirla': 5 } },
+        id: 'tila-guiso', meta: { tipo: 'traer', pide: { 'pesca:guiso': 1 } }, premio: { cosas: { 'jardin:semilla-nabo': 3, 'base:moneda': 30 } },
         pedido: ['Mi abuela hacía un guiso con peces de la bruma. Hace años que no huelo uno.', '¿Me traés un guiso de pescado? Lleva 2 sardinas y 1 arándano. La caña de pescar se arma en la mesa de trabajo; después es pararse en un borde y tener paciencia.'],
         espera: 'Cuando el corcho se hunda, tirá. Y si el pez hace fuerza, aflojá: la línea se corta de puro apuro.',
         gracias: ['Mmm. Igualito. Le falta sal, pero a ella también le faltaba.', 'Tomá, para que tu huerta tenga de todo.'],
@@ -79,12 +82,12 @@ export const personajes: Personaje[] = [
       {
         id: 'ormo-faro', meta: { tipo: 'faros', cuantos: 1 }, premio: { cosas: { 'escarcha:farol': 4 } },
         pedido: ['Mm. Pisás fuerte. Bien: el hielo respeta a los que pisan fuerte.', 'Yo cuidaba los faros. Los cinco. Una noche se apagaron juntos y la bruma trepó. Encendé uno, el que quieras, y vení a contarme si todavía alumbra.'],
-        espera: 'Cada faro pide 4 diamantes. Buscá los haces rojos: marcan dónde están.',
+        espera: 'Cada faro pide 20 monedas. Un mineral de oro da 6, y sale con un pico de hierro. Buscá los haces rojos: marcan dónde están.',
         gracias: ['Lo vi desde acá. Hacía años que no veía una sombra bien marcada.', 'Llevate estos faroles. Los hacía para el camino, cuando había camino.'],
       },
       {
-        id: 'ormo-hielo', meta: { tipo: 'traer', pide: { 'escarcha:hielo': 8, 'base:esquirla': 2 } }, premio: { cosas: { 'clima:pararrayos': 1, 'jardin:compota': 2 } },
-        pedido: ['Los faros necesitan lentes, y las mías se rajaron con la última tormenta.', '8 bloques de hielo y 2 diamantes. Yo los pulo, tengo tiempo.'],
+        id: 'ormo-hielo', meta: { tipo: 'traer', pide: { 'escarcha:hielo': 8, 'cuevas:cristal': 2 } }, premio: { cosas: { 'clima:pararrayos': 1, 'jardin:compota': 2 } },
+        pedido: ['Los faros necesitan lentes, y las mías se rajaron con la última tormenta.', '8 bloques de hielo y 2 cristales de cueva. Yo los pulo, tengo tiempo.'],
         espera: 'Hielo hay por todos lados. Fijate de no patinar hasta el borde.',
         gracias: ['Buen hielo, sin burbujas. Tomá un pararrayos: con esto no se te arruina nada.', 'Te cuento algo que no le dije a Tila. La bruma no es humo. Es aliento. Algo respira ahí abajo.'],
       },

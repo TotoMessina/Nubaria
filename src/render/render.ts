@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Ajuste } from '../motor/ajustes';
 import type { Juego } from '../motor/juego';
+import { OJOS } from '../motor/jugador';
 import { encierro } from '../motor/encierro';
 import { esquina, type Luz, TROZO } from '../motor/mundo';
 import type { Registro } from '../motor/registro';
@@ -9,7 +10,8 @@ import { Acabado } from './acabado';
 import { DibujoCaidos } from './caidos';
 import { Iconos } from './iconos';
 import { DibujoLiquidos } from './liquidos';
-import { ambiente, type Tiempo } from './ambiente';
+import { ambiente, bajoAgua, type Tiempo, verEnAgua } from './ambiente';
+import type { Tela } from './brazo';
 import { Lejos } from './lejos';
 import { Mano } from './mano';
 import { Cuerpo } from './cuerpo';
@@ -27,6 +29,8 @@ import { Vegetacion } from './vegetacion';
 /** Grados de visión, de arriba a abajo, con los que está pensado el juego. */
 export const FOV = 71;
 const CALIDAD = 'nubaria-graficos';
+/** Cuánto más claro se ve en la oscuridad con una poción. */
+const VISTA = 2.4;
 /** Bajo tierra la vista se acostumbra igual de día que de noche. */
 const EXPOSICION_CUEVA = 1.7;
 /** Al cargar, lo que está más cerca que esto se arma de una vez; el resto, de a poco, sin gastar más que estos milisegundos por cuadro. */
@@ -82,6 +86,8 @@ export class Render {
   /** Las que está usando el shader ahora. */
   private elegidas: Luz[] = [];
   private deMano: Luz = { pos: [0, 0, 0], color: [0, 0, 0], radio: 0 };
+  /** Cuánto está viendo en la oscuridad, de 0 a 1. */
+  private vista = 0;
   /** Qué tan bajo tierra está quien juega, de 0 a 1. Cambia de a poco, como la vista. */
   encierro = 0;
   private encierroMeta = 0;
@@ -91,7 +97,7 @@ export class Render {
   private compas = new Compas();
   private estado = '';
   private nivel: Calidad = calidadDe(localStorage.getItem(CALIDAD));
-  private u = { ...comunes, uOjo: v3(), uR: v3(), uU: v3(), uF: v3(), uT: { value: new THREE.Vector2() }, uNoche: { value: 0 }, uNubes: { value: 0 } };
+  private u = { ...comunes, uOjo: v3(), uR: v3(), uU: v3(), uF: v3(), uT: { value: new THREE.Vector2() }, uNoche: { value: 0 }, uAgua: { value: 0 }, uNubes: { value: 0 } };
 
   constructor(lienzo: HTMLCanvasElement, registro: Registro) {
     this.gl = new THREE.WebGLRenderer({ canvas: lienzo, powerPreference: 'high-performance' });
@@ -121,6 +127,10 @@ export class Render {
 
   /** Hace un gesto con las manos, una sola vez. */
   gesto(g: Gesto): void { this.mano.hacer(g); }
+  /** Cambia la ropa y el tono de piel de los brazos. */
+  abrigar(t: Tela, piel: string): void { this.mano.abrigar(t, piel); }
+  /** Una figura de pie, vista de frente o girada, en un lienzo de ese tamaño. */
+  retrato(objeto: THREE.Object3D, giro: number, ancho: number, alto: number, cara = false): HTMLCanvasElement { return this.iconos.retrato(this.gl, objeto, giro, ancho, alto, cara); }
 
   /** Imagen de un objeto para los menús. */
   icono(num: number): string { return this.iconos.de(this.gl, num); }
@@ -179,7 +189,7 @@ export class Render {
     const lejos = j.visibilidad * this.tiempo.alcance;
     this.niebla = this.niebla ? this.niebla + (lejos - this.niebla) * Math.min(1, dt * 0.6) : lejos;
 
-    const { camara: c, cuerpo, u } = this, a = ambiente(j.hora, this.tiempo);
+    const { camara: c, cuerpo, u } = this, { mojado, sumergido } = j.jugador, hondo = sumergido && !mojado!.def.quema ? Math.max(0, mojado!.hondo - OJOS) * (j.dimension?.turbia ?? 1) : -1, a = bajoAgua(j.dimension?.luz ?? ambiente(j.hora, this.tiempo), hondo, j.dimension?.luz.dia);
     if (j.estado === 'juego') cuerpo.actualizar(j.jugador, dt);
     const [x, y, z] = j.jugador.ojos, { yaw, pitch } = j.jugador;
     const ojo: Vec3 = [x + Math.cos(yaw) * cuerpo.lateral, y + cuerpo.vertical, z + Math.sin(yaw) * cuerpo.lateral];
@@ -195,9 +205,9 @@ export class Render {
     u.uOjo.value.set(...ojo);
     u.uHor.value.set(...a.horizonte); u.uCen.value.set(...a.cenit);
     u.uSol.value.set(...a.sol); u.uSolCol.value.set(...a.colorSol);
-    u.uNoche.value = a.estrellas; u.uNubes.value = this.tiempo.nubes; u.uViento.value = 0.7 + this.tiempo.nubes * 1.3;
+    u.uNoche.value = a.estrellas; u.uAgua.value = j.mundo.anegado ? 1 : 0; u.uNubes.value = this.tiempo.nubes; u.uViento.value = 0.7 + this.tiempo.nubes * 1.3;
     this.bruma.color.setRGB(...a.horizonte);
-    this.bruma.far = this.niebla * 1.25;
+    this.bruma.far = hondo < 0 ? this.niebla * 1.25 : verEnAgua(hondo);
     this.iluminar(a, ojo);
     this.caidos.actualizar(j.caidos, comunes.uSeg.value, ojo, Math.min(60, this.niebla * 1.25));
     this.recortar(ojo);
@@ -208,6 +218,7 @@ export class Render {
     this.moverLuces(j, ojo);
     this.encierro += (this.encierroMeta - this.encierro) * Math.min(1, dt * 1.8);
     comunes.uEncierro.value = this.encierro;
+    this.vista += (j.jugador.efectos.vista - this.vista) * Math.min(1, dt * 2);
     this.contorno.visible = !!j.blanco && j.estado !== 'menu';
     if (j.blanco) this.contorno.position.set(...j.blanco.pos).addScalar(0.5);
     this.particulas.actualizar(dt, comunes.uSeg.value, ojo, 1 - a.dia, h * this.gl.getPixelRatio());
@@ -218,7 +229,7 @@ export class Render {
     // Los rayos salen del sol sólo si está delante de la cámara.
     const p = this.rayos.set(...a.sol).multiplyScalar(100).add(c.position).project(c), frente = Math.max(0, u.uF.value.dot(u.uSol.value));
     p.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, CALIDADES[this.nivel].rayos * frente ** 3 * Math.min(1, a.colorSol[0] * 1.5));
-    this.acabado.dibujar(this.gl, a.exposicion + (EXPOSICION_CUEVA - a.exposicion) * this.encierro, p);
+    this.acabado.dibujar(this.gl, (a.exposicion + (EXPOSICION_CUEVA - a.exposicion) * this.encierro) * (1 + VISTA * this.vista * Math.max(1 - a.dia, this.encierro)), p);
   }
 
   /** Saca lo que no se llega a ver. Bajo tierra no hay niebla que tape, así que ahí se dibuja todo. */
@@ -244,7 +255,7 @@ export class Render {
     l.target.position.set(0, 0, 0).addScaledVector(lado, encajar(lado)).addScaledVector(sube, encajar(sube)).addScaledVector(dir, o.dot(dir));
     l.position.copy(l.target.position).addScaledVector(dir, 110);
     l.shadow.camera.up.copy(sube);
-    if (this.cuadro++ % 3 === 0) this.gl.shadowMap.needsUpdate = true;
+    if (this.cuadro++ % 3 === 0 && l.intensity > 0) this.gl.shadowMap.needsUpdate = true;
   }
 
   private ajustar(w: number, h: number): void {
@@ -290,7 +301,7 @@ export class Render {
     const [x, y, z] = j.jugador.ojos, ojos = new THREE.Vector3(x, y, z);
     // Las criaturas y objetos de los paquetes también echan sombra.
     this.objetos.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) { o.receiveShadow = true; o.castShadow = !o.material.transparent && !diminuto(o, ojos); } });
-    this.encierroMeta = encierro(j.mundo, [x, y, z]);
+    this.encierroMeta = j.mundo.techado ? 0 : encierro(j.mundo, [x, y, z]);
     const cerca = [...j.mundo.luces.values(), ...this.luces]
       .map((l) => ({ l, d: Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) - l.radio })).filter((c) => c.d < 40).sort((a, b) => a.d - b.d);
     // El primer lugar queda para lo que se lleva en la mano.

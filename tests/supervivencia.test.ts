@@ -149,16 +149,18 @@ describe('golpes', () => {
 });
 
 describe('minerales', () => {
-  // Las ciudades nivelan el suelo, y ahí alguno puede quedar más arriba.
-  registro.etapas.splice(0, registro.etapas.length, ...registro.etapas.filter((e) => e.id !== 'ciudades'));
+  // Las minas tienen los suyos, repartidos de otra manera, y las ciudades nivelan el suelo.
+  registro.etapas.splice(0, registro.etapas.length, ...registro.etapas.filter((e) => e.id !== 'estructuras' && e.id !== 'ciudades'));
   const mundos = [1, 2, 7].map((s) => { const g = generar(registro, s); return { s, ...g }; });
   const sin = crearRegistro(paquetes);
-  sin.etapas.splice(0, sin.etapas.length, ...sin.etapas.filter((e) => e.id !== 'minerales' && e.id !== 'ciudades'));
+  sin.etapas.splice(0, sin.etapas.length, ...sin.etapas.filter((e) => e.id !== 'minerales' && e.id !== 'estructuras' && e.id !== 'ciudades'));
   it('cada uno aparece desde su profundidad y todos salen en cada mundo', () => {
     for (const { s, mundo: m } of mundos) {
       const hay = new Map<number, number>();
       m.celdas.forEach((b, i) => { if (MINERALES.some((x) => n(x.id) === b)) { const [x, y, z] = m.posicion(i); hay.set(b, (hay.get(b) ?? 0) + 1); expect(m.cima(x, z) - y).toBeGreaterThanOrEqual(3); } });
-      for (const x of MINERALES) expect(hay.get(n(x.id)) ?? 0, `${x.nombre}, semilla ${s}`).toBeGreaterThan(60);
+      for (const x of MINERALES) expect(hay.get(n(x.id)) ?? 0, `${x.nombre}, semilla ${s}`).toBeGreaterThan(x.suelta === 'base:esquirla' ? 25 : 60);
+      // El diamante es raro de verdad.
+      expect(hay.get(n('supervivencia:mineral-diamante'))!).toBeLessThan(hay.get(n('supervivencia:mineral-hierro'))! / 25);
       expect(hay.get(n('supervivencia:mineral-carbon'))!).toBeGreaterThan(hay.get(n('supervivencia:mineral-diamante'))! * 4);
     }
   });
@@ -171,7 +173,7 @@ describe('minerales', () => {
     expect(elegir(MINERALES, 1, 0.5)).toBeNull();
   });
   it('sólo cambia piedra: lo demás queda igual, y siempre sale lo mismo', () => {
-    const { mundo: a } = mundos[0]!, { mundo: b } = generar(sin, 1), nums = new Set(MINERALES.map((x) => n(x.id))), piedra = n('base:pizarra');
+    const { mundo: a } = mundos[0]!, { mundo: b } = generar(sin, 1), nums = new Set([...MINERALES.map((x) => n(x.id)), n('horizonte:oro')]), piedra = n('base:pizarra');
     let mal = 0;
     a.celdas.forEach((v, i) => { if (v !== b.celdas[i] && !(nums.has(v) && b.celdas[i] === piedra)) mal++; });
     expect(mal).toBe(0);

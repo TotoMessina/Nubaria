@@ -1,19 +1,22 @@
 import * as THREE from 'three';
+import type { Reaccion } from '../../motor/tipos';
 import { materialModelo } from '../../render/materiales';
 import { Persona } from '../habitantes/persona';
-import { aspecto } from './gente';
+import { aspecto, type Datos } from './gente';
 import { frazada, sombrilla } from './modelos';
 import type { Poblador } from './poblador';
-import { talla } from './vida';
+import { deBebe } from './bebe';
+import { esNino, talla } from './vida';
 
 /** Alto del colchón. */
 const COLCHON = 0.5;
 /** Cuánto baja al sentarse. */
 const BAJA = 0.72;
 /** Lo que hace falta saber de alguien para dibujarlo. */
-export type Visible = Pick<Poblador, 'datos' | 'cuerpo' | 'animo' | 'rapidez'>;
+export type Visible = Pick<Poblador, 'datos' | 'cuerpo' | 'animo' | 'rapidez'> & { /** A qué altura, si está sentado en un asiento y no en el piso. */ asiento?: number | undefined };
 /** Cómo se ve alguien. */
 export type Visto = ConstructorParameters<typeof Persona>[0];
+const bebe = (d: Datos) => (d.edad ?? 0) < 0;
 const vuelta = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class FiguraPoblador {
@@ -23,28 +26,37 @@ export class FiguraPoblador {
   private frazada = new THREE.Mesh(frazada(), materialModelo({ vertexColors: true, side: THREE.DoubleSide }, 0.6));
   private acostado = false;
   private sentado = false;
+  private visto: Visto;
+  private bebe: boolean;
 
   /** `visto` es cómo se ve, si no sale de su semilla. */
   constructor(p: Visible, visto: Visto = aspecto(p.datos)) {
-    this.persona = new Persona(visto);
+    this.visto = visto;
+    this.bebe = bebe(p.datos);
+    this.persona = this.armar();
     this.sombrilla.position.set(0.2, 1, 0.12);
     this.frazada.visible = false;
     this.objeto.add(this.persona.objeto, this.sombrilla, this.frazada);
     this.objeto.position.set(...p.cuerpo.pos);
   }
+  /** Un bebé va de enterito, sea del pueblo que sea. */
+  private armar(): Persona { return new Persona(this.bebe ? { ...this.visto, pinta: deBebe } : this.visto); }
   /** Se cambia de ropa. */
   vestir(visto: Visto): void {
+    this.visto = visto;
     const antes = this.persona.objeto;
     antes.removeFromParent();
     soltar(antes);
-    this.persona = new Persona(visto);
+    this.persona = this.armar();
     this.acostado = this.sentado = false;
     this.objeto.add(this.persona.objeto);
   }
   /** `ojos` es a quién mira si está cerca. */
   actualizar(p: Visible, ojos: readonly [number, number, number], noche: boolean, dt: number, fiesta = false): void {
+    if (this.bebe !== bebe(p.datos)) { this.bebe = !this.bebe; this.vestir(this.visto); }
     const o = this.objeto, [x, y, z] = p.cuerpo.pos, duerme = p.animo === 'duerme', cuerpo = this.persona.objeto, k = talla(p.datos);
-    this.persona.crecer(k);
+    this.persona.crecer(k, this.bebe ? 1.35 : 1);
+    this.persona.llevarFarol(!esNino(p.datos));
     this.sombrilla.visible = p.animo === 'llega';
     o.position.set(x, Math.abs(y - o.position.y) > 1.5 || p.animo === 'llega' ? y : o.position.y + (y - o.position.y) * Math.min(1, dt * 12), z);
     if (duerme !== this.acostado) {
@@ -57,14 +69,16 @@ export class FiguraPoblador {
       this.frazada.visible = duerme;
     }
     if (duerme) { o.position.y = y; o.rotation.y = p.cuerpo.rumbo; return; }
-    const dx = ojos[0] - x, dz = ojos[2] - z, lejos = Math.hypot(dx, dz), v = p.rapidez, mira = lejos < 5 && v < 0.2;
+    const dx = ojos[0] - x, dz = ojos[2] - z, lejos = Math.hypot(dx, dz), v = p.rapidez, mira = lejos < 5 && v < 0.2 && p.asiento === undefined;
     o.rotation.y += vuelta((mira ? Math.atan2(dx, dz) : p.cuerpo.rumbo) - o.rotation.y) * (1 - Math.exp(-dt * (mira ? 2.5 : 7)));
     this.persona.animar(dt, lejos < 7 ? vuelta(Math.atan2(dx, dz) - o.rotation.y) : 0, lejos < 7 ? Math.atan2(y + 1.55 * k - ojos[1], lejos) : 0, noche);
     this.persona.caminar(dt, v);
-    if (p.animo === 'sentado' || this.sentado) { this.sentado = p.animo === 'sentado'; this.persona.sentar(this.sentado); cuerpo.position.y = this.sentado ? -BAJA * k : 0; }
+    if (p.animo === 'sentado' || this.sentado) { this.sentado = p.animo === 'sentado'; this.persona.sentar(this.sentado); cuerpo.position.y = this.sentado ? (p.asiento ?? 0) - BAJA * k : 0; }
     if (p.animo === 'trabaja' && !mira) this.persona.trabajar();
     if (fiesta && p.animo === 'quieto') this.persona.bailar();
+    this.persona.sentir(dt);
   }
+  reaccionar(r: Reaccion): void { this.persona.reaccionar(r); }
   liberar(): void { soltar(this.objeto); }
 }
 function soltar(o: THREE.Object3D): void { o.traverse((x) => { if (x instanceof THREE.Mesh) { x.geometry.dispose(); for (const m of [x.material].flat()) (m as THREE.Material).dispose(); } }); }

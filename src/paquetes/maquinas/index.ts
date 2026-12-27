@@ -24,7 +24,12 @@ export default {
     const pieza = (pos: Vec3): Puesta | undefined => taller?.en(pos);
     /** Con otra pieza en la mano se construye: el clic la coloca al lado en vez de abrir la que ya está. */
     const arma = (j: Juego) => j.jugador.agachado || (r.bloques[j.inventario.actual]?.id.startsWith('maquinas:') && j.inventario.cuenta(j.inventario.actual) > 0);
-    const conVentana = (j: Juego, pos: Vec3): boolean => { const p = pieza(pos); if (!p || arma(j)) return false; abrir(j, taller!, p); return true; };
+    const conVentana = (j: Juego, pos: Vec3): boolean => { const p = pieza(pos); if (!p || arma(j)) return false; abrir(j, taller!, p, (dt) => {
+      // El resto del mundo espera; las máquinas y lo que llevan las cintas, no. Nada se levanta del piso.
+      taller!.actualizar(dt);
+      dibujo?.actualizar(j, taller!);
+      j.caidos.actualizar(j.mundo, j.jugador.pos, dt, () => {}, () => 0);
+    }); return true; };
     const conFuerza = (j: Juego, pos: Vec3): boolean => { const p = pieza(pos); if (!p || arma(j)) return false; j.avisar(fuerza(p), 5000); return true; };
     const clic = (alto: number) => sonar({ tono: alto, hasta: alto * 0.7, dura: 0.05, onda: 'square', volumen: 0.05 });
 
@@ -51,7 +56,7 @@ export default {
     material('lingote-hierro', 'Lingote de hierro', 'Para herramientas y máquinas. En la prensa se hace chapa', '#b9c1c8', () => M.lingote('#b9c1c8'));
     material('lingote-cobre', 'Lingote de cobre', 'Para cables y señales', '#d98a58', () => M.lingote('#d98a58'));
     material('chapa', 'Chapa de hierro', 'Sale de la prensa. Para puertas, tolvas y elevadores', '#9aa3ab', M.chapa);
-    material('carbon', 'Carbón', 'Arde mucho más que la leña. Con 16, la prensa hace un diamante', '#33333a', () => M.mineral('#2c2c33'));
+    material('carbon', 'Carbón', 'Arde mucho más que la leña. Con 32, la prensa hace un diamante', '#33333a', () => M.mineral('#2c2c33'));
 
     /* ---- Fuerza ---- */
     poner('eje', { ...madera, nombre: 'Eje', detalle: 'Lleva la fuerza en línea recta, para el lado en que lo apoyes', modelo: M.quietas.eje, miniatura: () => M.chica(unir(M.quietas.eje(), M.moviles.eje().translate(0, 0.5, 0))) },
@@ -73,7 +78,7 @@ export default {
     poner('sierra', { ...hierro, ...maquina, nombre: 'Sierra', detalle: 'Saca 3 tablas por tronco, y corta piedra. Lo hecho sale hacia donde mirás al ponerla', modelo: M.quietas.sierra, miniatura: () => M.chica(unir(M.quietas.sierra(), M.moviles.sierra().rotateY(Math.PI / 2).translate(0, 0.62, 0))) });
     poner('prensa', { ...hierro, ...maquina, nombre: 'Prensa', detalle: 'Hace chapa, hielo, lana y hasta diamantes con carbón', modelo: M.quietas.prensa, miniatura: () => M.chica(unir(M.quietas.prensa(), M.moviles.prensa().translate(0, 0.6, 0))) });
     poner('horno', { ...hierro, ...maquina, arriba: '#8f5140', lado: '#7c4536', nombre: 'Horno', detalle: 'Funde minerales, cuece ladrillos y hace carbón. Usa leña o carbón, no fuerza', modelo: M.quietas.horno, miniatura: () => M.chica(M.quietas.horno()) });
-    poner('taladro', { ...hierro, ...maquina, nombre: 'Taladro', detalle: 'Sobre tierra o piedra saca material sin gastarla. De la piedra salen hierro, cobre y algún diamante', modelo: M.quietas.taladro, miniatura: () => M.chica(unir(M.quietas.taladro(), M.moviles.taladro())) });
+    poner('taladro', { ...hierro, ...maquina, nombre: 'Taladro', detalle: 'Sobre tierra o piedra saca material sin gastarla. De la piedra salen hierro, cobre y, con suerte, oro', modelo: M.quietas.taladro, miniatura: () => M.chica(unir(M.quietas.taladro(), M.moviles.taladro())) });
 
     colocar.pieza = (tipo, { maquina: conCosas, ...def }, op) => poner(tipo, { ...(conCosas ? maquina : {}), ...def }, op);
 
@@ -94,10 +99,10 @@ export default {
     poner('puerta', { ...hierro, nombre: 'Puerta automática', detalle: 'Se abre mientras tenga señal. Apilá varias para un portón', choca: true, modelo: () => M.quietas.puerta(false), miniatura: () => M.chica(M.quietas.puerta(false)) },
       { on: { choca: false, modelo: () => M.quietas.puerta(true) } });
 
-    r.bloque({ id: 'maquinas:pico', nombre: 'Pico de hierro', arriba: '#b9c1c8', lado: '#a98f70', detalle: 'Más rápido que el de piedra. Saca también oro, obsidiana y diamantes de lo hondo', herramienta: { nivel: 3, pica: { dura: 4.4, cristal: 3.2 }, modelo: () => pico('#b9c1c8') } });
+    r.bloque({ id: 'maquinas:pico', nombre: 'Pico de hierro', arriba: '#b9c1c8', lado: '#a98f70', detalle: 'Más rápido que el de piedra. Es el primero que saca diamantes, oro y obsidiana', herramienta: { nivel: 3, pica: { dura: 3, cristal: 2.3 }, modelo: () => pico('#b9c1c8') } });
     r.bloque({ id: 'maquinas:espada', nombre: 'Espada de hierro', arriba: '#b9c1c8', lado: '#a98f70', detalle: 'Pega más que la de piedra', herramienta: { golpe: { dano: 3 }, modelo: () => espada('#c3cbd2', '#7a5a3a', '#9aa3ab') } });
 
-    /* ---- Recetas: hasta el taladro alcanza con madera, piedra y diamantes ---- */
+    /* ---- Recetas: hasta el taladro alcanza con madera, piedra y hierro ---- */
     const receta = (da: string, cantidad: number, pide: Record<string, number>) => r.receta({ da: `maquinas:${da}`, cantidad, pide: Object.fromEntries(Object.entries(pide).map(([id, k]) => [id.includes(':') ? id : `maquinas:${id}`, k])) });
     r.proceso(() => (Object.keys(FAENAS) as Tipo[]).flatMap((t) => faenasDe(t, (id) => r.existe(id)).map((f) => ({ en: `maquinas:${t}`, pide: Object.entries(f.pide).map(([id, cantidad]) => ({ ids: [id], cantidad })), da: f.da, nota: `${f.tarda} segundos` }))));
     receta('eje', 4, { 'base:tronco': 2 });
@@ -108,7 +113,7 @@ export default {
     receta('caja', 1, { 'base:tabla': 8 });
     receta('horno', 1, { 'base:pizarra': 8 });
     receta('sierra', 1, { 'base:pizarra': 4, 'base:tronco': 2, engranaje: 1 });
-    receta('taladro', 1, { 'base:pizarra': 4, 'base:tronco': 1, 'base:esquirla': 3, engranaje: 1 });
+    receta('taladro', 1, { 'base:pizarra': 4, 'base:tronco': 1, 'lingote-hierro': 3, engranaje: 1 });
     receta('prensa', 1, { 'base:pizarra': 6, 'lingote-hierro': 2, engranaje: 1 });
     receta('tolva', 1, { 'base:tabla': 2, 'lingote-hierro': 2 });
     receta('elevador', 2, { cinta: 2, chapa: 1 });
@@ -119,8 +124,8 @@ export default {
     receta('palanca', 1, { 'base:tronco': 1, 'base:pizarra': 1 });
     receta('boton', 2, { 'base:pizarra': 1 });
     receta('pisador', 1, { 'base:tabla': 1, 'base:pizarra': 1 });
-    receta('luz', 1, { 'base:esquirla': 1, 'base:pizarra': 1, cable: 2 });
-    receta('paso', 1, { 'base:esquirla': 1, 'lingote-hierro': 1, cable: 2 });
+    receta('luz', 1, { 'lingote-cobre': 1, 'base:pizarra': 1, cable: 2 });
+    receta('paso', 1, { 'lingote-cobre': 1, 'lingote-hierro': 1, cable: 2 });
     receta('llenado', 1, { 'lingote-hierro': 1, 'base:pizarra': 1, cable: 2 });
     receta('inversor', 1, { 'lingote-hierro': 1, 'base:pizarra': 1, cable: 2 });
     receta('lampara', 1, { 'base:lampara': 1, cable: 1 });

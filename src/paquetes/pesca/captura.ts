@@ -35,7 +35,7 @@ export const CAPTURAS: readonly Captura[] = [
   { id: 'escarcha:hielo', clase: 'material', cantidad: [2, 4], peso: 1, fuerza: 0 },
   { id: 'hongos:espora', clase: 'material', cantidad: [1, 3], peso: 1, fuerza: 0 },
   { id: 'prisma:cristal', clase: 'material', cantidad: [1, 3], peso: 1, fuerza: 0 },
-  { id: 'base:esquirla', clase: 'tesoro', cantidad: [2, 4], peso: 5, fuerza: 0.35 },
+  { id: 'base:moneda', clase: 'tesoro', cantidad: [6, 12], peso: 5, fuerza: 0.35 },
   { id: 'base:lampara', clase: 'tesoro', cantidad: [2, 3], peso: 3, fuerza: 0.35 },
   { id: 'cofres:engranaje', clase: 'tesoro', cantidad: [1, 1], peso: 1.5, fuerza: 0.6 },
   { id: 'cofres:latido', clase: 'tesoro', cantidad: [1, 1], peso: 0.3, fuerza: 0.9, unica: true },

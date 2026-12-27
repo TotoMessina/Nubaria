@@ -1,7 +1,7 @@
 import { crearAzar, hashTexto } from './azar';
 import { Mundo, ZONA_ANILLO, ZONA_BORDE, ZONA_CENTRO, ZONA_VIEJA, type Zona } from './mundo';
 import type { Registro } from './registro';
-import type { EtapaGeneracion, Isla } from './tipos';
+import type { DefDimension, EtapaGeneracion, Isla } from './tipos';
 
 /** Cambian la semilla del borde y la del anillo, para que no repitan los dibujos del centro. */
 const DEL_BORDE = 0x5bd1e995, DEL_ANILLO = 0x1b873593;
@@ -44,4 +44,12 @@ export function generarLejos(registro: Registro, semilla: number, lejos: number)
   const o = new Obra(registro, lejos);
   o.vuelta(ZONA_VIEJA, semilla, (e) => e.lejos === 'solo' || (e.borde && e.lejos !== 'no'));
   return o.anillo(semilla);
+}
+
+/** Una dimensión no tiene islas ni pasa por las etapas: se hace entera. */
+export function generarDimension(registro: Registro, semilla: number, d: DefDimension): ReturnType<typeof generar> {
+  const mundo = new Mundo(registro), datos: Record<string, unknown> = {};
+  mundo.techado = true;
+  d.generar({ mundo, semilla, datos, azar: crearAzar(semilla ^ hashTexto(d.id)), num: (id) => registro.num(id) });
+  return { mundo, islas: [], datos };
 }

@@ -1,7 +1,7 @@
 import { Recetario, type Patron } from './crafteo';
 import type { DefForma } from './formas';
 import type { DefLiquido, Nivel, Tipo } from './liquidos';
-import type { Bloque, Contador, DefBioma, DefBloque, DefLugares, DefProceso, DefReceta, EtapaGeneracion, Ficha, Mando, Nota, Paquete, Sistema } from './tipos';
+import type { Bloque, Contador, DefBioma, DefBloque, DefDimension, DefLugares, DefProceso, DefReceta, EtapaGeneracion, Ficha, Mando, Nota, Paquete, Sistema } from './tipos';
 
 /** Cuántos bloques distintos puede haber. El dibujo usa 10 bits para el número (ver `render/mallador.ts`). */
 export const BLOQUES = 1024;
@@ -20,6 +20,13 @@ export class Registro {
   /** Los que sólo salen en otros archipiélagos. */
   readonly lejanos: DefBioma[] = [];
   readonly etapas: EtapaGeneracion[] = [];
+  readonly dimensiones: DefDimension[] = [];
+  /** Paquetes que no andan en la dimensión en la que se está: lo que muestran en pantalla y en el mapa queda vacío. Lo llena el juego. */
+  readonly dormidos = new Set<string>();
+  /** El paquete que se está instalando, y de cuál es cada bloque y cada sistema. */
+  private paquete = '';
+  private deBloque: string[] = [];
+  private deSistema = new Map<string, string>();
   readonly sistemas: Sistema[] = [];
   readonly contadores: Contador[] = [];
   readonly notas: Nota[] = [];
@@ -47,9 +54,11 @@ export class Registro {
     const num = this.bloques.length;
     if (num >= BLOQUES) throw Error(`El mundo admite hasta ${BLOQUES - 1} bloques distintos.`);
     this.porId.set(def.id, num);
+    this.deBloque[num] = this.paquete;
     this.formas[num] = def.forma;
     this.cubos[num] = def.modelo || def.forma || def.liquido ? 0 : 1;
-    this.niveles[num] = def.liquido;
+    const moja = def.enAgua && this.liquidos.find((l) => l.def.id === def.enAgua)?.def;
+    this.niveles[num] = def.liquido ?? (moja ? { def: moja, clase: 'fuente', valor: moja.alcance + 1 } : undefined);
     this.solidos[num] = (def.modelo && !def.choca) || def.liquido ? 0 : 1;
     this.cercas[num] = def.cerca ? 1 : 0;
     this.claros[num] = def.claro ? 1 : 0;
@@ -78,12 +87,17 @@ export class Registro {
   /** Los de casa y los de lejos. */
   get tierras(): DefBioma[] { return [...this.biomas, ...this.lejanos]; }
   etapa(def: EtapaGeneracion): void { this.etapas.push(def); this.etapas.sort((a, b) => a.orden - b.orden); }
-  sistema(def: Sistema): void { this.sistemas.push(def); }
-  nota(def: Nota): void { this.notas.push(def); }
+  sistema(def: Sistema): void { this.sistemas.push(def); this.deSistema.set(def.id, this.paquete); }
+  dimension(def: DefDimension): void { this.dimensiones.push(def); }
+  /** El paquete de un sistema o de un bloque. */
+  duenoDe(que: string | number): string { return (typeof que === 'string' ? this.deSistema.get(que) : this.deBloque[que]) ?? ''; }
+  /** Los paquetes que duermen en esa dimensión. Los que no tienen sistemas no hacen nada solos, así que siguen. */
+  duermenEn(d: DefDimension): Set<string> { return new Set([...this.deSistema.values()].filter((p) => !d.despiertos.includes(p))); }
+  nota(def: Nota): void { const { paquete } = this; this.notas.push({ id: def.id, renglones: (j) => (this.dormidos.has(paquete) ? [] : def.renglones(j)) }); }
   mando(def: Mando): void { this.mandos.push(def); }
-  lugar(def: DefLugares): void { this.lugares.push(def); }
+  lugar(def: DefLugares): void { const { paquete } = this; this.lugares.push({ id: def.id, lista: (j) => (this.dormidos.has(paquete) ? [] : def.lista(j)) }); }
   ficha(...defs: Ficha[]): void { this.fichas.push(...defs); }
-  contador(def: Contador): void { this.contadores.push(def); }
+  contador(def: Contador): void { const { paquete } = this; this.contadores.push({ ...def, valor: (j) => (this.dormidos.has(paquete) ? '' : def.valor(j)) }); }
   /** Cosas con las que arranca una partida nueva. */
   darAlInicio(id: string, cantidad: number): void { this.inicio[id] = (this.inicio[id] ?? 0) + cantidad; }
 
@@ -105,17 +119,19 @@ export class Registro {
     return this.bloques.flatMap((b) => (b && (b.colocable || materiales.has(b.id)) ? [b.num] : []));
   }
 
+  instalar(p: Paquete): void { this.paquete = p.id; p.instalar(this); this.paquete = ''; }
+
   /** Detecta errores de tipeo al arrancar y no en medio de la partida. */
   validar(): void {
     this.recetas.push(...this.quizas.splice(0).filter((r) => [r.da, ...Object.keys(r.pide)].every((id) => this.existe(id))));
     for (const r of this.recetas) [r.da, ...Object.keys(r.pide)].forEach((id) => this.num(id));
     this.recetario = new Recetario(this.recetas, this.patrones);
     for (const b of this.bloques) Object.keys(b?.suelta ?? {}).forEach((id) => this.num(id));
-    for (const { def } of this.liquidos) if (def.endurece) { this.num(def.endurece.con); this.num(def.endurece.queda); }
+    for (const { def } of this.liquidos) if (def.endurece) { this.num(def.endurece.con); this.num(def.endurece.queda); if (def.endurece.quieta && !this.existe(def.endurece.quieta)) delete def.endurece.quieta; }
     Object.keys(this.inicio).forEach((id) => this.num(id));
     for (const f of this.fichas) if (f.objeto) this.num(f.objeto);
     for (const b of this.tierras) Object.values(b.suelo).forEach((id) => this.num(id));
-    for (const lista of [this.tierras, this.etapas, this.sistemas, this.contadores, this.notas, this.mandos, this.lugares, this.fichas]) {
+    for (const lista of [this.tierras, this.etapas, this.sistemas, this.contadores, this.notas, this.dimensiones, this.mandos, this.lugares, this.fichas]) {
       const vistos = new Set<string>();
       for (const { id } of lista) { if (vistos.has(id)) throw Error(`"${id}" está registrado dos veces.`); vistos.add(id); }
     }
@@ -144,7 +160,7 @@ export function ordenar(paquetes: Paquete[]): Paquete[] {
 
 export function crearRegistro(paquetes: Paquete[]): Registro {
   const r = new Registro();
-  for (const p of ordenar(paquetes)) p.instalar(r);
+  for (const p of ordenar(paquetes)) r.instalar(p);
   r.validar();
   return r;
 }

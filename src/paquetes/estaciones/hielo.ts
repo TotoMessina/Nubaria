@@ -20,6 +20,8 @@ export class Hielo {
     const { m, agua, hielo } = this;
     if (m.celdas[i] !== agua || m.cambios.has(i)) return false;
     const [x, y, z] = m.posicion(i);
+    // Donde es hondo no se congela.
+    if (m.liquido(x, y - 1, z) && m.liquido(x, y - 2, z)) return false;
     if (m.get(x, y + 1, z) || m.techo[m.columna(x, z)]! >= y) return false;
     if (!LADOS.every(([a, c]) => { const n = m.get(x + a, y, z + c); return n === agua || n === hielo || m.solido(x + a, y, z + c); })) return false;
     const r = LEJOS_DE_OBRAS;

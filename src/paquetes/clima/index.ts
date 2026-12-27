@@ -23,10 +23,13 @@ export default {
     const callar = () => { sonidoLluvia(0, 1800); sonidoViento(0, 300); };
 
     r.bloque({ id: PARARRAYOS, nombre: 'Pararrayos', detalle: 'Los rayos caen en él y no en tu casa', arriba: '#c9b27a', lado: '#7b828c', textura: 'liso', pisada: 'dura', dureza: 0.6, brillo: 0.3, luz: { color: [0.5, 0.45, 0.25], radio: 3 } });
-    r.receta({ da: PARARRAYOS, cantidad: 1, pide: { 'base:ladrillo': 2, 'base:esquirla': 2 } });
+    r.recetaSiHay({ da: PARARRAYOS, cantidad: 1, pide: { 'base:ladrillo': 2, 'maquinas:lingote-cobre': 2 } });
     r.contador({
       id: 'clima', etiqueta: '', color: '#cfe6f5',
-      valor: (j) => (pron.actual === 'lluvia' && queCae(biomaActual(j))?.nombre) || pron.def.nombre,
+      valor: (j) => {
+        const t = j.datos.temperatura as { grados: number } | undefined;
+        return `${(pron.actual === 'lluvia' && queCae(biomaActual(j))?.nombre) || pron.def.nombre}${t ? ` ${Math.round(t.grados)}°` : ''}`;
+      },
     });
 
     r.mando({ id: 'hora', rotulo: 'Hora', opciones: [
@@ -75,10 +78,11 @@ export default {
         const viento: Vec3 = [Math.cos(pron.rumbo) * rafaga, 0, Math.sin(pron.rumbo) * rafaga];
         j.jugador.viento = viento;
         j.lluvia = ahora.lluvia;
+        j.datos.clima = { grados: ahora.grados, viento: ahora.viento };
         tiempo.nubes = ahora.nubes;
         tiempo.alcance = ahora.alcance;
         tiempo.destello = Math.max(0, tiempo.destello - dt * 4);
-        cae.actualizar(j, dt, seg, ahora.lluvia < 0.02 ? 0 : ahora.lluvia, viento, que);
+        cae.actualizar(j, dt, seg, ahora.lluvia < 0.02 || j.jugador.sumergido ? 0 : ahora.lluvia, viento, que);
 
         const a = Math.floor(x), c = Math.floor(z), techado = j.mundo.dentro(a, 0, c) && y < j.mundo.techo[j.mundo.columna(a, c)]!;
         const callada = que ? 0.25 : 1; // la nieve y las esporas casi no suenan

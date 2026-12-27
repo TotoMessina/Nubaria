@@ -35,6 +35,25 @@ export class Iconos {
     return url;
   }
 
+  /** Una figura que mira hacia +z y se apoya en y = 0, entera. A diferencia de las otras fotos, no se guarda. */
+  retrato(gl: THREE.WebGLRenderer, objeto: THREE.Object3D, giro: number, ancho: number, alto: number, cara = false): HTMLCanvasElement {
+    const { escena, malla } = this.preparar(), base = new THREE.Group(), destino = new THREE.WebGLRenderTarget(ancho, alto, { type: THREE.FloatType, samples: 4 });
+    // Mide casi dos metros con sombrero.
+    const medio = cara ? 0.27 : 1.02, mira = cara ? 0.6 : 0, camara = new THREE.OrthographicCamera((-medio * ancho) / alto, (medio * ancho) / alto, medio, -medio, 0.1, 20);
+    camara.position.set(0, mira + (cara ? 0.1 : 0.35), 8);
+    camara.lookAt(0, mira, 0);
+    objeto.position.set(0, -0.94, 0);
+    base.rotation.y = giro;
+    base.add(objeto);
+    malla.visible = false;
+    escena.add(base);
+    const c = this.tomar(gl, camara, destino);
+    escena.remove(base);
+    malla.visible = true;
+    destino.dispose();
+    return c;
+  }
+
   private preparar() {
     if (!this.estudio) {
       const escena = new THREE.Scene(), sol = new THREE.DirectionalLight('#fff2df', 4.2), malla = new THREE.Mesh();
@@ -65,24 +84,36 @@ export class Iconos {
   }
 
   private revelar(gl: THREE.WebGLRenderer): string {
-    const { escena, camara, destino } = this.preparar();
+    const { camara, destino } = this.preparar(), foto = this.tomar(gl, camara, destino), lienzo = document.createElement('canvas'), c = lienzo.getContext('2d')!;
+    lienzo.width = lienzo.height = ICONO;
+    // Un filo oscuro y una sombra abajo: así se despega del fondo de la casilla. Se achica un poco para que entren.
+    const m = 3, lado = ICONO - m * 2, filo = 'rgba(24,14,8,.55)';
+    for (const [x, y] of [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]] as const) { c.shadowColor = filo; c.shadowBlur = 1; c.shadowOffsetX = x; c.shadowOffsetY = y; c.drawImage(foto, m, m - 1, lado, lado); }
+    c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 4; c.shadowOffsetX = 0; c.shadowOffsetY = 3;
+    c.globalCompositeOperation = 'destination-over'; c.drawImage(foto, m, m - 1, lado, lado);
+    c.globalCompositeOperation = 'source-over'; c.shadowColor = 'transparent'; c.filter = 'saturate(1.14) contrast(1.07)'; c.drawImage(foto, m, m - 1, lado, lado);
+    return lienzo.toDataURL();
+  }
+
+  private tomar(gl: THREE.WebGLRenderer, camara: THREE.Camera, destino: THREE.WebGLRenderTarget): HTMLCanvasElement {
+    const { escena } = this.preparar(), { width: w, height: h } = destino;
     // La foto no depende de la hora ni de las lámparas que haya cerca.
     const { uHor, uCen, uLuces, uEncierro } = comunes, antes = [uHor.value.clone(), uCen.value.clone(), uLuces.value, uEncierro.value] as const;
     uHor.value.set(0.6, 0.66, 0.72); uCen.value.set(0.3, 0.38, 0.5); uLuces.value = uEncierro.value = 0;
     gl.setRenderTarget(destino);
     gl.render(escena, camara);
-    const datos = new Float32Array(ICONO * ICONO * 4);
-    gl.readRenderTargetPixels(destino, 0, 0, ICONO, ICONO, datos);
+    const datos = new Float32Array(w * h * 4);
+    gl.readRenderTargetPixels(destino, 0, 0, w, h, datos);
     gl.setRenderTarget(null);
     uHor.value.copy(antes[0]); uCen.value.copy(antes[1]); uLuces.value = antes[2]; uEncierro.value = antes[3];
-    const lienzo = document.createElement('canvas'), c = lienzo.getContext('2d')!, img = new ImageData(ICONO, ICONO);
-    lienzo.width = lienzo.height = ICONO;
-    for (let y = 0; y < ICONO; y++) for (let x = 0; x < ICONO; x++) {
-      const de = ((ICONO - 1 - y) * ICONO + x) * 4, a = (y * ICONO + x) * 4, alfa = datos[de + 3]!;
+    const lienzo = document.createElement('canvas'), c = lienzo.getContext('2d')!, img = new ImageData(w, h);
+    lienzo.width = w; lienzo.height = h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const de = ((h - 1 - y) * w + x) * 4, a = (y * w + x) * 4, alfa = datos[de + 3]!;
       for (let e = 0; e < 3; e++) { const v = Math.max(0, alfa ? datos[de + e]! / alfa : 0); img.data[a + e] = 255 * ((v * (1 + v * 0.12)) / (1 + v * 0.62)) ** (1 / 2.2) * 1.08; }
       img.data[a + 3] = 255 * alfa;
     }
     c.putImageData(img, 0, 0);
-    return lienzo.toDataURL();
+    return lienzo;
   }
 }

@@ -44,6 +44,8 @@ export interface Situacion {
   porciones: number;
   deposito: Cosas;
   hayAlmacen: boolean;
+  /** Están de novios con quien juega. */
+  reservados?: ReadonlySet<number>;
   /** Lo que a esa persona le falta para trabajar, o null. */
   material(d: Datos): Cosas | null;
   /** ¿La puerta de su casa queda a oscuras? */
@@ -83,7 +85,7 @@ export function amanecer(g: DatosLazos, s: Situacion, azar: () => number): Suces
   const { gente, dia } = s, sucesos: Suceso[] = [], pares: { l: Lazo; a: Datos; b: Datos }[] = [];
   gente.forEach((a, i) => { for (const b of gente.slice(i + 1)) pares.push({ l: lazoDe(g, a, b, dia), a, b }); });
   const paso = (tipo: Suceso['tipo'], l: Lazo) => { sucesos.push({ tipo, a: l.a, b: l.b }); };
-  const adulto = (d: Datos) => d.edad === undefined, libre = (d: Datos) => adulto(d) && d.id !== s.pareja && d.amistad < RESERVA && !enamorado(g, d.id);
+  const adulto = (d: Datos) => d.edad === undefined, libre = (d: Datos) => adulto(d) && d.id !== s.pareja && !s.reservados?.has(d.id) && d.amistad < RESERVA && !enamorado(g, d.id);
   for (const { l, a, b } of pares) {
     if (l.estado === 'pelea') {
       if (dia - l.dia >= ENOJO && !sucesos.some((x) => x.tipo === 'paces') && azar() < 0.35) { amigar(l, dia); paso('paces', l); }

@@ -15,6 +15,8 @@ import { PRECIOS } from '../src/paquetes/pueblo/economia';
 
 const registro = crearRegistro(paquetes), sin = crearRegistro(paquetes);
 sin.etapas.splice(0, sin.etapas.length, ...sin.etapas.filter((e) => e.id !== 'leyendas'));
+// Las estructuras van después y buscan el aire que quedó: tienen sus pruebas.
+for (const r of [registro, sin]) r.etapas.splice(0, r.etapas.length, ...r.etapas.filter((e) => e.id !== 'estructuras'));
 const hechos = [1, 2, 7, 8].map((s) => { const x = generar(registro, s), viejo = generar(sin, s); x.mundo.indexar(); return { s, ...x, viejo, sitios: x.datos.leyendas as Sitio[] }; });
 const inv = () => new Inventario(registro, { emitir() {} } as never);
 const cerca = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -103,7 +105,7 @@ describe('las historias', () => {
   });
   it('comprar en el mercado para revender en un pueblo no da ganancia', () => {
     const vale = (id: string, k: number) => { const p = PRECIOS[id]; return p ? (k / p[0]) * p[1] : 0; };
-    for (const [id, k, d] of RAREZAS) expect(vale(id, k), id).toBeLessThan(vale('base:esquirla', d));
+    for (const [id, k, d] of RAREZAS) expect(vale(id, k), id).toBeLessThan(d);
   });
   it('el mercado cambia cada día, no repite y crece con cada balsa', () => {
     const existe = () => true, dias = Array.from({ length: 12 }, (_, d) => mercaderia(5, d, surtido(2), existe).map(([id]) => id));

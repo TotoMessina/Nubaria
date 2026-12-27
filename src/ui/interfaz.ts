@@ -5,17 +5,20 @@ import type { Juego } from '../motor/juego';
 import { activarSonido, aplicarVolumen, sonar, volumenGeneral } from '../motor/sonido';
 import { ACCIONES, type Accion } from '../motor/teclas';
 import { CUERPO, type Dialogo, type Pieza, type Trato } from '../motor/tipos';
+import { clicEn, mandarA, traerDe, type Boton, type Hueco } from '../motor/ventana';
 import { mitad } from '../render/ritmo';
 import { $, CLASES, clase, nodo } from './nodos';
 import { Recetas } from './recetas';
 
 /** Corazón de cuadraditos. Se vacía de arriba hacia abajo. */
-const CORAZON = 'M5 3H13V7H17V3H25V7H29V15H25V19H21V23H17V27H13V23H9V19H5V15H1V7H5Z';
-const corazon = (clase: string) => `<svg class="${clase}" viewBox="0 0 30 30"><path class="forma" d="${CORAZON}"/>${clase === 'lleno' ? '<path class="brillo" d="M5 7H9V11H5Z"/>' : ''}</svg>`;
+const CORAZON = 'M15 27C9 22 2 17 2 10.5A6.7 6.7 0 0 1 15 7.5A6.7 6.7 0 0 1 28 10.5C28 17 21 22 15 27Z';
+const corazon = (clase: string) => `<svg class="${clase}" viewBox="0 0 30 30"><path class="forma" d="${CORAZON}"/>${clase === 'lleno' ? '<path class="brillo" d="M7 11.5A3 3 0 0 1 9.5 8"/>' : ''}</svg>`;
 
 const LUGARES_CUERPO = { cabeza: 'Cabeza', torso: 'Torso', piernas: 'Piernas', pies: 'Pies', escudo: 'Escudo' } as const;
 /** Milisegundos entre dos clics para que cuenten como doble. */
 const DOBLE = 300;
+/** Desde qué número se cuentan las casillas de una caja o una máquina abierta. */
+const AFUERA = 100;
 
 /** Todo lo que es HTML. Escucha eventos del juego y nunca cambia reglas. */
 export class Interfaz {
@@ -28,6 +31,8 @@ export class Interfaz {
   private recetas: Recetas;
   /** De dónde se levantó algo con el botón todavía apretado: al soltarlo en otra casilla queda ahí. */
   private agarro = -1;
+  /** Lo último que se dibujó de la ventana abierta, para tocarla sólo cuando cambia. */
+  private vista = '';
   private ultimo = { lugar: -1, hora: 0 };
 
   constructor(private juego: Juego) {
@@ -196,7 +201,7 @@ export class Interfaz {
   private atajo(e: KeyboardEvent): void {
     if (this.juego.estado !== 'taller' || e.repeat || e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
     const digito = /^Digit([1-9])$/.exec(e.code), { inventario: inv } = this.juego, i = this.encima;
-    const n = this.enLista || (i >= 0 ? inv.casilla(i).num : 0);
+    const n = this.enLista || this.cosa(i).num;
     if (n && (e.code === 'KeyR' || e.code === 'KeyU')) return this.recetas.ver(n, e.code === 'KeyU');
     if (digito && this.enLista) return inv.poner(Number(digito[1]) - 1, this.enLista);
     if (i < 0 || i >= CASILLAS || inv.mano.num) return;
@@ -221,11 +226,11 @@ export class Interfaz {
       if (e.shiftKey) return this.mandar(i);
       if (doble && inv.mano.num) return inv.juntar();
       if (!inv.mano.num) this.agarro = i;
-      inv.clic(i, e.button === 2);
+      this.tocar(i, e.button === 2);
     };
     taller.onmouseup = (e) => {
       const i = cual(e), { inventario: inv } = juego;
-      if (this.agarro >= 0 && inv.mano.num && i !== this.agarro) { const cuerpo = (e.target as Element).closest<HTMLElement>('.cuerpo'); if (i >= 0) inv.clic(i); else if (cuerpo) inv.clicPuesto([...cuerpo.parentElement!.children].indexOf(cuerpo)); else if (e.target === taller) juego.lanzar(inv.soltarMano()); }
+      if (this.agarro >= 0 && inv.mano.num && i !== this.agarro) { const cuerpo = (e.target as Element).closest<HTMLElement>('.cuerpo'); if (i >= 0) this.tocar(i); else if (cuerpo) inv.clicPuesto([...cuerpo.parentElement!.children].indexOf(cuerpo)); else if (e.target === taller) juego.lanzar(inv.soltarMano()); }
       this.agarro = -1;
     };
     taller.onmouseover = (e) => {
@@ -233,22 +238,34 @@ export class Interfaz {
       this.enLista = Number((e.target as Element).closest<HTMLElement>('[data-ver]')?.dataset.ver ?? 0);
       if (i === this.encima && !this.enLista) return;
       // Con el botón derecho apretado se va dejando uno en cada casilla.
-      if (e.buttons === 2 && this.agarro < 0 && inv.mano.num && i >= 0 && [0, inv.mano.num].includes(inv.casilla(i).num)) inv.clic(i, true);
+      if (e.buttons === 2 && this.agarro < 0 && inv.mano.num && i >= 0 && [0, inv.mano.num].includes(this.cosa(i).num)) this.tocar(i, true);
       this.encima = i;
       this.pintarFicha();
     };
     taller.onmousemove = seguir;
     // Con el teclado: Enter levanta y deja; con Shift, manda.
-    taller.addEventListener('click', (e) => { const i = cual(e); if (!e.detail && (e.target as Element).closest('[data-hecho]')) return this.retirar(e.shiftKey); if (i >= 0 && !e.detail) { if (e.shiftKey) this.mandar(i); else juego.inventario.clic(i); } });
+    taller.addEventListener('click', (e) => { const i = cual(e); if (!e.detail && (e.target as Element).closest('[data-hecho]')) return this.retirar(e.shiftKey); if (i >= 0 && !e.detail) { if (e.shiftKey) this.mandar(i); else this.tocar(i); } });
     taller.addEventListener('focusin', (e) => { const i = cual(e); if (i >= 0) { this.encima = i; this.enLista = 0; this.pintarFicha(); } });
     $('ordenar').onclick = () => {
       const { registro } = juego, valor = (n: number) => CLASES.indexOf(clase(registro.def(n)));
       juego.inventario.ordenar((a, b) => valor(a) - valor(b) || a - b);
     };
   }
-  /** Lo que hace Shift + clic: ponerse una pieza si ese lugar está libre; si no, pasarla de la barra a la mochila o al revés. */
+  /** Lo que hay en una casilla, de la mochila o de la ventana abierta. */
+  private cosa(i: number): Casilla {
+    const { inventario: inv, ventana } = this.juego, h = i >= AFUERA ? ventana?.huecos()[i - AFUERA] : undefined, c = h ? { num: h.num || (h.pide ?? 0), k: h.k } : i >= 0 && i < AFUERA ? inv.casilla(i) : undefined;
+    return { num: 0, k: 0, gasto: 0, ...c };
+  }
+  private tocar(i: number, derecho = false): void {
+    const { inventario: inv, ventana } = this.juego;
+    if (i < AFUERA) inv.clic(i, derecho); else if (ventana) clicEn(inv, ventana, i - AFUERA, derecho);
+  }
+  /** Lo que hace Shift + clic: con algo abierto, llevarlo ahí o traerlo; si no, ponerse una pieza si ese lugar está libre; si no, pasarla de la barra a la mochila o al revés. */
   private mandar(i: number): void {
-    const { inventario: inv, registro } = this.juego, { num } = inv.casilla(i), e = registro.bloques[num]?.equipo;
+    const { inventario: inv, registro, ventana } = this.juego;
+    if (i >= AFUERA) { if (ventana) traerDe(inv, ventana, i - AFUERA); return; }
+    if (ventana && i < CASILLAS && mandarA(inv, ventana, i)) return;
+    const { num } = inv.casilla(i), e = registro.bloques[num]?.equipo;
     if (e && i < CASILLAS && !inv.puesto[CUERPO.indexOf(e.lugar)]) inv.vestir(num); else inv.pasar(i);
   }
 
@@ -272,6 +289,7 @@ export class Interfaz {
       this.mirado = clave;
       $('mirado').replaceChildren(...(m ? [...(m.num ? [this.icono(m.num)] : []), nodo('span', '', m.nombre)] : []));
     }
+    this.seguirVentana();
     if (!this.pendiente) return;
     this.pendiente = false;
     this.pintarBarra();
@@ -286,13 +304,16 @@ export class Interfaz {
     $('menu').classList.toggle('on', e === 'menu');
     if (e !== 'menu') this.configurar(false); else this.pintarMandos();
     $('taller').classList.toggle('on', e === 'taller');
-    $('hud').classList.toggle('abierta', e === 'taller' || e === 'mapa' || e === 'guia' || e === 'habilidades');
+    $('hud').classList.toggle('abierta', e === 'taller' || e === 'mapa' || e === 'guia' || e === 'habilidades' || e === 'deseos' || e === 'ropero');
     $('caido').classList.toggle('on', e === 'caido');
     $('dialogo').classList.toggle('on', e === 'dialogo');
     if (e === 'caido') $('levantarse').focus();
     this.encima = this.agarro = -1;
     this.enLista = 0;
     if (e !== 'taller') { this.juego.inventario?.cerrar(); $('buscar').blur(); }
+    this.vista = '';
+    const en = e === 'taller' ? this.juego.ventana?.en : undefined;
+    this.recetas.deMaquina(en ? this.juego.registro.num(en) : null);
     $('hud').style.display = e === 'menu' ? 'none' : '';
     this.pendiente = true;
   }
@@ -413,6 +434,8 @@ export class Interfaz {
 
   private pintarDialogo(d: Dialogo): void {
     const { inventario: inv, registro } = this.juego, antes = $('quien').textContent === d.nombre ? $('tratos').scrollTop : 0;
+    $('dialogo').firstElementChild!.classList.toggle('rueda', !!d.rueda);
+    $('opciones').style.setProperty('--n', String(d.opciones.length));
     $('quien').textContent = d.nombre;
     $('quien').style.setProperty('--suyo', d.color);
     $('oficio').textContent = d.oficio ?? '';
@@ -424,7 +447,9 @@ export class Interfaz {
     $('dicho').replaceChildren(...d.parrafos.map((t) => nodo('p', '', t)));
     const filas: HTMLElement[] = [], botones: HTMLElement[] = [];
     d.opciones.forEach((o, i) => {
-      const b = o.trato ? this.fila(o.trato, o.texto) : nodo('button', '', o.texto);
+      const b = o.trato ? this.fila(o.trato, o.texto) : nodo('button', '', ...(o.signo ? [nodo('b', '', o.signo)] : []), o.texto, ...(o.apagada ? [nodo('small', '', o.apagada)] : []));
+      b.style.setProperty('--i', String(i));
+      b.disabled = !!o.apagada;
       b.onclick = () => this.juego.responder(i);
       (o.trato ? filas : botones).push(b);
     });
@@ -482,10 +507,59 @@ export class Interfaz {
     this.pintarFicha();
   }
 
+  /** La caja o la máquina abierta: las casillas cuando cambian, y las barras en cada cuadro. */
+  private seguirVentana(): void {
+    const v = this.juego.ventana, caja = $('ventana');
+    if (!v || this.juego.estado !== 'taller' || !v.vive()) return;
+    const huecos = v.huecos(), estado = v.estado(), botones = v.botones?.() ?? [], vista = JSON.stringify([v.titulo, estado, huecos, botones]);
+    if (vista !== this.vista) { this.vista = vista; this.pintarVentana(huecos, estado, botones, !!v.avance, !!v.fuego); }
+    if (v.avance) caja.style.setProperty('--avance', String(v.avance()));
+    if (v.fuego) caja.style.setProperty('--fuego', String(v.fuego()));
+  }
+  private pintarVentana(huecos: Hueco[], estado: string, botones: Boton[], trabaja: boolean, arde: boolean): void {
+    const caja = $('ventana'), { registro } = this.juego, NOMBRES = { guarda: 'Caja', entra: 'Entra', fuego: 'Fuego', sale: 'Sale' };
+    const foco = caja.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.k : undefined, abajo = caja.querySelector('.guarda')?.scrollTop ?? 0;
+    const grupo = (clase: Hueco['clase']) => nodo('div', clase, ...huecos.flatMap((c, i) => {
+      if (c.clase !== clase) return [];
+      const e = nodo('button', `casilla${this.encantos(c.num).length ? ' magico' : ''}`, this.icono(c.num || (c.pide ?? 0)), nodo('span', '', c.de ? `${c.k}/${c.de}` : c.k > 1 ? String(c.k) : ''));
+      if (c.de) e.classList.add(c.k < c.de ? 'pedida' : 'cumplida');
+      if (!c.num && c.pide) e.classList.add('sombra');
+      if (c.que) e.title = c.que;
+      e.dataset.c = String(AFUERA + i);
+      e.dataset.k = `c${AFUERA + i}`;
+      e.setAttribute('aria-label', `${c.que ?? NOMBRES[clase]}: ${c.num ? `${registro.def(c.num).nombre}${c.de ? `, ${c.k} de ${c.de}` : c.k > 1 ? `, ${c.k}` : ''}` : c.pide ? `falta ${registro.def(c.pide).nombre.toLowerCase()}` : 'vacío'}`);
+      return [e];
+    }));
+    const hay = (clase: Hueco['clase']) => huecos.some((c) => c.clase === clase);
+    caja.replaceChildren(...(trabaja
+      ? [nodo('div', 'maquina', ...(hay('entra') ? [nodo('div', 'bocas', grupo('entra'), ...(hay('fuego') ? [...(arde ? [nodo('span', 'llama')] : []), grupo('fuego')] : []))] : []), nodo('span', 'flecha'), grupo('sale'))]
+      : [grupo('guarda')]), nodo('p', '', estado));
+    if (botones.length) {
+      const fila = nodo('div', 'botones', ...botones.map((b, i) => {
+        const e = nodo('button', '', b.texto);
+        e.disabled = b.puede === false;
+        e.dataset.k = `vb${i}`;
+        if (b.elegido !== undefined) e.setAttribute('aria-pressed', String(b.elegido));
+        // Al apretar, no al soltar: en el medio la ventana puede redibujarse. Con el teclado llega como clic.
+        e.onmousedown = (x) => { if (!x.button) b.hacer(); };
+        e.onclick = (x) => { if (!x.detail) b.hacer(); };
+        return e;
+      }));
+      // Las solapas van arriba; lo que hace algo, abajo de las casillas.
+      if (botones.some((b) => b.elegido !== undefined)) caja.prepend(fila); else caja.lastElementChild!.before(fila);
+    }
+    const guarda = caja.querySelector('.guarda');
+    if (guarda) guarda.scrollTop = abajo;
+    if (foco) { const { encima, enLista } = this; (caja.querySelector(`[data-k="${foco}"]`) as HTMLElement | null)?.focus(); Object.assign(this, { encima, enLista }); }
+    this.pintarFicha();
+  }
+
   /** La tabla de crafteo y lo que sale de ella. */
   private pintarTabla(): void {
     const { inventario: inv, registro } = this.juego, { ancho } = inv, r = inv.hace, da = r && registro.def(registro.num(r.da));
-    $('nombre-taller').textContent = ancho === LADO ? 'Mesa de trabajo' : 'Mochila';
+    $('nombre-taller').textContent = this.juego.ventana?.titulo ?? (ancho === LADO ? 'Mesa de trabajo' : 'Mochila');
+    $('arriba').hidden = !!this.juego.ventana;
+    $('ventana').hidden = !this.juego.ventana;
     $('tabla').style.setProperty('--ancho', String(ancho));
     $('tabla').replaceChildren(...inv.tabla.flatMap((c, i) => {
       const x = i % LADO, y = Math.floor(i / LADO);
@@ -543,7 +617,7 @@ export class Interfaz {
 
   /** Qué es lo que se está apuntando. */
   private pintarFicha(): void {
-    const { inventario: inv, registro } = this.juego, c = inv.mano.num ? inv.mano : this.encima >= 0 ? inv.casilla(this.encima) : { num: this.enLista, k: 1, gasto: 0 }, n = c.num;
+    const { inventario: inv, registro } = this.juego, c = inv.mano.num ? inv.mano : this.encima >= 0 ? this.cosa(this.encima) : { num: this.enLista, k: 1, gasto: 0 }, n = c.num;
     if (!n) return $('ficha').replaceChildren(nodo('p', '', `Apuntá a algo para ver qué es.${inv.sinFin ? ' En la lista, clic para agarrarlo y clic derecho para ver su receta.' : ''}`));
     const b = registro.def(n);
     $('ficha').replaceChildren(this.icono(n), nodo('div', '', nodo('b', '', b.nombre), nodo('p', '', [this.encantos(n).length ? `✦ ${this.encantos(n).join(', ')}.` : '', this.restan(n, c.gasto), b.detalle ? `${b.detalle}.` : '', 'R: cómo se hace. U: para qué sirve.'].filter(Boolean).join(' '))));

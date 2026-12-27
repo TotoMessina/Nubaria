@@ -117,7 +117,7 @@ export default {
           else if (tipo === 'junta') {
             chispas(16);
             // Se junta en el piso, como todo: sale un objeto de cada una.
-            j.caidos.soltar(r.num('base:esquirla'), e.grande ? 3 : 1, [e.pos[0], e.pos[1] + 0.4, e.pos[2]], [0, 2, 0], 0.2);
+            j.caidos.soltar(r.num('base:moneda'), e.grande ? 20 : 4, [e.pos[0], e.pos[1] + 0.4, e.pos[2]], [0, 2, 0], 0.2);
             if (e.grande) { j.caidos.soltar(r.num(LUCERO), 1, [e.pos[0], e.pos[1] + 0.4, e.pos[2]], [0.6, 2.6, 0], 0.3); j.avisar('Una estrella caída. Ponela donde quieras: alumbra más que ninguna lámpara.', 4500); }
             [784, 1047, 1319].forEach((tono, i) => sonar({ tono, dura: 0.3, volumen: 0.07, demora: i * 0.07 }));
           }

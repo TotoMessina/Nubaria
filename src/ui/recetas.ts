@@ -67,6 +67,14 @@ export class Recetas {
     this.pintarVisor();
   }
 
+  /** Lo que se hace en una máquina, mientras está abierta. Sin nada, vuelve a lo que se miraba antes. */
+  private propia: number | null = null;
+  deMaquina(num: number | null): void {
+    if (this.propia !== null && this.vista?.num === this.propia) this.vista = this.antes.pop() ?? null;
+    this.propia = num;
+    if (num !== null) this.ver(num, true);
+  }
+
   pintar(): void {
     this.armar();
     // En creativo alcanza para todo.
@@ -165,7 +173,8 @@ export class Recetas {
       if (id) quedan.set(id, hay - 1);
       return this.cosa(id, `vr${i}`, 1, !!id && hay <= 0);
     }));
-    const tiene = inv.yaTiene(r), cabe = inv.cabe(r), pasar = nodo('button', '', 'Poner en la tabla');
+    // Con una caja o una máquina abierta la tabla no está a la vista.
+    const { ventana } = this.juego, tiene = inv.yaTiene(r), cabe = !ventana && inv.cabe(r), pasar = nodo('button', '', 'Poner en la tabla');
     pasar.dataset.k = 'v+';
     pasar.disabled = !cabe || !inv.alcanza(r);
     pasar.title = 'Shift + clic: todo lo que alcance';
@@ -173,7 +182,7 @@ export class Recetas {
     const donde = recetario.cabeEnDos(r) ? 'En la mochila o en la mesa de trabajo.' : 'En la mesa de trabajo.';
     return [nodo('div', 'hacer', grilla, nodo('span', 'flecha'), this.cosa(r.da, 'vd', r.cantidad),
       nodo('div', '', nodo('p', '', `${donde}${recetario.suelta(r) && Object.values(r.pide).reduce((s, k) => s + k, 0) > 1 ? ' En cualquier orden.' : ''}`), pasar,
-        nodo('p', 'nota', tiene ? 'Ya la tenés, y no se gasta.' : !inv.alcanza(r) ? 'Te falta lo que está en rojo.' : !cabe ? (inv.cuentaDe(MESA) ? 'Poné tu mesa de trabajo y abrila.' : 'Hacé una mesa de trabajo con 4 tablas.') : '')))];
+        nodo('p', 'nota', tiene ? 'Ya la tenés, y no se gasta.' : !inv.alcanza(r) ? 'Te falta lo que está en rojo.' : ventana ? 'Cerrá esto para usar la tabla.' : !cabe ? (inv.cuentaDe(MESA) ? 'Poné tu mesa de trabajo y abrila.' : 'Hacé una mesa de trabajo con 4 tablas.') : '')))];
   }
   private proceso(p: DefProceso, id: string): HTMLElement[] {
     const { registro } = this.juego, nombre = (x: string) => registro.def(registro.num(x)).nombre;

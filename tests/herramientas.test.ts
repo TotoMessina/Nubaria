@@ -12,7 +12,8 @@ it('todas se pueden fabricar, se explican y tienen un modelo que entra en la man
   // Cada paquete puede sumar las suyas.
   expect(herramientas.length).toBeGreaterThan(8);
   for (const h of herramientas) {
-    expect(registro.recetas.some((r) => r.da === h.id), h.id).toBe(true);
+    // La del Guardián y el martillo de la fragua no se fabrican: hay que ganárselos.
+    if (h.id !== 'estructuras:espada-guardian' && h.id !== 'estructuras:martillo-fragua') expect(registro.recetas.some((r) => r.da === h.id), h.id).toBe(true);
     expect(h.detalle).toBeTruthy();
     const g = h.herramienta!.modelo();
     g.computeBoundingBox();

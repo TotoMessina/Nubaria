@@ -76,7 +76,7 @@ export default {
             sonar({ tono: aturdido ? 330 : 210, hasta: 110, dura: 0.12, onda: 'square', volumen: 0.05 });
             if (t.vida) return;
             sonar({ tono: 190, hasta: 45, dura: 0.6, onda: 'triangle', volumen: 0.13 });
-            regar(juego, t.centro, [['hongos:turba', 3 + Math.floor(Math.random() * 3)], ['base:esquirla', 1], ['cofres:engranaje', Math.random() < 0.1 ? 1 : 0]]);
+            regar(juego, t.centro, [['hongos:turba', 3 + Math.floor(Math.random() * 3)], ['base:moneda', 3], ['cofres:engranaje', Math.random() < 0.1 ? 1 : 0]]);
             juego.eventos.emitir('criatura:vencida', { tipo: 'topon' });
             if (t.choco) juego.eventos.emitir('hazana', { id: BURLADO });
           },
@@ -96,7 +96,7 @@ export default {
             sonar({ tono: 1400, hasta: 700, dura: 0.18, onda: 'triangle', volumen: 0.08 });
             if (!b) return;
             juego.caidos.soltar(b.num, b.cantidad, p.centro, [0, 2, 0]);
-            regar(juego, p.centro, [['base:esquirla', 1]]);
+            regar(juego, p.centro, [['base:moneda', 3]]);
             juego.avisar('La urraca soltó lo que llevaba, y algo más.', 2500);
           },
         },
@@ -128,7 +128,7 @@ export default {
               return juego.avisar('¡El ciervo ya es tu amigo! Clic derecho para montarlo; agachado, para que te espere o te siga.', 8000);
             }
             [523, 659, 784, 988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.7, volumen: 0.07, demora: i * 0.11 }));
-            regar(juego, c, [['cofres:engranaje', 1], ['base:esquirla', 4], ['jardin:compota', 1], ['base:lampara', 2]]);
+            regar(juego, c, [['cofres:engranaje', 1], ['base:moneda', 20], ['jardin:compota', 1], ['base:lampara', 2]]);
             juego.curar(juego.salud.max);
             juego.avisar('El ciervo te apoya el hocico en la mano y se va al trote. Donde pastaba había algo enterrado.' + (mansos.ciervo ? '' : ' Con arándanos en la mano, quizás se quede.'), 6000);
             juego.eventos.emitir('hazana', { id: ACARICIADO });

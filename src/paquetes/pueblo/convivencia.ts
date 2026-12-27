@@ -26,6 +26,7 @@ const PLAZA = 14;
 export class Convivencia {
   private noticias: string[] = [];
   private espera = 0;
+  readonly celosos = new Set<number>();
 
   constructor(private g: DatosReino, private pueblos: () => readonly Pueblo[], private r: Registro) {}
   private get l(): DatosLazos { return this.g.lazos; }
@@ -52,7 +53,7 @@ export class Convivencia {
       material: [`Estoy de brazos cruzados: en el almacén no hay con qué trabajar.`, `¿Conseguís ${cosas}? Dejalo en el almacén, que yo lo encuentro.`],
       puesto: ['Miro trabajar a los demás y me da no sé qué. Yo también quiero hacer lo mío.', '¿Me armás un puesto de trabajo?'],
       paces: [`Con ${otro} no nos hablamos. Empezó por ${l?.motivo || 'una pavada'}, y ahora ninguno afloja.`, `Me da vergüenza ir. ¿Le llevarías ${cosas} de mi parte?`],
-      anillo: [`¿Te cuento algo? Con ${otro} nos queremos casar.`, 'Lo único que nos falta es un anillo. Se arma en la mesa de trabajo con 5 diamantes.'],
+      anillo: [`¿Te cuento algo? Con ${otro} nos queremos casar.`, 'Lo único que nos falta es un anillo. Se arma en la mesa de trabajo con 4 de oro y un diamante.'],
       juntos: [`Con ${otro} nos casamos, y seguimos durmiendo en casas distintas.`, '¿Nos hacés una casa con dos camas? O agregá una cama en la que ya tenemos.'],
       luz: ['De noche, la puerta de mi casa queda a oscuras. Anoche escuché algo rascando.', '¿Pondrías una lámpara cerca de la entrada?'],
       detalle: [`${otro} estuvo cuando lo necesité, y le quiero dar algo.`, `Sé que le encanta, pero no tengo de dónde sacarlo: ${cosas}. ¿Se lo llevás de mi parte?`],

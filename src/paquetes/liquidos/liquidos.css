@@ -1,4 +1,4 @@
 /* Lo que se ve con la cabeza abajo del agua. Va justo encima del dibujo y debajo de los carteles. */
 #velo { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
-#velo.agua { opacity: 1; background: radial-gradient(circle at 50% 35%, rgb(38 112 134 / 0.42), rgb(9 42 60 / 0.82)); }
+#velo.agua { opacity: 1; background: radial-gradient(circle at 50% 35%, rgb(38 112 134 / 0.08), rgb(9 42 60 / 0.5)); }
 #velo.lava { opacity: 1; background: radial-gradient(circle at 50% 50%, rgb(255 120 30 / 0.8), rgb(120 20 0 / 0.96)); }

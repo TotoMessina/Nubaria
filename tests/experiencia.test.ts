@@ -10,7 +10,7 @@ import { Mundo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import type { Dialogo, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
-import { deMas, DIAMANTES, ENCANTOS, ESTANTES, mejorar, NIVELES, posibles } from '../src/paquetes/experiencia/encantos';
+import { deMas, MONEDAS, ENCANTOS, ESTANTES, mejorar, NIVELES, posibles } from '../src/paquetes/experiencia/encantos';
 import { AGUANTE, Combate } from '../src/paquetes/hondo/combate';
 
 const de = (id: string) => { const r = crearRegistro(paquetes); return r.def(r.num(id)).herramienta!; };
@@ -33,7 +33,7 @@ describe('niveles', () => {
 describe('encantamientos', () => {
   it('hay costo y estantes para todos los grados', () => {
     const max = Math.max(...ENCANTOS.map((e) => e.max));
-    for (const l of [NIVELES, DIAMANTES, ESTANTES]) expect(l.length).toBeGreaterThanOrEqual(max);
+    for (const l of [NIVELES, MONEDAS, ESTANTES]) expect(l.length).toBeGreaterThanOrEqual(max);
   });
   it('cada herramienta recibe los suyos', () => {
     const ids = (id: string) => posibles(de(id), id).map((e) => e.id);
@@ -93,10 +93,10 @@ describe('jugando', () => {
     mesa(j, aca);
     expect(dialogo!.opciones).toHaveLength(1);
     j.eventos.emitir('experiencia', { puntos: 500 });
-    inv.sumar(n('base:esquirla'), 20);
+    inv.sumar(n('base:moneda'), 100);
     const { nivel } = e, elegir = (que: string) => { mesa(j, aca); const o = dialogo!.opciones.find((x) => x.texto === que); o?.accion!(); return !!o; };
     expect(elegir('Eficiencia I')).toBe(true);
-    expect([e.nivel, inv.cuentaDe('base:esquirla')]).toEqual([nivel - 2, 19]);
+    expect([e.nivel, inv.cuentaDe('base:moneda')]).toEqual([nivel - 2, 100 - MONEDAS[0]]);
     expect(elegir('Eficiencia II')).toBe(true);
     // El tercer grado pide estantes.
     expect(elegir('Eficiencia III')).toBe(false);

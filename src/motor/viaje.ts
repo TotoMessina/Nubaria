@@ -6,16 +6,20 @@ import type { Registro } from './registro';
 import type { Isla, Vec3 } from './tipos';
 
 /** Archipiélagos de distancia hasta casa. */
-export const distancia = ([x, z]: Lugar): number => Math.max(Math.abs(x), Math.abs(z));
+export const distancia = ([x, z]: Lugar): number => (capaDe([x, z]) ? Math.max(1, distancia(enCapa([x, z], 0))) : Math.max(Math.abs(x), Math.abs(z)));
+/** Las dimensiones van en la misma grilla, muy al sur: cada archipiélago tiene las suyas debajo, y se guardan como un lugar más. */
+const CAPA = 1_000_000;
+export const capaDe = ([, z]: Lugar): number => Math.round(z / CAPA) || 0;
+export const enCapa = ([x, z]: Lugar, capa: number): Lugar => [x, z - Math.round(z / CAPA) * CAPA + capa * CAPA];
 /** Cada lugar tiene su semilla, así que volver da siempre las mismas islas. */
 export const semillaDe = (origen: number, l: Lugar): number => (distancia(l) ? (origen ^ hashTexto(`archipielago/${l.join()}`)) >>> 0 : origen);
 
-/** La partida como queda al llegar a otro lado: la mochila y la vida viajan, y cada sistema decide lo suyo. */
-export function alLlegar(r: Registro, p: Partida, a: Lugar, alla: Archipielago | undefined, pos: Vec3): Partida {
+/** La partida como queda al llegar a otro lado: la mochila y la vida viajan, y cada sistema decide lo suyo. Lo de los que duermen (`duerme`) pasa sin tocarse. */
+export function alLlegar(r: Registro, p: Partida, a: Lugar, alla: Archipielago | undefined, pos: Vec3, duerme: (id: string) => boolean = () => false): Partida {
   const sistemas: Record<string, unknown> = {};
   for (const { id, viaja } of r.sistemas) {
     const mio = p.sistemas[id], suyo = alla?.sistemas[id];
-    const queda = viaja === true ? mio : viaja && mio !== undefined ? viaja(mio, suyo, pos) : suyo;
+    const queda = viaja === true || (viaja && duerme(id)) ? mio : viaja && mio !== undefined ? viaja(mio, suyo, pos) : suyo;
     if (queda !== undefined) sistemas[id] = queda;
   }
   return {

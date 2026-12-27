@@ -2,6 +2,7 @@ import type { Paquete } from '../../motor/tipos';
 import { asignarBiomas, BIOMA_INICIAL, decorar, descubrimientos } from './biomas';
 import { arboles, brotes } from './decoracion';
 import { islaCentral, islasDelAnillo, islasLejanas, islotes, terreno } from './terreno';
+import { sacarDiamantes } from './vetas';
 
 /**
  * Forma del mundo. Las etapas van por orden:
@@ -20,8 +21,9 @@ export default {
     r.etapa({ id: 'terreno', orden: 30, anillo: 'tambien', borde: 'tambien', generar: terreno });
     r.etapa({ id: 'decoracion', orden: 40, anillo: 'tambien', borde: 'tambien', generar: decorar });
     r.etapa({ id: 'brotes', orden: 50, anillo: 'tambien', borde: 'tambien', generar: brotes });
+    r.etapa({ id: 'sin-diamantes', orden: 170, anillo: 'solo', generar: (ctx) => sacarDiamantes(ctx, [...r.tierras.map((b) => b.suelo.fondo)], r.existe('horizonte:oro') ? 'horizonte:oro' : null) });
     r.bioma({
-      id: BIOMA_INICIAL, nombre: 'Bosque Paraguas', aire: '#ffedb8',
+      id: BIOMA_INICIAL, nombre: 'Bosque Paraguas', aire: '#ffedb8', grados: 19,
       suelo: { cima: 'base:musgo', relleno: 'base:arcilla', fondo: 'base:pizarra' }, decorar: arboles,
     });
     descubrimientos(r);

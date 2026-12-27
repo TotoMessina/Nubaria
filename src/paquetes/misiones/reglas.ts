@@ -122,7 +122,7 @@ export function proponer(e: Entorno, g: Guardado, de: Poblado, azar: () => numbe
   for (const clase of orden) {
     const d = BUSCAR[clase](e, de, id, azar, (p) => { const l = metros(p, de.centro); return l >= CERCA && l <= LEJOS && !ya.has(donde(p)) && !ya.has(donde([p[0] + 0.5, p[1], p[2] + 0.5])); });
     if (!d) continue;
-    const premios = ([[GENTES[de.bioma]?.arte ?? '', 1], ['base:esquirla', 3], ['cocina:pan', 3]] as [string, number][]).filter(([x]) => e.registro.existe(x)), [que, k] = premios[Math.floor(azar() * premios.length)] ?? ['', 0];
+    const premios = ([[GENTES[de.bioma]?.arte ?? '', 1], ['horizonte:oro', 1], ['cocina:pan', 3]] as [string, number][]).filter(([x]) => e.registro.existe(x)), [que, k] = premios[Math.floor(azar() * premios.length)] ?? ['', 0];
     return { id, clase, de: claveDe(de), ...d, soles: BASE + EXTRA[clase] + Math.round(metros(d.pos, de.centro) / POR_SOL), cosas: que ? { [que]: k } : {}, vuelta: false, dia: g.dia };
   }
   return null;

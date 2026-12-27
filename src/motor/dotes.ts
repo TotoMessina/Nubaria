@@ -30,5 +30,28 @@ export class Dotes {
 
   reiniciar(): void { Object.assign(this, new Dotes()); }
 }
+/** Cambios por un rato, por ejemplo al tomar una poción. Quien los da los vuelve a sumar cada vez que algo cambia. */
+export class Efectos {
+  /** De 0 a 1: cuánto se ve en la oscuridad. */
+  vista = 0;
+  /** Multiplican. En 0, no se gasta el aire, no lastima caer o no quema la lava. */
+  aire = 1;
+  caida = 1;
+  lava = 1;
+  nado = 1;
+  salto = 1;
+  golpe = 1;
+  pica = 1;
+  cura = 1;
+  /** El daño que se recibe. */
+  aguante = 1;
+
+  reiniciar(): void { Object.assign(this, new Efectos()); }
+  /** De cada cosa queda lo más fuerte: dos iguales no se acumulan. */
+  sumar(da: Partial<Efectos>): void {
+    const base = new Efectos();
+    for (const k of ['vista', 'aire', 'caida', 'lava', 'nado', 'salto', 'golpe', 'pica', 'cura', 'aguante'] as const) if (Math.abs((da[k] ?? base[k]) - base[k]) > Math.abs(this[k] - base[k])) this[k] = da[k]!;
+  }
+}
 /** ¿Sale algo que pasa esa parte de las veces? */
 export const sale = (parte: number, azar: () => number = Math.random): boolean => parte > 0 && azar() < parte;

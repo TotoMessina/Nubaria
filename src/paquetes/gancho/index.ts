@@ -24,7 +24,7 @@ export default {
         return false;
       },
     });
-    r.receta({ da: GANCHO, cantidad: 1, pide: { [ENGRANAJE]: 2, 'base:tronco': 2, 'base:esquirla': 3 } });
+    r.recetaSiHay({ da: GANCHO, cantidad: 1, pide: { [ENGRANAJE]: 2, 'base:tronco': 2, 'maquinas:lingote-hierro': 3 } });
 
     r.sistema({
       id: 'gancho',

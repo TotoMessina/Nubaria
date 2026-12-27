@@ -4,6 +4,7 @@ import { materialModelo } from '../../render/materiales';
 import { bola, cristal, pieza, tallada, unir } from '../../render/piezas';
 import { hash2 } from '../../motor/azar';
 import { arco } from './modelos';
+import type { Extra } from './criadero';
 import type { Clase, Monstruo } from './monstruo';
 
 type G = THREE.BufferGeometry;
@@ -95,7 +96,31 @@ function golem(): Partes {
   };
 }
 
-const HACER: Record<Clase, () => Partes> = { errante, esqueleto, golem }, hechas = new Map<Clase, Partes & { luz: THREE.Material }>();
+/** Una armadura vacía: el fuego de adentro asoma por las junturas. */
+function forjado(): Partes {
+  const placa = (an: number, al: number, fo: number, x: number, y: number, z: number, c: `#${string}` = '#8d858a', giro: [number, number, number] = [0, 0, 0]) => pieza(tallada(new THREE.BoxGeometry(an, al, fo, 2, 2, 2), 0.012), c, [x, y, z], [1, 1, 1], giro);
+  const brasa = (r: number, x: number, y: number, z: number, alto = 1) => pieza(bola(r, 8), '#ffe3a0', [x, y, z], [1, alto, 1]), BORDE = '#d08a4a', OSCURO = '#554c50';
+  const brazo = (martillo: boolean) => unir(
+    placa(0.2, 0.15, 0.22, 0, 0.02, 0), placa(0.21, 0.03, 0.23, 0, -0.06, 0, BORDE), brasa(0.055, 0, -0.13, 0, 1.4), placa(0.13, 0.2, 0.14, 0, -0.26, 0, OSCURO), brasa(0.05, 0, -0.38, 0),
+    placa(0.15, 0.2, 0.16, 0, -0.5, 0.01), placa(0.12, 0.1, 0.13, 0, -0.65, 0.02, OSCURO),
+    ...(martillo ? [pieza(new THREE.CylinderGeometry(0.02, 0.02, 0.62, 7).rotateX(Math.PI / 2), '#5a3a2a', [0, -0.66, 0.2]), placa(0.15, 0.3, 0.15, 0, -0.66, 0.5), placa(0.17, 0.05, 0.17, 0, -0.52, 0.5, '#ffe3a0'), placa(0.17, 0.05, 0.17, 0, -0.8, 0.5, '#ffe3a0')] : []),
+  );
+  const pierna = () => unir(brasa(0.06, 0, -0.03, 0, 1.3), placa(0.17, 0.26, 0.19, 0, -0.2, 0), brasa(0.05, 0, -0.36, 0), placa(0.18, 0.08, 0.2, 0, -0.37, 0.03, BORDE), placa(0.16, 0.24, 0.18, 0, -0.52, 0, OSCURO), placa(0.18, 0.1, 0.29, 0, -0.68, 0.05));
+  return {
+    tronco: unir(
+      brasa(0.17, 0, 0.92, 0, 1.2), placa(0.36, 0.12, 0.24, 0, 0.78, 0, OSCURO), placa(0.4, 0.04, 0.27, 0, 0.85, 0, BORDE),
+      placa(0.46, 0.34, 0.3, 0, 1.2, 0), placa(0.12, 0.3, 0.04, -0.13, 1.2, 0.155, OSCURO), placa(0.12, 0.3, 0.04, 0.13, 1.2, 0.155, OSCURO),
+      ...[1.1, 1.18, 1.26].map((y) => placa(0.11, 0.025, 0.05, 0, y, 0.15, '#fff0c0')), placa(0.34, 0.06, 0.28, 0, 1.39, 0, BORDE),
+      ...[-1, 1].map((k) => placa(0.07, 0.24, 0.07, k * 0.12, 1.38, -0.19, OSCURO, [-0.3, 0, 0])),
+    ),
+    cabeza: unir(brasa(0.09, 0, 0.0, 0), placa(0.25, 0.26, 0.27, 0, 0.14, 0), placa(0.27, 0.04, 0.29, 0, 0.21, 0, BORDE), placa(0.2, 0.05, 0.03, 0, 0.14, 0.135, '#1a1214'), placa(0.04, 0.14, 0.32, 0, 0.3, -0.02, '#f0a04a'), ...[-0.05, 0, 0.05].map((x) => placa(0.018, 0.07, 0.02, x, 0.05, 0.138, '#1a1214'))),
+    ojos: unir(...par(pieza(bola(0.021, 6), '#ffffff', [0.05, 0.14, 0.15], [1.4, 0.7, 0.5]))),
+    brazo: brazo(false), otroBrazo: brazo(true), pierna: pierna(), otraPierna: pierna(),
+    cuello: 1.45, hombro: [0.32, 1.3], cadera: [0.11, 0.73], brilla: '#ffa03c',
+  };
+}
+
+const HACER: Record<Clase, () => Partes> = { errante, esqueleto, golem, forjado }, hechas = new Map<Clase, Partes & { luz: THREE.Material }>();
 /** Las formas se arman una vez y las comparten todos los de la misma clase. */
 function partes(c: Clase): Partes & { luz: THREE.Material } {
   let p = hechas.get(c);
@@ -115,10 +140,15 @@ export class FiguraMonstruo {
   private piernas: THREE.Mesh[];
   private seg = Math.random() * 9;
   private golpe = 0;
+  private escala: number;
 
-  constructor(readonly clase: Clase) {
+  private normal = NORMAL;
+
+  constructor(readonly clase: Clase, { id, escala = 1, tono }: Partial<Extra> = {}) {
+    this.escala = escala;
+    if (tono) this.normal = new THREE.Color(tono);
     const p = partes(clase), malla = (g: G, m: THREE.Material = this.material) => { const x = new THREE.Mesh(g, m); x.castShadow = m === this.material; x.receiveShadow = x.castShadow; return x; };
-    this.objeto.name = clase;
+    this.objeto.name = id ?? clase;
     this.cabeza.position.y = p.cuello;
     this.cabeza.add(malla(p.cabeza), malla(p.ojos, p.luz));
     this.brazos = [malla(p.brazo), malla(p.otroBrazo)];
@@ -127,6 +157,8 @@ export class FiguraMonstruo {
     this.piernas.forEach((b, i) => b.position.set((i ? 1 : -1) * p.cadera[0], p.cadera[1], 0));
     this.tronco.add(malla(p.tronco), this.cabeza, ...this.brazos);
     this.objeto.add(this.tronco, ...this.piernas);
+    this.material.color.copy(this.normal);
+    this.objeto.scale.setScalar(escala);
     this.pose(0, 0, 'ronda', 1);
   }
   actualizar(a: Monstruo, dt: number): void {
@@ -135,9 +167,9 @@ export class FiguraMonstruo {
     o.position.y = Math.abs(y - o.position.y) > 1.5 ? y : acercar(o.position.y, y, dt * 14);
     o.rotation.y += (((a.cuerpo.rumbo - o.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 9);
     // Sale de la tierra y vuelve a hundirse.
-    o.scale.setScalar(0.35 + 0.65 * a.presencia);
+    o.scale.setScalar((0.35 + 0.65 * a.presencia) * this.escala);
     o.visible = a.presencia > 0.02;
-    this.material.color.copy(a.helado > 0 ? HELADO : a.dolor < 0.18 ? HERIDO : NORMAL);
+    this.material.color.copy(a.helado > 0 ? HELADO : a.dolor < 0.18 ? HERIDO : this.normal);
     if (a.helado > 0) return;
     this.seg += dt * (1.2 + v * (this.clase === 'golem' ? 2.2 : 3.2));
     this.golpe = a.animo === 'descansa' ? Math.min(1, this.golpe + dt * 7) : 0;

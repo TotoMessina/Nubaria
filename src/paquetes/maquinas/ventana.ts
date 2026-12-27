@@ -1,12 +1,12 @@
 import type { Juego } from '../../motor/juego';
-import type { Dialogo } from '../../motor/tipos';
+import type { Hueco } from '../../motor/ventana';
 import { oficios } from './extension';
-import { entran, meter, sumar, total, LUGAR, TRABA, type Cosas } from './faenas';
+import { acomodar, ARDE, BOCA, MONTON, sumar, total, LUGAR, TRABA } from './faenas';
 import type { Puesta, Taller } from './taller';
 
-const COBRE = '#e0986a';
-type Opcion = Dialogo['opciones'][number];
 const cien = (n: number) => `${Math.round(n * 100)} %`;
+/** Segundos de fuego que llenan el dibujo de la llama. */
+const LLAMA = 45;
 
 /** Cómo anda la fuerza de una pieza, en una frase. */
 export function fuerza(p: Puesta): string {
@@ -16,53 +16,77 @@ export function fuerza(p: Puesta): string {
   return `Fuerza: hay ${Math.round(r.da)} y se usan ${Math.round(r.gasta)}. Todo lo conectado anda al ${cien(r.marcha)}.${r.marcha < 1 ? ' Con otro molino o rueda andaría más rápido.' : ''}`;
 }
 
-/** Lo que se ve al usar una caja o una máquina: qué tiene, qué le falta, y sacar o poner cosas. */
-export function abrir(j: Juego, t: Taller, p: Puesta): void {
-  const r = j.registro, e = t.estado(p), faenas = t.faenasDe(p), caja = p.tipo === 'caja', nombre = (id: string) => r.def(r.num(id)).nombre, titulo = nombre(`maquinas:${p.tipo}`);
-  const vive = () => { const q = t.en(p.pos); return q && q.tipo === p.tipo; };
-  const lista = (c: Cosas) => Object.entries(c).map(([id, k]) => `${k} × ${nombre(id)}`).join(', ');
-  const decir = (parrafos: string[], opciones: Opcion[], tratos: Dialogo['tratos'] = []) => j.hablar({ nombre: titulo, color: COBRE, parrafos, opciones, tratos });
-  const agarrar = (c: Cosas, id: string) => { const k = c[id] ?? 0; if (!k) return; sumar(c, id, -k); j.inventario.sumar(r.num(id), k); };
+/** Abre una caja o una máquina arriba de la mochila. `andar` la hace seguir mientras se la mira. */
+export function abrir(j: Juego, t: Taller, { pos, tipo }: Puesta, andar: (dt: number) => void): void {
+  const r = j.registro, en = `maquinas:${tipo}`, caja = tipo === 'caja', horno = tipo === 'horno';
+  // Las piezas se vuelven a armar cuando cambia algo cerca: se busca cada vez.
+  const pieza = () => { const q = t.en(pos); return q?.tipo === tipo ? q : undefined; };
+  const faenas = pieza() ? t.faenasDe(pieza()!) : [], usa = new Set(faenas.flatMap((f) => Object.keys(f.pide)));
+  const adentro = () => t.estadoEn(pos);
+
   const estado = (): string => {
+    const p = pieza(), e = adentro();
+    if (!p) return '';
+    if (caja) return `Lugar usado: ${total(e.entra)} de ${LUGAR}.`;
     if (p.activa) return 'Una señal la tiene frenada.';
-    if (total(e.sale) >= TRABA) return `Se trabó: ${oficios[p.tipo]?.atras ? 'atrás' : 'adelante'} no hay lugar para lo que hace. Poné una cinta, una tolva o una caja.`;
-    if (p.tipo === 'taladro') return t.debajo(p) ? fuerza(p) : 'Tiene que estar apoyado sobre tierra o piedra de la isla.';
-    if (oficios[p.tipo]) return p.red?.marcha ? oficios[p.tipo]!.falta(j, p) || fuerza(p) : fuerza(p);
-    const falta = !faenas.some((f) => Object.entries(f.pide).every(([id, k]) => (e.entra[id] ?? 0) >= k));
-    if (falta) return 'No tiene con qué trabajar.';
-    if (p.tipo === 'horno') return e.lena > 0 ? `Está fundiendo.${p.red?.marcha ? ' La fuerza aviva el fuego y va más rápido.' : ' Con fuerza iría más rápido.'}` : 'Le falta fuego: poné carbón, troncos, tablas u hojas.';
+    if (total(e.sale) >= TRABA) return `Se trabó: ${oficios[tipo]?.atras ? 'atrás' : 'adelante'} no hay lugar para lo que hace. Sacalo, o poné una cinta, una tolva o una caja.`;
+    if (tipo === 'taladro') return t.debajo(p) ? fuerza(p) : 'Tiene que estar apoyado sobre tierra o piedra de la isla.';
+    if (oficios[tipo]) return p.red?.marcha ? oficios[tipo]!.falta(j, p) || fuerza(p) : fuerza(p);
+    const falta = !faenas.some((f) => Object.entries(f.pide).every(([id, k]) => (e.entra[id] ?? 0) >= k)), arde = e.lena > 0 || total(e.fuego ?? {}) > 0;
+    if (horno && !arde) return `${falta ? 'Le falta qué fundir y también' : 'Le falta'} fuego: poné carbón, troncos, tablas u hojas abajo.`;
+    if (falta) return Object.keys(e.entra).length ? 'Con eso no alcanza para trabajar: poné más.' : 'No tiene con qué trabajar.';
+    if (horno) return `Está fundiendo.${p.red?.marcha ? ' La fuerza aviva el fuego y va más rápido.' : ' Con fuerza iría más rápido.'}`;
     return fuerza(p);
   };
-  const ver = (): void => {
-    if (!vive()) return;
-    const hay = [e.entra, e.sale].some((c) => total(c) > 0), trae = llevo().length > 0;
-    decir(caja ? [total(e.entra) ? `${lista(e.entra)}.` : 'Está vacía.', `Lugar: ${total(e.entra)} de ${LUGAR}.`]
-      : [estado(), ...(total(e.entra) ? [`Para usar: ${lista(e.entra)}.`] : []), ...(total(e.sale) ? [`Hecho: ${lista(e.sale)}.`] : []), ...(p.tipo === 'horno' && e.lena > 0 ? [`Fuego para ${Math.ceil(e.lena)} segundos.`] : [])],
-    [{ texto: 'Listo' }, ...(hay ? [{ texto: 'Sacar cosas', accion: sacar }] : []), ...(trae ? [{ texto: 'Poner cosas', accion: poner }] : [])],
-    faenas.map((f) => ({ pide: Object.entries(f.pide).map(([id, cantidad]) => ({ id, cantidad, hay: e.entra[id] ?? 0 })), da: Object.entries(f.da).map(([id, cantidad]) => ({ id, cantidad })) })));
+
+  const lleno = (clase: Hueco['clase'], id: string | undefined, k = 0): Hueco => ({ clase, num: id ? r.num(id) : 0, k: id ? k : 0 });
+  /** Lo que se ve, con el nombre de lo que hay en cada casilla. */
+  const lugares = (): { clase: Hueco['clase']; id?: string; k: number }[] => {
+    const e = adentro();
+    if (caja) { acomodar((e.orden ??= []), e.entra); return e.orden.map((c) => ({ clase: 'guarda', id: c?.[0], k: c?.[1] ?? 0 })); }
+    const fila = (clase: Hueco['clase'], c: Record<string, number>, n: number) => { const ids = Object.keys(c); return Array.from({ length: Math.max(n, ids.length) }, (_, i) => ({ clase, id: ids[i], k: c[ids[i] ?? ''] ?? 0 })); };
+    // Siempre queda una entrada libre para otra cosa que sirva.
+    return [...fila('entra', e.entra, Math.min(usa.size, Math.max(2, Object.keys(e.entra).length + 1))), ...(horno ? fila('fuego', e.fuego ?? {}, 1) : []), ...fila('sale', e.sale, 2)];
   };
-  const sacar = (): void => {
-    if (!vive()) return;
-    const todo = [e.sale, e.entra].flatMap((c) => Object.keys(c).map((id) => [c, id] as const));
-    if (!todo.length) return ver();
-    decir(['¿Qué te llevás?'], [
-      { texto: 'Volver', accion: ver }, { texto: 'Todo', accion: () => { if (vive()) for (const [c, id] of todo) agarrar(c, id); ver(); } },
-      ...todo.map(([c, id]) => ({ texto: `${nombre(id)} × ${c[id]}`, trato: { pide: [], da: [{ id, cantidad: c[id]! }] }, accion: () => { if (vive()) agarrar(c, id); sacar(); } })),
-    ]);
+  const alFuego = (id: string, k: number): number => {
+    const f = (adentro().fuego ??= {}), hay = f[id] ?? 0, n = ARDE[id] && total(f) === hay ? Math.min(k, MONTON - hay) : 0;
+    if (n) sumar(f, id, n);
+    return n;
   };
-  /** Con todo infinito, en creativo, alcanza con ofrecer lo que la máquina usa. */
-  const llevo = () => [...j.inventario.cantidades].filter(([n, k]) => k > 0 && entran(p.tipo, e, r.def(n).id, faenas) > 0).map(([n, k]) => ({ num: n, id: r.def(n).id, k }));
-  const poner = (): void => {
-    if (!vive()) return;
-    const l = llevo();
-    if (!l.length) return ver();
-    decir(['¿Qué ponés?'], [
-      { texto: 'Volver', accion: ver },
-      ...l.map(({ num, id, k }) => {
-        const van = Math.min(k, entran(p.tipo, e, id, faenas), caja ? 100 : Infinity);
-        return { texto: `${nombre(id)} × ${van}`, trato: { pide: [{ id, cantidad: van }], da: [] }, accion: () => { if (vive()) { const n = meter(p.tipo, e, id, Math.min(van, j.inventario.cuenta(num)), faenas); if (n) j.inventario.guardar(num, n); } poner(); } };
-      }),
-    ]);
+  const aLaBoca = (id: string, k: number): number => {
+    const { entra } = adentro(), n = usa.has(id) ? Math.max(0, Math.min(k, BOCA - (entra[id] ?? 0))) : 0;
+    if (n) sumar(entra, id, n);
+    return n;
   };
-  ver();
+
+  j.abrirVentana({
+    titulo: r.def(r.num(en)).nombre, ...(faenas.length ? { en } : {}),
+    vive: () => !!pieza(), estado, actualizar: andar,
+    huecos: () => lugares().map((c) => lleno(c.clase, c.id, c.k)),
+    ...(caja ? {} : { avance: () => adentro().avance }), ...(horno ? { fuego: () => Math.min(1, adentro().lena / LLAMA) } : {}),
+    poner(i, num, k) {
+      const c = lugares()[i], { id } = r.def(num), e = adentro();
+      if (!c || !pieza() || c.clase === 'sale') return 0;
+      if (c.clase === 'fuego') return alFuego(id, k);
+      if (c.clase === 'entra') return aLaBoca(id, k);
+      const n = c.id && c.id !== id ? 0 : Math.max(0, Math.min(k, MONTON - c.k, LUGAR - total(e.entra)));
+      if (n) { e.orden![i] = [id, c.k + n]; sumar(e.entra, id, n); }
+      return n;
+    },
+    sacar(i, k) {
+      const c = lugares()[i], e = adentro(), n = c?.id && pieza() ? Math.min(k, c.k) : 0;
+      if (!n) return 0;
+      if (c!.clase === 'guarda') e.orden![i] = n < c!.k ? [c!.id!, c!.k - n] : null;
+      sumar(c!.clase === 'fuego' ? e.fuego! : c!.clase === 'sale' ? e.sale : e.entra, c!.id!, -n);
+      return n;
+    },
+    recibir(num, k) {
+      const { id } = r.def(num), e = adentro();
+      if (!pieza()) return 0;
+      if (caja) { const n = Math.max(0, Math.min(k, LUGAR - total(e.entra))); if (n) { lugares(); sumar(e.entra, id, n); } return n; }
+      // Lo que se funde va arriba; lo que sólo arde, y lo que no entró, al fuego.
+      const n = aLaBoca(id, k);
+      return n + (horno && n < k ? alFuego(id, k - n) : 0);
+    },
+  });
 }

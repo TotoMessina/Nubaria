@@ -38,7 +38,7 @@ export interface Oficio { id: string; nombre: string; /** Lo que trae; se usa el
 export const OFICIOS: readonly Oficio[] = [
   { id: 'huerta', nombre: 'la huerta', trae: [['jardin:semilla-baya', 3], ['base:musgo', 8]], dice: ['Este suelo es bueno. Con lluvia, los arándanos se hacen solos.', 'Las plantas crecen mejor si nadie las apura. La gente también.'] },
   { id: 'pesca', nombre: 'la pesca', trae: [['pesca:brumina', 3], ['base:nubita', 4]], dice: ['Los peces de la bruma pican cuando uno deja de mirarlos.', 'Hoy la bruma está mansa. Mañana, quién sabe.'] },
-  { id: 'cantera', nombre: 'la cantera', trae: [['base:esquirla', 2]], dice: ['La piedra avisa antes de partirse. Hay que saber escucharla.', 'Dicen que en las cuevas hay cristales que cantan. Yo voy con lámpara.'] },
+  { id: 'cantera', nombre: 'la cantera', trae: [['maquinas:carbon', 4]], dice: ['La piedra avisa antes de partirse. Hay que saber escucharla.', 'Dicen que en las cuevas hay cristales que cantan. Yo voy con lámpara.'] },
   { id: 'carpinteria', nombre: 'la carpintería', trae: [['base:tabla', 12]], dice: ['Esa puerta tuya abre lindo. Le daría una mano de cera.', 'Con buena madera y paciencia se hace un pueblo entero.'] },
   { id: 'cocina', nombre: 'la cocina', trae: [['jardin:compota', 1], ['base:fronda', 6]], dice: ['Con dos arándanos y una zanahoria te hago algo que levanta a cualquiera.', 'Un pueblo empieza cuando dos comen en la misma mesa.'] },
   { id: 'faroles', nombre: 'los faroles', trae: [['base:lampara', 2]], dice: ['Donde hay luz, los murciélagos no bajan. Poné una más cerca del estandarte.', 'Me gusta la hora en que se prenden todas las ventanas.'] },

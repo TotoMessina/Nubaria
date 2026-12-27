@@ -39,7 +39,7 @@ export default {
         return false;
       },
     });
-    r.receta({ da: CANA, cantidad: 1, pide: { 'base:tronco': 2, 'base:fronda': 3, 'base:esquirla': 1 } });
+    r.receta({ da: CANA, cantidad: 1, pide: { 'base:tronco': 2, 'base:fronda': 3, 'base:nubita': 1 } });
 
     r.bloque({ id: BRUMINA, nombre: 'Sardina', arriba: '#7fa3c9', lado: '#eef3f7', detalle: 'Se come: cura un corazón', miniatura: brumina, enMano: (j) => comer(j, 2) });
     r.bloque({ id: FAROLITO, nombre: 'Pez linterna', arriba: '#ffe08a', lado: '#4a4478', detalle: 'Se come: cura dos corazones. También sirve para hacer lámparas', miniatura: farolito, enMano: (j) => comer(j, 4) });
@@ -107,6 +107,7 @@ export default {
             j.render.particulas.estallar([x + d[0] - 0.5, y - 0.8, z + d[2] - 0.5], b, 14);
             datos.capturas++;
             j.eventos.emitir('experiencia', { puntos: c.clase === 'tesoro' ? 8 : 3 });
+            j.eventos.emitir('logro', { que: 'pescar', cosa: c.id });
             datos.sinTesoro = c.clase === 'tesoro' ? 0 : datos.sinTesoro + 1;
             if (c.unica) datos.sacadas.push(c.id);
             j.avisar(`${c.clase === 'tesoro' ? '¡Un tesoro! ' : ''}${b.nombre}${k > 1 ? ` ×${k}` : ''}`, 2600);

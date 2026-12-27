@@ -30,10 +30,10 @@ export class Fogon {
     return true;
   }
   /** Devuelve true justo cuando queda listo o se quema. */
-  avanzar(dt: number): boolean {
+  avanzar(dt: number, { rapida, paciencia }: { rapida: number; paciencia: number } = { rapida: 1, paciencia: 1 }): boolean {
     if (!this.echado.length) return false;
     const antes = this.estado;
-    this.reloj += dt;
+    this.reloj += antes === 'listo' ? dt / paciencia : dt * rapida;
     return this.estado !== antes;
   }
   vaciar(): void { this.echado = []; this.reloj = 0; }

@@ -19,11 +19,18 @@ export class Modelos {
     if (b.herramienta) g = b.herramienta.modelo();
     else if (b.miniatura) g = b.miniatura();
     else if (b.enMano) g = unir(pieza(new THREE.IcosahedronGeometry(0.13, 1), b.arriba, [0, 0.05, 0]), pieza(new THREE.OctahedronGeometry(0.05), b.lado, [0, 0.19, 0]));
-    else if (b.modelo) g = unir(pieza(new THREE.BoxGeometry(0.2, 0.2, 0.2), b.lado, [0, 0, 0]));
+    else if (b.modelo) g = achicada(b.modelo());
     else g = geometriaDe(unBloque(this.registro, num));
     this.hechos.set(num, g);
     return g;
   }
+}
+
+/** Lo que no trae miniatura se lleva tal cual es, en chico y centrado. */
+function achicada(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const c = g.clone(), caja = new THREE.Box3().setFromBufferAttribute(c.getAttribute('position') as THREE.BufferAttribute);
+  const t = caja.getSize(new THREE.Vector3()), centro = caja.getCenter(new THREE.Vector3()), k = 0.3 / Math.max(t.x, t.y, t.z, 0.01);
+  return c.translate(-centro.x, -centro.y, -centro.z).scale(k, k, k);
 }
 
 /** Las seis caras de un bloque solo. */

@@ -15,12 +15,12 @@ export const BANCO = 'vecindad:banco', BRASERO = 'vecindad:brasero', BARRIL = 'v
 export const GENTES: Record<string, Gente> = {
   bosque: {
     nombres: ['Villa Nogal', 'Los Robles', 'Arroyo Verde'], arte: BANCO,
-    da: ['jardin:soplo', 'base:tronco', 'jardin:nabo', 'base:tabla'], quiere: ['pesca:guiso', 'escarcha:hielo', 'prisma:cristal', 'base:ladrillo', 'pesca:brumina', 'base:esquirla'],
+    da: ['jardin:soplo', 'base:tronco', 'jardin:nabo', 'base:tabla'], quiere: ['pesca:guiso', 'escarcha:hielo', 'prisma:cristal', 'base:ladrillo', 'pesca:brumina', 'horizonte:oro'],
     dice: ['Los bancos de la plaza los hacemos con ramas caídas. No cortamos un árbol sano.', 'Acá el que apura la madera, la arruina.', 'Mi abuela decía que un pueblo sin sombra no es un pueblo.'],
   },
   escarcha: {
     nombres: ['Puerto Nevado', 'Las Heladas', 'Monte Blanco'], arte: BRASERO,
-    da: ['escarcha:hielo', 'base:esquirla', 'pesca:brumina', 'base:pizarra'], quiere: ['jardin:compota', 'jardin:baya', 'base:tabla', 'base:nubita', 'base:tronco', 'jardin:nabo'],
+    da: ['escarcha:hielo', 'maquinas:carbon', 'pesca:brumina', 'base:pizarra'], quiere: ['jardin:compota', 'jardin:baya', 'base:tabla', 'base:nubita', 'base:tronco', 'jardin:nabo'],
     dice: ['Con un brasero en la plaza, hasta la nieve hace compañía.', 'La fruta fresca acá vale más que un diamante. Bueno, casi.', 'El frío no molesta. Molesta comer siempre pescado.'],
   },
   hongos: {

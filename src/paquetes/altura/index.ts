@@ -5,19 +5,19 @@ import type { Golpeable, Interactuable, Paquete, Vec3 } from '../../motor/tipos'
 import { apoyar } from '../fauna/lugares';
 import { DeTierra, type Especie } from '../fauna/suelo';
 import { come } from '../granja/reses';
+import { siestaEn } from '../necesidades/siesta';
 import { rumboCama } from '../pueblo/casas';
 import { cama, camaChica } from '../pueblo/modelos';
 import { ARMADURAS } from '../supervivencia/modelos';
+import { ABRIGA } from '../temperatura/cuerpo';
 import { Aguila } from './aguila';
-import './altura.css';
 import { FiguraAguila, FiguraMontes } from './figuras';
-import { ABRIGA, DEJA, Frio, HIELA } from './frio';
-import { ALACENA, alturaEn, CATRE, CELESTITA, despejar, FOGATA, NIDO, pisado, poblar, quitar, type Montana, type Refugio } from './lugares';
+import { ALACENA, CATRE, CELESTITA, despejar, FOGATA, NIDO, pisado, poblar, quitar, type Montana, type Refugio } from './lugares';
 import * as M from './modelos';
 
 const VELLON = 'altura:vellon', PLUMA = 'altura:pluma', VACIO = 'altura:nido-vacio', FAROL = 'altura:farol', PIOLET = 'altura:piolet', CELESTE = '#8fc4f2';
-/** Lo que da calor si está cerca, y a cuántos bloques. */
-const CALIENTAN = ['muebles:hogar', FOGATA, FAROL, 'liquidos:lava', 'ciudades:fuego-eterno', 'ciudades:fogon', 'ciudades:brasa'], CALOR = 4;
+/** A cuántos bloques calienta una fogata: lo decide el paquete `temperatura`. */
+const CALOR = 4;
 /** Metros a los que aparecen y se van los animales, y cuántas cabras hay por montaña. */
 const APARECE = 60, OLVIDA = 75, CABRAS = 4;
 /** Segundos hasta que a una cabra le vuelve a crecer el vellón y hasta que el águila deja otra pluma, y días hasta que alguien repone la alacena. */
@@ -39,12 +39,12 @@ class Siesta implements Montura {
   llevar(j: Parameters<Montura['llevar']>[0]): void { j.pos = [this.p[0] + 0.5, this.p[1], this.p[2] + 0.5]; j.vel = [0, 0, 0]; j.enSuelo = true; }
 }
 
-/** La vida en las montañas: cabras y águilas, refugios, celestita, frío y con qué aguantarlo. */
+/** La vida en las montañas: cabras y águilas, refugios, celestita y con qué abrigarse. */
 export default {
   id: 'altura',
   requiere: ['base'],
   instalar(r) {
-    let g = nuevo(), cargado = false, antes = 0, frio = new Frio(), reloj = 0, aire = { techo: false, fuego: false, abrigo: 0 }, vivos = new Map<string, Vivos>(), montes: Montana[] = [], refugios: Refugio[] = [], trepa = 0, siesta: Siesta | null = null, velo: HTMLElement | null = null;
+    let g = nuevo(), cargado = false, antes = 0, reloj = 0, vivos = new Map<string, Vivos>(), montes: Montana[] = [], refugios: Refugio[] = [], trepa = 0, siesta: Siesta | null = null;
     /** Segundos hasta que cada cabra tenga vellón otra vez: `montaña/número`. */
     let pelo = new Map<string, number>();
     const contar = (j: Juego, cual: string, texto: string) => { if (g.vistos.includes(cual)) return; g.vistos.push(cual); j.avisar(texto, 8000); };
@@ -93,6 +93,7 @@ export default {
         if (siesta || j.jugador.montura) return true;
         const mudanza = Math.hypot(j.jugador.nacer[0] - pos[0] - 0.5, j.jugador.nacer[2] - pos[2] - 0.5) > 1;
         j.jugador.nacer = [pos[0] + 0.5, pos[1], pos[2] + 0.5];
+        if (!mudanza && j.hora < ANOCHECE && siestaEn(j, pos)) return true;
         if (j.hora < ANOCHECE) { j.avisar(mudanza ? 'Si te pasa algo, reaparecés acá. De noche podés dormir.' : 'Todavía no tenés sueño. Volvé cuando anochezca.', 3500); return true; }
         siesta = new Siesta(pos);
         j.jugador.montura = siesta;
@@ -180,12 +181,11 @@ export default {
 
     /* ---- Mapa y cuaderno ---- */
     r.lugar({ id: 'altura', lista: () => refugios.map((x) => ({ id: `refugio:${x.id}`, nombre: 'Refugio de montaña', detalle: 'Tiene fuego, un catre y una alacena', pos: x.centro, signo: 'casa', color: '#ffb347', cerca: 34 })) });
-    r.contador({ id: 'frio', etiqueta: 'frío', color: '#a9d8ff', valor: (j) => (j.creativo || frio.nivel < 0.08 ? '' : `${Math.round(frio.nivel * 100)} %`) });
     r.ficha(
       { id: 'cabra-montes', capitulo: 'Animales', nombre: 'Cabra montés', detalle: 'Escapa si te ve de pie. Agachado, o con comida en la mano, podés sacarle vellón.', pista: 'Vive entre las rocas, en lo alto de las montañas.', figura: () => new FiguraMontes(1).objeto, lejos: 22 },
       { id: 'aguila', capitulo: 'Animales', nombre: 'Águila', detalle: 'Defiende su nido: si te acercás de pie, chilla y se tira. Agachado no te ve.', pista: 'Planea sobre las cumbres.', figura: () => new FiguraAguila().objeto, lejos: 34 },
       { id: 'altura:celestita', capitulo: 'Minerales', nombre: 'Celestita', objeto: CELESTITA, detalle: 'Crece sobre la roca, a la vista, cerca de las cumbres. Con ella se hace el farol cálido.', pista: 'Brilla en lo alto de las montañas. Hace falta un pico de hierro.' },
-      { id: 'altura:abrigo', capitulo: 'Viajes', nombre: 'Frío de altura', objeto: 'altura:abrigo', detalle: 'En lo alto te vas enfriando, y más de noche o si nieva. El fuego, un techo y la ropa de lana ayudan.', pista: 'Se hace con vellón de cabra montés.' },
+      { id: 'altura:abrigo', capitulo: 'Viajes', nombre: 'Ropa de lana', objeto: 'altura:abrigo', detalle: 'Gorro, abrigo y botas: con las tres puestas casi no se siente el frío. Con calor conviene sacársela.', pista: 'Se hace con vellón de cabra montés.' },
     );
 
     // Última de todas: sólo toca roca pelada que nadie usó.
@@ -211,10 +211,7 @@ export default {
         cargado = false;
         refugios = todos.filter((x) => !g.sin.includes(x.id));
         j.datos.refugios = refugios;
-        antes = j.hora; frio = new Frio(); reloj = 0; trepa = 0; siesta = null; vivos = new Map(); pelo = new Map();
-        if (typeof document === 'undefined') return;
-        if (!velo) { velo = document.createElement('div'); velo.id = 'escarcha'; document.getElementById('hud')!.prepend(velo); }
-        velo.style.opacity = '0';
+        antes = j.hora; reloj = 0; trepa = 0; siesta = null; vivos = new Map(); pelo = new Map();
       },
       actualizar(j, dt) {
         const { jugador: u } = j, { pos } = u, noche = j.esNoche;
@@ -223,7 +220,7 @@ export default {
         if (siesta) {
           if (u.montura !== siesta) siesta = null;
           else if (j.hora >= ANOCHECE || j.hora < AMANECE) j.hora = (j.hora + SUENO * dt) % 1;
-          else { u.montura = null; siesta = null; u.pitch = 0; j.curar(j.salud.max); frio.nivel = 0; j.avisar('Dormiste hasta el amanecer.', 3000); j.guardar(); }
+          else { u.montura = null; siesta = null; u.pitch = 0; j.curar(j.salud.max); (j.datos.temperatura as { reponer(): void } | undefined)?.reponer(); j.avisar('Dormiste hasta el amanecer.', 3000); j.eventos.emitir('jugador:durmio', undefined); j.guardar(); }
         }
 
         if (trepa > 0) {
@@ -233,31 +230,15 @@ export default {
           else { u.vel[1] = Math.min(u.vel[1], 3.6); u.vel[0] += Math.sin(u.yaw) * 14 * dt; u.vel[2] -= Math.cos(u.yaw) * 14 * dt; }
         }
 
-        const alto = alturaEn(j.islas, pos);
         if ((reloj -= dt) <= 0) {
           reloj = 0.5;
-          const m = j.mundo, [x, y, z] = pos.map(Math.floor) as Vec3, calor = new Set(CALIENTAN.filter((id) => r.existe(id)).map((id) => r.num(id)));
-          let techo = false, fuego = enMano(j) === FAROL;
-          if (alto >= HIELA) {
-            for (let h = 2; h < 9 && !techo; h++) techo = m.solido(x, y + h, z);
-            for (let b = -2; b <= 3 && !fuego; b++) for (let c = -CALOR; c <= CALOR && !fuego; c++) for (let a = -CALOR; a <= CALOR; a++) if (calor.has(m.get(x + a, y + b, z + c))) { fuego = true; break; }
-          }
-          aire = { techo, fuego, abrigo: j.inventario.puesto.reduce((s, n) => s + (n ? ABRIGA[r.def(n).id] ?? 0 : 0), 0) };
-          if (alto >= HIELA && !j.creativo) contar(j, 'altura', 'Acá arriba hace frío. Si te quedás mucho te vas a congelar: buscá un refugio, hacé una fogata o abrigate con vellón de cabra.');
           for (const q of montes) {
             const v = vivos.get(q.id), d = Math.min(q.pasto ? metros(q.pasto, pos) : 999, q.nido ? metros(q.nido, pos) : 999);
             if (!v && d < APARECE) vivos.set(q.id, llegar(j, q)); else if (v && d > OLVIDA) { irse(j, v); vivos.delete(q.id); }
             if (q.nido && g.nidos[q.id] !== undefined && (g.nidos[q.id]! -= 0.5) <= 0) { delete g.nidos[q.id]; if (j.esBloque(q.nido, VACIO)) j.ponerBloque(q.nido, NIDO); }
           }
-          if (velo) velo.style.opacity = j.creativo ? '0' : (frio.nivel ** 1.6 * 0.9).toFixed(2);
         }
         for (const [k, t] of pelo) if (t <= dt) pelo.delete(k); else pelo.set(k, t - dt);
-
-        const invierno = (j.datos.estacion as { actual?: string } | undefined)?.actual === 'invierno';
-        const pasa = j.creativo ? null : frio.actualizar({ ...aire, alto, noche, cae: j.lluvia, invierno }, dt);
-        if (j.creativo) frio.nivel = 0;
-        if (pasa === 'avisa') { j.avisar('Estás tiritando. Buscá fuego, techo o bajá un poco.', 4500); [0, 0.09, 0.18, 0.27].forEach((demora) => sonar({ tono: 1500, hasta: 1300, dura: 0.03, onda: 'square', volumen: 0.03, demora })); }
-        else if (pasa === 'duele' && j.salud.vida > DEJA) j.herir(1, 'Te congelaste en la montaña.', { siempre: true });
 
         const rapidez = Math.hypot(u.vel[0], u.vel[2]), convida = come.cabras(enMano(j));
         for (const v of vivos.values()) {

@@ -3,8 +3,10 @@ import type { Mundo } from '../../motor/mundo';
 import type { Vec3 } from '../../motor/tipos';
 import { Andante, hacia } from '../criaturas/andante';
 
-export type Clase = 'errante' | 'esqueleto' | 'golem';
+export type Clase = 'errante' | 'esqueleto' | 'golem' | 'forjado';
 export interface Rasgos {
+  /** Qué se dice si vence a quien juega, cuando `nombre` es un nombre propio. */
+  causa?: string;
   nombre: string; vida: number; /** En medios corazones. */ dano: number; rapidez: number;
   /** Metros desde los que se da cuenta y desde los que pega. */
   ve: number; alcance: number;
@@ -22,6 +24,7 @@ export const RASGOS: Record<Clase, Rasgos> = {
   errante: { nombre: 'Errante', vida: 6, dano: 3, rapidez: 2.3, ve: 15, alcance: 1.35, aviso: 0.5, descanso: 0.9, medio: 0.28, alto: 1.7, liviano: 1 },
   esqueleto: { nombre: 'Esqueleto', vida: 5, dano: 2, rapidez: 2.6, ve: 18, alcance: 14, aviso: 0.9, descanso: 1.7, medio: 0.26, alto: 1.7, liviano: 1.2, tira: 8 },
   golem: { nombre: 'Gólem de piedra', vida: 16, dano: 5, rapidez: 1.7, ve: 11, alcance: 2.1, aviso: 0.95, descanso: 1.6, medio: 0.42, alto: 1.9, liviano: 0.2, audaz: true },
+  forjado: { nombre: 'Forjado', vida: 11, dano: 4, rapidez: 2.2, ve: 15, alcance: 1.8, aviso: 0.65, descanso: 1.1, medio: 0.34, alto: 1.8, liviano: 0.45, audaz: true },
 };
 export type Animo = 'ronda' | 'persigue' | 'avisa' | 'descansa';
 export type Suceso = 'nota' | 'avisa' | 'golpea' | 'dispara';
@@ -46,8 +49,8 @@ export class Monstruo {
   private miraLuz = 0;
   private luz: Vec3 | null = null;
 
-  constructor(readonly clase: Clase, pos: Vec3, private azar: () => number = Math.random) {
-    this.r = RASGOS[clase];
+  constructor(readonly clase: Clase, pos: Vec3, private azar: () => number = Math.random, rasgos: Partial<Rasgos> = {}) {
+    this.r = { ...RASGOS[clase], ...rasgos };
     this.vida = this.r.vida;
     this.cuerpo = new Andante([...pos], this.r.medio, this.r.alto);
   }

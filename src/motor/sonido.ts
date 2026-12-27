@@ -48,9 +48,12 @@ function ruidoBlanco(a: AudioContext): AudioBuffer {
 }
 
 /** Sonido continuo (lluvia, viento). Devuelve una función para cambiarle el volumen y el tono. */
+const fondos: ((volumen: number, tono: number) => void)[] = [];
+/** Al cambiar de mundo: lo que siga sonando lo vuelve a pedir quien lo hace sonar. */
+export function callarFondos(): void { for (const f of fondos) f(0, 400); }
 export function crearFondo(tipo: BiquadFilterType): (volumen: number, tono: number) => void {
   let g: GainNode | undefined, f: BiquadFilterNode | undefined;
-  return (volumen, tono) => {
+  const fondo = (volumen: number, tono: number) => {
     if (!audio || (!g && !volumen)) return;
     if (!g || !f) {
       const s = audio.createBufferSource();
@@ -63,6 +66,8 @@ export function crearFondo(tipo: BiquadFilterType): (volumen: number, tono: numb
     g.gain.setTargetAtTime(volumen, audio.currentTime, 0.25);
     f.frequency.setTargetAtTime(tono, audio.currentTime, 0.25);
   };
+  fondos.push(fondo);
+  return fondo;
 }
 
 /** Cuanto más lejos cae, más tarde, más grave y más suave suena. */

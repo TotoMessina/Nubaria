@@ -7,9 +7,9 @@ import { oficioDe, OFICIOS, type Datos } from './gente';
 export interface Caja { deposito: Cosas; mercado: Mercado | null; gente: Datos[] }
 type Opcion = Dialogo['opciones'][number];
 const DORADO = '#f0c65a';
-export const soles = (n: number): string => `${n} ${n === 1 ? 'sol' : 'soles'}`;
+export const soles = (n: number): string => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
 
-/** Las charlas en las que cambian de manos cosas o soles. Los soles (`arca`) son de todo el reino; `cupo` es lo que entra en el almacén. */
+/** Las charlas en las que cambian de manos cosas o monedas. `arca.soles` son las monedas de la mochila; `cupo` es lo que entra en el almacén. */
 export function tratos(j: Juego, g: Caja, arca: { soles: number }, cupo: number) {
   const r = j.registro, nombre = (id: string) => r.def(r.num(id)).nombre, lista = (c: Cosas) => Object.entries(c).map(([id, k]) => `${k} × ${nombre(id)}`).join(', ');
   const moneda = () => [988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.18, volumen: 0.07, demora: i * 0.07 }));
@@ -18,7 +18,7 @@ export function tratos(j: Juego, g: Caja, arca: { soles: number }, cupo: number)
   const decir = (titulo: string, parrafos: string[], opciones: Opcion[], tratos: Trato[] = []) => j.hablar({ nombre: titulo, color: DORADO, parrafos, opciones, tratos });
   /** Casillas de los intercambios. Con `hay` se ve cuánto falta. */
   const cosas = (c: Cosas, hay?: Cosas): Pieza[] => Object.entries(c).map(([id, cantidad]) => ({ id, cantidad, ...(hay ? { hay: hay[id] ?? 0 } : {}) }));
-  const pago = (n: number, hay?: number): Pieza => ({ signo: '●', color: DORADO, que: n === 1 ? 'sol' : 'soles', cantidad: n, ...(hay === undefined ? {} : { hay }) });
+  const pago = (n: number, hay?: number): Pieza => ({ signo: '●', color: DORADO, que: n === 1 ? 'moneda' : 'monedas', cantidad: n, ...(hay === undefined ? {} : { hay }) });
 
   const comida = (): string => { const n = g.gente.length ? Math.floor(porciones(g.deposito) / g.gente.length) : 0; return g.gente.length ? `Comida para ${n} ${n === 1 ? 'día' : 'días'}.` : ''; };
 

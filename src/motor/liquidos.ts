@@ -22,7 +22,7 @@ export interface DefLiquido {
   brillo?: number;
   luz?: { color: Vec3; radio: number };
   /** En qué bloque se convierte al tocar otro líquido. */
-  endurece?: { con: string; queda: string };
+  endurece?: { con: string; queda: string; /** En qué se convierte la quieta, si ese bloque existe. */ quieta?: string };
 }
 /** Cada nivel es un bloque: el número de la celda dice todo, y se guarda con la partida como cualquier otro. */
 export interface Nivel { def: DefLiquido; clase: 'fuente' | 'corre' | 'cae'; /** De 1 a `alcance`; las fuentes y lo que cae tienen uno más. */ valor: number }
@@ -91,8 +91,8 @@ export class Corriente {
     if (b && hay?.def !== t.def) return b;
     const suyo = (a: number, c: number, d: number) => { const l = m.liquido(a, c, d); return l?.def === t.def ? l : undefined; };
     if (hay && t.def.endurece) {
-      const { con, queda } = t.def.endurece;
-      if ([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, c, d]) => m.liquido(x + a!, y + c!, z + d!)?.def.id === con)) return this.numDe(queda);
+      const { con, queda, quieta } = t.def.endurece;
+      if ([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, c, d]) => m.liquido(x + a!, y + c!, z + d!)?.def.id === con)) return this.numDe(hay.clase === 'fuente' ? quieta ?? queda : queda);
     }
     if (hay?.clase === 'fuente') return b;
     /** Un canal que termina ahí al lado y se vuelca hacia acá. */
@@ -146,10 +146,12 @@ export class Corriente {
   }
 }
 
+/** Agua honda con algo encima. Si lo que tiene encima es aire, ahí hay una superficie, como adentro de una campana. */
+const tapada = (m: Mundo, x: number, y: number, z: number): boolean => m.hundido(x, y, z) && m.get(x, y + 1, z) !== 0;
 /** Alto del líquido adentro de su celda, de 0 a 1. */
 export function altoDe(m: Mundo, x: number, y: number, z: number): number {
   const l = m.liquido(x, y, z);
-  return !l ? 0 : m.liquido(x, y + 1, z)?.def === l.def ? 1 : 0.1 + (0.78 * l.valor) / (l.def.alcance + 1);
+  return !l ? 0 : m.liquido(x, y + 1, z)?.def === l.def || tapada(m, x, y, z) ? 1 : 0.1 + (0.78 * l.valor) / (l.def.alcance + 1);
 }
 /** Lo que moja a algo apoyado en ese punto: qué es y cuántos metros tiene por encima. */
 export function inmerso(m: Mundo, [x, y, z]: Readonly<Vec3>): { def: DefLiquido; hondo: number } | null {
@@ -158,7 +160,7 @@ export function inmerso(m: Mundo, [x, y, z]: Readonly<Vec3>): { def: DefLiquido;
   const l = m.liquido(a, b, c);
   if (!l) return null;
   while (m.liquido(a, b + 1, c)?.def === l.def) b++;
-  const hondo = b + altoDe(m, a, b, c) - y;
+  const hondo = (tapada(m, a, b, c) ? m.mar!.nivel + 0.88 : b + altoDe(m, a, b, c)) - y;
   return hondo > 0 ? { def: l.def, hondo } : null;
 }
 /** Hacia dónde empuja: un vector de largo 1 como mucho. Lo quieto da cero. */

@@ -1,3 +1,4 @@
+import type { Juego } from '../../motor/juego';
 import type { Registro } from '../../motor/registro';
 import type { Isla, Vec3 } from '../../motor/tipos';
 import { existentes, LABORES, posible, PROPIOS, type Cosas, type Mercado } from './economia';
@@ -116,10 +117,22 @@ export function productos(p: DatosPueblo, bioma: string): string[] {
   return [...new Set([...o.flatMap((x) => LABORES[x]?.hace.flatMap((c) => Object.keys(c)) ?? []), ...(propio && o.includes(propio.oficio) ? Object.keys(propio.da) : [])])];
 }
 
-/** Cada archipiélago tiene su propio reino. Con vos van los soles, el rango y tu historia; tu familia espera en casa. */
+/** El dinero del reino son las monedas que llevás: esto deja `soles` leyendo y cambiando la mochila. Las partidas de cuando se anotaba aparte lo reciben una vez. */
+export function monedero(j: Juego, g: DatosReino): void {
+  const habia = sinPasar(g), n = j.registro.num('base:moneda');
+  Object.defineProperty(g, 'soles', { // no se enumera: así no se guarda ni se copia
+    configurable: true, enumerable: false, get: () => j.inventario.cuenta(n),
+    set(k: number) { const va = k - j.inventario.cuenta(n); if (va > 0) j.inventario.sumar(n, va); else if (va < 0) j.inventario.gastar(n, -va); },
+  });
+  if (habia > 0) j.inventario.sumar(n, habia);
+}
+/** Lo que quedó anotado de antes y todavía no pasó a la mochila. */
+const sinPasar = (g: DatosReino): number => (Object.getOwnPropertyDescriptor(g, 'soles')?.value as number | undefined) ?? 0;
+
+/** Cada archipiélago tiene su propio reino. Con vos van el rango y tu historia; tu familia espera en casa. */
 export function deViaje(traido: unknown, alla: unknown): DatosReino {
   const mio = traido as DatosReino, suyo = (alla as DatosReino | undefined) ?? reinoNuevo();
-  return { ...suyo, soles: mio.soles, rango: Math.max(mio.rango, suyo.rango), vida: { ...mio.vida, pareja: suyo.vida.pareja, llega: suyo.vida.llega } };
+  return { ...suyo, soles: sinPasar(mio), rango: Math.max(mio.rango, suyo.rango), vida: { ...mio.vida, pareja: suyo.vida.pareja, llega: suyo.vida.llega, adopta: suyo.vida.adopta ?? false } };
 }
 
 /** Lee lo guardado. Las primeras partidas tenían un solo pueblo, sin lista. */

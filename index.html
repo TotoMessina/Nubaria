@@ -13,7 +13,7 @@
 </div>
 <div id="menu" class="capa on"><div>
   <h1>Nubaria</h1>
-  <p id="historia">La bruma se tragó el archipiélago. Juntá diamantes, tendé puentes entre las islas y encendé los cinco faros para despejarla.</p>
+  <p id="historia">La bruma se tragó el archipiélago. Juntá oro, tendé puentes entre las islas y encendé los cinco faros para despejarla.</p>
   <p id="modo-aviso" role="status" hidden><b>Modo creativo.</b> Tocá <span data-t="saltar">Espacio</span> dos veces para volar: <span data-t="saltar">Espacio</span> sube y <span data-t="agacharse">Shift</span> baja. Tu partida está guardada aparte.</p>
   <div class="acc"><button id="jugar">Jugar</button><button id="nuevo">Mundo nuevo</button><button id="creativo">Modo creativo</button><button id="pantalla"></button><button id="configurar" aria-expanded="false" aria-controls="ajustes">Configuración</button></div>
   <div id="mandos" hidden></div>
@@ -64,7 +64,7 @@
     <dt>Esc</dt><dd>Pausa (se guarda solo)</dd>
   </dl>
 </div></div>
-<div id="caido" class="capa"><div><h2>Te apagaste</h2><p id="causa"></p><p>Volvés al último faro que encendiste. Perdiste la mitad de tus diamantes.</p><button id="levantarse">Volver a encenderte</button></div></div>
+<div id="caido" class="capa"><div><h2>Te apagaste</h2><p id="causa"></p><p>Volvés al último faro que encendiste. Se te cayeron algunas monedas.</p><button id="levantarse">Volver a encenderte</button></div></div>
 <div id="dialogo" class="capa"><div class="ventana" role="dialog" aria-labelledby="quien">
   <section id="tratos" aria-label="Intercambios"></section>
   <section id="charla"><header><h2 id="quien"></h2><span id="oficio"></span></header><div id="avance"><i></i><span></span></div><div id="dicho"></div><div id="opciones"></div></section>
@@ -72,9 +72,9 @@
 </div></div>
 <div id="taller" class="capa"><div class="panel" role="dialog" aria-label="Mochila y recetas">
   <button id="cerrar" aria-label="Cerrar">×</button>
-  <section><div id="titulo-mochila"><h2 id="nombre-taller">Mochila</h2><button id="ordenar">Ordenar</button></div><div id="arriba"><div id="equipo"></div><div id="crafteo"><div id="tabla"></div><span class="flecha"></span><div id="hecho"></div></div></div><div id="mochila"></div><div id="ranuras"></div><p id="espera" hidden></p><div id="ficha"></div></section>
+  <section><div id="titulo-mochila"><h2 id="nombre-taller">Mochila</h2><button id="ordenar">Ordenar</button></div><div id="arriba"><div id="equipo"></div><div id="crafteo"><div id="tabla"></div><span class="flecha"></span><div id="hecho"></div></div></div><div id="ventana" hidden></div><div id="mochila"></div><div id="ranuras"></div><p id="espera" hidden></p><div id="ficha"></div></section>
   <section><h2>Recetas</h2><div id="filtros"><input id="buscar" type="search" placeholder="Buscar…" aria-label="Buscar entre todo lo que hay" autocomplete="off" spellcheck="false"><button id="puedo" aria-pressed="false">Puedo hacerlo</button></div><div id="visor" hidden></div><div id="lista"></div></section>
-  <p>Clic para levantar y dejar; clic derecho, la mitad o de a uno; doble clic junta los iguales. Shift + clic pasa de la mochila a la barra. En una receta, clic en cada cosa para ver cómo se hace. Con <span data-t="tirar">Q</span>, o soltando fuera del panel, se tira.</p>
+  <p>Clic para levantar y dejar; clic derecho, la mitad o de a uno; doble clic junta los iguales. Shift + clic pasa de la mochila a la barra, o a lo que esté abierto. En una receta, clic en cada cosa para ver cómo se hace. Con <span data-t="tirar">Q</span>, o soltando fuera del panel, se tira.</p>
 </div><div id="llevado" class="casilla" hidden></div></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

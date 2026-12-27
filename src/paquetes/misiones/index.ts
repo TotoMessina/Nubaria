@@ -52,7 +52,7 @@ export default {
     const entorno = (j: Juego): Entorno => ({ mundo: j.mundo, registro: r, islas: j.islas, datos: j.datos, pueblos: pueblosVecinos.lista().map((v) => v.t), conocido: (k) => !!vecinoDe(k)?.e.conocido });
     const cambio = (j: Juego): void => { armar(j); j.eventos.emitir('contadores', undefined); j.guardar(); };
     const premioDe = (m: Mision): string => [soles(m.soles), ...Object.entries(m.cosas).filter(([id]) => r.existe(id)).map(([id, k]) => `${k} × ${nombre(id)}`)].join(' y ');
-    const piezas = (m: Mision): Pieza[] => [{ signo: '●', color: DORADO, que: 'soles', cantidad: m.soles }, ...Object.entries(m.cosas).filter(([id]) => r.existe(id)).map(([id, cantidad]) => ({ id, cantidad }))];
+    const piezas = (m: Mision): Pieza[] => [{ signo: '●', color: DORADO, que: 'monedas', cantidad: m.soles }, ...Object.entries(m.cosas).filter(([id]) => r.existe(id)).map(([id, cantidad]) => ({ id, cantidad }))];
 
     /* ---- Charlas ---- */
     const decir = (j: Juego, v: Vecino, parrafos: string[], opciones: Dialogo['opciones'], tratos: Dialogo['tratos'] = []) => j.hablar({ nombre: v.t.nombre, color: COLOR, parrafos, opciones, tratos });

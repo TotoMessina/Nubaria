@@ -33,6 +33,7 @@ export default {
       sonar({ tono: 130, hasta: 210, dura: 0.25, onda: 'sawtooth', volumen: 0.04 });
       if (c.antiguo) j.avisar('Un cofre antiguo. Adentro algo todavía late.', 4500);
       j.eventos.emitir('experiencia', { puntos: c.antiguo ? 30 : 12 });
+      j.eventos.emitir('logro', { que: 'cofre' });
       j.eventos.emitir('contadores', undefined);
       j.guardar();
       return true;

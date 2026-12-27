@@ -52,9 +52,9 @@ export class Jiron implements Golpeable {
     if (this.vida) return;
     j.eventos.emitir('criatura:vencida', { tipo: 'jiron' });
     sonar({ tono: 700, hasta: 180, dura: 0.5, volumen: 0.1 });
-    if (Math.random() < 0.5) {
-      j.inventario.sumar(j.registro.num('base:esquirla'));
-      j.avisar('El murciélago dejó caer un diamante.', 2000);
+    if (Math.random() < 0.35) {
+      j.inventario.sumar(j.registro.num('base:moneda'));
+      j.avisar('El murciélago dejó caer una moneda.', 2000);
     }
   }
 

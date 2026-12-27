@@ -19,10 +19,10 @@ export interface DefEstacion {
   flores: number;
 }
 export const DEF: Record<Estacion, DefEstacion> = {
-  primavera: { nombre: 'Primavera', color: '#a8e08a', aviso: 'Empieza la primavera. El pasto se llena de flores, llueve seguido y los animales tienen cría más pronto.', clima: { lluvia: 1.8, tormenta: 0.7 }, crece: 1.25, plantas: { frutilla: 1.6, soplo: 1.6 }, seca: 1, crias: 3, flores: 1.5 },
-  verano: { nombre: 'Verano', color: '#ffd45e', aviso: 'Empieza el verano. Con agua, la huerta crece más rápido que nunca; sin agua, casi se frena.', clima: { lluvia: 0.45, despejado: 1.6, bruma: 0.4, tormenta: 1.4 }, crece: 1.5, plantas: { tomate: 1.8, sandia: 1.8, nabo: 1 }, seca: 0.4, crias: 1, flores: 1 },
-  otono: { nombre: 'Otoño', color: '#f0964a', aviso: 'Empieza el otoño. Los árboles se ponen dorados y es la mejor época para el trigo, el maíz y la calabaza. Juntá comida: después viene el invierno.', clima: { ventoso: 2, bruma: 1.5 }, crece: 1, plantas: { trigo: 1.6, maiz: 1.6, calabaza: 1.8 }, seca: 1, crias: 1, flores: 0.7 },
-  invierno: { nombre: 'Invierno', color: '#bfe0f5', aviso: 'Empieza el invierno. Nieva, se congelan las lagunas y la huerta casi no crece, salvo las zanahorias y lo que esté en un invernadero.', clima: { lluvia: 1.6, tormenta: 0.4 }, crece: 0.25, plantas: { nabo: 1, papa: 0.5 }, seca: 1, crias: 0.5, flores: 0.25 },
+  primavera: { nombre: 'Primavera', color: '#a8e08a', aviso: 'Empieza la primavera. El pasto se llena de flores, llueve seguido y los animales tienen cría más pronto.', clima: { lluvia: 1.8, tormenta: 0.7, ola: 0.2, helada: 0.3 }, crece: 1.25, plantas: { frutilla: 1.6, soplo: 1.6 }, seca: 1, crias: 3, flores: 1.5 },
+  verano: { nombre: 'Verano', color: '#ffd45e', aviso: 'Empieza el verano. Con agua, la huerta crece más rápido que nunca; sin agua, casi se frena.', clima: { lluvia: 0.45, despejado: 1.6, bruma: 0.4, tormenta: 1.4, ola: 2, helada: 0 }, crece: 1.5, plantas: { tomate: 1.8, sandia: 1.8, nabo: 1 }, seca: 0.4, crias: 1, flores: 1 },
+  otono: { nombre: 'Otoño', color: '#f0964a', aviso: 'Empieza el otoño. Los árboles se ponen dorados y es la mejor época para el trigo, el maíz y la calabaza. Juntá comida: después viene el invierno.', clima: { ventoso: 2, bruma: 1.5, ola: 0.1, helada: 0.6 }, crece: 1, plantas: { trigo: 1.6, maiz: 1.6, calabaza: 1.8 }, seca: 1, crias: 1, flores: 0.7 },
+  invierno: { nombre: 'Invierno', color: '#bfe0f5', aviso: 'Empieza el invierno. Nieva, se congelan las lagunas y la huerta casi no crece, salvo las zanahorias y lo que esté en un invernadero.', clima: { lluvia: 1.6, tormenta: 0.4, ola: 0, helada: 2 }, crece: 0.25, plantas: { nabo: 1, papa: 0.5 }, seca: 1, crias: 0.5, flores: 0.25 },
 };
 
 /** Los días se cuentan desde 0, cuando empieza la primera primavera. */

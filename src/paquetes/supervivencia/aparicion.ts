@@ -16,6 +16,8 @@ export interface Sitio { pos: Vec3; /** Bloques bajo la superficie; 0 es al aire
 /** Cuánto hay hasta la superficie, o 0 si está a cielo abierto o el techo no es de una cueva. */
 export function hondura(m: Mundo, x: number, y: number, z: number): number {
   if (!m.dentro(x, y, z)) return 0;
+  // En una dimensión con techo todo es adentro, pero sin gólems.
+  if (m.techado) return HONDO - 1;
   const h = m.cielo[m.columna(x, z)]! - y;
   if (h < BAJO_TIERRA) return 0;
   for (let k = 1; k <= TECHO; k++) if (m.solido(x, y + k, z)) return h;

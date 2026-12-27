@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { choca } from '../../motor/fisica';
 import type { Juego } from '../../motor/juego';
-import type { Interactuable, Vec3 } from '../../motor/tipos';
+import type { Interactuable, Persona as Trato, Vec3 } from '../../motor/tipos';
 import { Persona } from './persona';
 import type { Personaje } from './personajes';
 
@@ -13,6 +13,7 @@ export class Vecino implements Interactuable {
   readonly radio = 0.8;
   readonly rotulo: string;
   get nombre(): string { return this.p.nombre; }
+  readonly persona: Trato;
   /** Tiene una misión nueva o una para entregar. */
   llama = false;
   private figura: Persona;
@@ -22,6 +23,7 @@ export class Vecino implements Interactuable {
   constructor(readonly p: Personaje, pos: Vec3, private alHablar: (j: Juego) => void) {
     this.rotulo = `Hablar con ${p.nombre}`;
     this.figura = new Persona(p);
+    this.persona = { id: `habitante:${p.id}`, semilla: [...p.id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 999983, 7), reaccionar: (r) => this.figura.reaccionar(r) };
     this.hilo = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, HILO, 6, 1, true),
       new THREE.MeshBasicMaterial({ color: p.llama, transparent: true, opacity: 0.45, depthWrite: false, fog: false }));
     this.hilo.position.y = 6.5 + HILO / 2;
@@ -44,6 +46,7 @@ export class Vecino implements Interactuable {
     // Primero gira la cabeza; el cuerpo la sigue más despacio.
     giro.y += falta * (1 - Math.exp(-dt * 2.2));
     this.figura.animar(dt, falta, cerca ? Math.atan2(p.y + 1.55 - y, lejos) : 0, this.llama);
+    this.figura.sentir(dt);
     this.hilo.visible = this.llama;
   }
 }

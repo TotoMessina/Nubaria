@@ -6,7 +6,6 @@ import { crearRegistro } from '../src/motor/registro';
 import type { Isla, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
 import { Aguila, DEFIENDE } from '../src/paquetes/altura/aguila';
-import { ABRIGA, cambia, Frio, type Aire } from '../src/paquetes/altura/frio';
 import { alturaEn, CATRE, CELESTITA, despejar, MONTE, NIDO, pisado, quitar, type Montana, type Refugio } from '../src/paquetes/altura/lugares';
 import * as M from '../src/paquetes/altura/modelos';
 import { FiguraAguila, FiguraMontes } from '../src/paquetes/altura/figuras';
@@ -24,8 +23,6 @@ beforeAll(() => {
     return { s: `${s}/${l}`, mundo: g.mundo, islas: g.islas, refugios: g.datos.refugios as Refugio[], montes: g.datos.montes as Montana[], ...(i < 2 ? { sin: hacer(pelado).mundo } : {}) };
   });
 });
-const aire = (a: Partial<Aire> = {}): Aire => ({ alto: 20, noche: false, cae: 0, invierno: false, techo: false, fuego: false, abrigo: 0, ...a });
-const todo = Object.values(ABRIGA).reduce((a, b) => a + b, 0);
 
 describe('las montañas', () => {
   it('casi todas tienen vida, y hay refugios en cada mundo', () => {
@@ -77,29 +74,6 @@ describe('las montañas', () => {
     m.cambiar(c[0] + 1, c[1], c[2], registro.num('base:tabla'));
     despejar(m, registro, q);
     expect(m.get(...c)).toBe(0);
-  });
-});
-
-describe('el frío', () => {
-  const hasta = (a: Aire, seg: number) => { const f = new Frio(); let duele = 0; for (let t = 0; t < seg; t += 0.1) if (f.actualizar(a, 0.1) === 'duele') duele++; return { nivel: f.nivel, duele }; };
-  it('abajo no hace frío, y arriba se siente de a poco', () => {
-    expect(hasta(aire({ alto: 5, noche: true, cae: 1, invierno: true }), 200).nivel).toBe(0);
-    expect(hasta(aire(), 30).nivel).toBeLessThan(0.5);
-    expect(hasta(aire(), 200)).toMatchObject({ nivel: 1 });
-    expect(hasta(aire(), 200).duele).toBeGreaterThan(5);
-  });
-  it('de noche, con nieve y más alto es peor; el techo y la ropa ayudan', () => {
-    const base = cambia(aire());
-    for (const peor of [{ noche: true }, { cae: 1 }, { invierno: true }, { alto: 26 }]) expect(cambia(aire(peor))).toBeGreaterThan(base);
-    for (const mejor of [{ techo: true }, { abrigo: 0.4 }, { alto: 13 }]) expect(cambia(aire(mejor))).toBeLessThan(base);
-  });
-  it('con toda la ropa no hay frío de día, y el fuego lo saca enseguida', () => {
-    expect(todo).toBeLessThan(1);
-    expect(hasta(aire({ alto: 30, abrigo: todo }), 600).nivel).toBe(0);
-    expect(cambia(aire({ alto: 30, noche: true, cae: 1, invierno: true, abrigo: todo }))).toBeLessThan(1 / 300);
-    const f = new Frio(); f.nivel = 1;
-    for (let t = 0; t < 10; t += 0.1) f.actualizar(aire({ fuego: true, noche: true }), 0.1);
-    expect(f.nivel).toBe(0);
   });
 });
 

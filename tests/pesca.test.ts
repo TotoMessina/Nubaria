@@ -128,9 +128,9 @@ it('pescar sin parar no reemplaza a los cofres', () => {
     sin = c.clase === 'tesoro' ? 0 : sin + 1;
   }
   const cada10 = (id: string) => ((n[id] ?? 0) / MIN) * 10;
-  // Los cofres de todo un mundo dan unos 10 engranajes; los cinco faros cuestan 20 esquirlas.
+  // Los cofres de todo un mundo dan unos 10 engranajes; los cinco faros cuestan 100 monedas.
   expect(cada10('cofres:engranaje')).toBeLessThan(1.2);
-  expect(cada10('base:esquirla')).toBeLessThan(9);
+  expect(cada10('base:moneda')).toBeLessThan(40);
   expect(cada10(LATIDO)).toBeLessThan(0.3);
   expect(cada10(BRUMINA)).toBeGreaterThan(10);
 });

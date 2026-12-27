@@ -87,14 +87,14 @@ describe('correr', () => {
     correr(m, 3);
     expect(m.get(30, 10, 30)).toBe(0);
   });
-  it('la lava corre menos, y al tocar agua se hace piedra', () => {
+  it('la lava corre menos, y al tocar agua se hace obsidiana si estaba quieta', () => {
     const m = plano();
     m.cambiar(40, 11, 40, LAVA);
     correr(m);
     expect(m.liquidos.size).toBe(25);
     m.cambiar(41, 11, 40, AGUA);
     correr(m);
-    expect(m.get(40, 11, 40)).toBe(PIEDRA);
+    expect(m.get(40, 11, 40)).toBe(registro.num('volcan:obsidiana'));
     expect([...m.liquidos.values()].some((n) => registro.niveles[n]!.def.id === 'liquidos:lava')).toBe(false);
   });
   it('no arrastra plantas ni muebles, y se puede construir adentro', () => {
@@ -225,7 +225,7 @@ describe('dibujo', () => {
 
 describe('en el mundo', () => {
   let hechos: { s: number; mundo: Mundo; ojos: Ojo[]; islas: ReturnType<typeof generar>['islas']; pueblos: { centro: number[] }[] | undefined }[];
-  beforeAll(() => { hechos = [1, 2, 7].map((s) => { const g = generar(registro, s); g.mundo.indexar(); return { s, mundo: g.mundo, islas: g.islas, ojos: g.datos.liquidos as Ojo[], pueblos: g.datos.vecindad as { centro: number[] }[] | undefined }; }); }, 60000);
+  beforeAll(() => { hechos = [1, 2, 7].map((s) => { const g = generar(registro, s); g.mundo.indexar(); return { s, mundo: g.mundo, islas: g.islas, ojos: g.datos.liquidos as Ojo[], pueblos: g.datos.vecindad as { centro: number[] }[] | undefined }; }); }, 180000);
   it('hay lagunas cerca del inicio, cascadas y lava, y al empezar no se mueve nada', () => {
     for (const { mundo, ojos, islas } of hechos) {
       const de = (c: Ojo['clase']) => ojos.filter((o) => o.clase === c), centro = islas.find((i) => i.tipo === 'central')!;

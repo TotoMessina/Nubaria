@@ -3,12 +3,17 @@ const ENCABEZADO = 'precision highp float;precision highp int;precision highp sa
 /** Cielo con nubes y, debajo del horizonte, el mar de bruma. Trabaja con luz lineal. */
 export const cieloF = ENCABEZADO + `
 in vec2 q;out vec4 o;
-uniform vec3 uHor,uCen,uSol,uSolCol,uR,uU,uF,uOjo;uniform vec2 uT;uniform float uSeg,uNoche,uNubes;
+uniform vec3 uHor,uCen,uSol,uSolCol,uR,uU,uF,uOjo;uniform vec2 uT;uniform float uSeg,uNoche,uNubes,uAgua;
 float az(vec2 p){uvec2 i=uvec2(ivec2(p));uint n=i.x*1597334677u^i.y*3812015801u;n=(n^(n>>15))*2246822519u;n^=n>>13;n*=3266489917u;n^=n>>16;return float(n)/4294967295.;}
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(az(i),az(i+vec2(1,0)),f.x),mix(az(i+vec2(0,1)),az(i+1.),f.x),f.y);}
 float fbm(vec2 p,int n){float v=0.,a=.5;for(int i=0;i<n;i++){v+=a*nz(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;a*=.5;}return v;}
 void main(){
   vec3 d=normalize(uF+uR*q.x*uT.x+uU*q.y*uT.y);
+  // En un mundo de agua no hay cielo: el azul se aclara hacia arriba, con la luz que tiembla.
+  if(uAgua>.5){
+    float t=smoothstep(.25,1.,d.y);vec2 p=d.xz/max(d.y,.2)*2.2;
+    o=vec4(mix(uHor,uCen*1.15,t)*(1.+t*.5*(fbm(p+uSeg*.12,3)-.5+pow(1.-abs(2.*nz(p*1.7-uSeg*.17)-1.),6.)*.5)),1);return;
+  }
   float s=max(dot(d,uSol),0.),alto=max(d.y,0.),lim=1.-.85*uNubes;
   vec3 halo=uSolCol*(pow(s,6.)*.1+pow(s,48.)*.3+pow(s,600.)*1.2)*lim,luz=uSolCol*1.1+(uHor+uCen)*.45;
   vec3 c=mix(uHor,uCen,1.-exp(-alto*3.4))+halo;

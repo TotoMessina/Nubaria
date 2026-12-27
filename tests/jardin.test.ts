@@ -60,9 +60,8 @@ it('crecen silvestres, apoyadas, en todos los mundos', () => {
     const { mundo } = generar(registro, s);
     mundo.indexar();
     for (const p of plantas.filter((q) => !q.labrada)) expect([...mundo.sueltos.values()].filter((b) => b === n(idEtapa(p, 3))).length, p.id).toBeGreaterThan(3);
-    // Las estalactitas, las campanas y los faroles cuelgan del techo o de las paredes, igual que los estandartes.
-    const cuelgan = ['cuevas:estalactita', 'ciudades:campana', 'ciudades:estandarte-norte', 'ciudades:estandarte-hoja', 'ciudades:estandarte-espiral', 'ciudades:farol-seta', 'ciudades:farol-estrella', 'ciudades:estandarte-astro', 'ciudades:farol-fragua', 'ciudades:estandarte-rueda', 'ciudades:engranaje', 'ciudades:farol-papel', 'ciudades:cintas', 'ciudades:estandarte-petalo', 'ciudades:astro-apagado', 'ciudades:farol-flor', 'ciudades:campanilla', 'ciudades:liana', 'ciudades:soga', 'muebles:farol-colgante', 'muebles:farol-pared'].map(n);
-    for (const [i, b] of mundo.sueltos) if (!cuelgan.includes(b)) { const [x, y, z] = mundo.posicion(i); expect(mundo.solido(x, y - 1, z)).toBe(true); }
+    // Las algas crecen una arriba de otra. Las estalactitas cuelgan del techo, y las telarañas y las rejas, de las paredes.
+    for (const [i, b] of mundo.sueltos) if (b !== n('cuevas:estalactita') && !['ciudades:campana', 'ciudades:estandarte-norte', 'ciudades:estandarte-hoja', 'ciudades:estandarte-espiral', 'ciudades:farol-seta', 'ciudades:farol-estrella', 'ciudades:estandarte-astro', 'ciudades:farol-fragua', 'ciudades:estandarte-rueda', 'ciudades:engranaje', 'ciudades:farol-papel', 'ciudades:cintas', 'ciudades:estandarte-petalo', 'ciudades:astro-apagado', 'ciudades:farol-flor', 'ciudades:campanilla', 'ciudades:liana', 'ciudades:soga', 'muebles:farol-colgante', 'muebles:farol-pared'].map(n).includes(b) && b !== n('estructuras:telarana') && b !== n('estructuras:reja')) { const [x, y, z] = mundo.posicion(i); expect(mundo.solido(x, y - 1, z) || (b === n('mar:alga') && mundo.get(x, y - 1, z) === b), `${registro.def(b).id} en ${x},${y},${z}`).toBe(true); }
   }
 });
 

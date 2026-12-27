@@ -1,0 +1,16 @@
+#necesidades{position:absolute;left:18px;bottom:14px;width:196px;display:grid;gap:4px;padding:8px 10px;background:var(--cartel);color:var(--tinta);border:2px solid var(--oscura);border-radius:12px;font-size:13px}
+#necesidades[hidden],#hud.abierta #necesidades{display:none}
+#necesidades svg{width:17px;height:17px;fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#necesidades .animo{--c:#2e1d12;display:flex;align-items:center;gap:8px;font-size:14px}
+#necesidades .animo svg{width:26px;height:26px;stroke-width:1.8}
+#necesidades .animo circle{fill:#ffc65c}
+#necesidades[data-estado=radiante] .animo circle{fill:#a5dc6a}#necesidades[data-estado=radiante] .boca{fill:var(--c)}
+#necesidades[data-estado=regular] .animo circle{fill:#f0a35a}#necesidades[data-estado=mal] .animo circle{fill:#ff7d61}
+#necesidades .fila{display:grid;grid-template-columns:17px 66px 1fr;align-items:center;gap:6px}
+#necesidades i{height:9px;border:1px solid var(--oscura);border-radius:5px;background:linear-gradient(var(--c) 0 0) 0/var(--v,0%) 100% no-repeat #1d110a}
+#necesidades .poca span{color:#ffb3a6;font-weight:bold}
+#necesidades .poca i{animation:falta 1.4s ease-in-out infinite}
+@keyframes falta{50%{box-shadow:0 0 0 2px #ff7d61}}
+@media (prefers-reduced-motion:reduce){#necesidades .poca i{animation:none}}
+/* Sin lugar al costado de la barra, sube y deja sólo los dibujos. */
+@media (max-width:900px){#necesidades{left:10px;bottom:calc(var(--casilla) + 100px);width:92px;padding:6px}#necesidades span,#necesidades b{display:none}#necesidades .fila{grid-template-columns:17px 1fr}}

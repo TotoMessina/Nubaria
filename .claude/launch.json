@@ -1,4 +1,38 @@
-{"version":"0.0.1","configurations":[
-{"name":"nubaria","runtimeExecutable":"npx","runtimeArgs":["vite","--port","5199","--strictPort"],"port":5199},
-{"name":"pruebas","runtimeExecutable":"npx","runtimeArgs":["vite","--port","5201","--strictPort"],"port":5201},
-{"name":"pruebas2","runtimeExecutable":"npx","runtimeArgs":["vite","--port","5203","--strictPort"],"port":5203}]}
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nubaria",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5199",
+        "--strictPort"
+      ],
+      "port": 5199
+    },
+    {
+      "name": "pruebas",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5201",
+        "--strictPort"
+      ],
+      "port": 5201
+    },
+    {
+      "name": "pruebas2",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5203",
+        "--strictPort"
+      ],
+      "port": 5203
+    }
+  ]
+}

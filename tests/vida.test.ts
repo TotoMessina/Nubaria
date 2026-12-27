@@ -10,7 +10,7 @@ import { ANILLO, Familia } from '../src/paquetes/pueblo/familia';
 import { alguienNuevo, aspecto, otroNombreDe, type Datos } from '../src/paquetes/pueblo/gente';
 import type { Pueblo } from '../src/paquetes/pueblo/pueblo';
 import { leerReino, reinoNuevo, type DatosPueblo } from '../src/paquetes/pueblo/reino';
-import { anotar, corazones, CRECE, dicho, ganados, gustoDe, juntar, lugares, querer, semillaDeCria, talla, TITULOS, vale, vidaNueva, type Hechos } from '../src/paquetes/pueblo/vida';
+import { anotar, BEBE, corazones, CRECE, dicho, ganados, gustoDe, juntar, lugares, querer, semillaDeCria, talla, TITULOS, vale, vidaNueva, type Hechos } from '../src/paquetes/pueblo/vida';
 
 const registro = crearRegistro(paquetes);
 const persona = (id: number, mas: Partial<Datos> = {}): Datos => ({ ...alguienNuevo([], id, [0, 0, 0], () => ((id * 37) % 100) / 100), nombre: `P${id}`, ...mas });
@@ -130,9 +130,14 @@ describe('charlas', () => {
     pueblo.hayLugar = true;
     f.amanecer(j);
     const nene = pueblo.g.gente[2]!;
-    expect([nene.hijo, nene.edad, g.vida.llega]).toEqual([true, 0, false]);
-    for (let k = 0; k < CRECE; k++) f.amanecer(j);
+    expect([nene.hijo, nene.edad, g.vida.llega]).toEqual([true, -BEBE, false]);
+    for (let k = 0; k < CRECE + BEBE; k++) f.amanecer(j);
     expect([nene.edad, nene.hijo]).toEqual([undefined, true]);
+    // Quien se adopta ya camina, y no hace falta pareja.
+    g.vida.pareja = null;
+    f.diario(j); elegir(/Adoptar/); elegir(/Que venga/);
+    f.amanecer(j);
+    expect([pueblo.g.gente.length, pueblo.g.gente[3]!.edad, g.vida.llega, g.vida.adopta]).toEqual([4, 0, false, undefined]);
     // Alguien de la familia nunca puede ser pareja.
     nene.amistad = 100; g.vida.pareja = null;
     expect(f.charla(j, nene).opciones.map((o) => o.texto).join()).not.toMatch(/compartir/);

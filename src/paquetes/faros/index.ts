@@ -4,7 +4,7 @@ import { ALTO, CENTRO } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { ContextoGeneracion, Paquete, Vec3 } from '../../motor/tipos';
 
-const CANTIDAD = 5, COSTO = 4;
+const CANTIDAD = 5, COSTO = 20;
 const APAGADO = 'faros:apagado', ENCENDIDO = 'faros:encendido';
 
 /** Los faros están sólo en casa. */
@@ -34,9 +34,9 @@ export default {
     r.bloque({
       id: APAGADO, nombre: 'Faro apagado', arriba: '#4b4c55', lado: '#44454e', textura: 'cristal', dureza: Infinity, brillo: 0.05, colocable: false,
       alUsar(j, pos) {
-        const esquirla = j.registro.num('base:esquirla');
-        if (!j.inventario.gastar(esquirla, COSTO)) {
-          j.avisar(`Este faro pide ${COSTO} diamantes. Tenés ${j.inventario.cuenta(esquirla)}.`);
+        const moneda = j.registro.num('base:moneda');
+        if (!j.inventario.gastar(moneda, COSTO)) {
+          j.avisar(`Este faro pide ${COSTO} monedas. Tenés ${j.inventario.cuenta(moneda)}.`);
           return true;
         }
         j.ponerBloque(pos, ENCENDIDO);
@@ -46,6 +46,7 @@ export default {
         ponerHaz(j, pos);
         despejar(j);
         j.eventos.emitir('experiencia', { puntos: 30 });
+        j.eventos.emitir('logro', { que: 'faro' });
         if (encendidos(j) === lugares(j).length && !festejado) {
           festejado = true;
           j.avisar('Encendiste los cinco faros. La bruma se abrió: el archipiélago es tuyo para construir.', 9000);
@@ -64,7 +65,7 @@ export default {
     r.contador({ id: 'faros', etiqueta: 'faros', color: '#ffc65c', valor: (j) => (j.distancia ? '' : `${encendidos(j)}/${lugares(j).length}`) });
     r.lugar({ id: 'faros', lista: (j) => lugares(j).map((p) => {
       const on = j.esBloque(p, ENCENDIDO);
-      return { id: `faro:${p.join()}`, nombre: on ? 'Faro' : 'Faro apagado', ...(on ? {} : { detalle: `Se enciende con ${COSTO} diamantes` }), pos: p, signo: 'faro', color: on ? '#ffc65c' : '#ff9f8a' };
+      return { id: `faro:${p.join()}`, nombre: on ? 'Faro' : 'Faro apagado', ...(on ? {} : { detalle: `Se enciende con ${COSTO} monedas` }), pos: p, signo: 'faro', color: on ? '#ffc65c' : '#ff9f8a' };
     }) });
     r.sistema({
       id: 'faros',

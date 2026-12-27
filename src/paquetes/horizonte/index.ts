@@ -24,8 +24,9 @@ export default {
     let visitados = new Set<string>(), cargado = false, oyendo = false;
     const nombre = (j: Juego, l: Lugar) => nombreDe(j.semillaEn(l), l);
 
-    r.bloque({ id: ORO, nombre: 'Mineral de oro', detalle: 'Sólo hay en otros archipiélagos, más cuanto más lejos. Se vende bien en el mercado', pisada: 'dura', pide: 3, arriba: '#d9b04a', lado: '#d2a63f', textura: 'roca', dureza: 1.3, brillo: 0.1 });
+    r.bloque({ id: ORO, nombre: 'Mineral de oro', detalle: 'Está hondo en la piedra; en otros archipiélagos hay más. De cada uno salen 6 monedas', pisada: 'dura', pide: 3, arriba: '#d9b04a', lado: '#d2a63f', textura: 'roca', dureza: 1.3, brillo: 0.1 });
     r.bloque({ id: 'horizonte:bloque-oro', nombre: 'Bloque de oro', detalle: 'Para lucirse construyendo', pisada: 'dura', pide: 3, arriba: '#f2c84f', lado: '#e8bb42', textura: 'liso', dureza: 1.2, brillo: 0.15 });
+    r.receta({ da: 'base:moneda', cantidad: 6, pide: { [ORO]: 1 } });
     r.receta({ da: 'horizonte:bloque-oro', cantidad: 1, pide: { [ORO]: 4 } });
     r.bloque({
       id: BENGALA, nombre: 'Bengala', arriba: '#e8573f', lado: '#c9a36a', detalle: 'Clic derecho lejos de casa: un barco de paso te lleva de vuelta', utensilio: true,
@@ -40,7 +41,7 @@ export default {
         return false; // se gasta recién al llegar
       },
     });
-    r.receta({ da: BENGALA, cantidad: 1, pide: { 'base:esquirla': 2, 'base:tabla': 1 } });
+    r.recetaSiHay({ da: BENGALA, cantidad: 1, pide: { 'maquinas:carbon': 2, 'base:tabla': 1 } });
 
     r.etapa({ id: 'continentes', orden: 5, lejos: 'solo', generar: repartir });
     r.etapa({ id: 'tierras-del-anillo', orden: 5, anillo: 'solo', generar: tierras });

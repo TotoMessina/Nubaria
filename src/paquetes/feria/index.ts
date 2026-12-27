@@ -18,7 +18,7 @@ const ESPERA = 7;
 /** Segundos que sube un cohete, y metros. */
 const SUBE = 1.1, ALTURA = 15;
 const FUEGO: readonly Color[] = ['#ffd36b', '#ff7d8f', '#8fd6cb', '#b7a6f2', '#ffb27a'];
-const soles = (n: number) => `${n} ${n === 1 ? 'sol' : 'soles'}`;
+const soles = (n: number) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
 
 /** Cada tantos días llegan barcos al mercado del puerto. Las reglas están en `reglas.ts` y lo que se ve, en `visita.ts`. */
 export default {
@@ -53,7 +53,7 @@ export default {
       const a = agenda.abierta, arca = puerto(j).arca(), inv = j.inventario;
       if (!a || !visita?.lista) return j.avisar('Están por irse. Volvé en la próxima feria.', 2500);
       const quien = visita.gente.find((g) => g.papel === papel)!.v.datos.nombre, vale = () => agenda.abierta === a;
-      const pago = (n: number, hay?: number): Pieza => ({ signo: '●', color: DORADO, que: n === 1 ? 'sol' : 'soles', cantidad: n, ...(hay === undefined ? {} : { hay }) });
+      const pago = (n: number, hay?: number): Pieza => ({ signo: '●', color: DORADO, que: n === 1 ? 'moneda' : 'monedas', cantidad: n, ...(hay === undefined ? {} : { hay }) });
       const decir = (parrafos: string[], opciones: Dialogo['opciones'], tratos: Trato[] = []) => j.hablar({ nombre: quien, oficio: 'Feria del puerto', color: '#ff9f6b', parrafos, opciones: [{ texto: 'Hasta luego' }, ...opciones], tratos });
       const listo = () => { [988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.18, volumen: 0.07, demora: i * 0.07 })); j.eventos.emitir('contadores', undefined); j.guardar(); hablar(j, papel); };
       if (papel === 'compra') {

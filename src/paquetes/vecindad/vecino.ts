@@ -2,6 +2,8 @@ import { crearAzar } from '../../motor/azar';
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Dialogo, Interactuable, Pieza, Trato, Vec3 } from '../../motor/tipos';
+import { porEncontrar } from '../estructuras/mapas';
+import { MAPA } from '../estructuras/plano';
 import { celdaDe } from '../pueblo/caminos';
 import { COMIDA, PRECIOS, type Cosas } from '../pueblo/economia';
 import { FiguraPoblador } from '../pueblo/figura';
@@ -13,7 +15,7 @@ import { soles } from '../pueblo/tratos';
 import { CORAZONES, dibujados, POR_CORAZON } from '../pueblo/vida';
 import { GENTES, type Gente } from './gentes';
 import { pueblosVecinos, type Propio, type Vida } from './extension';
-import { ABRE_RUTA, amanecer, CAMBIO, comprar, corazonesDe, ENCARGO, mandar, PRECIO_ARTE, puntosDe, querer, quiereDe, SALUDO, VENDE_ARTE, type Estado } from './trato';
+import { ABRE_RUTA, amanecer, CAMBIO, comprar, corazonesDe, ENCARGO, mandar, PRECIO_ARTE, PRECIO_MAPA, puntosDe, querer, quiereDe, SALUDO, VENDE_ARTE, type Estado } from './trato';
 import { CAMA, MUELLE, PUESTO, type Poblado } from './trazado';
 
 type Opcion = Dialogo['opciones'][number];
@@ -75,7 +77,8 @@ export class Vecino implements Escala {
       const d = Object.assign(alguienNuevo(datos, 9000 + this.orden * 10 + i, [x + 0.5, y, z + 0.5], azar), { cama, puesto: i ? null : this.t.puesto });
       datos.push(d);
       const p = new Poblador(d), figura = new FiguraPoblador(p);
-      const charla: Interactuable = { radio: 0.7, nombre: d.nombre, rotulo: `Hablar con ${d.nombre}`, centro: () => p.centro, alUsar: (juego) => { if (p.animo === 'duerme') return juego.avisar(`${d.nombre} duerme. Mejor volver de día.`, 2500); p.atender(); this.voz(d.semilla); this.charlar(juego, d.nombre); } };
+      const charla: Interactuable = { radio: 0.7, nombre: d.nombre, rotulo: `Hablar con ${d.nombre}`, centro: () => p.centro, alUsar: (juego) => { if (p.animo === 'duerme') return juego.avisar(`${d.nombre} duerme. Mejor volver de día.`, 2500); p.atender(); this.voz(d.semilla); this.charlar(juego, d.nombre); },
+        persona: { id: `vecindad:${d.id}`, semilla: d.semilla, get ocupado() { return p.animo === 'duerme'; }, atender: () => p.atender(), reaccionar: (r) => figura.reaccionar(r) } };
       this.vecinos.push({ p, figura });
       j.render.objetos.add(figura.objeto);
       j.interactuables.add(charla);
@@ -106,7 +109,7 @@ export class Vecino implements Escala {
   private nombre(j: Juego, id: string): string { return j.registro.def(j.registro.num(id)).nombre; }
   private lista(j: Juego, c: Cosas): string { return Object.entries(c).map(([id, k]) => `${k} × ${this.nombre(j, id)}`).join(', '); }
   private piezas(c: Cosas, j?: Juego): Pieza[] { return Object.entries(c).map(([id, cantidad]) => ({ id, cantidad, ...(j ? { hay: j.inventario.cuentaDe(id) } : {}) })); }
-  private pago(n: number, hay?: number): Pieza { return { signo: '●', color: DORADO, que: n === 1 ? 'sol' : 'soles', cantidad: n, ...(hay === undefined ? {} : { hay }) }; }
+  private pago(n: number, hay?: number): Pieza { return { signo: '●', color: DORADO, que: n === 1 ? 'moneda' : 'monedas', cantidad: n, ...(hay === undefined ? {} : { hay }) }; }
   private moneda(): void { [988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.18, volumen: 0.07, demora: i * 0.07 })); }
   private listo(j: Juego): void { j.eventos.emitir('contadores', undefined); j.guardar(); }
   private alcanza(j: Juego, c: Cosas): boolean { return Object.entries(c).every(([id, k]) => j.inventario.cuentaDe(id) >= k); }
@@ -134,7 +137,7 @@ export class Vecino implements Escala {
       falta || this.corazones >= CORAZONES ? '' : 'Un poco más y sos de la familia.',
     ], [
       { texto: 'Hasta luego' }, ...(propio?.opciones ?? []), { texto: 'Ver los trueques', accion: () => this.comerciar(j) }, { texto: '¿Necesitan algo?', accion: () => this.encargo(j) },
-      ...(pueblosVecinos.charla?.(j, this) ?? []),
+      ...(pueblosVecinos.charla?.(j, this) ?? []), ...(pueblosVecinos.ventas?.(j, this) ?? []).map((o) => ({ texto: o.texto, accion: () => o.accion(j) })),
       ...(e.regalo ? [] : [{ texto: 'Hacerles un regalo', accion: () => this.regalar(j) }]),
       ...(this.corazones >= ABRE_RUTA ? [{ texto: 'Hablar de barcos', accion: () => this.barcos(j) }] : []),
     ], [], propio && { nombre: quien, oficio: propio.oficio });
@@ -142,6 +145,7 @@ export class Vecino implements Escala {
   comerciar(j: Juego): void {
     const { e } = this, r = j.registro, { arte } = this.gente, arca = this.arca(), quedan = e.trueques.filter((t) => !t.hecho), vende = this.corazones >= VENDE_ARTE && e.arte > 0;
     const trato = (t: (typeof quedan)[number]): Trato => ({ pide: this.piezas(t.pide, j), da: this.piezas(t.da), detalle: `${this.lista(j, t.pide)} por ${this.lista(j, t.da)}` });
+    const mapa = r.existe(MAPA) && this.corazones >= 1 && porEncontrar(j), suMapa: Trato = { pide: [this.pago(PRECIO_MAPA, arca.soles)], da: mapa ? this.piezas({ [MAPA]: 1 }) : [], detalle: 'Mapa del tesoro: marca un lugar escondido que todavía no encontraste.' };
     const suArte: Trato = { pide: [this.pago(PRECIO_ARTE, arca.soles)], da: this.piezas({ [arte]: 1 }), detalle: `${this.nombre(j, arte)} de ${this.t.nombre}. ${e.arte === 1 ? 'Queda 1' : `Quedan ${e.arte}`} por hoy.` };
     this.decir(j, [
       quedan.length ? 'Se cambia con lo que llevás encima. Mañana hay otros trueques.' : 'Por hoy no queda nada para cambiar. Mañana hay otros trueques.',
@@ -153,7 +157,8 @@ export class Vecino implements Escala {
         this.comerciar(j);
       } })),
       ...(vende && arca.soles >= PRECIO_ARTE ? [{ texto: `Comprar ${this.nombre(j, arte)}`, trato: suArte, accion: () => { arca.soles -= PRECIO_ARTE; e.arte--; j.inventario.sumar(r.num(arte), 1); this.moneda(); this.listo(j); this.comerciar(j); } }] : []),
-    ], [...quedan.filter((t) => !this.alcanza(j, t.pide)).map(trato), ...(vende && arca.soles < PRECIO_ARTE ? [suArte] : [])]);
+      ...(mapa && arca.soles >= PRECIO_MAPA ? [{ texto: 'Comprar un mapa del tesoro', trato: suMapa, accion: () => { arca.soles -= PRECIO_MAPA; j.inventario.sumar(r.num(MAPA), 1); this.moneda(); this.listo(j); this.comerciar(j); } }] : []),
+    ], [...quedan.filter((t) => !this.alcanza(j, t.pide)).map(trato), ...(vende && arca.soles < PRECIO_ARTE ? [suArte] : []), ...(mapa && arca.soles < PRECIO_MAPA ? [suMapa] : [])]);
   }
   private encargo(j: Juego): void {
     const x = this.e.encargo, volver: Opcion = { texto: 'Hasta luego' };

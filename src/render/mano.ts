@@ -3,7 +3,7 @@ import type { Juego } from '../motor/juego';
 import type { Registro } from '../motor/registro';
 import type { Gesto } from '../motor/tipos';
 import { espejo } from './animales';
-import { brazo, MUNECA, palma, puno, rueda, tieneMango, vacia, type Agarre } from './brazo';
+import { antebrazo, manga, MUNECA, palma, puno, rueda, TEZ, tieneMango, vacia, type Agarre, type Tela } from './brazo';
 import { materialModelo } from './materiales';
 import type { Modelos } from './modelos';
 import { acariciando, comiendo, DURA, guardada, ida, libre, mezclar, ofreciendo, RUEDA, type Modo, type Pose } from './poses';
@@ -29,15 +29,25 @@ const ADELANTE = new THREE.Vector3(0, 0, 1), codo = new THREE.Vector3();
 class Lado {
   readonly objeto = new THREE.Group();
   readonly manos: Record<Agarre, THREE.Mesh>;
+  /** El antebrazo, con la manga encima. */
   readonly brazo: THREE.Mesh;
+  private manga: THREE.Mesh;
   agarre: Agarre = 'vacia';
 
-  constructor(readonly lado: 1 | -1, material: THREE.Material, ancla: THREE.Group) {
-    const hacer = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(lado > 0 ? g : espejo(g), material); m.frustumCulled = false; m.receiveShadow = true; return m; };
+  constructor(readonly lado: 1 | -1, private material: THREE.Material, private tela: THREE.Material, ancla: THREE.Group) {
+    const hacer = (g: THREE.BufferGeometry, de = material) => { const m = new THREE.Mesh(lado > 0 ? g : espejo(g), de); m.frustumCulled = false; m.receiveShadow = true; return m; };
     this.manos = { vacia: hacer(vacia()), puno: hacer(puno()), palma: hacer(palma()) };
-    this.brazo = hacer(brazo());
+    this.brazo = hacer(antebrazo());
+    this.manga = hacer(manga(), tela);
+    this.brazo.add(this.manga);
     this.objeto.add(...Object.values(this.manos));
     ancla.add(this.objeto, this.brazo);
+  }
+  abrigar(t: Tela): void {
+    const g = manga(t);
+    this.manga.geometry.dispose();
+    this.manga.geometry = this.lado > 0 ? g : espejo(g);
+    this.manga.material = t.corta ? this.material : this.tela;
   }
   /** Elige la forma de la mano y dónde va respecto de lo que lleva. */
   vestir(agarre: Agarre, tam = 1, x = 0, y = 0, z = 0, giro = 0): void {
@@ -76,6 +86,7 @@ export class Mano {
   private cubo: THREE.Mesh;
   /** El mismo material, con el brillo violeta que late en lo que está encantado. */
   private encantado = materialModelo({ vertexColors: true, side: THREE.DoubleSide, emissive: '#7a2fd0' });
+  private piel: THREE.MeshStandardMaterial;
   private derecha: Lado;
   private izquierda: Lado;
   private timon: THREE.Mesh;
@@ -100,12 +111,12 @@ export class Mano {
   private alza = 0;
 
   constructor(private registro: Registro, private modelos: Modelos, terreno: THREE.Material) {
-    const cuerpo = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.68 }, 0.22);
+    const cuerpo = (this.piel = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.68 }, 0.22)), tela = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.68 }, 0.22);
     this.cubo = new THREE.Mesh(new THREE.BufferGeometry(), terreno);
     this.cubo.scale.setScalar(0.3);
     this.cubo.position.setScalar(-0.15);
-    this.derecha = new Lado(1, cuerpo, this.ancla);
-    this.izquierda = new Lado(-1, cuerpo, this.ancla);
+    this.derecha = new Lado(1, cuerpo, tela, this.ancla);
+    this.izquierda = new Lado(-1, cuerpo, tela, this.ancla);
     this.timon = new THREE.Mesh(rueda(RUEDA.radio), this.comun);
     this.timon.rotation.x = RUEDA.inclina;
     this.timon.visible = false;
@@ -116,6 +127,13 @@ export class Mano {
     for (const m of [this.modelado, this.cubo, this.timon, this.escudo]) { m.frustumCulled = false; m.receiveShadow = true; }
   }
 
+  /** Cambia la ropa y el tono de piel de los brazos. */
+  abrigar(t: Tela, piel: string): void {
+    this.derecha.abrigar(t); this.izquierda.abrigar(t);
+    // Las manos ya vienen pintadas: se las lleva de un tono al otro.
+    const de = new THREE.Color(TEZ), { r, g, b } = new THREE.Color(piel);
+    this.piel.color.setRGB(r / de.r, g / de.g, b / de.b);
+  }
   hacer(g: Gesto): void { this.gesto = g; this.va = 0; this.uso = 1; }
 
   actualizar(j: Juego, dt: number, camara: THREE.PerspectiveCamera): void {

@@ -14,7 +14,7 @@ export default {
     r.receta({ da: 'cerezos:tabla', cantidad: 2, pide: { 'cerezos:tronco': 1 } });
     r.receta({ da: 'base:tabla', cantidad: 1, pide: { 'cerezos:tabla': 1 } });
     r.receta({ da: 'base:nubita', cantidad: 2, pide: { 'cerezos:flores': 3 } });
-    r.bioma({ id: 'cerezos', nombre: 'Valle de los Cerezos', desde: 1, peso: 2, aire: '#ffc4d8', suelo: { cima: 'cerezos:pasto', relleno: 'base:arcilla', fondo: 'base:pizarra' }, decorar });
+    r.bioma({ id: 'cerezos', nombre: 'Valle de los Cerezos', desde: 1, peso: 2, aire: '#ffc4d8', grados: 18, suelo: { cima: 'cerezos:pasto', relleno: 'base:arcilla', fondo: 'base:pizarra' }, decorar });
   },
 } satisfies Paquete;
 

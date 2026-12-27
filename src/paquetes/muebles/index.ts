@@ -50,6 +50,8 @@ export default {
       if (j.jugador.agachado) return false;
       j.avisar(`Leíste: «${LIBROS[Math.floor(Math.random() * LIBROS.length)]}»`, 5000);
       sonar({ tono: 420, hasta: 300, dura: 0.08, onda: 'triangle', volumen: 0.04 });
+      j.eventos.emitir('necesidad', { cual: 'diversion', puntos: 14, fuente: 'libro' });
+      j.eventos.emitir('logro', { que: 'usar', cosa: 'libro' });
       return true;
     } });
     r.bloque({ id: HOGAR, nombre: 'Hogar a leña', arriba: '#7d7a75', lado: '#6b6864', pisada: 'dura', dureza: 0.9, luz: { color: [0.75, 0.37, 0.13], radio: 10 }, choca: true, modelo: M.hogar, vidrio: M.fuego, giro: rumboFrente, miniatura: M.hogarChico, detalle: 'Da luz y sirve para cocinar. Arriba le podés armar la chimenea' });

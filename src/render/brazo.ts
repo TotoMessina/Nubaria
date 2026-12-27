@@ -1,8 +1,9 @@
 import { TorusGeometry, type BufferGeometry } from 'three';
-import { en, esfera, lomo, miembro, piel } from './animales';
+import { en, esfera, lomo, miembro, piel, type Tono } from './animales';
 import { unir, type Tres } from './piezas';
 
-const TEZ = '#bf8660', NUDILLO = '#ad7052', UNA = '#cc9a7d', MANGA = '#7a6a4c', PUNO = '#8a6a48', COSTURA = '#d9c79c';
+export const TEZ = '#bf8660';
+const NUDILLO = '#ad7052', UNA = '#cc9a7d', MANGA = '#7a6a4c', PUNO = '#8a6a48', COSTURA = '#d9c79c';
 /** Dónde se une cada mano con el brazo. */
 export type Agarre = 'vacia' | 'puno' | 'palma';
 export const MUNECA: Record<Agarre, Tres> = { vacia: [0.055, 0, 0.12], puno: [0.055, 0, 0.12], palma: [0, -0.024, 0.13] };
@@ -54,13 +55,17 @@ export const palma = (): BufferGeometry => unir(
   piel(en(esfera(1, 10), [0.1, 0.034, -0.004], [0.005, 0.014, 0.0095]), UNA, 0),
 );
 
-/** Antebrazo con la manga, desde la muñeca (el origen) hacia +z. */
-export const brazo = (): BufferGeometry => unir(
-  piel(miembro([[0, 0, -0.03, 0.028], [0, 0, 0.03, 0.03], [0, 0, 0.12, 0.034], [0, 0, 0.2, 0.038]], 14, 10), TEZ, 0.05),
-  // Puño de cuero con costura, y la tela con pliegues.
-  piel(lomo([[0.075, 0, 0.03, 0.03], [0.078, 0, 0.05, 0.05], [0.1, 0, 0.053, 0.053], [0.15, 0, 0.055, 0.055], [0.158, 0, 0.05, 0.05]], 20, 26), (_x, _y, z) => (Math.abs(z - 0.09) < 0.004 || Math.abs(z - 0.142) < 0.004 ? COSTURA : PUNO), 0.08),
-  piel(lomo(Array.from({ length: 16 }, (_, i): [number, number, number, number] => { const r = 0.056 + i * 0.0034 + Math.sin(i * 2.3) * 0.0035; return [0.15 + i * 0.07, 0, r, r]; }), 18, 60), MANGA, 0.1),
-);
+/** De qué es la manga. Con `corta`, el antebrazo va descubierto. */
+export interface Tela { manga: Tono; puno: string; costura: string; corta?: boolean }
+export const DE_VIAJE: Tela = { manga: MANGA, puno: PUNO, costura: COSTURA };
+/** El antebrazo desnudo, desde la muñeca (el origen) hacia +z. */
+export const antebrazo = (): BufferGeometry => piel(miembro([[0, 0, -0.03, 0.028], [0, 0, 0.03, 0.03], [0, 0, 0.12, 0.034], [0, 0, 0.2, 0.038]], 14, 10), TEZ, 0.05);
+/** Lo que lo cubre: puño con costura y tela con pliegues o, con manga corta, el resto del brazo. */
+export const manga = (t: Tela = DE_VIAJE): BufferGeometry => (t.corta ? piel(miembro([[0, 0, 0.18, 0.0375], [0, 0, 0.4, 0.05], [0, 0, 0.7, 0.058], [0, 0, 1.2, 0.062]], 16, 14), TEZ, 0.05) : unir(
+  piel(lomo([[0.075, 0, 0.03, 0.03], [0.078, 0, 0.05, 0.05], [0.1, 0, 0.053, 0.053], [0.15, 0, 0.055, 0.055], [0.158, 0, 0.05, 0.05]], 20, 26), (_x, _y, z) => (Math.abs(z - 0.09) < 0.004 || Math.abs(z - 0.142) < 0.004 ? t.costura : t.puno), 0.08),
+  piel(lomo(Array.from({ length: 16 }, (_, i): [number, number, number, number] => { const r = 0.056 + i * 0.0034 + Math.sin(i * 2.3) * 0.0035; return [0.15 + i * 0.07, 0, r, r]; }), 18, 60), t.manga, 0.1),
+));
+export const brazo = (t?: Tela): BufferGeometry => unir(antebrazo(), manga(t));
 
 /** ¿Tiene un mango para cerrar la mano alrededor? Si es ancho donde va la mano, se lo sostiene de abajo. */
 export function tieneMango(g: BufferGeometry): boolean {
