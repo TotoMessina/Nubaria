@@ -140,10 +140,11 @@ Para dejar algo desde un paquete: `juego.soltar('base:esquirla', 2, pos)`. Para 
 
 ## Tamaño del mundo
 
-En `motor/mundo.ts`: `NUCLEO` es el archipiélago de siempre, con los faros y los personajes, `BORDE` son los bloques que se suman a cada lado y `ANILLO`, los que rodean a todo eso. El centro queda en `CENTRO`, así que en el borde hay coordenadas negativas: para recorrer el mundo usá `DESDE` y `HASTA`, y para leer `techo`, `mundo.columna(x, z)`.
+En `motor/mundo.ts`: `NUCLEO` es el archipiélago de siempre, con los faros y los personajes, `BORDE` son los bloques que se suman a cada lado y `ANILLO`, los que rodean a todo eso. `CONFIN` es la última vuelta, la de más afuera: en total son 800 bloques de lado. El centro queda en `CENTRO`, así que en el borde hay coordenadas negativas: para recorrer el mundo usá `DESDE` y `HASTA`, y para leer `techo`, `mundo.columna(x, z)`.
 
-- El mundo se hace en tres vueltas (`motor/generador.ts`): centro, borde y anillo. Una etapa sin `borde` sólo corre en el centro; con `borde: 'tambien'` se repite para las islas de afuera, y con `'solo'` corre nada más que ahí. Cuántas islas hay y de qué tamaño está en `islasLejanas`, en `paquetes/archipielago/terreno.ts`.
+- El mundo se hace en cuatro vueltas (`motor/generador.ts`): centro, borde, anillo y confines. Una etapa sin `borde` sólo corre en el centro; con `borde: 'tambien'` se repite para las islas de afuera, y con `'solo'` corre nada más que ahí. Cuántas islas hay y de qué tamaño está en `islasLejanas`, en `paquetes/archipielago/terreno.ts`.
 - En el anillo corren sólo las etapas que llevan `anillo`, en casa y en los demás archipiélagos. Una etapa que busca lugar o recorre el mundo usa `ctx.zona`, nunca `DESDE` y `HASTA`: si no, se mete en otra vuelta. `ctx.previos` tiene los `datos` de las vueltas anteriores. Las tierras grandes con montañas salen de `tierras`, en `paquetes/horizonte/continentes.ts`.
+- En los confines corren sólo las etapas que llevan `confin`, con los biomas que tienen `confin: true`. Mientras se hacen las vueltas de adentro, `mundo.limitar` deja que `dentro()` termine donde terminaba antes de que existieran.
 - Lo de adentro no puede cambiar por algo que se haga más afuera: las partidas guardan sólo las diferencias con el mundo generado. Por lo mismo, cambiar `BORDE`, `ANILLO` o las islas de afuera descoloca lo que ya se construyó ahí.
 - Para guardar una celda usá `codigo` y `celda` (`motor/guardado.ts`), nunca el índice, que depende del tamaño del mundo.
 
@@ -377,11 +378,23 @@ Al empezar un mundo nuevo se elige quién sos; después, con la **C** (o en el r
 - `variante` elige una de varias formas del mismo bloque según lo que tenga al lado, sin gastar números de bloque.
 - Las colmenas aceleran las plantas cercanas por medio de `polen` (`jardin/cultivo.ts`).
 
+## Los confines
+
+`paquetes/confines`: la vuelta de más afuera de cada archipiélago, con ocho tierras enormes, unas cincuenta islas y cuatro biomas que no salen en otro lado: sabana, selva, cañón y palmares.
+
+- `islas.ts` reparte las tierras y sus biomas y pinta las franjas del cañón; `plantas.ts` pone árboles y plantas; `maravillas.ts` levanta las ocho maravillas, una por tierra.
+- Una maravilla es una entrada de `MARAVILLAS` con su función, que dibuja con un `Pincel` en coordenadas propias. `buscar` elige el lugar más parejo de la tierra y `despejar` lo prepara. Si guarda un cofre, tiene que poder salirse caminando: lo controla `tests/confines.test.ts`.
+- Llegar a cada una da 25 monedas y experiencia; verlas todas en un archipiélago, 150 monedas más, y un corazón la primera vez.
+- Las partidas de antes los encuentran sin perder nada: a los pocos segundos de entrar, un aviso cuenta que aparecieron.
+- Sin esta carpeta, el mundo termina en el anillo.
+
 ## Mapa, brújula y cuaderno
 
 `paquetes/mapa`. `bitacora.ts` es lo que ya se conoce (zonas, lugares, marcas y páginas), sin dibujo; `terreno.ts` pinta el mundo desde arriba, `pantalla.ts` es la ventana y `brujula.ts`, la tira de arriba. Sin esta carpeta el juego anda igual, sin mapa.
 
 - Para mostrar algo en el mapa, el paquete dueño registra `r.lugar({ id, lista: (juego) => [...] })`. Con `cerca` hay que acercarse a esos metros para encontrarlo; con `propio` se ve siempre; sin ninguno, alcanza con explorar la zona. El `id` de cada lugar tiene que ser siempre el mismo.
+- El mapa separa lo importante de lo menor. Lo importante sale en la vista principal y en el buscador; lo menor (cuevas, ruinas, animales, gente, comercios y refugios), en la vista de detalles, por grupos. Lo decide `importancia.ts` según el `signo` y si es `propio`; un paquete lo puede fijar con `importante`. Quien juega puede fijar uno menor en la vista principal.
+- Las marcas de quien juega se ponen con doble clic o clic derecho, y llevan nombre, color y uno de los `DIBUJOS` de `bitacora.ts`.
 - Los dibujos que se pueden usar en `signo` están en `signos.ts`.
 - Para sumar una página al cuaderno, `r.ficha({ … })`. Con `objeto` se anota al tenerlo. Con `figura`, al verla de cerca: el `id` tiene que ser el `name` del objeto que se agrega a `render.objetos`. Los biomas se anotan solos.
 
@@ -570,7 +583,7 @@ Cada ciudad tiene un día de mercado y una noche de fiesta por semana de siete d
 Todo está en `paquetes/maquinas`, no toca la generación y anda en partidas empezadas. Son bloques comunes: hay uno por cada rumbo y estado, y `clases.ts` dice qué es cada uno.
 
 - **Fuerza** (`fuerza.ts`): los molinos de viento y las ruedas de agua mueven lo que esté unido por ejes (en línea recta), engranajes (a los seis lados), cintas, elevadores y las mismas máquinas. Cada red anda a lo que da dividido lo que gasta (`GASTA`), hasta el 100 %. El molino necesita lugar libre adelante y rinde más con viento y en lo alto; la rueda cuenta el agua que corre o cae a sus costados, no la quieta.
-- **Transporte y máquinas** (`taller.ts`): cintas y elevadores mueven los objetos del piso; la tolva baja cosas de a una y la caja guarda 400. Taladro, sierra, prensa y horno sacan lo hecho hacia adelante: a otra pieza o al piso. Si adelante no hay lugar, se traban sin perder nada. El taladro no gasta el suelo que tiene debajo.
+- **Transporte y máquinas** (`taller.ts`): cintas y elevadores mueven los objetos del piso; la tolva baja cosas de a una y la caja guarda 400. Taladro, sierra, prensa y horno sacan lo hecho hacia adelante: a otra pieza o al piso. Si adelante no hay lugar, se traban sin perder nada. El horno que se carga a mano guarda lo hecho adentro hasta que lo saquen, salvo que adelante haya otra pieza que lo reciba. El taladro no gasta el suelo que tiene debajo.
 - **Señales** (`senales.ts`): palanca, botón, placa de presión y sensores de luz, de paso y de caja prenden cables, lámparas y puertas, y frenan máquinas, tolvas y embragues. El inversor da señal adelante si atrás no hay, un paso después: con varios se arman relojes y condiciones.
 - **Lo que hace cada máquina** está en `FAENAS` (`faenas.ts`): sumar algo es agregar un renglón. Las que nombran un bloque de un paquete que no está se ignoran.
 - **Ventanas** (`ventana.ts`): la caja y las máquinas se abren arriba de la mochila con `Juego.abrirVentana`. El motor sólo conoce la interfaz `Ventana` (`motor/ventana.ts`): casillas, poner, sacar y barras. Las cantidades de `entra` y `sale` son lo que vale; `orden` sólo recuerda en qué casilla de la caja va cada cosa, y `fuego` es lo que espera para quemarse. Mientras una está abierta el mundo se detiene, menos las máquinas.
@@ -615,7 +628,7 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 
 - **No cambies el `id` de un bloque publicado**: las partidas guardan los bloques por ese nombre.
 - El mundo se vuelve a generar desde la semilla y encima se aplican tus cambios. Si modificás el terreno o sumás un bioma, las partidas viejas van a ver el terreno nuevo. Probá esos cambios en un mundo nuevo.
-- Tamaño del mundo: 160 × 64 × 160, hasta 1023 bloques distintos y 12 luces cercanas a la vez.
+- Tamaño del mundo: 800 × 64 × 800 (los faros y los personajes, en los 160 × 160 del medio), hasta 1023 bloques distintos y 12 luces cercanas a la vez.
 
 ## Mochila y modelos
 

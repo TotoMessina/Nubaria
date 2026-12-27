@@ -149,11 +149,11 @@ describe('golpes', () => {
 });
 
 describe('minerales', () => {
-  // Las minas tienen los suyos, repartidos de otra manera, y las ciudades nivelan el suelo.
-  registro.etapas.splice(0, registro.etapas.length, ...registro.etapas.filter((e) => e.id !== 'estructuras' && e.id !== 'ciudades'));
+  // Las minas tienen los suyos, repartidos de otra manera, las ciudades y las maravillas nivelan el suelo, y los refugios de montaña eligen su lugar según la roca que ven.
+  registro.etapas.splice(0, registro.etapas.length, ...registro.etapas.filter((e) => e.id !== 'estructuras' && e.id !== 'ciudades' && e.id !== 'maravillas' && e.id !== 'altura'));
   const mundos = [1, 2, 7].map((s) => { const g = generar(registro, s); return { s, ...g }; });
   const sin = crearRegistro(paquetes);
-  sin.etapas.splice(0, sin.etapas.length, ...sin.etapas.filter((e) => e.id !== 'minerales' && e.id !== 'estructuras' && e.id !== 'ciudades'));
+  sin.etapas.splice(0, sin.etapas.length, ...sin.etapas.filter((e) => e.id !== 'minerales' && e.id !== 'estructuras' && e.id !== 'ciudades' && e.id !== 'maravillas' && e.id !== 'altura'));
   it('cada uno aparece desde su profundidad y todos salen en cada mundo', () => {
     for (const { s, mundo: m } of mundos) {
       const hay = new Map<number, number>();

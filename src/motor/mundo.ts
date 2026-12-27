@@ -6,19 +6,22 @@ import type { Vec3 } from './tipos';
 
 /**
  * El mundo va de DESDE a HASTA en x y en z. Las celdas de 0 a NUCLEO son el archipiélago de siempre. El BORDE que lo
- * rodea se sumó después, y el ANILLO, alrededor de todo eso, más tarde todavía: por eso hay coordenadas negativas y
- * el centro sigue en el mismo lugar.
+ * rodea se sumó después, el ANILLO, alrededor de todo eso, más tarde, y el CONFIN, lo de más afuera, al final: por eso
+ * hay coordenadas negativas y el centro sigue en el mismo lugar.
  */
-export const NUCLEO = 160, BORDE = 96, ANILLO = 96, ANCHO = NUCLEO + 2 * (BORDE + ANILLO), DESDE = -BORDE - ANILLO, HASTA = NUCLEO + BORDE + ANILLO, CENTRO = NUCLEO / 2;
+export const NUCLEO = 160, BORDE = 96, ANILLO = 96, CONFIN = 128, ANCHO = NUCLEO + 2 * (BORDE + ANILLO + CONFIN), DESDE = -BORDE - ANILLO - CONFIN, HASTA = NUCLEO + BORDE + ANILLO + CONFIN, CENTRO = NUCLEO / 2;
 export const ALTO = 64, TROZO = 16, TROZOS = ANCHO / TROZO;
 export const enNucleo = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < NUCLEO && z < NUCLEO;
 /** Un cuadrado del mundo, de `desde` a `hasta` en x y en z, menos el `hueco` del medio, que ya estaba hecho. */
 export interface Zona { desde: number; hasta: number; hueco?: Zona }
 export const ZONA_CENTRO: Zona = { desde: 0, hasta: NUCLEO }, ZONA_BORDE: Zona = { desde: -BORDE, hasta: NUCLEO + BORDE, hueco: ZONA_CENTRO };
 /** El centro y el borde juntos: lo que medía el mundo antes del anillo, y lo que ocupa la primera vuelta de los demás archipiélagos. */
-export const ZONA_VIEJA: Zona = { desde: -BORDE, hasta: NUCLEO + BORDE }, ZONA_ANILLO: Zona = { desde: DESDE, hasta: HASTA, hueco: ZONA_VIEJA };
+export const ZONA_VIEJA: Zona = { desde: -BORDE, hasta: NUCLEO + BORDE }, ZONA_ANILLO: Zona = { desde: -BORDE - ANILLO, hasta: NUCLEO + BORDE + ANILLO, hueco: ZONA_VIEJA };
+/** Lo que medía el mundo antes de los confines, y los confines. */
+export const ZONA_INTERIOR: Zona = { desde: ZONA_ANILLO.desde, hasta: ZONA_ANILLO.hasta }, ZONA_CONFIN: Zona = { desde: DESDE, hasta: HASTA, hueco: ZONA_INTERIOR };
 export const enZona = (o: Zona, x: number, z: number): boolean => x >= o.desde && z >= o.desde && x < o.hasta && z < o.hasta && !(o.hueco && enZona(o.hueco, x, z));
-export const enAnillo = (x: number, z: number): boolean => !enZona(ZONA_VIEJA, x, z);
+export const enAnillo = (x: number, z: number): boolean => enZona(ZONA_ANILLO, x, z);
+export const enConfin = (x: number, z: number): boolean => !enZona(ZONA_INTERIOR, x, z);
 /** Trozo que contiene una columna, y la esquina de un trozo. */
 export const trozoEn = (x: number, z: number): number => Math.floor((x - DESDE) / TROZO) + TROZOS * Math.floor((z - DESDE) / TROZO);
 export const esquina = (k: number): [x: number, z: number] => [DESDE + (k % TROZOS) * TROZO, DESDE + Math.floor(k / TROZOS) * TROZO];
@@ -58,12 +61,19 @@ export class Mundo {
   readonly cambios = new Map<number, number>();
   readonly sucios = new Set<number>();
 
+  /** Hasta dónde se puede llegar. Mientras se hacen las vueltas de adentro es menos que el mundo entero (ver `limitar`). */
+  private min = DESDE;
+  private max = HASTA;
+
   constructor(private registro: Registro) {}
+
+  /** Mientras se genera: lo de afuera de esa zona no existe. Así cada vuelta sale igual que cuando el mundo terminaba ahí. */
+  limitar({ desde, hasta }: Zona): void { this.min = desde; this.max = hasta; }
 
   indice(x: number, y: number, z: number): number { return x - DESDE + ANCHO * (z - DESDE + ANCHO * y); }
   /** Lugar de una columna en `techo`. */
   columna(x: number, z: number): number { return x - DESDE + ANCHO * (z - DESDE); }
-  dentro(x: number, y: number, z: number): boolean { return x >= DESDE && y >= 0 && z >= DESDE && x < HASTA && y < ALTO && z < HASTA; }
+  dentro(x: number, y: number, z: number): boolean { return x >= this.min && y >= 0 && z >= this.min && x < this.max && y < ALTO && z < this.max; }
   get(x: number, y: number, z: number): number { return this.dentro(x, y, z) ? this.celdas[this.indice(x, y, z)]! : 0; }
 
   solido(x: number, y: number, z: number): boolean { return this.registro.solidos[this.get(x, y, z)] === 1; }

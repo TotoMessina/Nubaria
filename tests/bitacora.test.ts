@@ -6,7 +6,8 @@ import { ANCHO, DESDE, HASTA } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import type { Lugar, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
-import { Bitacora, desvio, idMarca, MAX_MARCAS, punto, rumboA } from '../src/paquetes/mapa/bitacora';
+import { Bitacora, desvio, idMarca, lugarDe, MAX_MARCAS, punto, rumboA } from '../src/paquetes/mapa/bitacora';
+import { buscar, esMenor, grupoDe } from '../src/paquetes/mapa/importancia';
 import { fichasDe, hallazgos } from '../src/paquetes/mapa/fichas';
 import { pintar } from '../src/paquetes/mapa/terreno';
 
@@ -21,7 +22,7 @@ describe('lo explorado', () => {
     b.explorar(DESDE, HASTA);
     expect(b.conoce(DESDE, HASTA - 1)).toBe(true);
     const texto = JSON.stringify(b.guardar());
-    expect(texto.length).toBeLessThan(3500);
+    expect(texto.length).toBeLessThan(7500);
     expect(new Bitacora(JSON.parse(texto)).explorado).toEqual(b.explorado);
   });
   it('si el mundo se agranda, lo explorado queda en su lugar', () => {
@@ -55,6 +56,28 @@ describe('lugares y marcas', () => {
     expect([b.meta, [...b.marcas], b.marcar(2, 2)!.id]).toEqual([null, [n], 3]);
     while (b.marcar(0, 0));
     expect(b.marcas).toHaveLength(MAX_MARCAS);
+  });
+  it('el dibujo de una marca y lo que se fijó quedan guardados, y una partida de antes abre igual', () => {
+    const b = new Bitacora(), m = b.marcar(5, 5)!;
+    m.dibujo = 'cueva';
+    b.fijados.add('cueva:1');
+    const c = new Bitacora(JSON.parse(JSON.stringify(b.guardar())));
+    expect([lugarDe(c.marcas[0]!).signo, esMenor(lugarDe(c.marcas[0]!)), [...c.fijados]]).toEqual(['cueva', false, ['cueva:1']]);
+    const vieja = new Bitacora({ marcas: [{ id: 1, nombre: 'Vieja', x: 1, z: 2, color: '#ffffff' }] });
+    expect([lugarDe(vieja.marcas[0]!).signo, vieja.fijados.size]).toEqual(['marca', 0]);
+  });
+  it('separa lo importante de lo que hay de a montones', () => {
+    const de = (signo: string, mas: Partial<Lugar> = {}) => esMenor(lugar('x', [0, 0, 0], { signo, ...mas }));
+    expect(['cueva', 'cofre', 'animal', 'persona', 'negocio', 'casa', 'corral', 'punto'].map((s) => de(s))).toEqual(Array(8).fill(true));
+    expect(['faro', 'pueblo', 'maravilla', 'fortaleza', 'mision', 'mar', 'barco', 'teletransporte'].map((s) => de(s))).toEqual(Array(8).fill(false));
+    // Tu casa, tu negocio y quien te espera importan; una mina también, aunque lleve el dibujo de una cueva.
+    expect([de('casa', { propio: true }), de('negocio', { propio: true }), de('persona', { propio: true }), de('cueva', { importante: true })]).toEqual([false, false, false, false]);
+    expect(grupoDe(lugar('x', [0, 0, 0], { signo: 'cofre' }))).toBe('Ruinas');
+  });
+  it('el buscador no mira acentos ni mayúsculas, y pone primero lo que empieza así', () => {
+    const l = [lugar('Tu casa', [0, 0, 0]), lugar('Faro', [0, 0, 0], { detalle: 'Cerca de la montaña' }), lugar('Montaña Azul', [0, 0, 0]), lugar('La gran montaña', [0, 0, 0])], ver = (t: string) => buscar(l, t).map((x) => x.id);
+    expect(ver('MONTANA')).toEqual(['Montaña Azul', 'La gran montaña', 'Faro']);
+    expect([ver('azul montaña'), ver('nada'), ver('  ').length]).toEqual([['Montaña Azul'], [], 4]);
   });
   it('la brújula apunta bien', () => {
     expect([[0, -9], [9, 0], [0, 9], [-9, 0], [9, -9]].map(([x, z]) => punto(rumboA([0, 0, 0], [x!, 0, z!])))).toEqual(['norte', 'este', 'sur', 'oeste', 'noreste']);

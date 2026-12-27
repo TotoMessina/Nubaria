@@ -26,13 +26,13 @@ export function islotes({ islas, azar }: ContextoGeneracion): void {
 export const islasLejanas = (ctx: ContextoGeneracion): void => rodear(ctx, GRANDES, CHICAS);
 export const islasDelAnillo = (ctx: ContextoGeneracion): void => rodear(ctx, GRANDES_ANILLO, CHICAS_ANILLO);
 
-/** Siempre afuera de lo que ya estaba: ahí puede haber cosas construidas en partidas de antes. */
-function rodear({ islas, azar, zona: { desde, hasta, hueco } }: ContextoGeneracion, grandes: number, chicas: number): void {
+/** Siempre afuera de lo que ya estaba: ahí puede haber cosas construidas en partidas de antes. `separa` son los metros de más que se dejan hasta eso. */
+export function rodear({ islas, azar, zona: { desde, hasta, hueco } }: ContextoGeneracion, grandes: number, chicas: number, separa = 0): void {
   const poner = (cuantas: number, chica: number, varia: number, tipo: string) => {
     for (let t = 0, n = 0; t < 4000 && n < cuantas; t++) {
       const r = chica + azar() * varia, aire = Math.ceil(r * 1.2) + AIRE, en = () => Math.round(desde + aire + azar() * (hasta - desde - 2 * aire));
       const i = { x: en(), y: 25 + Math.floor(azar() * 15), z: en(), r, tipo };
-      if (hueco && Math.max(hueco.desde - i.x, i.x - hueco.hasta, hueco.desde - i.z, i.z - hueco.hasta) < aire) continue;
+      if (hueco && Math.max(hueco.desde - i.x, i.x - hueco.hasta, hueco.desde - i.z, i.z - hueco.hasta) < aire + separa) continue;
       if (islas.every((o) => Math.hypot(o.x - i.x, o.z - i.z) > (o.r + i.r) * 1.12 + 3)) { islas.push(i); n++; }
     }
   };

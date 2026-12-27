@@ -74,7 +74,7 @@ function engrosar({ mundo: m, num, vecinas, lejos }: ContextoGeneracion, I: Isla
 }
 
 function cavar(obra: Obra, I: Isla, azar: () => number, ocupado: Vec3[], num: (id: string) => number, semilla: number, tierras: readonly DefBioma[]): Cueva | null {
-  const { m } = obra, suelo = I.bioma!.suelo, naturales = new Set([...tierras.flatMap((b) => Object.values(b.suelo)), 'base:esquirla'].map(num));
+  const { m } = obra, suelo = I.bioma!.suelo, naturales = new Set([...tierras.flatMap((b) => [...Object.values(b.suelo), ...(b.capas ?? [])]), 'base:esquirla'].map(num));
   const desde = azar() * Math.PI * 2, lado = azar() < 0.5 ? 1 : -1, r0 = I.r * (0.55 + azar() * 0.15);
   const bx = Math.round(I.x + Math.cos(desde) * r0), bz = Math.round(I.z + Math.sin(desde) * r0), cima = m.cima(bx, bz);
   if (cima < 0 || m.get(bx, cima, bz) !== num(suelo.cima) || ocupado.some((o) => Math.hypot(o[0] - bx, o[2] - bz) < LEJOS_DE_TODO)) return null;

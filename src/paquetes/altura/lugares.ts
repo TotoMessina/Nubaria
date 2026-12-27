@@ -21,7 +21,7 @@ export function alturaEn(islas: readonly Isla[], [x, y, z]: Readonly<Vec3>): num
 
 /** Suelo que puso el relieve: ni copas, ni techos, ni cristales. */
 const natural = (existe: (id: string) => boolean, num: (id: string) => number, I: Isla, islas: readonly Isla[]): Set<number> =>
-  new Set([I, ...islas.filter((q) => q.tipo === 'comarca' && Math.hypot(q.x - I.x, q.z - I.z) < I.r)].flatMap((q) => Object.values(q.bioma?.suelo ?? {})).concat('base:pizarra', 'escarcha:nieve').filter(existe).map(num));
+  new Set([I, ...islas.filter((q) => q.tipo === 'comarca' && Math.hypot(q.x - I.x, q.z - I.z) < I.r)].flatMap((q) => [...Object.values(q.bioma?.suelo ?? {}), ...(q.bioma?.capas ?? [])]).concat('base:pizarra', 'escarcha:nieve').filter(existe).map(num));
 
 /** Refugios, nidos y celestita de cada montaña. Va después de todo y sólo toca roca pelada: lo que ya había queda igual. */
 export function poblar(ctx: ContextoGeneracion, r: Pick<Registro, 'existe'>): void {

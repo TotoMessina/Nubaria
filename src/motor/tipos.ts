@@ -156,6 +156,12 @@ export interface DefBioma {
   precipitacion?: { nombre: string; color: Color; /** m/s */ caida: number; tamano: number };
   /** Si está, sólo sale en otros archipiélagos, desde esa distancia a casa. */
   desde?: number;
+  /** Si está, sólo sale en los confines: la vuelta de más afuera, en casa y en los demás archipiélagos. */
+  confin?: boolean;
+  /** Tierra baja: en las islas enormes no levanta montañas. */
+  llano?: boolean;
+  /** Otros bloques que forman su terreno, además de los de `suelo`. */
+  capas?: string[];
   /** Cuántas islas le tocan respecto de los demás (1 si no se aclara). */
   peso?: number;
   /** Pone cosas sobre una isla. ctx.azar es propio de esa isla. */
@@ -188,6 +194,8 @@ export interface EtapaGeneracion {
   borde?: 'tambien' | 'solo';
   /** Hay una última vuelta para el anillo de afuera, en casa y en los demás archipiélagos: corren sólo las etapas que lo dicen. 'solo' es una que no corre en ninguna otra. */
   anillo?: 'tambien' | 'solo';
+  /** Y después otra, para los confines, que rodean a todo lo demás. Funciona igual que `anillo`. */
+  confin?: 'tambien' | 'solo';
   /** Los demás archipiélagos se hacen de una vuelta, con las etapas que llevan `borde`. 'no' la deja afuera; 'solo' es una que no corre en casa. */
   lejos?: 'no' | 'solo';
   generar(ctx: ContextoGeneracion): void;
@@ -356,6 +364,8 @@ export interface Lugar {
   cerca?: number;
   /** De quien juega: se ve siempre. */
   propio?: boolean;
+  /** Si va en el mapa principal y en el buscador, o sólo en la vista de detalles. Si no está, lo decide `paquetes/mapa/importancia.ts`. */
+  importante?: boolean;
 }
 /** Los lugares que aporta un paquete, como están en este momento. */
 export interface DefLugares { id: string; lista(juego: Juego): Lugar[] }

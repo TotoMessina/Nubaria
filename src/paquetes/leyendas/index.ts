@@ -182,7 +182,7 @@ export default {
       return [{ titulo: `${h.quien.nombre}:`, listo: ya, detalle: ya ? `listo para entregar en ${h.en}` : Object.entries(c.pide).map(([id, k]) => `${Math.min(k, j.inventario.cuentaDe(id))}/${k} ${nombre(id).toLowerCase()}`).join(', ') }];
     }) });
     r.lugar({ id: 'leyendas', lista: () => lugares.map(({ h, s, e }) => ({
-      id: `leyenda:${h.id}`, nombre: h.nombre, detalle: !e.visto ? 'Dicen que ahí hay algo que no se parece a nada' : completa(h, e) ? h.diario : `Historia: ${e.cap} de ${h.capitulos.length}`, pos: s.centro, signo: h.id === 'villa' ? 'casa' : h.id === 'mercado' ? 'barco' : 'marca', color: h.color, cerca: LLEGA + 4,
+      id: `leyenda:${h.id}`, importante: true, nombre: h.nombre, detalle: !e.visto ? 'Dicen que ahí hay algo que no se parece a nada' : completa(h, e) ? h.diario : `Historia: ${e.cap} de ${h.capitulos.length}`, pos: s.centro, signo: h.id === 'villa' ? 'casa' : h.id === 'mercado' ? 'barco' : 'marca', color: h.color, cerca: LLEGA + 4,
     })) });
 
     const manana = (j: Juego): void => {

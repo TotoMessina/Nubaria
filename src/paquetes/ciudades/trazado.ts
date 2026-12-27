@@ -1,6 +1,6 @@
 import { hash2, ruido } from '../../motor/azar';
 import { RUMBOS } from '../../motor/formas';
-import { ALTO, DESDE, HASTA, type Mundo } from '../../motor/mundo';
+import { ALTO, ANCHO, DESDE, type Mundo } from '../../motor/mundo';
 import type { ContextoGeneracion, Vec3 } from '../../motor/tipos';
 import type { Corriente } from '../corrientes/trazado';
 import type { Poblado } from '../vecindad/trazado';
@@ -28,12 +28,15 @@ const cadaUna = (f: (dx: number, dz: number, i: number) => void): void => { for 
 const pasos = (l: Lote, x: number, z: number): number => Math.max(l.x0 - x, 0, x - l.x1) + Math.max(l.z0 - z, 0, z - l.z1);
 const entreLotes = (a: Lote, b: Lote): number => Math.max(a.x0 - b.x1, 0, b.x0 - a.x1) + Math.max(a.z0 - b.z1, 0, b.z0 - a.z1);
 
+/** Metros alrededor de un pueblo que se miran al fundar una ciudad: lo que está más lejos no le llega. */
+const ALREDEDORES = 110;
 /** Lo que ya ocupa un lugar en el mundo: hasta qué altura llega en cada columna, y qué celdas son. Lo hondo no molesta. */
 /** Lo que hicieron otros y no se puede tapar. `aire` es cuánto dejar libre encima de una boca o de un cofre: a una ciudad en el suelo le conviene todo. */
 export function ajeno({ mundo: m, datos, previos }: ContextoGeneracion, propio: Poblado, aire = 99, /** Metros a la redonda de una boca o de un cofre. */ cerca = 4): { tope: Map<number, number>; celdas: Set<number> } {
   const tope = new Map<number, number>(), celdas = new Set<number>();
   const cuidar = (x: number, y: number, z: number, r: number) => { for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (m.dentro(x + dx, 0, z + dz)) { const k = m.columna(x + dx, z + dz); if ((tope.get(k) ?? -1) < y) tope.set(k, y); } };
-  const suyas = (l: Celdas | undefined, r: number) => { for (const [i] of l ?? []) { celdas.add(i); cuidar(...m.posicion(i), r); } };
+  const [px, , pz] = propio.centro;
+  const suyas = (l: Celdas | undefined, r: number) => { for (const [i] of l ?? []) { if (Math.abs(DESDE + (i % ANCHO) - px) > ALREDEDORES || Math.abs(DESDE + (Math.floor(i / ANCHO) % ANCHO) - pz) > ALREDEDORES) continue; celdas.add(i); cuidar(...m.posicion(i), r); } };
   for (const de of [datos, previos]) {
     for (const k of ['ruinas', 'cuevas', 'liquidos', 'leyendas', 'refugios', 'estructuras']) for (const { antes } of (de[k] as { antes?: Celdas }[] | undefined) ?? []) suyas(antes, 1);
     // Los demás pueblos y las ciudades que ya están: dos vecinos no se pisan.
@@ -76,7 +79,7 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
   const sitios: { c: number; pos: Vec3 }[] = [];
   const L = Math.ceil(isla.r);
   for (let cz = isla.z - L; cz <= isla.z + L; cz += 2) for (let cx = isla.x - L; cx <= isla.x + L; cx += 2) {
-    if (cx - RADIO < DESDE || cz - RADIO < DESDE || cx + RADIO >= HASTA || cz + RADIO >= HASTA) continue;
+    if (!m.dentro(cx - RADIO, 0, cz - RADIO) || !m.dentro(cx + RADIO, 0, cz + RADIO)) continue;
     const altos: number[] = [];
     for (let b = -8; b <= 8; b += 2) for (let a = -8; a <= 8; a += 2) { const y = suelto(cx + a, cz + b); if (y >= 3) altos.push(y); }
     if (altos.length < 50) continue;

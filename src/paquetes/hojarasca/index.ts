@@ -19,6 +19,9 @@ interface Especie { id: DefBloque['id']; nombre: string; tronco: string; hojas: 
 const ESPECIES: readonly Especie[] = [
   { id: 'hojarasca:brote', nombre: 'Brote de árbol', tronco: 'base:tronco', hojas: 'base:fronda', forma: 'paraguas', hoja: '#7f9a45', madera: '#8b7762' },
   { id: 'hojarasca:brote-cerezo', nombre: 'Brote de cerezo', tronco: 'cerezos:tronco', hojas: 'cerezos:flores', forma: 'nube', hoja: '#f0a8c2', madera: '#6b4a45' },
+  { id: 'hojarasca:brote-baobab', nombre: 'Brote de baobab', tronco: 'sabana:tronco', hojas: 'sabana:hojas', forma: 'paraguas', hoja: '#a3a04a', madera: '#a58468' },
+  { id: 'hojarasca:brote-ceibo', nombre: 'Brote de árbol de la selva', tronco: 'selva:tronco', hojas: 'selva:hojas', forma: 'nube', hoja: '#3f8a45', madera: '#6a5540' },
+  { id: 'hojarasca:brote-palmera', nombre: 'Brote de palmera', tronco: 'palmares:tronco', hojas: 'palmares:hojas', forma: 'paraguas', hoja: '#6fae4a', madera: '#b09468' },
 ];
 type Celda = [x: number, y: number, z: number, falta: number];
 interface Datos { caen: Celda[]; puestas: string[]; /** Brotes plantados. Las primeras partidas no lo tienen. */ crecen?: Celda[] }

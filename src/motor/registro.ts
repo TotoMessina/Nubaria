@@ -19,6 +19,8 @@ export class Registro {
   readonly biomas: DefBioma[] = [];
   /** Los que sólo salen en otros archipiélagos. */
   readonly lejanos: DefBioma[] = [];
+  /** Los que sólo salen en los confines, lo de más afuera de cada archipiélago. */
+  readonly confines: DefBioma[] = [];
   readonly etapas: EtapaGeneracion[] = [];
   readonly dimensiones: DefDimension[] = [];
   /** Paquetes que no andan en la dimensión en la que se está: lo que muestran en pantalla y en el mapa queda vacío. Lo llena el juego. */
@@ -83,9 +85,9 @@ export class Registro {
     return this.haceres.flatMap((f) => f()).map((p) => ({ ...p, pide: p.pide.map((x) => ({ ...x, ids: x.ids.filter((id) => this.existe(id)) })) }))
       .filter((p) => [p.en, ...Object.keys(p.da)].every((id) => this.existe(id)) && p.pide.every((x) => x.ids.length));
   }
-  bioma(def: DefBioma): void { (def.desde ? this.lejanos : this.biomas).push(def); }
-  /** Los de casa y los de lejos. */
-  get tierras(): DefBioma[] { return [...this.biomas, ...this.lejanos]; }
+  bioma(def: DefBioma): void { (def.confin ? this.confines : def.desde ? this.lejanos : this.biomas).push(def); }
+  /** Los de casa, los de lejos y los de los confines. */
+  get tierras(): DefBioma[] { return [...this.biomas, ...this.lejanos, ...this.confines]; }
   etapa(def: EtapaGeneracion): void { this.etapas.push(def); this.etapas.sort((a, b) => a.orden - b.orden); }
   sistema(def: Sistema): void { this.sistemas.push(def); this.deSistema.set(def.id, this.paquete); }
   dimension(def: DefDimension): void { this.dimensiones.push(def); }
@@ -130,7 +132,7 @@ export class Registro {
     for (const { def } of this.liquidos) if (def.endurece) { this.num(def.endurece.con); this.num(def.endurece.queda); if (def.endurece.quieta && !this.existe(def.endurece.quieta)) delete def.endurece.quieta; }
     Object.keys(this.inicio).forEach((id) => this.num(id));
     for (const f of this.fichas) if (f.objeto) this.num(f.objeto);
-    for (const b of this.tierras) Object.values(b.suelo).forEach((id) => this.num(id));
+    for (const b of this.tierras) [...Object.values(b.suelo), ...(b.capas ?? [])].forEach((id) => this.num(id));
     for (const lista of [this.tierras, this.etapas, this.sistemas, this.contadores, this.notas, this.dimensiones, this.mandos, this.lugares, this.fichas]) {
       const vistos = new Set<string>();
       for (const { id } of lista) { if (vistos.has(id)) throw Error(`"${id}" está registrado dos veces.`); vistos.add(id); }

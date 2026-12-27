@@ -53,7 +53,7 @@ export function tierras({ islas, azar, zona: { desde, hasta, hueco } }: Contexto
 }
 
 /** Van antes que las tierras en la lista de islas: para saber dónde se está parado, gana la primera que lo contenga. */
-function comarcas(vastas: readonly Isla[], azar: () => number): Isla[] {
+export function comarcas(vastas: readonly Isla[], azar: () => number): Isla[] {
   const todas: Isla[] = [];
   for (const V of vastas) for (let t = 0, puestas: Isla[] = []; t < 60; t++) {
     const a = azar() * Math.PI * 2, d = Math.sqrt(azar()) * (V.r - COMARCA * 0.9), i: Isla = { x: Math.round(V.x + Math.cos(a) * d), y: V.y, z: Math.round(V.z + Math.sin(a) * d), r: COMARCA, tipo: 'comarca' };
@@ -70,7 +70,7 @@ export function levantar({ islas, mundo, num, semilla: s, lejos }: ContextoGener
   const comarcas = islas.filter((i) => i.tipo === 'comarca');
   for (const V of islas) {
     if (V.tipo !== 'vasta') continue;
-    const suyas = comarcas.filter((c) => Math.hypot(c.x - V.x, c.z - V.z) < V.r), R = Math.ceil(V.r * 1.2);
+    const suyas = comarcas.filter((c) => Math.hypot(c.x - V.x, c.z - V.z) < V.r), R = Math.ceil(V.r * 1.2), sube = V.bioma!.llano ? MONTE * 0.2 : MONTE;
     /** El bioma de la comarca más cercana, con un límite ondulado. */
     const tierra = (x: number, z: number): DefBioma => {
       const a = x + (ruido(x * 0.09, z * 0.09, s + 61) - 0.5) * 14, b = z + (ruido(x * 0.09, z * 0.09, s + 62) - 0.5) * 14;
@@ -83,7 +83,7 @@ export function levantar({ islas, mundo, num, semilla: s, lejos }: ContextoGener
       if (e <= 0) continue;
       const orilla = Math.min(1, e * 3.5);
       const loma = (ruido(x * 0.035, z * 0.035, s + 9) * 0.65 + ruido(x * 0.1, z * 0.1, s + 10) * 0.35) * LOMA * orilla;
-      const filo = 1 - Math.abs(2 * ruido(x * 0.05, z * 0.05, s + 32) - 1), monte = suave((ruido(x * 0.02, z * 0.02, s + 31) - 0.5) / 0.35) * (0.45 + 0.55 * filo) * MONTE * orilla;
+      const filo = 1 - Math.abs(2 * ruido(x * 0.05, z * 0.05, s + 32) - 1), monte = suave((ruido(x * 0.02, z * 0.02, s + 31) - 0.5) / 0.35) * (0.45 + 0.55 * filo) * sube * orilla;
       const cauce = V.r >= CON_RIO ? Math.abs(ruido(x * 0.014, z * 0.014, s + 50) - 0.5) : 1;
       // Nada queda más bajo que el nivel del agua, así el río no se derrama.
       let cima = Math.min(CUMBRE, V.y + Math.round((loma + monte) * suave((cauce - RIO) / VALLE)));

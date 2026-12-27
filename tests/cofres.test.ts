@@ -7,7 +7,7 @@ import { botin, ENGRANAJE, LATIDO } from '../src/paquetes/cofres/botin';
 import { ANTIGUO, ANTIGUOS, CERRADO, retirar, type Ruina } from '../src/paquetes/cofres/ruinas';
 
 // Las cuevas, los pueblos vecinos y el agua se hacen después de las ruinas y tienen sus propias pruebas.
-const conCofres = paquetes.filter((p) => !['granja', 'cuevas', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'horizonte', 'supervivencia', 'estructuras'].includes(p.id)), registro = crearRegistro(conCofres), SEMILLAS = [1, 2, 3, 99, 12345];
+const conCofres = paquetes.filter((p) => !['granja', 'cuevas', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'horizonte', 'confines', 'supervivencia', 'estructuras'].includes(p.id)), registro = crearRegistro(conCofres), SEMILLAS = [1, 2, 3, 99, 12345];
 const sinCofres = crearRegistro(conCofres.filter((p) => !['cofres', 'gancho', 'barco'].includes(p.id)));
 const armar = (s: number) => { const g = generar(registro, s); return { ...g, ruinas: g.datos.ruinas as Ruina[] }; };
 

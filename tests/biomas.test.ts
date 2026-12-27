@@ -13,7 +13,7 @@ describe('biomas', () => {
     for (const s of [1, 2, 3, 4, 5]) {
       const { islas, mundo } = generar(registro, s);
       expect(islas[0]!.bioma!.id).toBe('bosque');
-      expect(new Set(islas.map((i) => i.bioma!.id))).toEqual(new Set(registro.biomas.map((b) => b.id)));
+      expect(new Set(islas.map((i) => i.bioma!.id))).toEqual(new Set([...registro.biomas, ...registro.confines].map((b) => b.id)));
       for (const id of Object.values(propios)) expect(mundo.celdas.filter((b) => b === registro.num(id)).length, `${id}, semilla ${s}`).toBeGreaterThan(20);
     }
   });

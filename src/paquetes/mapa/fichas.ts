@@ -15,7 +15,7 @@ export function fichasDe(r: Registro): Ficha[] {
     ...r.tierras.map((b): Ficha => ({
       id: idBioma(b.id), capitulo: 'Islas', nombre: b.nombre, objeto: b.suelo.cima,
       detalle: `El suelo es de ${r.def(r.num(b.suelo.cima)).nombre.toLowerCase()}.${b.precipitacion ? ` Cuando hay tormenta cae ${b.precipitacion.nombre.toLowerCase()}.` : ''}`,
-      pista: b.desde ? 'No está en estas islas. Navegá más allá del final del archipiélago.' : 'Hay islas con otro suelo y otras plantas. Buscalas del otro lado de la bruma.',
+      pista: b.confin ? 'Está en los confines: la vuelta de tierras que rodea a todas las demás. Navegá hacia afuera.' : b.desde ? 'No está en estas islas. Navegá más allá del final del archipiélago.' : 'Hay islas con otro suelo y otras plantas. Buscalas del otro lado de la bruma.',
     })),
     ...r.fichas,
   ].map((f, i) => [f, i] as const).sort(([a, i], [b, k]) => lugar(a) - lugar(b) || i - k).map(([f]) => f);

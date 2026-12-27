@@ -151,7 +151,7 @@ export default {
     r.etapa({ id: 'estructuras', orden: 120, borde: 'tambien', generar: (ctx) => levantar(ctx, (id) => r.existe(id)) });
     r.lugar({ id: 'estructuras', lista: (j) => lista.map((e) => {
       const faltan = e.cofres.filter((c) => cerrado(j, c)).length, listo = g.vencidos.includes(e.id);
-      return { id: `estructura:${e.id}`, nombre: LUGARES[e.id].nombre, detalle: `${listo ? `Venciste a su jefe${g.vueltas[e.id]?.faltan ? `; vuelve ${enDias(g.vueltas[e.id]!.faltan)}` : e.cofres.some((c) => c.clase === 'tesoro' && cerrado(j, c)) ? '; no vuelve hasta que abras su cofre' : ''}` : `Al fondo espera: ${jefeDe(e.id, g.vueltas[e.id]?.veces ?? 0).extra.rasgos!.nombre}`}. ${faltan ? `Cofres sin abrir: ${faltan}` : 'Ya abriste todo'}`, pos: e.entrada, signo: LUGARES[e.id].signo, color: listo && !faltan ? '#a9a9b5' : LUGARES[e.id].color, cerca: 16 };
+      return { id: `estructura:${e.id}`, importante: true, nombre: LUGARES[e.id].nombre, detalle: `${listo ? `Venciste a su jefe${g.vueltas[e.id]?.faltan ? `; vuelve ${enDias(g.vueltas[e.id]!.faltan)}` : e.cofres.some((c) => c.clase === 'tesoro' && cerrado(j, c)) ? '; no vuelve hasta que abras su cofre' : ''}` : `Al fondo espera: ${jefeDe(e.id, g.vueltas[e.id]?.veces ?? 0).extra.rasgos!.nombre}`}. ${faltan ? `Cofres sin abrir: ${faltan}` : 'Ya abriste todo'}`, pos: e.entrada, signo: LUGARES[e.id].signo, color: listo && !faltan ? '#a9a9b5' : LUGARES[e.id].color, cerca: 16 };
     }) });
     r.ficha(
       { id: 'vagoneta', capitulo: 'Viajes', nombre: 'Vagoneta', objeto: VAGONETA, detalle: 'Corre sobre rieles: se empuja hacia donde mirás y baja sola las cuestas. A golpes se levanta.', pista: 'En la mina hay una lista para usar. También se hace con lingotes de hierro.' },

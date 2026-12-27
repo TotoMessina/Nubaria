@@ -1,7 +1,7 @@
 import { ConeGeometry, CylinderGeometry } from 'three';
 import type { Lugar } from '../../motor/guardado';
 import type { Juego } from '../../motor/juego';
-import { DESDE, HASTA } from '../../motor/mundo';
+import { DESDE, HASTA, ZONA_CONFIN } from '../../motor/mundo';
 import { sonar } from '../../motor/sonido';
 import type { Paquete, Vec3 } from '../../motor/tipos';
 import { distancia } from '../../motor/viaje';
@@ -45,7 +45,7 @@ export default {
 
     r.etapa({ id: 'continentes', orden: 5, lejos: 'solo', generar: repartir });
     r.etapa({ id: 'tierras-del-anillo', orden: 5, anillo: 'solo', generar: tierras });
-    r.etapa({ id: 'relieve', orden: 31, anillo: 'tambien', lejos: 'solo', generar: (ctx) => levantar(ctx, r.existe('liquidos:agua') ? ctx.num('liquidos:agua') : null, r.existe('escarcha:nieve') ? ctx.num('escarcha:nieve') : null) });
+    r.etapa({ id: 'relieve', orden: 31, anillo: 'tambien', confin: 'tambien', lejos: 'solo', generar: (ctx) => levantar(ctx, r.existe('liquidos:agua') ? ctx.num('liquidos:agua') : null, r.existe('escarcha:nieve') && ctx.zona !== ZONA_CONFIN ? ctx.num('escarcha:nieve') : null) });
 
     /** Mientras se arma el otro lado queda este cartel, y el juego quieto. */
     async function cruzar(j: Juego, a: Lugar, pos?: Vec3): Promise<boolean> {

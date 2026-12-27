@@ -15,7 +15,7 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Fabricar cosas.** Abrí la mochila con E. La tabla de 2 × 2 alcanza para lo simple. Para el resto hacé una mesa de trabajo (4 × tabla de madera) y usala con clic derecho. En «Recetas» buscás cualquier cosa y ves cómo se hace.
 - **Guardar lo que sobra.** Un cofre de madera (4 × tronco + 4 × tabla de madera) guarda 27 montones. Dos pegados forman uno grande.
 - **Tirar algo.** Q tira uno de lo que llevás en la mano; si lo mantenés, todo.
-- **Ver el mapa y seguir un lugar.** M abre el mapa, el cuaderno y las misiones. Elegí un lugar y la brújula de arriba te lo señala.
+- **Ver el mapa y seguir un lugar.** M abre el mapa, el cuaderno y las misiones. Elegí un lugar y la brújula de arriba te lo señala. Doble clic pone una marca tuya. El buscador encuentra lo importante, y «Detalles» muestra cuevas, ruinas, animales y comercios.
 - **Cambiar teclas, sonido y gráficos.** Esc y después Configuración. Ahí también se descarga una copia de la partida.
 - **Construir sin límites.** Esc y después Modo creativo. Es una partida aparte: la tuya no se toca.
 
@@ -86,6 +86,7 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Gancho.** Lleva 2 × engranaje + 2 × tronco + 3 × lingote de hierro. Clic derecho: se clava y te arrastra. Espacio te suelta.
 - **Barco volador.** Lleva 4 × engranaje + 2 × tronco + 2 × lana + 1 × mineral de oro. Los engranajes están en los cofres de las ruinas, o se hacen con 4 × tabla de madera + 1 × piedra; salen 2. Se apoya con clic derecho y se guarda a golpes.
 - **Bicicleta, moto y avioneta.** Se compran en las ciudades por 150, 800 y 2600 monedas. Se apoyan con clic derecho y se guardan a golpes.
+- **Llegar a los confines.** Más allá de las últimas islas hay ocho tierras enormes: sabana, selva, cañón y palmares. Cada una guarda una maravilla: acercate y te llevás 25 monedas.
 - **Ir a otros archipiélagos.** Llevá el barco hasta el final de las islas. Antes hacé una bengala (2 × carbón + 1 × tabla de madera): te trae de vuelta.
 - **Teletransportarte.** Se hacen de a dos (3 × diamante + 3 × lingote de cobre + 3 × piedra; salen 2). Poné uno en cada punto y parate encima.
 - **Reconstruir el Gran Faro.** Es la torre en ruinas marcada en el mapa. Al lado de la puerta están los planos con lo que pide cada etapa. Terminado, se viaja entre faros encendidos.

@@ -55,6 +55,19 @@
 #carta .colores{display:flex;gap:6px;margin-top:8px}
 #carta .colores button{width:26px;height:26px;padding:0}
 #carta .colores [aria-pressed=true]{box-shadow:0 0 0 2px var(--oscura),0 0 0 5px var(--ambar)}
+#carta .colores .signo{width:22px;height:22px;border:0;background:none}
+#carta .dibujos button{background:#38261a}
+#carta .vistas{position:absolute;left:10px;top:10px;display:flex;gap:4px}
+#carta .vistas button{padding:7px 12px;font-size:15px}
+#carta :is(.vistas,.grupos) [aria-pressed=true]{background:var(--luz-faro);color:#3a2412}
+#carta .signos .fondo:not(.sel,.meta){opacity:.4}#carta .signos .fondo:hover{opacity:1}
+#carta .chicos button:not(.sel,.meta,:hover) .signo{transform:scale(.62)}
+#carta .avance{margin-top:10px;font-size:15px}
+#carta .busca{width:100%;margin-bottom:6px;padding:7px 10px;font:inherit;font-size:15px;color:var(--tinta);background:#2e1d12;border:2px solid #8a5f38;border-radius:9px;user-select:text}
+#carta .busca::placeholder{color:#cbb291}
+#carta .grupos{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+#carta .grupos button{padding:4px 9px;font-size:14px}
+#carta .lista p{padding:6px;font-size:15px;line-height:1.4}
 #carta h3{margin:14px 0 6px;font-size:15px;font-weight:normal}
 #carta .lista{flex:1;min-height:0;overflow:auto;padding:5px;border-radius:10px;background:var(--fondo);box-shadow:var(--hundido)}
 #carta .lista button{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:3px;padding:5px 8px;font-size:15px;text-align:left}

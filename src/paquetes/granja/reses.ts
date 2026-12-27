@@ -110,7 +110,7 @@ export function juntar(a: Res): [id: string, cantidad: number] | null {
 }
 
 /* ---- Dónde hay silvestres ---- */
-const VIVEN: Record<Especie, readonly string[]> = { vacas: ['bosque', 'cerezos'], ovejas: ['bosque', 'cerezos', 'escarcha'], cabras: ['escarcha', 'volcan', 'hongos'] };
+const VIVEN: Record<Especie, readonly string[]> = { vacas: ['bosque', 'cerezos', 'sabana'], ovejas: ['bosque', 'cerezos', 'escarcha', 'sabana'], cabras: ['escarcha', 'volcan', 'hongos', 'canon'] };
 /** Manadas de cada especie por archipiélago, y animales en cada una. */
 const MANADAS = 2, JUNTAS = 3;
 

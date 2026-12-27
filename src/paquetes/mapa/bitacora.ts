@@ -6,8 +6,11 @@ export const CELDA = 4, LADO = ANCHO / CELDA, ALCANCE = 28;
 export const MAX_MARCAS = 40, LARGO_NOMBRE = 24;
 export const COLORES: readonly Color[] = ['#ff7d61', '#ffc65c', '#8fd06a', '#6fc3ff', '#d59bff'];
 
-export interface Marca { id: number; nombre: string; x: number; z: number; color: Color }
-export interface Guardado { desde: number; lado: number; explorado: string; vistos: string[]; fichas: string[]; marcas: Marca[]; meta: string | null }
+/** Los dibujos que puede llevar una marca, con su nombre. */
+export const DIBUJOS: Readonly<Record<string, string>> = { marca: 'Marca', maravilla: 'Estrella', casa: 'Casa', cofre: 'Cofre', cueva: 'Cueva', pueblo: 'Bandera', corral: 'Corral', barco: 'Barco', mision: 'Atención' };
+
+export interface Marca { id: number; nombre: string; x: number; z: number; color: Color; dibujo?: string }
+export interface Guardado { desde: number; lado: number; explorado: string; vistos: string[]; fichas: string[]; marcas: Marca[]; meta: string | null; /** Lugares menores que se eligió ver en el mapa principal. */ fijados?: string[] }
 
 /** Lo que quien juega ya conoce: por dónde anduvo, qué encontró y qué anotó. No sabe nada de dibujo. */
 export class Bitacora {
@@ -15,6 +18,7 @@ export class Bitacora {
   /** Lugares y páginas del cuaderno ya descubiertos. */
   readonly vistos: Set<string>;
   readonly fichas: Set<string>;
+  readonly fijados: Set<string>;
   marcas: Marca[];
   /** Id del lugar que señala la brújula. */
   meta: string | null;
@@ -22,6 +26,7 @@ export class Bitacora {
   constructor(g?: Partial<Guardado>) {
     this.vistos = new Set(g?.vistos);
     this.fichas = new Set(g?.fichas);
+    this.fijados = new Set(g?.fijados);
     this.marcas = (g?.marcas ?? []).map((m) => ({ ...m }));
     this.meta = g?.meta ?? null;
     if (!g?.explorado || !g.lado) return;
@@ -36,7 +41,7 @@ export class Bitacora {
   guardar(): Guardado {
     const bits = new Uint8Array(Math.ceil(this.explorado.length / 8));
     this.explorado.forEach((v, i) => { if (v) bits[i >> 3]! |= 1 << (i & 7); });
-    return { desde: DESDE, lado: LADO, explorado: btoa(String.fromCharCode(...bits)), vistos: [...this.vistos], fichas: [...this.fichas], marcas: this.marcas.map((m) => ({ ...m })), meta: this.meta };
+    return { desde: DESDE, lado: LADO, explorado: btoa(String.fromCharCode(...bits)), vistos: [...this.vistos], fichas: [...this.fichas], marcas: this.marcas.map((m) => ({ ...m })), meta: this.meta, fijados: [...this.fijados] };
   }
 
   /** Descubre lo que hay alrededor de un punto. */
@@ -72,7 +77,7 @@ export class Bitacora {
   }
 }
 export const idMarca = (m: Marca): string => `marca:${m.id}`;
-export const lugarDe = (m: Marca): Lugar => ({ id: idMarca(m), nombre: m.nombre || 'Marca sin nombre', pos: [m.x, 0, m.z], signo: 'marca', color: m.color, propio: true });
+export const lugarDe = (m: Marca): Lugar => ({ id: idMarca(m), nombre: m.nombre || 'Marca sin nombre', pos: [m.x, 0, m.z], signo: m.dibujo ?? 'marca', color: m.color, propio: true, importante: true });
 
 const vuelta = Math.PI * 2;
 /** Hacia dónde queda algo, con 0 al norte (−z) y creciendo hacia el este, igual que la vista. */

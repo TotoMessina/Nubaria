@@ -189,7 +189,7 @@ export default {
     );
 
     // Última de todas: sólo toca roca pelada que nadie usó.
-    r.etapa({ id: 'altura', orden: 140, anillo: 'solo', generar: (ctx) => poblar(ctx, r) });
+    r.etapa({ id: 'altura', orden: 140, anillo: 'solo', confin: 'tambien', generar: (ctx) => poblar(ctx, r) });
 
     r.sistema({
       id: 'altura',

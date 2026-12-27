@@ -13,9 +13,9 @@ import { estalactita, estalagmita, FiguraArana, FiguraTriton, ramillete } from '
 import { COFRE, CRISTAL, tapar, type Cueva } from '../src/paquetes/cuevas/trazado';
 import { Triton } from '../src/paquetes/cuevas/triton';
 
-const registro = crearRegistro(paquetes), sin = crearRegistro(paquetes.filter((p) => !['altura', 'ciudades', 'plaza', 'estilos', 'granja', 'cuevas', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'supervivencia', 'estructuras'].includes(p.id))), SEMILLAS = [1, 2, 3, 99, 12345], DT = 1 / 60;
+const registro = crearRegistro(paquetes), sin = crearRegistro(paquetes.filter((p) => !['altura', 'confines', 'ciudades', 'plaza', 'estilos', 'granja', 'cuevas', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'supervivencia', 'estructuras'].includes(p.id))), SEMILLAS = [1, 2, 3, 99, 12345], DT = 1 / 60;
 const hechos = new Map(SEMILLAS.map((s) => { const g = generar(registro, s); g.mundo.indexar(); return [s, { ...g, cuevas: g.datos.cuevas as Cueva[] }]; }));
-const solas = crearRegistro(paquetes.filter((p) => !['altura', 'ciudades', 'plaza', 'estilos', 'granja', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'supervivencia', 'estructuras'].includes(p.id)));
+const solas = crearRegistro(paquetes.filter((p) => !['altura', 'confines', 'ciudades', 'plaza', 'estilos', 'granja', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'supervivencia', 'estructuras'].includes(p.id)));
 const medio = ([x, y, z]: Vec3): Vec3 => [x + 0.5, y, z + 0.5];
 
 describe('trazado', () => {
@@ -50,7 +50,7 @@ describe('trazado', () => {
   });
   it('no tocan faros, gente, ruinas ni corrientes, y al taparlas queda el mundo de siempre', () => {
     for (const s of hechos.keys()) {
-      // Los pueblos vecinos y las lagunas eligen su lugar según las cuevas, así que acá se compara sin ellos.
+      // Los pueblos vecinos, las lagunas y las maravillas eligen su lugar según las cuevas, así que acá se compara sin ellos.
       const { mundo, datos } = generar(solas, s), otro = generar(sin, s), id = (r: typeof registro, n: number) => r.bloques[n]?.id;
       for (const k of ['faros', 'habitantes', 'corrientes']) expect(datos[k]).toEqual(otro.datos[k]);
       for (const { cofre } of datos.ruinas as { cofre: Vec3 }[]) expect(id(solas, mundo.get(...cofre))).toMatch(/^cofres:/);
