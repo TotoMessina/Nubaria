@@ -25,7 +25,7 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Pico de piedra.** Lleva 2 × tronco + 3 × piedra. Saca cobre y hierro.
 - **Pico de hierro.** Lleva 2 × tronco + 3 × lingote de hierro. Saca oro y diamantes.
 - **Encontrar minerales.** Cavá hacia abajo en la piedra. El carbón aparece desde los 3 bloques de profundidad, el cobre desde los 4, el hierro desde los 6 y el diamante desde los 11, en las islas grandes.
-- **Fundir metales.** Hacé un horno (8 × piedra). Ponele leña o carbón y el mineral en bruto: salen lingotes. También hace vidrio con arena rosa.
+- **Fundir metales.** Hacé un horno (8 × piedra). Abrilo con clic derecho: el mineral en bruto va arriba y la leña o el carbón, abajo. Con Shift + clic cada cosa va sola a su lugar. Los lingotes te esperan adentro. También hace vidrio con arena rosa.
 - **Hacer lámparas.** Llevan 1 × carbón + 1 × piedra; salen 2. Donde hay luz, los monstruos no salen.
 - **Encantar herramientas.** Hacé una mesa de encantamientos (4 × piedra + 2 × diamante + 1 × tabla de madera) y usala con la herramienta en la mano. Cuesta niveles y monedas. Con estantes con libros cerca se llega más alto.
 - **Aprender habilidades.** Con la experiencia ganás puntos. H abre el árbol para repartirlos. En la otra pestaña están los talentos, que suben solos al practicar.

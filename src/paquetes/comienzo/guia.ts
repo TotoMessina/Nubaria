@@ -27,7 +27,7 @@ export const GUIA: readonly Capitulo[] = [
     { que: 'Pico de piedra', como: 'Lleva {=herramientas:cincel}. Saca cobre y hierro.', de: ['herramientas:cincel'] },
     { que: 'Pico de hierro', como: 'Lleva {=maquinas:pico}. Saca oro y diamantes.', de: ['maquinas:pico'] },
     { que: 'Encontrar minerales', como: 'Cavá hacia abajo en la piedra. El carbón aparece desde los 3 bloques de profundidad, el cobre desde los 4, el hierro desde los 6 y el diamante desde los 11, en las islas grandes.', de: ['supervivencia:mineral-cobre'] },
-    { que: 'Fundir metales', como: 'Hacé un horno ({=maquinas:horno}). Ponele leña o carbón y el mineral en bruto: salen lingotes. También hace vidrio con arena rosa.', de: ['maquinas:horno'] },
+    { que: 'Fundir metales', como: 'Hacé un horno ({=maquinas:horno}). Abrilo con clic derecho: el mineral en bruto va arriba y la leña o el carbón, abajo. Con Shift + clic cada cosa va sola a su lugar. Los lingotes te esperan adentro. También hace vidrio con arena rosa.', de: ['maquinas:horno'] },
     { que: 'Hacer lámparas', como: 'Llevan {=base:lampara}. Donde hay luz, los monstruos no salen.', de: ['base:lampara', 'maquinas:carbon'] },
     { que: 'Encantar herramientas', como: 'Hacé una mesa de encantamientos ({=experiencia:mesa}) y usala con la herramienta en la mano. Cuesta niveles y monedas. Con estantes con libros cerca se llega más alto.', de: ['experiencia:mesa'] },
     { que: 'Aprender habilidades', como: 'Con la experiencia ganás puntos. {habilidades} abre el árbol para repartirlos. En la otra pestaña están los talentos, que suben solos al practicar.', de: ['habilidades', 'talentos'] },
