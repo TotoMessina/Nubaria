@@ -81,7 +81,7 @@ export default {
       const a = new Arana([nido[0] + 0.5, nido[1], nido[2] + 0.5]), clave = nido.join(), figura = new FiguraArana();
       const polvo = (n: number) => { const [x, y, z] = a.centro; j.render.particulas.estallar([x - 0.5, y - 0.4, z - 0.5], { arriba: '#6a533d', lado: '#35291f' }, n); };
       const blanco: Golpeable = {
-        nombre: 'Araña de cueva', radio: 0.55, hostil: true, centro: () => a.centro,
+        nombre: 'Araña de cueva', radio: 0.55, hostil: true, centro: () => a.centro, atrapar: (s) => { a.cuerpo.preso = Math.max(a.cuerpo.preso, s); }, dormir: (s) => a.dormir(s), get dormido() { return a.cuerpo.dormido > 0; },
         alGolpear(juego, d, g) {
           if (!a.vida) return;
           a.golpear(g.dano, d, g.empuje, g.congela);

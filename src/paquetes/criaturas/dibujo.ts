@@ -10,7 +10,7 @@ import type { Topon } from './topon';
 type Malla = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 const acercar = (a: number, b: number, k: number) => a + (b - a) * Math.min(1, k);
 /** Oreja o pluma: nace en el origen y crece hacia +y, curvada hacia atrás. */
-const oreja = (largo: number, ancho: number, hueco = 0.4) => paño(6, 6, (u, v) => {
+export const oreja = (largo: number, ancho: number, hueco = 0.4) => paño(6, 6, (u, v) => {
   const w = ancho * Math.sin(Math.PI * Math.min(1, 0.18 + u * 0.82)) ** 0.8 * (u === 1 ? 0.05 : 1), k = v * 2 - 1;
   return [k * w, u * largo, -(k * k) * w * hueco * -1 - u * u * largo * 0.12];
 });
@@ -18,7 +18,7 @@ const oreja = (largo: number, ancho: number, hueco = 0.4) => paño(6, 6, (u, v) 
 const pluma = (largo: number, ancho: number) => paño(6, 2, (u, v) => [(v - 0.5) * ancho * (u < 0.12 ? 0.4 + u * 5 : u > 0.85 ? (1 - u) * 5 + 0.25 : 1), -((v - 0.5) ** 2) * ancho * 0.5, -u * largo]);
 
 /** Cuerpo y partes móviles de una criatura. Mira hacia +z y se apoya en y = 0. */
-abstract class Figura {
+export abstract class Figura {
   readonly objeto = new THREE.Group();
   protected seg = Math.random() * 10;
   /** 0 invisible, 1 entera. */

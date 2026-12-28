@@ -93,7 +93,7 @@ export default {
     const nacer = (j: Juego, clase: Clase, pos: Vec3, abajo: boolean, extra?: Extra): Monstruo => {
       const a = new Monstruo(clase, pos, undefined, extra?.rasgos), figura = new FiguraMonstruo(clase, extra), grande = extra?.escala ?? 1;
       const v: Vivo = { logica: a, figura, abajo, blanco: {
-        nombre: a.r.nombre, radio: (clase === 'golem' ? 0.85 : 0.62) * grande, hostil: true, centro: () => a.centro,
+        nombre: a.r.nombre, radio: (clase === 'golem' ? 0.85 : 0.62) * grande, hostil: true, centro: () => a.centro, atrapar: (s) => { a.cuerpo.preso = Math.max(a.cuerpo.preso, s); }, dormir: (s) => a.dormir(s), get dormido() { return a.cuerpo.dormido > 0; },
         alGolpear(juego, d, g) {
           if (!a.vida || a.seVa) return;
           a.golpear(g.dano, d, g.empuje, g.congela);
@@ -169,7 +169,7 @@ export default {
         cargado = false;
         vivos = []; espera = RESPIRO; carga = 0;
         flechas = new Flechas(j, r.num(FLECHA));
-        criaderos.set(j, { nacer: (clase, pos, extra) => nacer(j, clase, pos, true, extra), flecha: (pos, vel, dano, causa) => flechas?.disparar(pos, vel, dano, false, causa) });
+        criaderos.set(j, { nacer: (clase, pos, extra) => nacer(j, clase, pos, true, extra), flecha: (pos, vel, dano, causa) => flechas?.disparar(pos, vel, dano, false, causa), tirar: (pos, vel, dano) => flechas?.disparar(pos, vel, dano, true) });
         if (oyendo) return;
         oyendo = true;
         j.eventos.on('jugador:reaparece', () => { for (const v of vivos) v.logica.seVa = true; flechas?.lista.splice(0); espera = RESPIRO; });

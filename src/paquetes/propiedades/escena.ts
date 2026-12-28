@@ -40,10 +40,10 @@ export class Andador {
   }
 }
 /** Un camino para escapar: el que deja más ventaja sobre alguien que está en `de`, y entre los parecidos, el más largo. */
-export function escapar(m: Mundo, desde: Vec3, de: Readonly<Vec3>, max: number, vale: (p: Vec3) => boolean, azar: () => number): Vec3[] {
+export function escapar(m: Mundo, desde: Vec3, de: Readonly<Vec3>, max: number, vale: (p: Vec3) => boolean, azar: () => number, estorba?: (x: number, y: number, z: number) => boolean): Vec3[] {
   const inicio = celdaDe(m, desde);
   if (!inicio) return [];
-  const a = alcanzar(m, inicio, max), l = a.lugares.filter(vale);
+  const a = alcanzar(m, inicio, max, undefined, estorba), l = a.lugares.filter(vale);
   let mejor: Vec3[] = [], nota = -Infinity;
   for (let i = 0; i < 30 && l.length; i++) {
     const ruta = a.ruta(l[Math.floor(azar() * l.length)]!), fin = ruta.at(-1)!;

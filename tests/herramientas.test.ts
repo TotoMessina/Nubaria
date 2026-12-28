@@ -8,12 +8,13 @@ import { paquetes } from '../src/paquetes';
 const registro = crearRegistro(paquetes), n = (id: string) => registro.num(id);
 const herramientas = registro.bloques.filter((b) => b?.herramienta).map((b) => b!);
 
+const GANADAS = ['estructuras:espada-guardian', 'estructuras:martillo-fragua', 'magia:varita', 'magia:varita-sol', 'magia:varita-guardian', 'magia:varita-circulo'];
 it('todas se pueden fabricar, se explican y tienen un modelo que entra en la mano', () => {
   // Cada paquete puede sumar las suyas.
   expect(herramientas.length).toBeGreaterThan(8);
   for (const h of herramientas) {
-    // La del Guardián y el martillo de la fragua no se fabrican: hay que ganárselos.
-    if (h.id !== 'estructuras:espada-guardian' && h.id !== 'estructuras:martillo-fragua') expect(registro.recetas.some((r) => r.da === h.id), h.id).toBe(true);
+    // Las que dejan los jefes no se fabrican: hay que ganárselas. La varita la da el primer faro. Las del yunque se forjan.
+    if (!GANADAS.includes(h.id)) expect(registro.recetas.some((r) => r.da === h.id) || registro.procesos.some((p) => h.id in p.da), h.id).toBe(true);
     expect(h.detalle).toBeTruthy();
     const g = h.herramienta!.modelo();
     g.computeBoundingBox();

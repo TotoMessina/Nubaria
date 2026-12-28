@@ -42,7 +42,7 @@ export function vagonetas(r: Registro): { /** Pone la que se lleva en la mano. *
     malla.castShadow = malla.receiveShadow = true;
     const p: Puesta = {
       v, malla, golpes: 0, olvido: 0, tramo: 0,
-      blanco: { nombre: 'Vagoneta', get radio() { return v.abordo ? 0 : 0.55; }, centro, alGolpear(j) {
+      blanco: { nombre: 'Vagoneta', cosa: true, get radio() { return v.abordo ? 0 : 0.55; }, centro, alGolpear(j) {
         p.olvido = OLVIDA;
         sonar({ tono: 520, hasta: 300, dura: 0.12, onda: 'square', volumen: 0.05 });
         if (++p.golpes < GOLPES) return j.avisar(`Levantando la vagoneta (${p.golpes} de ${GOLPES}).`, 1500);

@@ -7,6 +7,7 @@ import { FiguraMonstruo } from '../supervivencia/figuras';
 import type { Monstruo } from '../supervivencia/monstruo';
 import { dentro, fase, prender, trabaja } from './acertijo';
 import { registrar } from './bloques';
+import { barraDeJefe } from './barra';
 import { botin, botinDeVuelta } from './botin';
 import './estructuras.css';
 import { JEFES, MOMIA } from './jefes';
@@ -167,15 +168,7 @@ export default {
     );
 
     /* ---- El dueño del lugar ---- */
-    const barra = (m: Monstruo | null): void => {
-      if (typeof document === 'undefined') return;
-      let e = document.getElementById('jefe');
-      if (!m) { if (e) e.hidden = true; return; }
-      if (!e) { e = document.createElement('div'); e.id = 'jefe'; e.append(document.createElement('span'), document.createElement('div')); e.lastElementChild!.append(document.createElement('i')); document.body.append(e); }
-      e.hidden = false;
-      e.firstElementChild!.textContent = m.r.nombre;
-      (e.querySelector('i') as HTMLElement).style.width = `${(m.vida / m.r.vida) * 100}%`;
-    };
+    const barra = (m: Monstruo | null): void => barraDeJefe(m && { nombre: m.r.nombre, parte: m.vida / m.r.vida });
     const dejar = (j: Juego): void => { if (!pelea) return; pelea.m.seVa = true; puerta(j, pelea.e.puertas.entrada, false); pelea = null; barra(null); apagar(); };
     const apagar = (): void => { for (const q of fuegos) q.liberar(); fuegos = []; };
     /** El piso se pone al rojo donde va a salir fuego: siempre debajo de quien juega, y en algunos lugares más. */
@@ -223,6 +216,7 @@ export default {
         [262, 330, 392, 523, 659, 784].forEach((tono, i) => sonar({ tono, dura: 0.8, onda: 'triangle', volumen: 0.09, demora: 0.3 + i * 0.12 }));
         j.avisar(`${jefe.gana} En ${VUELVE} días vuelve, más fuerte y con otro premio.`, 8000);
         j.eventos.emitir('fama', { por: 'jefe', puntos: 12 });
+        j.eventos.emitir('jefe:vencido', { id: e.id });
         j.eventos.emitir('experiencia', { puntos: PUNTOS_JEFE + 15 * Math.min(4, veces - 1) });
         j.eventos.emitir('contadores', undefined);
         j.guardar();

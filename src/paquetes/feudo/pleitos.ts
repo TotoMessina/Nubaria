@@ -1,0 +1,28 @@
+/** Un pleito. Lo que dice cada parte es siempre igual; lo que vio el testigo cambia según quién tenga razón, y hay que compararlo. */
+export interface Caso { id: string; tema: string; dice: readonly [string, string]; responde: readonly [string, string]; /** Si tiene razón la primera parte, y si la tiene la segunda. */ testigo: readonly [string, string]; /** Monedas para arreglarlo de tu bolsillo. */ cuesta: number }
+export const CASOS: readonly Caso[] = [
+  { id: 'gallina', tema: 'La gallina', cuesta: 6, dice: ['«Esa gallina es mía. La crié desde que era un huevo.»', '«Es mía. Se me escapó y apareció en su patio.»'],
+    responde: ['«¿Qué come? Maíz, siempre de mi mano.»', '«¿Qué come? Lo que encuentra. Anda suelta, no deja que nadie la toque.»'],
+    testigo: ['«La solté acá en el medio. Vino derecho a mi mano, a buscar maíz.»', '«Le ofrecí maíz de la mano y salió corriendo. Todavía la están buscando.»'] },
+  { id: 'mojon', tema: 'El mojón', cuesta: 8, dice: ['«Movió el mojón de noche, y se quedó con un surco mío.»', '«El mojón está donde estuvo siempre. El surco es mío.»'],
+    responde: ['«Mi parte llegaba hasta el ciruelo. Ahí estaba el mojón.»', '«Mi parte llega hasta la piedra partida. Ahí está, y ahí estuvo.»'],
+    testigo: ['«Al lado del ciruelo hay un pozo recién tapado. Del tamaño de un mojón, diría yo.»', '«En la piedra partida, el musgo ya le subió al mojón. Hace años que nadie lo mueve.»'] },
+  { id: 'olla', tema: 'La olla rajada', cuesta: 5, dice: ['«Le presté una olla sana y me la devolvió rajada.»', '«Ya estaba rajada cuando me la dio.»'],
+    responde: ['«Esa misma mañana herví agua en la olla, y no perdió ni una gota.»', '«Perdía tanto que sólo me sirvió para guardar lana.»'],
+    testigo: ['«Miré la rajadura. El barro está claro: se partió hace muy poco.»', '«Miré la rajadura. Está negra de hollín viejo, y adentro hay pelusa.»'] },
+  { id: 'panes', tema: 'Los tres panes', cuesta: 6, dice: ['«Me faltan tres panes, y hay migas en su puerta.»', '«Las migas son de mi propio pan.»'],
+    responde: ['«A mi pan le pongo semillas. Acá nadie más lo hace.»', '«Mi pan es liso: harina, agua y paciencia.»'],
+    testigo: ['«Junté las migas. Una semilla se me metió entre los dientes.»', '«Junté las migas. Lisas, todas. Y ricas.»'] },
+  { id: 'deuda', tema: 'Las seis monedas', cuesta: 6, dice: ['«Me debe seis monedas desde la cosecha.»', '«Se las pagué ese mismo día.»'],
+    responde: ['«¿Ese día? Estuve en el salón desde la mañana hasta la noche. Llovía.»', '«Se las di al mediodía, en el campo, abajo del espantapájaros.»'],
+    testigo: ['«Ese mediodía {a} y yo jugamos a las cartas en el salón. Me ganó.»', '«Al mediodía había dos personas abajo del espantapájaros, contando monedas. Pensé que apostaban.»'] },
+  { id: 'flauta', tema: 'La flauta', cuesta: 7, dice: ['«Toca la flauta toda la noche. Hace tres días que no duermo.»', '«Yo no fui. Será el viento.»'],
+    responde: ['«Es siempre la misma canción. La del barquito.»', '«Mi flauta está rajada desde la semana pasada. No suena.»'],
+    testigo: ['«Pasé de madrugada con el farol. Alguien tocaba la del barquito. Mal.»', '«Miré la flauta: rajada y con telarañas. Lo que silba es una chimenea.»'] },
+  { id: 'capa', tema: 'La capa verde', cuesta: 8, dice: ['«Esa capa es mía. La perdí en la feria.»', '«La compré en la feria, con mis monedas.»'],
+    responde: ['«Tiene un remiendo por dentro. Lo cosí con hilo azul, porque no había otro.»', '«La compré nueva. No tiene un solo remiendo.»'],
+    testigo: ['«La di vuelta. Hay un remiendo, con hilo azul.»', '«La di vuelta. Nueva, sin una puntada de más.»'] },
+  { id: 'coles', tema: 'Las coles', cuesta: 7, dice: ['«Su cabra se comió mis coles.»', '«Mi cabra duerme atada. Habrá sido un ciervo.»'],
+    responde: ['«A la noche escuché un cencerro. Clarito.»', '«Los ciervos bajan cuando hace frío. Saltan la cerca y dejan pelo.»'],
+    testigo: ['«Entre las coles encontré un cencerro. Mordido, pero cencerro.»', '«En la cerca quedó un mechón de pelo de ciervo, bien arriba.»'] },
+];

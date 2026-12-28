@@ -8,13 +8,14 @@ import { alcanzar, celdaDe } from '../pueblo/caminos';
 import { alguienNuevo, type Datos } from '../pueblo/gente';
 import type { Clase } from '../supervivencia/monstruo';
 
-export type Oficio = 'reparto' | 'caza' | 'viaje';
+export type Oficio = 'reparto' | 'caza' | 'viaje' | 'magia';
 /** Trabajos hechos para llegar a cada nivel, y lo que se regala al subir. */
 export const DESDE = [0, 3, 8, 16, 28] as const, PREMIO = [0, 30, 60, 100, 160] as const;
 export const NOMBRES: Record<Oficio, { oficio: string; niveles: readonly string[] }> = {
   reparto: { oficio: 'Repartos', niveles: ['Cadete', 'Mensajero', 'Repartidor', 'Correo de las islas', 'Maestro de correos'] },
   viaje: { oficio: 'Pasajeros', niveles: ['Chofer', 'Taxista', 'Piloto', 'Capitán de ruta', 'Leyenda del cielo'] },
   caza: { oficio: 'Recompensas', niveles: ['Rastreador', 'Perseguidor', 'Cazador', 'Cazarrecompensas', 'Leyenda de la bruma'] },
+  magia: { oficio: 'Encargos de magia', niveles: ['Aprendiz', 'Chispero', 'Encantador', 'Mago de la ciudad', 'Archimago de las islas'] },
 };
 /** De 1 a 5. */
 export const nivelDe = (hechos: number): number => DESDE.filter((d) => hechos >= d).length;

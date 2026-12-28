@@ -11,6 +11,10 @@ export class Andante {
   enSuelo = false;
   /** Hacia dónde mira, en radianes: 0 es +z. */
   rumbo = 0;
+  /** Segundos que le quedan agarrado del piso: no avanza ni salta. */
+  preso = 0;
+  /** Segundos de sueño que le quedan. */
+  dormido = 0;
   constructor(readonly pos: Vec3, readonly medio: number, public alto: number) {}
 
   private toca(m: Mundo, p: Vec3): boolean { return choca(m, ...p, this.medio, this.alto); }
@@ -28,6 +32,7 @@ export class Andante {
 
   /** Avanza hacia (dx, dz), de largo 1, a `rapidez`. Devuelve true si algo le cortó el paso. */
   andar(m: Mundo, dx: number, dz: number, rapidez: number, dt: number, cuidaBorde: boolean): boolean {
+    if (this.preso > 0) { this.preso -= dt; rapidez = this.vel[0] = this.vel[2] = 0; this.vel[1] = Math.min(0, this.vel[1]); }
     const { pos, vel } = this, k = 1 - Math.exp(-dt * (this.enSuelo ? 9 : 1.5));
     vel[0] += (dx * rapidez - vel[0]) * k;
     vel[2] += (dz * rapidez - vel[2]) * k;

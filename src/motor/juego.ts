@@ -23,6 +23,8 @@ import type { Ventana } from './ventana';
 
 /** Metros a los que se llega a pegar, segundos entre golpes y daño de caer a la bruma. */
 const ALCANCE_GOLPE = 3.8, ENTRE_GOLPES = 0.4, DANO_BRUMA = 3;
+/** Metros por segundo desde los que se cuenta que quien monta va al galope. */
+const AL_GALOPE = 7;
 const ALCANCE_CHARLA = 4.5;
 /** Hasta dónde el cartel de arriba dice qué criatura es. A los bloques, hasta donde se llega con la mano. */
 const ALCANCE_VISTA = 14;
@@ -86,6 +88,8 @@ export class Juego {
   blanco: Impacto | null = null;
   /** Avance de lo que se está picando, de 0 a 1. */
   picado = 0;
+  /** En medio de un combate amistoso el clic derecho sólo cubre: no habla con quien pase ni usa nada. */
+  soloCubre = false;
   /** Con el escudo en alto: clic derecho, con un arma o las manos vacías. */
   cubierto = false;
   private celdaPicada = -1;
@@ -101,6 +105,10 @@ export class Juego {
   sonador = false;
   /** Hay un paquete que muestra a quien juega. */
   conEspejo = false;
+  /** Lo que pasa con la tecla de los hechizos, si hay un paquete que los tenga. */
+  hechizar: (() => void) | null = null;
+  /** Algo que recibe un golpe antes que quien juega, después de la armadura. Devuelve el daño que pasa. */
+  amparo: ((dano: number) => number) | null = null;
   /** Segundos que faltan para poder resistir otro golpe final. */
   sinAire = 0;
   /** Con quienes se puede hablar. Se vacía al cambiar de mundo. */
@@ -328,6 +336,7 @@ export class Juego {
       const { inventario: inv } = this, entero = dano;
       if (this.frena(empuje)) { dano = 0; this.desgastar(inv.escudo, entero); }
       else if (inv.defensa) { dano = inv.amortiguar(dano); inv.puesto.forEach((n) => { if (n && n !== inv.escudo) this.desgastar(n); }); }
+      if (dano && this.amparo) dano = this.amparo(dano);
       if (!dano) {
         // No lastimó, pero se siente.
         this.salud.proteger();
@@ -523,10 +532,11 @@ export class Juego {
     }
     const lleva = this.inventario.cuenta(this.inventario.actual) ? this.registro.bloques[this.inventario.actual] : undefined;
     this.cubierto = e.coloca && !!this.inventario.escudo && (!lleva || (!!lleva.herramienta && !lleva.enMano));
-    this.golpear(dt);
+    const libres = !j.montura?.ocupa;
+    if (libres) this.golpear(dt);
     this.buscarCharla();
-    this.picar(dt);
-    if (e.coloca && (this.esperaColocar -= dt) <= 0) this.usar();
+    if (libres) this.picar(dt);
+    if (libres && !this.soloCubre && e.coloca && (this.esperaColocar -= dt) <= 0) this.usar();
     this.caidos.actualizar(this.mundo, j.pos, dt, (c) => {
       this.inventario.sumar(c.num, c.cantidad, c.gasto);
       sonar({ tono: 620, hasta: 930, dura: 0.09, onda: 'triangle', volumen: 0.07 });
@@ -549,9 +559,10 @@ export class Juego {
     // Un bloque en el medio tapa a la criatura.
     if (this.enMira && tapa && Math.hypot(...tapa.pos.map((v, i) => v + 0.5 - o[i]!)) + 0.5 < cerca) this.enMira = null;
     if (!this.enMira || !this.entrada.pica || this.cubierto || this.esperaGolpe > 0) return;
-    this.esperaGolpe = ENTRE_GOLPES;
+    this.esperaGolpe = h?.cadencia ?? ENTRE_GOLPES;
     sonar({ tono: 520, hasta: 160, dura: 0.1, onda: 'triangle', volumen: 0.13 });
     const golpe: Golpe = { dano: 1, empuje: 1, congela: 0, ...h?.golpe }, centro = this.enMira.centro();
+    if (h?.galope && this.jugador.montura && Math.hypot(this.jugador.vel[0], this.jugador.vel[2]) > AL_GALOPE) golpe.dano += h.galope;
     if (this.jugador.efectos.golpe !== 1) golpe.dano = Math.ceil(golpe.dano * this.jugador.efectos.golpe);
     if (sale(this.dotes.certero)) {
       golpe.dano *= 2;

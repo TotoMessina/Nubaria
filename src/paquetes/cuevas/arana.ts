@@ -30,6 +30,7 @@ export class Arana {
   golpear(dano: number, d: Vec3, empuje: number, congela: number): void {
     this.vida = Math.max(0, this.vida - dano);
     this.helado = Math.max(this.helado, congela);
+    this.cuerpo.dormido = 0;
     const v = this.cuerpo.vel;
     v[0] += d[0] * 7 * empuje; v[2] += d[2] * 7 * empuje; v[1] = Math.max(v[1], 2.5 * empuje);
     this.pasar('retrocede', 0.7);
@@ -40,6 +41,7 @@ export class Arana {
     const [nx, nz, delNido] = hacia(p, this.nido), delNidoPresa = Math.hypot(...presa.pos.map((v, i) => v - this.nido[i]!));
     // Si se cayó o quedó trabada lejos, reaparece en su nido.
     if (Math.abs(p[1] - this.nido[1]) > 12) { p.splice(0, 3, ...this.nido); c.vel = [0, 0, 0]; this.animo = 'espera'; }
+    if (c.dormido > 0) { c.dormido -= dt; c.andar(m, 0, 0, 0, dt, false); return null; }
     if (this.helado > 0) { this.helado -= dt; c.andar(m, 0, 0, 0, dt, false); return null; }
     this.reloj -= dt;
     const luz = m.luzFuerte(this.centro);
@@ -87,6 +89,8 @@ export class Arana {
         return null;
     }
   }
+  /** Se duerme esos segundos, y al despertar tiene que volver a encontrar a quien juega. */
+  dormir(s: number): void { this.cuerpo.dormido = s; this.pasar('vuelve', 1); }
   private pasar(a: Animo, reloj: number): void { this.animo = a; this.reloj = reloj; }
   private ve(m: Mundo, p: Vec3): boolean {
     const o = this.centro, d = [p[0] - o[0], p[1] + 1 - o[1], p[2] - o[2]] as Vec3, l = Math.hypot(...d);

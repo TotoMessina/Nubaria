@@ -36,5 +36,11 @@ export class Fogon {
     this.reloj += antes === 'listo' ? dt / paciencia : dt * rapida;
     return this.estado !== antes;
   }
+  /** Lo deja a punto de estar listo. */
+  apurar(): boolean {
+    if (this.estado !== 'crudo') return false;
+    this.reloj = COCCION - 0.001;
+    return true;
+  }
   vaciar(): void { this.echado = []; this.reloj = 0; }
 }

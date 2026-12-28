@@ -67,7 +67,7 @@ export default {
       const t = new Topon(pos), b: Bicho<Topon, FiguraTopon> = {
         logica: t, figura: new FiguraTopon(),
         blanco: {
-          nombre: 'Jabalí', radio: 0.8, hostil: true, centro: () => t.centro,
+          nombre: 'Jabalí', radio: 0.8, hostil: true, centro: () => t.centro, atrapar: (s) => { t.cuerpo.preso = Math.max(t.cuerpo.preso, s); }, dormir: (s) => t.dormir(s), get dormido() { return t.cuerpo.dormido > 0; },
           alGolpear(juego, d, g) {
             if (!t.vida) return;
             const aturdido = t.animo === 'aturdido';

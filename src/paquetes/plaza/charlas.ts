@@ -1,5 +1,5 @@
 /** De qué se habla en una ciudad: lo que hizo quien juega, y lo que pasa en la plaza. */
-export type Tema = 'golpe' | 'guardia' | 'negocio' | 'casa' | 'vehiculo' | 'reparto' | 'viaje' | 'caza' | 'arreglo' | 'jefe' | 'faro' | 'cueva' | 'mision' | 'ronda' | 'mercado' | 'fiesta';
+export type Tema = 'golpe' | 'guardia' | 'negocio' | 'casa' | 'vehiculo' | 'reparto' | 'viaje' | 'caza' | 'arreglo' | 'jefe' | 'faro' | 'cueva' | 'mision' | 'ronda' | 'mercado' | 'fiesta' | 'magia' | 'torneo';
 export interface Hecho { tema: Tema; dia: number; /** El nombre de lo que se compró, o de la ciudad. */ dato?: string; /** Si sólo se sabe en una ciudad, su clave. */ ciudad?: string }
 /** Días que se habla de algo, cosas que se recuerdan, y trabajos que hacen falta en un día para que se note. */
 export const DURA = 5, RECUERDAN = 12;
@@ -23,6 +23,8 @@ const DICEN: Readonly<Record<Tema, { vos: readonly string[]; entre: readonly str
   mision: { vos: ['Me dijeron que ayudaste a los del otro pueblo. Acá también lo valoramos, ¿eh?', '¡Siempre de un lado para el otro! ¿Dormís?'], entre: ['Le pidieron una mano y fue. Así, sin vueltas.', 'Se cruzó medio cielo para hacer un favor.'] },
   ronda: { vos: ['¡Qué manera de bailar la otra noche! Me dolían los pies de verte.', 'La próxima ronda la bailamos juntos. Voy a practicar.'], entre: ['Dio la vuelta entera sin perder un paso. Yo me perdí en el segundo.', 'En la fiesta bailó mejor que nadie. Y eso que bailé yo.'] },
   mercado: { vos: ['¿Viste el mercado? Llegá temprano, que las empanadas vuelan.', 'Hoy no trabajo: hoy es mercado.', 'Venía por un nabo y me voy con tres farolitos.'], entre: ['¿Cuánto pagaste eso? No, no me digas. Sí, decime.', 'Todas las semanas digo que vengo a mirar. Todas las semanas miento.'] },
+  magia: { vos: ['Vi las chispas desde la ventana. ¡Hacé otra!', '¿Es verdad que la varita te la dio un faro? ¿Y no quemaba?', '¿Con eso también se lavan los platos? Pregunto por un amigo.'], entre: ['Hay alguien que hace magia. Magia de verdad, no como mi cuñado.', 'Movió la varita y listo. Yo hubiera tardado toda la tarde.'] },
+  torneo: { vos: ['¡Te vi en el torneo! Grité tanto que hoy no tengo voz.', '¿Y si un día te caés del caballo? Pregunto porque a mí me pasó. Estaba quieto.', '¿La armadura pica? Siempre quise saber.'], entre: ['Ganó el torneo. Yo aposté una empanada y perdí una empanada.', 'La lanza se partió en mil pedazos. Todavía estamos barriendo.'] },
   fiesta: { vos: ['¡Hoy es {}! No me digas que tenés que trabajar.', 'Ensayé el paso toda la semana. En la cocina, para que nadie me vea.'], entre: ['Hoy se baila. Le dije a mi rodilla que no opine.', 'Nos vemos en {}. Guardame un lugar cerca de la música.'] },
 };
 /** Todos los textos, para revisarlos. */

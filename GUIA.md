@@ -83,6 +83,15 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 
 - **Cruzar a otra isla.** Un puente de bloques, planeando desde un lugar alto o por las columnas de aire, que unen todas las islas.
 - **Encender los cinco faros.** Buscá los haces de luz. Cada faro pide 20 monedas: clic derecho para encenderlo. La bruma retrocede y pasás a reaparecer ahí.
+- **Aprender magia.** Quedate un momento al lado de un faro encendido: el primero te da una varita, y cada uno enseña un hechizo. Con la varita en la mano, clic derecho lo lanza y F abre la rueda para elegir otro. Si la perdés, F al lado de un faro te da otra.
+- **Aprender magia en las ciudades.** Con la varita ya tuya, hacete amigo de la gente de las ciudades y preguntales por la magia. Con 2 corazones enseñan un hechizo y con 4, otro. Escarcha: congelar monstruos y tender puentes de hielo. Bosque: hacer crecer plantas y agarrar monstruos con raíces. Hongos: dormir monstruos y oír cofres y criaturas. Prisma: un escudo de luz y un salto corto. Volcanes: bola de fuego y fundir sin horno. Cerezos: curarte y un farol que te guía. Volcanes y Cerezos aparecen en los archipiélagos que siguen al primero.
+- **Usar mejor la magia.** Los hechizos gastan fulgor, la barra al lado de la mochila. Vuelve rápido al sol o cerca de una lámpara, más rápido junto a un faro y lento a oscuras. Cada hechizo mejora dos veces al usarlo.
+- **Trabajar de mago.** En el tablero azul de cada ciudad hay un encargo de magia por día para quien sabe el hechizo que piden: encender faroles, juntar papeles, soplar humo, revivir macetas o enfriar pescado. Acercate a cada luz y lanzalo.
+- **Batirte a duelo.** De día, preguntá en una ciudad quién se anima. Son chispas que no lastiman: gana quien toca tres veces. Cuando a tu rival se le junta luz en la mano, corréte al costado. Cada vez que ganás, la próxima sale alguien mejor.
+- **Hacer magia delante de la gente.** Los hechizos lindos les gustan, y una vez por día te quieren un poco más. Si les tirás chispas o fuego cerca se enojan, y a la segunda llaman a la guardia. Con un monstruo cerca nadie se queja.
+- **Conseguir una varita legendaria.** Son cuatro, y en la mano hacen algo más. La de lucero (1 × varita + 2 × estrella caída) recarga de noche a cielo abierto. La del sol la guarda el Faraón y gasta menos; la del Guardián, el de la mazmorra, y pega más fuerte: si ya los venciste, esperá a que vuelvan. La del Círculo mejora un grado cada hechizo.
+- **Pelear con el Mago del Círculo.** Con los cinco faros y cuatro hechizos de las ciudades, andá de noche al Círculo de Piedras, en la sabana de los confines, y hacé Luz en el medio. Sólo lo toca la magia. Si junta luz en la varita, corréte; si el piso se pone rojo, salí de ahí.
+- **Encender la Sexta Llama.** Ganale al Mago del Círculo, terminá la historia de Serena y volvé de noche con sus llaves encima: hacé Luz en el medio. Te da más fulgor y un hechizo que cura y aleja monstruos.
 - **Gancho.** Lleva 2 × engranaje + 2 × tronco + 3 × lingote de hierro. Clic derecho: se clava y te arrastra. Espacio te suelta.
 - **Barco volador.** Lleva 4 × engranaje + 2 × tronco + 2 × lana + 1 × mineral de oro. Los engranajes están en los cofres de las ruinas, o se hacen con 4 × tabla de madera + 1 × piedra; salen 2. Se apoya con clic derecho y se guarda a golpes.
 - **Bicicleta, moto y avioneta.** Se compran en las ciudades por 150, 800 y 2600 monedas. Se apoyan con clic derecho y se guardan a golpes.
@@ -96,7 +105,7 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Conocer pueblos y ciudades.** Están en las islas grandes de afuera. Hay seis culturas distintas y cada una guarda una historia: empezá hablando con la gente de la plaza.
 - **Ganarte la amistad de una ciudad.** Hablá con quien la representa: tiene trueques, encargos, regalos y misiones. Con más corazones se abren más cosas.
 - **Unir las seis historias.** Cada ciudad que termina su historia da un pedazo de la misma carta. Con los seis se sabe qué pasó la noche antes de la bruma.
-- **Trabajar.** Buscá el tablero azul al lado de la taberna: repartos, pasajeros y recompensas por monstruos. Cada oficio tiene 5 niveles.
+- **Trabajar.** Buscá el tablero azul al lado de la taberna: repartos, pasajeros, recompensas por monstruos y encargos para quien sabe magia. Cada oficio tiene 5 niveles.
 - **Comprar casas y negocios.** En el cartel de la puerta. Hace falta 1 corazón de amistad para una casa y 2 para un negocio. Un negocio junta monedas todos los días: pasá a buscarlas.
 - **Abrir tu propio local.** Una pieza cerrada con techo, puerta y lámpara, y un mostrador adentro (5 × tabla de madera + 3 × piedra). Elegí el rubro, llená el depósito y atendé.
 - **Comprar ropa y muebles.** El cartel bordó es la tienda de ropa y el verde, la mueblería.
@@ -104,7 +113,7 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Ir al mercado y a la fiesta.** Cada ciudad tiene un día de mercado y una noche de fiesta cada siete días. El cuaderno dice qué hay hoy.
 - **Vender en el puerto.** Poné un mercado del puerto (4 × tabla de madera + 2 × lana + 2 × ladrillo) junto a un canal o una laguna. Cada mañana encargan cosas, y cada 4 mañanas hay feria.
 - **El gran golpe.** Es optativo. Hablá con quien espera cerca de una taberna: se mira el lugar, se elige cómo entrar y se va de noche.
-- **Escapar de la guardia.** Sale si rompés cosas de una ciudad o asustás a la gente con un vehículo. Escondete agachado, cambiate de ropa donde no te vean o pagá la multa.
+- **Escapar de la guardia.** Sale si rompés cosas de una ciudad o asustás a la gente con un vehículo o con magia. Escondete agachado, cambiate de ropa donde no te vean o pagá la multa.
 
 ## Aventura
 
@@ -117,7 +126,37 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Bajar a Las Brasas.** Poné 12 piedras refractarias (3 × piedra + 1 × carbón; salen 4) en el piso, 3 por lado, alrededor de un hueco de 3 × 3. Volcá un balde de lava, usá el fuelle y tirate.
 - **Bajar al Mar Hondo.** Igual, con 12 piedras de marea (3 × piedra + 1 × tierra; salen 4), un balde de agua y la caracola (3 × tierra + 1 × lana + 1 × lingote de cobre). El arrecife se recorre sin traje; más abajo hace falta.
 - **Subir a las montañas.** Están en las tierras altas de más afuera. Llevá abrigo y un piolet (3 × lingote de hierro + 2 × tronco) para trepar paredes.
+- **Enfrentar al dragón.** Duerme en la cumbre más alta, y cada seis días sale a cazar: a la mañana se ve humo. Salí de los círculos rojos o metete bajo techo. Pegale de costado cuando baja a descansar; el frío le hiela las alas. Con sus escamas se hacen un escudo (4 × escama de dragón + 1 × escudo + 2 × mineral de oro) y un peto (6 × escama de dragón + 1 × peto de hierro + 2 × mineral de oro).
+- **Montar tu propio dragón.** Al vencer a uno queda un huevo. Ponelo a menos de 4 bloques de un hogar, una fogata o lava y esperá cerca medio día. A la cría dale tres pescados, dejando que le vuelva el hambre, y ya se deja montar: vuela hacia donde mirás y el clic izquierdo echa fuego. El cuerno (2 × escama de dragón + 1 × mineral de oro) lo llama desde lejos.
 - **Noches especiales.** La segunda noche y después cada dos o tres pasa algo: lluvia de estrellas, peces que saltan o marea de bruma.
+
+## El reino
+
+- **Entrar al servicio de la Corona.** De día, buscá al heraldo en la plaza de una ciudad. Te dice qué falta para el rango que sigue: escudero, caballero y señor de tus tierras.
+- **Competir en los torneos.** Se anotan con el heraldo: arco, espada y, desde escudero, justa a caballo. Nadie pierde vida. Cada premio se cobra una vez por día, y cada vez que ganás sale un rival mejor.
+- **Ganar una justa.** Apuntá con la mira al escudo del rival hasta que se crucen. Con clic derecho te cubrís poco más de un segundo: levantá el escudo justo antes del choque. Agachándote, abandonás.
+- **Forjar armas.** Poné un yunque (5 × lingote de hierro + 2 × tronco) a menos de 6 bloques de un horno y elegí la pieza. Clic derecho cuando la aguja pase por la marca. La lanza llega lejos y al galope pega más, la maza es lenta y barre, y la ballesta usa flechas.
+- **Tener un caballo.** La Corona te lo da cuando te nombra caballero. El silbato (1 × tronco + 1 × lingote de cobre) lo trae desde donde esté; agachado y con clic derecho, espera o te sigue.
+- **Levantar tu castillo.** Poné un trono (6 × tabla de madera + 1 × lana + 2 × lingote de cobre) en un salón cerrado, con puerta y lámpara. Alrededor, una muralla de 3 bloques o más y torres de 7 o más. Clic derecho en el trono: te dice qué falta. Sólo cuenta lo que ponés vos.
+- **Poner tus colores.** Los elegís al jurar como escudero y se cambian con el heraldo. Los pendones (2 × tronco + 2 × lana; salen 2) salen con ellos y suman en el castillo.
+- **Vivir de tus tierras.** Desde que sos señor, el castillo junta un tributo por día, hasta cinco días, y tiene guardia propia. Se retira en el trono.
+- **Traer gente a tus tierras.** Cuando seas señor, hacé casas a menos de 48 metros del trono, con puerta, lámpara y jergones de paja (2 × tabla de madera + 4 × hojas). Cada jergón trae a alguien: hasta 4 con un fortín, 6 con un castillo y 8 con un gran castillo.
+- **Darles trabajo.** Un espantapájaros (3 × tronco + 2 × hojas + 1 × lana) marca un campo: cosechan lo que sembraste alrededor. La muela (5 × piedra + 2 × tronco) hace harina y el banco de cantero (3 × tabla de madera + 4 × piedra) saca piedra y carbón. Todo va al granero, y de ahí comen.
+- **Poner el impuesto.** En el trono, «Tus tierras». Lo paga cada persona que trabaja. Si es pesado o falta comida, se quejan, avisan y al final se van.
+- **Hacer justicia.** Cada tanto dos personas de tus tierras te esperan en el trono con un pleito. Podés hacer dos preguntas: compará lo que dice cada parte con lo que vio el testigo, y decidí.
+- **Resistir un asedio.** El Barón Cardo avisa con tres días y viene por el cofre del trono, en tres oleadas. Golpeá a la hueste hasta que se rinda, empujá las escaleras desde la muralla y rompé el ariete y la catapulta. Nadie sale lastimado, y lo que rompen se arregla solo. En el trono, «Las defensas»: ahí también se los desafía, se les paga o se les dice que no vengan más.
+- **Preparar las defensas.** El puente levadizo (2 × tronco + 6 × tabla de madera; salen 2) va en el piso de la entrada y se mueve con clic derecho. La balista (4 × tronco + 3 × tabla de madera + 2 × lana) tira sola para donde mirabas al ponerla. Si te llevás bien con la Corona, los Candiles o la Bandada, ayudan.
+- **Dar un banquete.** Poné sillas (2 × tabla de madera) al lado de mesas (5 × tabla de madera) en el salón del trono. Después, clic derecho en el trono y «Dar un banquete»: elegís a quién invitar y pagás las cartas. Vienen al otro día, a la tarde. Serviles lo que cocinaste con el plato en la mano: cada persona come dos platos distintos y tiene sus gustos.
+- **Animar la noche.** La juglara hace bailar a la mesa y el bufón hace una broma sobre quien elijas, pero no todo el mundo se ríe. Hablá con cada persona de lo que le interesa. Si dos discuten, elegí cómo cortarla. Candelabros (2 × lámpara + 1 × piedra + 1 × tabla de madera) y tapices (5 × lana + 2 × tabla de madera) visten el salón.
+- **Resolver una intriga.** Con tres invitados o más, algo pasa en la mesa. Preguntá qué vieron y compará con las señas de cada quien: miente una sola persona, la que lo hizo. Después elegís si lo contás o le guardás el secreto. Quien se hace de tu amistad ayuda: pelea en los asedios, trae más monedas o habla bien de vos.
+
+## Los bandos
+
+- **Elegir de qué lado estás.** La Corona, los Candiles y la Bandada se acuerdan de lo que hacés. Hablá con el heraldo (de día, en la plaza), con Celsa Candil (en la plaza) o con Pía Urraca (cerca de la taberna), y preguntales cómo estás con ellos.
+- **Hacer favores.** Cada bando pide uno por día. A la Bandada no le gusta que ayudes a la Corona, y a la Corona no le gusta que ayudes a los otros dos.
+- **Cambiar de lado.** Si te mandan a buscar algo, se lo podés ofrecer a otro bando, que paga más. Quien te lo confió no se olvida.
+- **Aprovechar a los amigos.** La Corona baja los precios de ropa y muebles, paga más en el tablero y te perdona faltas chicas. Los Candiles abaratan los hechizos. La Bandada baja los precios de los vehículos y te ayuda a perder a la guardia. Los tres venden cosas.
+- **Arreglarte con un bando.** Si te llevás muy mal, te persiguen: la guardia, un ratero o alguien con un hechizo de hipo. Al ratero lo podés alcanzar y devuelve todo. Se arregla con favores o pagando por hacer las paces, y el enojo se pasa solo, de a poco.
 
 ## Máquinas y colecciones
 

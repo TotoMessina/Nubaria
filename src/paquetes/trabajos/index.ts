@@ -2,6 +2,7 @@ import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Dialogo, Interactuable, Paquete, Pieza, Trato, Vec3 } from '../../motor/tipos';
 import type { Ciudad } from '../ciudades/tipos';
+import { bandosDe, type Bando } from '../bandos/reglas';
 import { famaDe } from '../fama/reglas';
 import { apoyar } from '../fauna/lugares';
 import type { PuenteMapa } from '../mapa';
@@ -13,17 +14,18 @@ import { criaderos } from '../supervivencia/criadero';
 import type { Monstruo } from '../supervivencia/monstruo';
 import { pueblosVecinos } from '../vecindad/extension';
 import { claveDe } from '../vecindad/trazado';
-import { Parada, reloj, Tarjeta } from './dibujo';
+import { Parada, Pendiente, reloj, Tarjeta } from './dibujo';
+import { alcanzaPunto, armarEncargo, pedido, PEDIDOS, type Encargo, type MagiaViva, type TrabajosVivos } from './encargos';
 import { armarBuscado, armarReparto, armarViaje, cobroDe, DESDE, fuerzaDe, nivelDe, NOMBRES, pistaDe, PREMIO, propinaDe, SUSTO, tableroDe, type Buscado, type Oficio, type Reparto, type Viaje } from './reglas';
 import { RUMBOS } from '../../motor/formas';
 
-const MONEDA = 'base:moneda', DORADO = '#f0c65a', AZUL = '#2f5f86', ROJO = '#e2604c', META = 'trabajos:reparto', PRESA = 'trabajos:buscado', VIAJE = 'trabajos:viaje';
+const MONEDA = 'base:moneda', DORADO = '#f0c65a', AZUL = '#2f5f86', ROJO = '#e2604c', META = 'trabajos:reparto', PRESA = 'trabajos:buscado', VIAJE = 'trabajos:viaje', ENCARGO = 'trabajos:encargo';
 /** Metros a los que se ve un tablero, a los que se entrega, y a los que aparece a quien se busca. */
 const SE_VE = 48, ENTREGA = 1.7, APARECE = 26;
 /** Puntos de experiencia por trabajo y nivel, y qué parte de un reparto entra además en la caja del negocio propio. */
 const EXPERIENCIA = 8, AL_NEGOCIO = 0.5;
 const monedas = (n: number) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
-type Trabajo = Reparto | Buscado | Viaje;
+type Trabajo = Reparto | Buscado | Viaje | Encargo;
 /** Cambio de velocidad de un momento al otro que se siente como un golpe, y lo despacio que hay que ir para que alguien suba o baje. */
 const GOLPE = 4.5, DESPACIO = 2.6;
 type Quien = { -readonly [k in keyof Visible]: Visible[k] } & { cuerpo: { pos: Vec3; rumbo: number } };
@@ -31,17 +33,17 @@ interface Guardado {
   dia: number; numero: number;
   hechos: Record<Oficio, number>;
   /** Lo que ofrece cada ciudad, y de qué día es. */
-  ofertas: Record<string, { dia: number; lista: Trabajo[] }>;
-  reparto: Reparto | null; buscado: Buscado | null; viaje: Viaje | null;
+  ofertas: Record<string, { dia: number; lista: Trabajo[]; /** Ya se colgó el encargo de magia de hoy. */ magia?: true }>;
+  reparto: Reparto | null; buscado: Buscado | null; viaje: Viaje | null; encargo: Encargo | null;
 }
-const nuevo = (): Guardado => ({ dia: 0, numero: 0, hechos: { reparto: 0, caza: 0, viaje: 0 }, ofertas: {}, reparto: null, buscado: null, viaje: null });
+const nuevo = (): Guardado => ({ dia: 0, numero: 0, hechos: { reparto: 0, caza: 0, viaje: 0, magia: 0 }, ofertas: {}, reparto: null, buscado: null, viaje: null, encargo: null });
 
-/** Tableros en las ciudades con repartos contra reloj y monstruos buscados. Cada oficio tiene su carrera. */
+/** Tableros en las ciudades con repartos contra reloj, monstruos buscados y encargos para quien sabe magia. Cada oficio tiene su carrera. */
 export default {
   id: 'trabajos',
   requiere: ['base'],
   instalar(r) {
-    let g = nuevo(), cargado = false, antes = 0, tableros: { c: Ciudad; pos: Vec3; mira: readonly [number, number] }[] | null = null, paradas: Parada[] = [], tarjeta: Tarjeta | null = null, presa: Monstruo | null = null, tic = 0, gente: { v: Viaje; figura: FiguraPoblador; visible: Quien; marca: Parada } | null = null, traia: Vec3 = [0, 0, 0], enojo = 0;
+    let g = nuevo(), cargado = false, antes = 0, tableros: { c: Ciudad; pos: Vec3; mira: readonly [number, number] }[] | null = null, paradas: Parada[] = [], tarjeta: Tarjeta | null = null, presa: Monstruo | null = null, tic = 0, cosas: Pendiente[] = [], alarde = 0, gente: { v: Viaje; figura: FiguraPoblador; visible: Quien; marca: Parada } | null = null, traia: Vec3 = [0, 0, 0], enojo = 0;
     const vistos = new Map<string, { cartel: Cartel; charla: Interactuable }>();
     const nivel = (o: Oficio) => nivelDe(g.hechos[o]), lugarDe = (clave: string) => pueblosVecinos.lista().find((v) => claveDe(v.t) === clave)?.t.nombre ?? '';
     const negociosEn = (j: Juego, clave: string) => (j.datos.propiedades as PropiedadesVivas | undefined)?.negocios(clave) ?? [];
@@ -51,9 +53,17 @@ export default {
     const buscar = (j: Juego) => (tableros ??= ciudadesDe(j).flatMap((c) => { const t = tableroDe(j.mundo, c); return t ? [{ c, pos: t.pos, mira: RUMBOS[t.edificio.giro]! }] : []; }));
 
     /* ---- Lo que hay para hacer ---- */
+    /** Aparte de los demás: quien aprende magia a mitad del día ya encuentra su encargo. */
+    const conMagia = (j: Juego, t: { c: Ciudad; pos: Vec3 }): Trabajo[] => {
+      const o = g.ofertas[t.c.clave]!, magia = j.datos.magia as MagiaViva | undefined;
+      if (o.magia || !magia) return o.lista;
+      const e = armarEncargo(j.mundo, t.c, [t.pos[0], t.pos[1] - 1, t.pos[2]], nivel('magia'), (h) => magia.sabe(h), Math.random);
+      if (e) { o.magia = true; o.lista.push({ ...e, id: ++g.numero }); }
+      return o.lista;
+    };
     const ofertasDe = (j: Juego, t: { c: Ciudad; pos: Vec3 }): Trabajo[] => {
       const { c } = t, hay = g.ofertas[c.clave];
-      if (hay?.dia === g.dia) return hay.lista;
+      if (hay?.dia === g.dia) return conMagia(j, t);
       const lista: Trabajo[] = [], negocios = negociosEn(j, c.clave);
       for (let i = 0; i < 2; i++) {
         const q = armarReparto(j.mundo, c, [t.pos[0], t.pos[1] - 1, t.pos[2]], Math.max(1, nivel('reparto') - i), Math.random), de = i ? undefined : negocios[Math.floor(Math.random() * negocios.length)];
@@ -72,7 +82,7 @@ export default {
         }
       }
       g.ofertas[c.clave] = { dia: g.dia, lista };
-      return lista;
+      return conMagia(j, t);
     };
     const seguir = (j: Juego, id: string): void => { const l = lugares().find((x) => x.id === id), mapa = j.datos.mapa as PuenteMapa | undefined; if (l) mapa?.revelar(l, true); };
     let aqui: Readonly<Vec3> = [0, 0, 0];
@@ -80,6 +90,7 @@ export default {
       ...(g.reparto?.paradas.length ? [{ id: META, nombre: 'Próxima entrega', detalle: `Faltan ${g.reparto.paradas.length} de ${g.reparto.total}`, pos: [...g.reparto.paradas].sort((a, b) => dista(a) - dista(b))[0]!, signo: 'mision', color: '#ffd36b' as const, propio: true }] : []),
       ...(g.buscado && !g.buscado.vencido ? [{ id: PRESA, nombre: `Se busca: ${g.buscado.nombre}`, detalle: 'Se lo vio por acá', pos: g.buscado.pos, signo: 'mision', color: '#e2604c' as const, propio: true }] : []),
       ...(g.viaje ? [{ id: VIAJE, nombre: g.viaje.abordo ? `Llevar a ${g.viaje.quien.nombre}` : `Buscar a ${g.viaje.quien.nombre}`, detalle: g.viaje.abordo ? `Va a ${g.viaje.destino}` : 'Te espera acá', pos: g.viaje.abordo ? g.viaje.baja : g.viaje.sube, signo: 'mision', color: '#8fd6a8' as const, propio: true }] : []),
+      ...(g.encargo?.puntos.length ? [{ id: ENCARGO, nombre: pedido(g.encargo.hechizo).titulo, detalle: `Faltan ${g.encargo.puntos.length} de ${g.encargo.total}`, pos: [...g.encargo.puntos].sort((a, b) => dista(a) - dista(b))[0]!, signo: 'mision', color: '#c9b8ff' as const, propio: true }] : []),
       ...(tableros ?? []).map((t) => ({ id: `trabajos:tablero:${t.c.clave}`, nombre: 'Tablero de trabajos', detalle: lugarDe(t.c.clave), pos: t.pos, signo: 'negocio', color: '#7fb4d0' as const, cerca: 12 })),
     ];
     const dista = (p: Readonly<Vec3>) => Math.hypot(p[0] - aqui[0], (p[1] - aqui[1]) * 2, p[2] - aqui[2]);
@@ -100,7 +111,13 @@ export default {
     };
 
     /** Lo que se paga de más a quien ya es conocido, con cómo se dice. */
-    const porFama = (j: Juego, paga: number): string => { const n = famaDe(j)?.extra(paga) ?? 0; if (n) j.inventario.sumar(r.num(MONEDA), n); return n ? ` Te dan ${n} más por tu fama.` : ''; };
+    const porFama = (j: Juego, paga: number, bando: Bando = 'corona'): string => {
+      const n = famaDe(j)?.extra(paga) ?? 0, b = bandosDe(j)?.extra(bando, paga) ?? 0, quien = bando === 'magos' ? 'los Candiles' : 'la Corona';
+      if (n) j.inventario.sumar(r.num(MONEDA), n);
+      // Lo que se quedan sale de lo que se acaba de cobrar.
+      if (b > 0) j.inventario.sumar(r.num(MONEDA), b); else if (b < 0) j.inventario.gastar(r.num(MONEDA), -b);
+      return `${n ? ` Te dan ${n} más por tu fama.` : ''}${b ? ` Por cómo te llevás con ${quien}, ${b > 0 ? `te dan ${b} más` : `te sacan ${-b}`}.` : ''}`;
+    };
 
     /* ---- Repartos ---- */
     const guardarParadas = (j: Juego): void => { for (const p of paradas) j.render.objetos.remove(p.objeto); paradas = []; };
@@ -132,6 +149,26 @@ export default {
       if (q.falta <= 0) return terminar(j, q);
       // Los últimos segundos se oyen.
       if (q.falta < 10 && Math.ceil(q.falta) !== tic) { tic = Math.ceil(q.falta); sonar({ tono: 880, dura: 0.06, onda: 'square', volumen: 0.04 }); }
+    };
+
+    /* ---- Encargos de magia ---- */
+    const guardarCosas = (j: Juego): void => { for (const p of cosas) { j.render.objetos.remove(p.objeto); j.render.luces?.delete(p.luz); } cosas = []; alarde = 0; };
+    const ponerCosas = (j: Juego): void => { guardarCosas(j); for (const p of g.encargo?.puntos ?? []) { const x = new Pendiente(p, pedido(g.encargo!.hechizo).cosa); cosas.push(x); j.render.objetos.add(x.objeto); } };
+    const hechizar = (j: Juego, id: string): Vec3 | null => {
+      const e = g.encargo, i = e ? alcanzaPunto(e, id, j.jugador.pos) : -1;
+      if (!e || i < 0) return null;
+      const [p] = e.puntos.splice(i, 1), q = pedido(e.hechizo), x = cosas.find((c) => c.pos.join() === p!.join());
+      if (x?.arreglar()) j.render.luces?.add(x.luz);
+      if (e.puntos.length) acorde(784, 1047); else {
+        g.encargo = null;
+        // Lo arreglado queda a la vista un rato.
+        alarde = 60;
+        j.inventario.sumar(r.num(MONEDA), e.paga);
+        acorde(659, 784, 988, 1319);
+        j.avisar(`${q.listo} Cobraste ${monedas(e.paga)}.${porFama(j, e.paga, 'magos')}${ascender(j, 'magia')}`, 7000);
+      }
+      listo(j);
+      return p!;
     };
 
     /* ---- Pasajeros ---- */
@@ -223,7 +260,17 @@ export default {
         listo(j);
       } });
       for (const x of lista) {
-        if (x.clase === 'viaje') {
+        if (x.clase === 'magia') {
+          const q = pedido(x.hechizo), trato: Trato = { pide: [{ signo: q.signo, color: q.color, que: q.nombre, cantidad: x.total }], da: [pago(x.paga)], detalle: `Se busca mago: ${q.titulo.toLowerCase()}` };
+          opciones.push({ texto: 'Magia', trato, accion: () => {
+            if (g.encargo) return decir(['Ya tenés un encargo de magia. Terminalo primero.'], [{ texto: 'Entiendo', accion: volver }]);
+            decir([q.dice, `Son ${x.total} ${q.que}, marcados con una luz. Acercate a cada uno y lanzá ${q.signo} ${q.nombre} con la varita. No hay apuro.`], [{ texto: 'Mejor no', accion: volver }, { texto: 'Me ocupo', accion: () => {
+              quitar(x.id);
+              g.encargo = x;
+              ponerCosas(j); acorde(587, 880); seguir(j, ENCARGO); listo(j);
+            } }]);
+          } });
+        } else if (x.clase === 'viaje') {
           const largo = Math.round(Math.hypot(x.baja[0] - x.sube[0], x.baja[2] - x.sube[2]) / 10) * 10;
           const trato: Trato = { pide: [{ signo: x.lejos ? '✈' : '☺', color: '#8fd6a8', que: 'pasajero', cantidad: 1 }], da: [pago(x.paga)], detalle: `Pasajero: ${x.quien.nombre}, a ${x.destino}${x.lejos ? `, ${largo} metros` : ''}` };
           opciones.push({ texto: 'Pasajero', trato, accion: () => {
@@ -245,9 +292,9 @@ export default {
             } }]);
           } });
         } else {
-          const f = fuerzaDe(x), lejos = Math.round(Math.hypot(x.pos[0] - aqui[0], x.pos[2] - aqui[2]) / 10) * 10;
+          const buscado = bandosDe(j)?.nivel('corona') === -2, f = fuerzaDe(x), lejos = Math.round(Math.hypot(x.pos[0] - aqui[0], x.pos[2] - aqui[2]) / 10) * 10;
           const trato: Trato = { pide: [{ signo: '☠', color: ROJO, que: 'nivel', cantidad: x.nivel }], da: [pago(x.paga)], detalle: `Se busca: ${x.nombre}, nivel ${x.nivel}, a ${lejos} metros` };
-          opciones.push({ texto: 'Se busca', trato, accion: () => {
+          opciones.push({ texto: 'Se busca', trato, ...(buscado ? { apagada: 'La Corona no le paga recompensas a quien tiene la cara en un cartel' } : {}), accion: () => {
             if (g.buscado) return decir([g.buscado.vencido ? 'Primero cobrá la recompensa que tenés pendiente.' : `Ya estás buscando a ${g.buscado.nombre}.`], [{ texto: 'Entiendo', accion: volver }]);
             decir([`${x.nombre}. ${f.dicen}`, `Es de nivel ${x.nivel}: aguanta como ${Math.round(f.vida / 6)} errantes y saca ${f.dano / 2 === 1 ? '1 corazón' : `${String(f.dano / 2).replace('.', ',')} corazones`} por golpe sin armadura. Lo vieron a unos ${lejos} metros.`, 'La recompensa se cobra en el tablero de cualquier ciudad.'], [{ texto: 'Mejor no', accion: volver }, { texto: 'Salir a buscarlo', accion: () => {
               quitar(x.id);
@@ -260,8 +307,9 @@ export default {
       }
       if (b && !b.vencido) opciones.push({ texto: `Dejar de buscar a ${b.nombre}`, accion: () => { if (presa) presa.seVa = true; g.buscado = presa = null; listo(j); volver(); } });
       if (g.viaje) opciones.push({ texto: `Dejar el viaje de ${g.viaje.quien.nombre}`, accion: () => { g.viaje = null; bajarGente(j); listo(j); volver(); } });
+      if (g.encargo) opciones.push({ texto: 'Dejar el encargo de magia', accion: () => { g.encargo = null; guardarCosas(j); listo(j); volver(); } });
       if (g.reparto) opciones.push({ texto: 'Dejar el reparto', accion: () => { g.reparto = null; guardarParadas(j); listo(j); volver(); } });
-      decir([carrera('reparto'), carrera('viaje'), carrera('caza'), famaDe(j)?.resumen() ?? '', lista.length ? '' : 'Por hoy no queda nada. Mañana cuelgan trabajos nuevos, y en otras ciudades también hay.'].filter(Boolean), opciones);
+      decir([carrera('reparto'), carrera('viaje'), carrera('caza'), g.hechos.magia || PEDIDOS.some((p) => (j.datos.magia as MagiaViva | undefined)?.sabe(p.hechizo)) ? carrera('magia') : '', famaDe(j)?.resumen() ?? '', bandosDe(j)?.nivel('corona') === -2 ? 'Al lado hay un cartel de «Se busca» con tu cara. El dibujo es bastante bueno.' : '', lista.length ? '' : 'Por hoy no queda nada. Mañana cuelgan trabajos nuevos, y en otras ciudades también hay.'].filter(Boolean), opciones);
     };
 
     const sacar = (j: Juego, k: string): void => { const v = vistos.get(k)!; v.cartel.liberar(); j.interactuables.delete(v.charla); vistos.delete(k); };
@@ -275,8 +323,8 @@ export default {
         if (!cargado) g = nuevo();
         cargado = false;
         for (const k of [...vistos.keys()]) sacar(j, k);
-        guardarParadas(j); bajarGente(j);
-        j.datos.trabajos = { get hechos() { return g.hechos; } };
+        guardarParadas(j); bajarGente(j); guardarCosas(j);
+        j.datos.trabajos = { get hechos() { return g.hechos; }, hechizo: hechizar } satisfies TrabajosVivos;
         antes = j.hora; tableros = null; presa = null; tic = 0;
         tarjeta?.pintar(null);
       },
@@ -300,11 +348,15 @@ export default {
         }
         if (g.reparto) repartir(j, dt);
         if (g.viaje) llevar(j, dt);
+        if (g.encargo && !cosas.some((x) => x.pos.join() === g.encargo!.puntos[0]?.join())) ponerCosas(j);
+        for (const x of cosas) x.actualizar(dt);
+        if (alarde > 0 && (alarde -= dt) <= 0) guardarCosas(j);
         if (g.buscado && !g.buscado.vencido) perseguir(j);
         tarjeta ??= new Tarjeta();
         const q = g.reparto;
         tarjeta.pintar(presa && g.buscado ? { titulo: g.buscado.nombre, grande: '', parte: presa.vida / presa.r.vida, apura: true }
           : q ? { titulo: `Reparto: ${q.total - q.paradas.length} de ${q.total}`, grande: reloj(q.falta), parte: Math.max(0, q.falta / q.tiempo), apura: q.falta < 15 }
+          : g.encargo ? { titulo: `${pedido(g.encargo.hechizo).titulo}: ${g.encargo.total - g.encargo.puntos.length} de ${g.encargo.total}`, grande: `${pedido(g.encargo.hechizo).signo} ${pedido(g.encargo.hechizo).nombre}`, parte: 1 - g.encargo.puntos.length / g.encargo.total, apura: false }
           : g.viaje?.abordo ? { titulo: `${g.viaje.quien.nombre} va ${g.viaje.humor > 0.9 ? 'conforme' : g.viaje.humor > 0.4 ? 'con miedo' : 'de mal humor'}`, grande: '', parte: Math.max(0.02, g.viaje.humor * Math.max(0, Math.min(1, 2 - g.viaje.va / g.viaje.tiempo))), apura: g.viaje.humor < 0.5 } : null);
       },
     });

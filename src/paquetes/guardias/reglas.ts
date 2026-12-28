@@ -54,6 +54,8 @@ export interface GuardiasVivos {
   readonly estrellas: number;
   /** Los llama. `desde` es de dónde salen, si ya había alguno a la vista. */
   alerta(ciudad: string, estrellas: number, dice: string, desde?: readonly Vec3[]): void;
+  /** Alguien se asustó por culpa de quien juega. Devuelve true si llamaron a la guardia; las primeras se perdonan. */
+  susto(ciudad: string, dice: string): boolean;
   /** Se avisa cuando alcanzan a quien juega. Devuelve algo para sumar a lo que dice el guardia. */
   readonly alAtrapar: Set<() => string>;
 }

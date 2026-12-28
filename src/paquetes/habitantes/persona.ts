@@ -176,6 +176,8 @@ export class Persona {
   }
   /** De 0 a 1. Cuanto más chico, más grande es la cabeza respecto del cuerpo. `ancho`: lo rellenito, para los bebés. */
   crecer(k: number, ancho = 1): void { this.objeto.scale.set(k * ancho, k, k * ancho); const c = 1 + (1 - k) * 0.7; this.cabeza.scale.set(c / Math.sqrt(ancho), c, c / Math.sqrt(ancho)); }
+  /** Pone algo en la mano libre: se mueve con el brazo. */
+  empunar(o: THREE.Object3D): void { o.position.set(0.05, -0.5, 0.07); o.rotation.set(1.25, 0, 0); this.brazoLibre.add(o); }
   /** Los chicos andan con las manos libres. */
   private conFarol = true;
   llevarFarol(si: boolean): void { if (si !== this.conFarol) { this.conFarol = si; this.farol.visible = si; } }

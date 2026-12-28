@@ -16,7 +16,7 @@ export type Textura = (typeof TEXTURAS)[number];
 
 export type Pisada = 'blanda' | 'dura' | 'madera' | 'cristal';
 
-export interface Golpe { dano: number; /** 1 es lo normal. */ empuje: number; /** Segundos. */ congela: number }
+export interface Golpe { dano: number; /** 1 es lo normal. */ empuje: number; /** Segundos. */ congela: number; /** Viene de un hechizo. */ magia?: true }
 
 export interface Herramienta {
   /** Cómo se ve en la mano: parada, con el mango en el origen y la punta hacia arriba. */
@@ -25,6 +25,10 @@ export interface Herramienta {
   /** Cuántas veces más rápido pica cada tipo de material. */
   pica?: Partial<Record<Pisada, number>>;
   golpe?: Partial<Golpe>;
+  /** Segundos entre un golpe y otro: lo pesado tarda más. Sin esto, lo de siempre. */
+  cadencia?: number;
+  /** Daño de más si se pega al galope. */
+  galope?: number;
   /** Metros a los que llega a pegar. */
   alcance?: number;
   /** Metros alrededor de la criatura golpeada en los que también pega. */
@@ -395,6 +399,13 @@ export interface Golpeable {
   readonly hostil?: boolean;
   /** `direccion` apunta desde quien juega hacia la criatura. */
   alGolpear(juego: Juego, direccion: Vec3, golpe: Golpe): void;
+  /** Lo deja clavado en el lugar esos segundos: no camina, pero puede atacar. Sólo lo tienen los que van por el piso. */
+  atrapar?(segundos: number): void;
+  /** Lo duerme esos segundos, o hasta que le peguen. Sin esto, no duerme. */
+  dormir?(segundos: number): void;
+  readonly dormido?: boolean;
+  /** No es algo vivo: un bote, una vagoneta. */
+  readonly cosa?: true;
 }
 
 export interface MapaEventos {
@@ -402,6 +413,8 @@ export interface MapaEventos {
   inventario: undefined;
   /** No entró en la mochila. */
   'inventario:lleno': { num: number; cantidad: number; gasto: number };
+  /** Cayó el jefe de una estructura. */
+  'jefe:vencido': { id: string };
   /** Cambió algo que muestra un contador. */
   contadores: undefined;
   estado: Estado;

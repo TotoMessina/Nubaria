@@ -59,7 +59,7 @@ export class Monstruo {
   golpear(dano: number, d: Vec3, empuje: number, congela: number): void {
     this.vida = Math.max(0, this.vida - dano);
     this.helado = Math.max(this.helado, congela);
-    this.dolor = 0;
+    this.dolor = this.cuerpo.dormido = 0;
     this.recuerda = MEMORIA;
     const v = this.cuerpo.vel, k = empuje * this.r.liviano;
     v[0] += d[0] * 7 * k; v[2] += d[2] * 7 * k; v[1] = Math.max(v[1], 2.5 * k);
@@ -71,6 +71,7 @@ export class Monstruo {
     const { cuerpo: c, r } = this, p = c.pos, [dx, dz, lejos] = hacia(p, presa.pos), alto = Math.abs(presa.pos[1] - p[1]);
     this.dolor += dt;
     this.presencia = Math.max(0, Math.min(1, this.presencia + (this.seVa ? -dt : dt) * 1.2));
+    if (c.dormido > 0) { c.dormido -= dt; c.andar(m, 0, 0, 0, dt, true); return null; }
     if (this.helado > 0 || this.seVa) { this.helado -= dt; c.andar(m, 0, 0, 0, dt, true); return null; }
     this.reloj -= dt;
     if ((this.miraLuz -= dt) <= 0) { this.miraLuz = MIRA_LUZ; this.luz = r.audaz ? null : m.luzFuerte(this.centro)?.pos ?? null; }
@@ -108,6 +109,8 @@ export class Monstruo {
         return null;
     }
   }
+  /** Se duerme esos segundos, y al despertar tiene que volver a encontrar a quien juega. */
+  dormir(s: number): void { this.cuerpo.dormido = s; this.recuerda = 0; this.pasar('ronda', 1); }
   private pasar(a: Animo, reloj: number): void { this.animo = a; this.reloj = reloj; }
   private ve(m: Mundo, [x, y, z]: Vec3): boolean {
     const o = this.centro, d: Vec3 = [x - o[0], y + 1.2 - o[1], z - o[2]], l = Math.hypot(...d);

@@ -26,7 +26,7 @@ const FUEGOS = 9, ALTURA = 15, ANUNCIO = 14;
 /** Metros a los que se pisa un aro, y lo que deja una ronda bien bailada, una vez por fiesta. */
 const PISA = 1.35, PREMIO = 'feria:farolito-amarillo', AMISTAD = 6;
 /** Una misma cosa que se hizo muchas veces se comenta como una. */
-const POR_FAMA: Readonly<Record<string, Tema>> = { reparto: 'reparto', viaje: 'viaje', caza: 'caza', jefe: 'jefe', propiedad: 'arreglo' };
+const POR_FAMA: Readonly<Record<string, Tema>> = { reparto: 'reparto', viaje: 'viaje', caza: 'caza', jefe: 'jefe', propiedad: 'arreglo', magia: 'magia', torneo: 'torneo' };
 const LOGROS: Readonly<Record<string, Tema>> = { faro: 'faro', cueva: 'cueva' };
 const monedas = (n: number) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`, metros = (a: Readonly<Vec3>, b: Readonly<Vec3>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 interface Guardado { dia: number; hechos: Hecho[]; /** Lo que se vende hoy, por ciudad. */ puestos: Puestos | null; /** Fiesta en la que ya se ganó la ronda. */ ronda: string; /** Las propiedades que ya se comentaron. */ mias?: string[] }
@@ -71,7 +71,7 @@ export default {
           puede.map((q) => { const n = entran(q, inv.cuentaDe(q.id)), k = n * lote(q.id), s = paga(q.id, n); return { texto: `Vender ${k} × ${nombre(q.id)}`, trato: { pide: [{ id: q.id, cantidad: k }], da: [pago(s)], detalle: `Quiere ${q.lotes * lote(q.id)} × ${nombre(q.id)}` }, accion: () => { if (!vale() || q.lotes < n || !inv.gastar(r.num(q.id), k)) return; q.lotes -= n; inv.sumar(r.num(MONEDA), s); listo(); } }; }),
           quieren.filter((q) => !puede.includes(q)).map((q) => ({ pide: [{ id: q.id, cantidad: q.lotes * lote(q.id), hay: inv.cuentaDe(q.id) }], da: [pago(paga(q.id, q.lotes))], detalle: `Quiere ${q.lotes * lote(q.id)} × ${nombre(q.id)}` })));
       }
-      const ganga = x.papel === 'cosas' && p.ganga && !p.ganga.vendida ? p.ganga : null, precio = (v: Venta) => (v === p.ganga ? Math.round(precioDe(j, v.soles) * (1 - GANGA)) : v.soles);
+      const ganga = x.papel === 'cosas' && p.ganga && !p.ganga.vendida ? p.ganga : null, precio = (v: Venta) => (v === p.ganga ? Math.round(precioDe(j, v.soles, 'bandada') * (1 - GANGA)) : v.soles);
       const l = [...(ganga ? [ganga] : []), ...(x.papel === 'comida' ? p.comida : p.cosas)].filter((v) => !v.vendida);
       const trato = (v: Venta): Trato => ({ pide: [pago(precio(v), ...(j.creativo ? [] : [oro]))], da: [{ id: v.id, cantidad: v.cantidad }], detalle: `${v.cantidad} × ${nombre(v.id)}${v === ganga ? `. De oferta: un ${Math.round(GANGA * 100)} % menos` : ''}` });
       decir([!l.length ? 'Me quedé sin nada. ¡Volvé la semana que viene!' : ganga ? `${nombre(ganga.id)}, con un solo dueño. Bueno, dos. A este precio no lo ves más.` : x.papel === 'comida' ? 'Recién hecho. Si no quema un poco, no es de hoy.' : 'Todo sirve. Algunas cosas, hasta para lo que fueron hechas.', ...cuanto],

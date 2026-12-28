@@ -1,6 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { DefBloque, Paquete, Trato, Vec3 } from '../../motor/tipos';
+import { bandosDe } from '../bandos/reglas';
 import { famaDe, NIVELES, precioDe } from '../fama/reglas';
 import { rumboFrente } from '../muebles/rumbos';
 import { Actividad, ACTIVIDADES } from '../necesidades/actividad';
@@ -73,7 +74,7 @@ export default {
       const f = famaDe(j), oro = j.inventario.cuentaDe(MONEDA), nivel = j.creativo ? 9 : f?.nivel ?? 9;
       const trato = (m: Mueble): Trato => ({ pide: [{ id: MONEDA, cantidad: precioDe(j, m.precio), ...(puede(m) ? {} : { hay: oro }) }], da: [{ id: m.id, cantidad: 1 }], detalle: `${r.def(r.num(m.id)).nombre}. ${(m.fama ?? 0) > nivel ? `Sólo para quien tiene fama de ${NIVELES[m.fama!]!.nombre.toLowerCase()}` : r.def(r.num(m.id)).detalle ?? ''}` });
       const puede = (m: Mueble) => (m.fama ?? 0) <= nivel && (j.creativo || oro >= precioDe(j, m.precio));
-      j.hablar({ nombre: 'Mueblería', color: '#8fc0a0', parrafos: [`Tenés ${oro} monedas. Todo suma para la nota de tu casa: lo distinto vale más que lo repetido.`, ...(f ? [f.resumen()] : [])], tratos: VENTA.filter((m) => !puede(m)).map(trato), opciones: [
+      j.hablar({ nombre: 'Mueblería', color: '#8fc0a0', parrafos: [`Tenés ${oro} monedas. Todo suma para la nota de tu casa: lo distinto vale más que lo repetido.`, ...(f ? [f.resumen()] : []), ...[bandosDe(j)?.resumen('corona') ?? ''].filter(Boolean)], tratos: VENTA.filter((m) => !puede(m)).map(trato), opciones: [
         { texto: 'Hasta luego' },
         ...VENTA.filter(puede).map((m) => ({ texto: 'Comprar', trato: trato(m), accion: () => {
           if (!j.creativo && !j.inventario.gastar(r.num(MONEDA), precioDe(j, m.precio))) return;

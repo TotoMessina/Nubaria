@@ -88,7 +88,7 @@ export class Entrada {
     if (j.estado === 'menu' || j.estado === 'caido') return;
     // Escribiendo un nombre, las letras son letras.
     if (e.target instanceof HTMLInputElement && e.code !== 'Escape') return;
-    if (j.estado === 'dialogo') { if ((accion === 'mochila' || e.code === 'Escape') && !e.repeat) j.ir('juego'); return; }
+    if (j.estado === 'dialogo') { if ((accion === 'mochila' || e.code === 'Escape' || (accion === 'magia' && j.dialogo?.rueda)) && !e.repeat) j.ir('juego'); return; }
     // Tab también abre la mochila, pero adentro sirve para moverse entre los botones.
     const abre = accion === 'mochila' && (e.code !== 'Tab' || j.estado === 'juego');
     if (abre) { e.preventDefault(); if (!e.repeat) j.ir(j.estado === 'taller' ? 'juego' : 'taller'); return; }
@@ -103,6 +103,7 @@ export class Entrada {
     if ((e.ctrlKey || e.altKey) && (accion || /^Digit/.test(e.code))) e.preventDefault();
     const n = /^Digit([1-9])$/.exec(e.code);
     if (n) j.inventario.elegir(Number(n[1]) - 1);
+    if (accion === 'magia') { e.preventDefault(); if (!e.repeat) j.hechizar?.(); return; }
     if (accion === 'tirar') { if (!e.repeat) this.tirar(j.inventario.elegido); return; }
     if (/^(Space|Arrow|Alt)/.test(e.code)) e.preventDefault();
     if (accion === 'avanzar' && !e.repeat) {

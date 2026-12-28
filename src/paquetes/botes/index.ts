@@ -31,7 +31,7 @@ export default {
       const p: Puesto = {
         b, dibujo: new DibujoBote(), golpes: 0, olvido: 0, palada: 0,
         blanco: {
-          nombre: 'Bote',
+          nombre: 'Bote', cosa: true,
           get radio() { return b.abordo ? 0 : 0.6; }, centro: () => b.punto(0, 0.1),
           alGolpear(j) {
             j.render.particulas.estallar(b.punto(0, 0.2).map((v, e) => (e === 1 ? v : v - 0.5)) as Vec3, { arriba: '#b98d5c', lado: '#5f4128' }, 8);

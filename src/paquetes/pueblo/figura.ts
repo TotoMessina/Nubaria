@@ -13,7 +13,7 @@ const COLCHON = 0.5;
 /** Cuánto baja al sentarse. */
 const BAJA = 0.72;
 /** Lo que hace falta saber de alguien para dibujarlo. */
-export type Visible = Pick<Poblador, 'datos' | 'cuerpo' | 'animo' | 'rapidez'> & { /** A qué altura, si está sentado en un asiento y no en el piso. */ asiento?: number | undefined };
+export type Visible = Pick<Poblador, 'datos' | 'cuerpo' | 'animo' | 'rapidez'> & { /** A qué altura, si está sentado en un asiento y no en el piso. */ asiento?: number | undefined; /** Con las manos libres, sin el farol. */ libre?: boolean };
 /** Cómo se ve alguien. */
 export type Visto = ConstructorParameters<typeof Persona>[0];
 const bebe = (d: Datos) => (d.edad ?? 0) < 0;
@@ -41,6 +41,8 @@ export class FiguraPoblador {
   }
   /** Un bebé va de enterito, sea del pueblo que sea. */
   private armar(): Persona { return new Persona(this.bebe ? { ...this.visto, pinta: deBebe } : this.visto); }
+  /** Le da algo para la mano libre. */
+  empunar(o: THREE.Object3D): void { this.persona.empunar(o); }
   /** Se cambia de ropa. */
   vestir(visto: Visto): void {
     this.visto = visto;
@@ -56,7 +58,7 @@ export class FiguraPoblador {
     if (this.bebe !== bebe(p.datos)) { this.bebe = !this.bebe; this.vestir(this.visto); }
     const o = this.objeto, [x, y, z] = p.cuerpo.pos, duerme = p.animo === 'duerme', cuerpo = this.persona.objeto, k = talla(p.datos);
     this.persona.crecer(k, this.bebe ? 1.35 : 1);
-    this.persona.llevarFarol(!esNino(p.datos));
+    this.persona.llevarFarol(!p.libre && !esNino(p.datos));
     this.sombrilla.visible = p.animo === 'llega';
     o.position.set(x, Math.abs(y - o.position.y) > 1.5 || p.animo === 'llega' ? y : o.position.y + (y - o.position.y) * Math.min(1, dt * 12), z);
     if (duerme !== this.acostado) {

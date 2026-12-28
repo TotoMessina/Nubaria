@@ -30,7 +30,7 @@ const armar = (c: Ciudad, hechos: Partial<Record<'reparto' | 'caza' | 'viaje', n
   } as unknown as Juego;
   const lienzo = { width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }, nada = { hidden: false, innerHTML: '', append() {}, classList: { toggle() {} }, querySelector: () => ({ textContent: '', style: {} }) };
   (globalThis as { document?: unknown }).document = { createElement: (q: string) => (q === 'canvas' ? lienzo : nada), getElementById: () => null };
-  criaderos.set(j, { nacer: (_, pos, extra) => { const x = { vida: extra?.rasgos?.vida ?? 6, seVa: false, r: { vida: 1, ...extra?.rasgos }, cuerpo: { pos } }; nacidos.push(x); return x as never; }, flecha() {} });
+  criaderos.set(j, { nacer: (_, pos, extra) => { const x = { vida: extra?.rasgos?.vida ?? 6, seVa: false, r: { vida: 1, ...extra?.rasgos }, cuerpo: { pos } }; nacidos.push(x); return x as never; }, tirar() {}, flecha() {} });
   s.cargar!(j, { hechos }); s.iniciar!(j); s.actualizar!(j, 0.1);
   const tablero = r.lugares.flatMap((l) => l.lista(j)).find((l) => l.id === `trabajos:tablero:${c.clave}`);
   const ir = (p: Readonly<Vec3>, dt = 0) => { j.jugador.pos = [p[0] + 0.5, p[1], p[2] + 0.5]; s.actualizar!(j, dt); };

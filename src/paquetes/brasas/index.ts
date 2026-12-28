@@ -75,7 +75,7 @@ export default {
 
     r.dimension({
       id: 'brasas', nombre: 'Las Brasas', capa: CAPA, seca: true, visibilidad: 62,
-      despiertos: ['brasas', 'baules', 'cocina', 'deseos', 'estructuras', 'experiencia', 'formas', 'gancho', 'habilidades', 'hojarasca', 'jardin', 'liquidos', 'mapa', 'maquinas', 'molienda', 'muebles', 'museo', 'necesidades', 'pociones', 'supervivencia', 'teletransporte', 'temperatura'],
+      despiertos: ['brasas', 'baules', 'cocina', 'deseos', 'estructuras', 'experiencia', 'formas', 'gancho', 'habilidades', 'herreria', 'hojarasca', 'jardin', 'liquidos', 'magia', 'mapa', 'maquinas', 'molienda', 'muebles', 'museo', 'necesidades', 'pociones', 'supervivencia', 'teletransporte', 'temperatura'],
       grados: 30,
       inutiles: ['barco:barco', 'botes:bote', 'feria:cohete', 'horizonte:bengala', 'misiones:catalejo', 'altura:piolet', 'pueblo:diario', 'pesca:cana'],
       luz: { sol: [0.3, 0.9, 0.3], estrellas: 0, dia: 0.2, horizonte: [0.2, 0.05, 0.022], cenit: [0.11, 0.045, 0.034], colorSol: [0, 0, 0], luna: 0, exposicion: 1.7 },

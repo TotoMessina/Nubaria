@@ -1,6 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Paquete } from '../../motor/tipos';
+import { bandosDe } from '../bandos/reglas';
 import { famaDe, NIVELES, precioDe } from '../fama/reglas';
 import { Tienda } from '../propiedades/locales';
 import { telaDe } from './figura';
@@ -22,7 +23,7 @@ export default {
       const pagar = (n: number): boolean => { if (!j.creativo && !j.inventario.gastar(r.num(MONEDA), n)) { j.avisar('No te alcanzan las monedas.', 2000); return false; } [988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.18, volumen: 0.07, demora: i * 0.07 })); return true; };
       const roce = () => sonar({ tono: 320, hasta: 520, dura: 0.12, onda: 'triangle', volumen: 0.05 });
       return (pantalla ??= new Pantalla(j, {
-        leer: () => ({ g, monedas: j.inventario.cuentaDe(MONEDA), nivel: famaDe(j)?.nivel ?? NIVELES.length, fama: famaDe(j)?.resumen() ?? '', niveles: NIVELES.map((n) => n.nombre), precio: (n) => precioDe(j, n), gratis: j.creativo }),
+        leer: () => ({ g, monedas: j.inventario.cuentaDe(MONEDA), nivel: famaDe(j)?.nivel ?? NIVELES.length, fama: [famaDe(j)?.resumen(), bandosDe(j)?.resumen('corona')].filter(Boolean).join(' '), niveles: NIVELES.map((n) => n.nombre), precio: (n) => precioDe(j, n), gratis: j.creativo }),
         comprar(x, color) { if (x.id in g.tiene || !pagar(precioDe(j, x.precio))) return; g.tiene[x.id] = color; g.puesto[x.lugar] = x.id; listo(); },
         poner(x) { if (!(x.id in g.tiene)) return; g.puesto[x.lugar] = x.id; roce(); listo(); },
         tenir(x, color) { if (!(x.id in g.tiene) || !pagar(precioDe(j, TENIR))) return; g.tiene[x.id] = color; g.puesto[x.lugar] = x.id; listo(); },

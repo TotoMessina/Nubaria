@@ -2,6 +2,7 @@ import type { Juego } from '../../motor/juego';
 import { crearAzar } from '../../motor/azar';
 import { sonar } from '../../motor/sonido';
 import type { Color, Dialogo, Interactuable, Paquete, Pieza, Vec3 } from '../../motor/tipos';
+import { bandosDe } from '../bandos/reglas';
 import { CULTURAS } from '../ciudades';
 import type { Ciudad } from '../ciudades/tipos';
 import { chico } from '../ciudades/vispera/dibujo';
@@ -19,7 +20,7 @@ import { tableroDe } from '../trabajos/reglas';
 import { pueblosVecinos } from '../vecindad/extension';
 import { claveDe } from '../vecindad/trazado';
 import { Caja, cajaFuerte, Cerradura, Vista } from './dibujo';
-import { ABRE, acierta, aguja, alcanceDe, armarSitio, cuidan, DESCANSO, falta, GANZUAS, type Guardado, HECHAS, marcaDe, MODOS, modoDe, nuevo, OYEN, pagaDe, type Plan, sospechar, TRABAS } from './reglas';
+import { ABRE, acierta, aguja, alcanceDe, armarSitio, cuidan, DESCANSO, falta, GANZUAS, type Guardado, HECHAS as CUESTAN, marcaDe, MODOS, modoDe, nuevo, OYEN, pagaDe, type Plan, sospechar, TRABAS } from './reglas';
 
 const MONEDA = 'base:moneda', TROFEO = 'golpe:caja', VIOLETA: Color = '#a98fd0', META = 'golpe:meta', PIA = 'Pía Urraca';
 /** Metros a los que se ve a Pía y a los que aparecen los que cuidan, y a los que se pierde la mano con la cerradura. */
@@ -72,16 +73,16 @@ export default {
     const decir = (j: Juego, parrafos: string[], opciones: Dialogo['opciones'], clave: string) => j.hablar({ nombre: PIA, oficio: lugarDe(clave), color: VIOLETA, parrafos: parrafos.filter(Boolean), opciones });
     const pago = (cantidad: number): Pieza => ({ id: MONEDA, cantidad });
     const charlar = (j: Juego, c: Ciudad): void => {
-      const p = g.plan, k = c.clave, volver = () => charlar(j, c), chau = { texto: 'Hasta luego' };
-      if (p?.etapa === 'huida') return p.sitio.ciudad === k ? entregar(j, p) : decir(j, ['«Acá no. Donde quedamos.»'], [chau], k);
-      if (p && p.sitio.ciudad !== k) return decir(j, [`«Lo nuestro es en ${lugarDe(p.sitio.ciudad)}. Te espero allá.»`], [chau, { texto: 'Mejor dejémoslo', accion: () => dejar(j, volver) }], k);
+      const p = g.plan, k = c.clave, volver = () => charlar(j, c), suyo = bandosDe(j)?.charla('bandada', k, pias?.find((x) => x.c === c)?.pos ?? c.centro, volver) ?? [], chau: Dialogo['opciones'] = [{ texto: 'Hasta luego' }, ...suyo];
+      if (p?.etapa === 'huida') return p.sitio.ciudad === k ? entregar(j, p) : decir(j, ['«Acá no. Donde quedamos.»'], chau, k);
+      if (p && p.sitio.ciudad !== k) return decir(j, [`«Lo nuestro es en ${lugarDe(p.sitio.ciudad)}. Te espero allá.»`], [...chau, { texto: 'Mejor dejémoslo', accion: () => dejar(j, volver) }], k);
       if (!p) {
         const espera = g.desde - g.dia;
-        if (espera > 0) return decir(j, ['«Mejor que se enfríen las cosas. Todavía están contando las monedas.»', `Hay que esperar ${espera === 1 ? 'un día' : `${espera} días`}.`], [chau], k);
-        return decir(j, g.hechos ? ['«Grajo abrió otro cuarto y otra caja. No aprende.»', '«¿Vamos de nuevo?»'] : ['«Shh. ¿Conocés a Crispín Grajo? Presta monedas, y se queda con lo que la gente le deja, aunque le paguen.»', '«Tiene todo en una caja fuerte. Quiero abrirla y devolver cada cosa a su dueño. Sin lastimar a nadie.»', '«Los dueños juntaron para pagarte. ¿Te animás?»'], [{ texto: 'No es lo mío' }, { texto: 'Contame el plan', accion: () => planear(j, c) }], k);
+        if (espera > 0) return decir(j, ['«Mejor que se enfríen las cosas. Todavía están contando las monedas.»', `Hay que esperar ${espera === 1 ? 'un día' : `${espera} días`}.`], chau, k);
+        return decir(j, g.hechos ? ['«Grajo abrió otro cuarto y otra caja. No aprende.»', '«¿Vamos de nuevo?»'] : ['«Shh. ¿Conocés a Crispín Grajo? Presta monedas, y se queda con lo que la gente le deja, aunque le paguen.»', '«Tiene todo en una caja fuerte. Quiero abrirla y devolver cada cosa a su dueño. Sin lastimar a nadie.»', '«Los dueños juntaron para pagarte. ¿Te animás?»'], [{ texto: 'No es lo mío' }, { texto: 'Contame el plan', accion: () => planear(j, c) }, ...suyo], k);
       }
-      if (g.mal === g.dia) return decir(j, ['«Por hoy, quietos: están todos despiertos. Mañana a la noche probamos otra vez.»'], [chau, { texto: 'Mejor dejémoslo', accion: () => dejar(j, volver) }], k);
-      const faltan = falta(p), [id, n] = GANZUAS, opciones: Dialogo['opciones'] = [chau];
+      if (g.mal === g.dia) return decir(j, ['«Por hoy, quietos: están todos despiertos. Mañana a la noche probamos otra vez.»'], [...chau, { texto: 'Mejor dejémoslo', accion: () => dejar(j, volver) }], k);
+      const faltan = falta(p), [id, n] = GANZUAS, opciones: Dialogo['opciones'] = [...chau], HECHAS = bandosDe(j)?.precio('bandada', CUESTAN) ?? CUESTAN;
       if (!p.ganzuas) {
         if (r.existe(id) && j.inventario.cuentaDe(id) >= n) opciones.push({ texto: 'Ganzúas', trato: { pide: [{ id, cantidad: n, hay: j.inventario.cuentaDe(id) }], da: [{ signo: '⚿', color: VIOLETA, que: 'ganzúas', cantidad: 1 }], detalle: 'Hacer las ganzúas' }, accion: () => { if (!p.ganzuas && j.inventario.gastar(r.num(id), n)) { p.ganzuas = true; preparado(j, p); } volver(); } });
         opciones.push({ texto: `Comprar las ganzúas hechas (${monedas(HECHAS)})`, ...(j.inventario.cuentaDe(MONEDA) < HECHAS ? { apagada: `Te faltan ${monedas(HECHAS - j.inventario.cuentaDe(MONEDA))}` } : {}), accion: () => { if (!p.ganzuas && pagar(j, HECHAS)) { p.ganzuas = true; preparado(j, p); } volver(); } });
@@ -107,11 +108,12 @@ export default {
     };
     const entregar = (j: Juego, p: Plan): void => {
       if (estrellas(j)) return decir(j, ['«¡Te vienen siguiendo! Perdelos primero, y volvé.»'], [{ texto: 'Ya vuelvo' }], p.sitio.ciudad);
-      const paga = pagaDe(g.hechos, !p.sono), primero = !g.hechos && r.existe(TROFEO);
+      const base = pagaDe(g.hechos, !p.sono), paga = base + Math.max(0, bandosDe(j)?.extra('bandada', base) ?? 0), primero = !g.hechos && r.existe(TROFEO);
       g.hechos++; g.desde = g.dia + DESCANSO; g.plan = null;
       j.inventario.sumar(r.num(MONEDA), paga);
       if (primero) j.inventario.sumar(r.num(TROFEO), 1);
       j.eventos.emitir('experiencia', { puntos: 25 }); j.eventos.emitir('fama', { por: 'aventura', puntos: 10, unica: `golpe:${g.hechos}` });
+      bandosDe(j)?.hecho(p.sono ? 'ruidoso' : 'limpio');
       vecino(p.sitio.ciudad)?.querer(j, 6);
       acorde(392, 523, 659, 784, 1047);
       const [x, y, z] = j.jugador.pos;
@@ -175,7 +177,7 @@ export default {
       seguir(j); listo(j);
     };
     const ponerCuida = (j: Juego, p: Plan, c: Ciudad): void => {
-      const s = p.sitio, n = cuidan(g.hechos);
+      const s = p.sitio, n = Math.max(2, cuidan(g.hechos) - Number(bandosDe(j)?.nivel('bandada') === 3));
       for (let i = 0; i < n; i++) {
         // Uno entra y sale; los demás dan la vuelta por afuera, cada uno desde una punta.
         const corre = Math.floor((i / n) * s.ronda.length), ruta = i === 1 ? [s.adentro[0]!, s.ronda[0]!, s.adentro[1]!] : [...s.ronda.slice(corre), ...s.ronda.slice(0, corre)], x = { g: new Guardia(j, c, 60 + i * 7, medio(ruta[0]!)), vista: new Vista(), ruta: i % 2 && i > 1 ? ruta.reverse() : ruta, i: 0, para: i, sospecha: 0 };
@@ -219,7 +221,7 @@ export default {
       if (i >= 0 && plano(u.pos, medio(s.mirar[i]!)) < 1.7 && Math.abs(u.pos[1] - s.mirar[i]![1]) < 2) {
         p.visto.push(i);
         acorde(587, 740);
-        j.avisar([`Cuidan ${cuidan(g.hechos)}: uno entra y sale, los demás dan la vuelta.`, 'Lo que ve cada guardia se pinta en el piso. Agachado, te ven desde mucho más cerca.', `La salida: con la bolsa hay que cruzar la ciudad. ${PIA} espera lejos de acá.`][p.visto.length - 1] ?? 'Anotado.', 5500);
+        j.avisar([`Cuidan ${Math.max(2, cuidan(g.hechos) - Number(bandosDe(j)?.nivel('bandada') === 3))}: uno entra y sale, los demás dan la vuelta.`, 'Lo que ve cada guardia se pinta en el piso. Agachado, te ven desde mucho más cerca.', `La salida: con la bolsa hay que cruzar la ciudad. ${PIA} espera lejos de acá.`][p.visto.length - 1] ?? 'Anotado.', 5500);
         if (falta(p).length && p.visto.length >= s.mirar.length) j.avisar(`Ya viste todo. Volvé con ${PIA}.`, 4000);
         preparado(j, p);
       }
@@ -276,6 +278,7 @@ export default {
         if (pia) { j.render.objetos.remove(pia.figura.objeto); pia.figura.liberar(); pia = null; }
         pias = null; antes = j.hora;
         juego = j;
+        j.datos.golpe = { get hechos() { return g.hechos; } };
       },
       actualizar(j, dt) {
         if (j.hora < antes - 0.5) g.dia++;

@@ -21,7 +21,7 @@ export default {
 
     const blanco: Golpeable = {
       nombre: 'Barco volador',
-      get radio() { return nave && !nave.abordo ? 1.1 : 0; }, centro: () => nave!.centro,
+      cosa: true, get radio() { return nave && !nave.abordo ? 1.1 : 0; }, centro: () => nave!.centro,
       alGolpear(j) {
         const n = nave!, [x, y, z] = n.centro;
         j.render.particulas.estallar([x - 0.5, y, z - 0.5], { arriba: '#8a5f3a', lado: '#5b3b23' }, 10);

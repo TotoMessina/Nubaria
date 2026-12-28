@@ -2,6 +2,7 @@ import type { Juego } from '../../motor/juego';
 import { crearFondo, sonar } from '../../motor/sonido';
 import type { Dialogo, Golpeable, Interactuable, Paquete, Vec3 } from '../../motor/tipos';
 import { junto } from '../criaturas/ciervo';
+import { bandosDe } from '../bandos/reglas';
 import { precioDe } from '../fama/reglas';
 import { Tienda } from '../propiedades/locales';
 import { COLORES, DibujoRodado, maqueta } from './dibujo';
@@ -27,7 +28,7 @@ export default {
       const v = new Rodado(cual, [...pos], rumbo), { nombre } = v.modelo, ella = nombre.toLowerCase();
       const p: Puesto = {
         v, dibujo: new DibujoRodado(cual, color(cual)), golpes: 0, olvido: 0,
-        blanco: { nombre, get radio() { return v.abordo ? 0 : 0.75; }, centro: () => v.centro, alGolpear(q) {
+        blanco: { nombre, cosa: true, get radio() { return v.abordo ? 0 : 0.75; }, centro: () => v.centro, alGolpear(q) {
           p.olvido = OLVIDA;
           q.render.particulas.estallar([v.pos[0] - 0.5, v.pos[1] + 0.4, v.pos[2] - 0.5], { arriba: color(cual), lado: '#3a3c44' }, 8);
           if (++p.golpes < GOLPES) return q.avisar(`Guardando la ${ella} (${p.golpes} de ${GOLPES}).`, 1500);
@@ -81,18 +82,18 @@ export default {
       const oro = j.inventario.cuentaDe(MONEDA), decir = (parrafos: string[], opciones: Dialogo['opciones']) => j.hablar({ nombre: 'Venta de vehículos', color: '#e0aa35', parrafos, opciones });
       const cobrar = (n: number): boolean => { if (!j.creativo && !j.inventario.gastar(r.num(MONEDA), n)) { j.avisar('No te alcanzan las monedas.', 2000); return false; } acorde(); return true; };
       const acorde = () => [523, 784, 1047].forEach((tono, i) => sonar({ tono, dura: 0.3, onda: 'triangle', volumen: 0.08, demora: i * 0.09 }));
-      decir([`Tenés ${oro} monedas. Lo que compres va a tu mochila, y lo apoyás donde haya lugar.`, 'Con cualquiera podés llevar pasajeros: preguntá en el tablero de trabajos.'], [
+      decir([`Tenés ${oro} monedas. Lo que compres va a tu mochila, y lo apoyás donde haya lugar.`, 'Con cualquiera podés llevar pasajeros: preguntá en el tablero de trabajos.', ...[bandosDe(j)?.resumen('bandada') ?? ''].filter(Boolean)], [
         { texto: 'Hasta luego' },
-        ...CUALES.map((c) => ({ texto: 'Comprar', trato: { pide: [{ id: MONEDA, cantidad: precioDe(j, MODELOS[c].precio) }], da: [{ id: idDe(c), cantidad: 1 }], detalle: `${MODELOS[c].nombre}. ${MODELOS[c].detalle}` }, accion: () => {
-          if (!cobrar(precioDe(j, MODELOS[c].precio))) return;
+        ...CUALES.map((c) => ({ texto: 'Comprar', trato: { pide: [{ id: MONEDA, cantidad: precioDe(j, MODELOS[c].precio, 'bandada') }], da: [{ id: idDe(c), cantidad: 1 }], detalle: `${MODELOS[c].nombre}. ${MODELOS[c].detalle}` }, accion: () => {
+          if (!cobrar(precioDe(j, MODELOS[c].precio, 'bandada'))) return;
           j.eventos.emitir('fama', { por: 'vehiculo', puntos: Math.round(MODELOS[c].precio / 100), unica: idDe(c) });
           j.inventario.sumar(r.num(idDe(c)), 1);
           j.avisar(`¡${MODELOS[c].nombre} nueva! Está en tu mochila.`, 4000);
           guardar(j);
         } })),
-        { texto: `Pintar (${precioDe(j, PINTURA)} monedas)`, accion: () => decir(['¿Qué vamos a pintar?'], [{ texto: 'Volver', accion: () => abrir(j) }, ...CUALES.map((c) => ({ texto: MODELOS[c].nombre, accion: () => decir([`¿De qué color querés la ${MODELOS[c].nombre.toLowerCase()}?`], [{ texto: 'Volver', accion: () => abrir(j) }, ...COLORES.map((k, i) => ({ texto: k.nombre, accion: () => {
+        { texto: `Pintar (${precioDe(j, PINTURA, 'bandada')} monedas)`, accion: () => decir(['¿Qué vamos a pintar?'], [{ texto: 'Volver', accion: () => abrir(j) }, ...CUALES.map((c) => ({ texto: MODELOS[c].nombre, accion: () => decir([`¿De qué color querés la ${MODELOS[c].nombre.toLowerCase()}?`], [{ texto: 'Volver', accion: () => abrir(j) }, ...COLORES.map((k, i) => ({ texto: k.nombre, accion: () => {
           if ((g.colores[c] ?? 0) === i) return j.avisar('Ya es de ese color.', 1800);
-          if (!cobrar(precioDe(j, PINTURA))) return;
+          if (!cobrar(precioDe(j, PINTURA, 'bandada'))) return;
           g.colores[c] = i;
           for (const p of puestos) if (p.v.cual === c) { p.dibujo.liberar(); p.dibujo = new DibujoRodado(c, k.color); j.render.objetos.add(p.dibujo.objeto); }
           j.avisar(`Quedó como nueva: ${k.nombre.toLowerCase()}.`, 3000);

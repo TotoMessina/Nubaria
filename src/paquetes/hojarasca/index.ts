@@ -26,6 +26,14 @@ const ESPECIES: readonly Especie[] = [
 type Celda = [x: number, y: number, z: number, falta: number];
 interface Datos { caen: Celda[]; puestas: string[]; /** Brotes plantados. Las primeras partidas no lo tienen. */ crecen?: Celda[] }
 
+/** Lo que otros paquetes pueden hacer con un brote plantado. */
+export const arboles: {
+  /** Lo hace árbol ya. null si ahí no hay un brote, false si no tiene lugar. */
+  crecer: (j: Juego, pos: Vec3) => boolean | null;
+  /** Lo que se lleva en la mano se usa sobre el brote: tocarlo no dice cuánto le falta. */
+  cede: (j: Juego) => boolean;
+} = { crecer: () => null, cede: () => false };
+
 /** Al talar un árbol, las hojas que se quedan sin tronco se caen de a poco. Las que se colocan a mano quedan para siempre. A veces dejan un brote, que plantado se hace árbol. */
 export default {
   id: 'hojarasca',
@@ -61,6 +69,7 @@ export default {
       if (cerca) [196, 262, 330].forEach((tono, i) => sonar({ tono, hasta: tono * 1.2, dura: 0.35, onda: 'triangle', volumen: 0.07, demora: i * 0.08 }));
       return true;
     };
+    arboles.crecer = (j, pos) => { const e = especieDe(j.mundo.get(...pos)); return e ? hacerArbol(j, pos, e) : null; };
     for (const e of especies) {
       r.bloque({
         id: e.id, nombre: e.nombre, arriba: e.hoja, lado: e.madera, dureza: 0.1, modelo: () => brote(e.hoja, e.madera), miniatura: () => broteChico(e.hoja, e.madera),
@@ -78,7 +87,7 @@ export default {
         },
         alUsar(j, pos) {
           const num = r.existe(ABONO) ? r.num(ABONO) : 0;
-          if (j.jugador.agachado) return false;
+          if (j.jugador.agachado || arboles.cede(j)) return false;
           if (num && j.inventario.actual === num && j.inventario.cuenta(num)) {
             if (hacerArbol(j, pos, e)) j.inventario.gastar(num); else j.avisar('No tiene lugar para crecer: despejá seis bloques para arriba.', 3000);
             return true;

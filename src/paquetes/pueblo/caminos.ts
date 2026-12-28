@@ -39,3 +39,31 @@ export function alcanzar(m: Mundo, desde: Vec3, max: number, basta?: (p: Vec3) =
     ruta(a) { const r: Vec3[] = []; for (let q: Vec3 | null | undefined = a; q; q = viene.get(m.indice(...q))) r.unshift(q); return r; },
   };
 }
+
+/** Un camino hasta un lugar que se sabe cuál es, con los mismos pasos que `alcanzar`. Va probando primero lo que acerca, así llega lejos sin mirar toda la isla. Null si no hay, o si pasa de `max` lugares. */
+export function caminoA(m: Mundo, desde: Vec3, hasta: Vec3, max: number, estorba?: (x: number, y: number, z: number) => boolean): Vec3[] | null {
+  interface Nodo { p: Vec3; van: number; nota: number; de: Nodo | null }
+  const falta = (p: Vec3) => Math.abs(p[0] - hasta[0]) + Math.abs(p[2] - hasta[2]) + Math.abs(p[1] - hasta[1]) * 0.5, monton: Nodo[] = [], mejor = new Map<number, number>(), fin = m.indice(...hasta);
+  const meter = (n: Nodo) => { let i = monton.push(n) - 1; while (i) { const a = (i - 1) >> 1; if (monton[a]!.nota <= n.nota) break; monton[i] = monton[a]!; i = a; } monton[i] = n; };
+  const sacar = (): Nodo => {
+    const [sale] = monton as [Nodo], n = monton.pop()!;
+    if (monton.length) { let i = 0; for (;;) { let h = i * 2 + 1; if (h >= monton.length) break; if (h + 1 < monton.length && monton[h + 1]!.nota < monton[h]!.nota) h++; if (monton[h]!.nota >= n.nota) break; monton[i] = monton[h]!; i = h; } monton[i] = n; }
+    return sale;
+  };
+  meter({ p: desde, van: 0, nota: falta(desde), de: null });
+  mejor.set(m.indice(...desde), 0);
+  for (let vistos = 0; monton.length && vistos < max; vistos++) {
+    const n = sacar(), [x, y, z] = n.p, aca = m.indice(x, y, z);
+    if (aca === fin) { const r: Vec3[] = []; for (let q: Nodo | null = n; q; q = q.de) r.unshift(q.p); return r; }
+    if (n.van > mejor.get(aca)!) continue;
+    for (const [dx, dz] of LADOS) for (const dy of [0, 1, -1]) {
+      const a = x + dx, b = y + dy, c = z + dz;
+      if (!m.dentro(a, b, c) || !parable(m, a, b, c) || estorba?.(a, b, c)) continue;
+      if (dy > 0 ? m.solido(x, y + 2, z) : dy < 0 && m.solido(a, y + 1, c)) continue;
+      const k = m.indice(a, b, c), van = n.van + 1;
+      if (van < (mejor.get(k) ?? Infinity)) { mejor.set(k, van); const p: Vec3 = [a, b, c]; meter({ p, van, nota: van + falta(p), de: n }); }
+      break;
+    }
+  }
+  return null;
+}

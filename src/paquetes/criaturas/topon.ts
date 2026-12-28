@@ -34,6 +34,7 @@ export class Topon {
     // Aturdido queda panza arriba: duele el doble.
     this.vida = Math.max(0, this.vida - dano * (this.animo === 'aturdido' ? 2 : 1));
     this.helado = Math.max(this.helado, congela);
+    this.cuerpo.dormido = 0;
     // Es pesado: los golpes apenas lo mueven, y embistiendo no lo frenan.
     if (this.animo === 'embiste') return;
     const v = this.cuerpo.vel;
@@ -44,6 +45,7 @@ export class Topon {
     const c = this.cuerpo, p = c.pos, [dx, dz, lejos] = hacia(p, presa.pos), alto = Math.abs(presa.pos[1] - p[1]);
     if (p[1] < -14) return 'cae';
     if (this.seVa || Math.hypot(lejos, alto) > LEJOS) return 'seVa';
+    if (c.dormido > 0) { c.dormido -= dt; c.andar(m, 0, 0, 0, dt, true); return null; }
     if (this.helado > 0) { this.helado -= dt; c.andar(m, 0, 0, 0, dt, true); return null; }
     this.reloj -= dt;
     const luz = m.luzFuerte(this.centro);
@@ -81,6 +83,8 @@ export class Topon {
         return null;
     }
   }
+  /** Se duerme esos segundos, y al despertar tiene que volver a encontrar a quien juega. */
+  dormir(s: number): void { this.cuerpo.dormido = s; this.pasar('ronda', 1); }
   private pasar(a: Animo, reloj: number): void { this.animo = a; this.reloj = reloj; }
   private ve(m: Mundo, [x, y, z]: Vec3): boolean {
     const o = this.centro, d: Vec3 = [x - o[0], y + 0.9 - o[1], z - o[2]], l = Math.hypot(...d);

@@ -17,6 +17,8 @@ export interface Montura {
   readonly rumbo?: number;
   /** Si entra alguien más: metros hacia atrás de quien maneja y altura del asiento. */
   readonly pasajero?: readonly [atras: number, alto: number];
+  /** Lleva las dos manos ocupadas: no se pega, ni se pica, ni se usa lo que haya en la mano. */
+  readonly ocupa?: boolean;
   /** Se mueve y deja a quien juega en su lugar: `pos`, `vel` y `enSuelo`. */
   llevar(j: Jugador, m: Mundo, i: Intencion, dt: number): void;
 }
@@ -141,6 +143,8 @@ export class Jugador {
     const n = Math.max(1, Math.ceil(dt * 120));
     for (let k = 0; k < n; k++) this.paso(m, r, i, dt / n);
   }
+  /** ¿Entra parado en ese lugar? */
+  cabe(m: Mundo, p: Vec3): boolean { return m.dentro(Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])) && !this.toca(m, p); }
   private toca(m: Mundo, p: Vec3): boolean { return choca(m, ...p, MEDIO, ESTATURA); }
 
   get nadando(): boolean { return !!this.mojado && this.mojado.hondo > NADA && !this.volando && !this.montura; }

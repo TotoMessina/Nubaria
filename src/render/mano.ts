@@ -149,7 +149,7 @@ export class Mano {
     const juega = j.estado === 'juego', usa = juega && j.entrada.coloca, { actual } = j.inventario;
     if (juega) this.va = Math.min(1, this.va + dt / DURA[this.gesto]);
     // Lo último que se come o se da se sigue viendo hasta que termina el gesto.
-    const ocupada = this.va < 1 && this.gesto !== 'acaricia', quiere = j.inventario.cuenta(actual) || (ocupada && actual === this.muestra) ? actual : 0;
+    const ocupada = this.va < 1 && this.gesto !== 'acaricia', quiere = j.jugador.montura?.ocupa ? 0 : j.inventario.cuenta(actual) || (ocupada && actual === this.muestra) ? actual : 0;
     // Baja, cambia de objeto cuando no se ve y vuelve a subir.
     if (quiere !== this.muestra) {
       this.altura = Math.max(0, this.altura - dt * CAMBIO);

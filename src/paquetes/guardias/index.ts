@@ -3,6 +3,7 @@ import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Interactuable, Paquete, Vec3 } from '../../motor/tipos';
 import type { Ciudad } from '../ciudades/tipos';
+import { bandosDe } from '../bandos/reglas';
 import { famaDe } from '../fama/reglas';
 import { ciudadesDe } from '../propiedades/catalogo';
 import { alcanzar, celdaDe } from '../pueblo/caminos';
@@ -49,6 +50,7 @@ export default {
     const alerta = (j: Juego, clave: string, n: number, dice: string, desde: readonly Vec3[] = []): void => {
       const c = ciudad(j, clave);
       if (j.creativo || !c || calma > 0 || !n) return;
+      if (n === 1 && !g.estrellas && bandosDe(j)?.perdona()) { calma = CALMA; return j.avisar(`${dice} Pero la guardia te conoce, y por hoy no vio nada.`, 5000); }
       if (g.ciudad !== clave || seVan) soltar();
       const era = g.estrellas;
       g.estrellas = Math.min(MAX, Math.max(era, n)); g.ciudad = clave;
@@ -60,6 +62,9 @@ export default {
       [587, 440, 587, 440].forEach((tono, i) => sonar({ tono, dura: 0.16, onda: 'square', volumen: 0.045, demora: i * 0.17 }));
       listo(j);
     };
+
+    /** Una travesura de más. Si la guardia la deja pasar, tampoco se enteran los demás. */
+    const lio = (j: Juego, clave: string, dice: string): void => { const era = g.estrellas; alerta(j, clave, era + 1, dice); if (g.estrellas > era) bandosDe(j)?.hecho('lio'); };
 
     /** De a uno, por donde no los vea quien juega. */
     const salir = (j: Juego, c: Ciudad): void => {
@@ -82,7 +87,7 @@ export default {
       g.deuda = g.barrer.length ? clave : '';
     };
     const atrapar = (j: Juego, x: Guardia): void => {
-      const n = g.estrellas, clave = g.ciudad, multa = multaDe(n, j.inventario.cuentaDe(MONEDA)), algo = [...alAtrapar].map((f) => f()).filter(Boolean), suerte = algo.length ? 0 : creen(n, famaDe(j)?.nivel ?? 0);
+      const n = g.estrellas, clave = g.ciudad, multa = Math.ceil(multaDe(n, j.inventario.cuentaDe(MONEDA)) * ((bandosDe(j)?.nivel('corona') ?? 0) >= 2 ? 0.5 : 1)), algo = [...alAtrapar].map((f) => f()).filter(Boolean), suerte = algo.length ? 0 : creen(n, famaDe(j)?.nivel ?? 0);
       const cerrar = (dice: string): void => { charla = false; calma = CALMA; dejar(j); j.avisar(dice, 5000); };
       charla = true;
       for (const y of tropa) { y.a.ruta = []; y.mirar(j.jugador.pos); }
@@ -91,7 +96,7 @@ export default {
         nombre: 'La guardia', oficio: vecino(clave)?.t.nombre ?? '', color: AZUL,
         parrafos: ['«Hasta acá llegaste. Respirá, que nadie te va a hacer nada.»', ...algo, multa ? `«Son ${monedas(multa)} de multa, o barrés la plaza.»` : '«No llevás casi nada encima. Con barrer la plaza estamos a mano.»'],
         opciones: [
-          ...(multa ? [{ texto: `Pagar ${monedas(multa)}`, accion: () => { if (j.inventario.gastar(r.num(MONEDA), multa)) cerrar('«Listo. Y con cuidado, ¿eh?»'); } }] : []),
+          ...(multa ? [{ texto: `Pagar ${monedas(multa)}`, accion: () => { if (j.inventario.gastar(r.num(MONEDA), multa)) { bandosDe(j)?.hecho('multa'); cerrar('«Listo. Y con cuidado, ¿eh?»'); } } }] : []),
           { texto: `Barrer la plaza (${n * HOJAS} montones de hojas)`, accion: () => { barrendero(j, clave, n); cerrar(g.barrer.length ? '«La escoba está allá. Antes de que amanezca, por favor.»' : '«Hoy ya está todo barrido. Andá, andá.»'); } },
           ...(suerte ? [{ texto: '«Fue sin querer, de verdad»', accion: () => {
             if (Math.random() < suerte) { x.reaccionar('rie'); return cerrar('«Bueno, te creo. Por esta vez.»'); }
@@ -112,7 +117,7 @@ export default {
           g.barrer = g.barrer.filter((o) => o.join() !== k);
           juego.render.particulas.estallar([p[0], p[1], p[2]], { arriba: '#d99a3a', lado: '#a4502a' }, 16);
           sonar({ tono: 700, hasta: 300, dura: 0.2, onda: 'triangle', volumen: 0.06 });
-          if (!g.barrer.length) { vecino(g.deuda)?.querer(juego, 2); g.deuda = ''; juego.avisar('La plaza quedó impecable. Están a mano.', 4000); }
+          if (!g.barrer.length) { vecino(g.deuda)?.querer(juego, 2); bandosDe(juego)?.hecho('barrer'); g.deuda = ''; juego.avisar('La plaza quedó impecable. Están a mano.', 4000); }
           listo(juego);
         } };
         j.render.objetos.add(malla); j.interactuables.add(q); montones.set(k, { malla, charla: q });
@@ -126,7 +131,7 @@ export default {
       if (armada !== lista[0]) { armada = lista[0]; obra = new Map(); for (const c of ciudadesDe(j)) for (const [i, b] of vecino(c.clave)?.t.obra ?? []) if (b) obra.set(i, c.clave); }
       const clave = obra.get(j.mundo.indice(...pos));
       if (!clave || j.creativo || pueblosVecinos.mio?.(pos) || /^(jardin|granja):/.test(id)) return;
-      if (llama(g, 'rotos')) alerta(j, clave, g.estrellas + 1, 'Alguien vio lo que rompiste y llamó a la guardia.');
+      if (llama(g, 'rotos')) lio(j, clave, 'Alguien vio lo que rompiste y llamó a la guardia.');
     };
     const asustar = (j: Juego, dt: number): void => {
       const { montura, vel, pos } = j.jugador;
@@ -140,7 +145,7 @@ export default {
         susto = 4;
         q.persona.reaccionar?.('enoja');
         sonar({ tono: 520, hasta: 760, dura: 0.18, onda: 'triangle', volumen: 0.08 });
-        if (llama(g, 'sustos')) alerta(j, c.clave, g.estrellas + 1, 'Casi te llevás a alguien por delante, y llamaron a la guardia.');
+        if (llama(g, 'sustos')) lio(j, c.clave, 'Casi te llevás a alguien por delante, y llamaron a la guardia.');
         else j.avisar(`${q.nombre ?? 'Alguien'}: «¡Eh! ¡Más despacio, que hay gente!»`, 3500);
         return;
       }
@@ -153,15 +158,15 @@ export default {
       const afuera = plano(u.pos, c.centro) > CIUDAD, ven = tropa.some((x) => plano(x.pos, u.pos) < VEN && Math.abs(x.pos[1] - u.pos[1]) < 9 && libre(m, x.pos, u.pos, u.agachado ? 0.7 : 1.1));
       if (ven) { visto = [...u.pos]; escondido = 0; ropa = puesta(j); }
       else {
-        escondido += dt * (u.agachado ? AGACHADO : 1) * (afuera ? AFUERA : 1);
+        escondido += dt * (u.agachado ? AGACHADO : 1) * (afuera ? AFUERA : 1) * (bandosDe(j)?.escondite ?? 1);
         // Con otra ropa y sin que lo hayan visto cambiarse, ya no saben a quién buscan.
-        if (ropa !== puesta(j)) { dejar(j); calma = CALMA; return j.avisar('Con esa ropa no te reconoce nadie. La guardia sigue de largo.', 4500); }
+        if (ropa !== puesta(j)) { dejar(j); bandosDe(j)?.hecho('escapo'); calma = CALMA; return j.avisar('Con esa ropa no te reconoce nadie. La guardia sigue de largo.', 4500); }
         const q = perder(n, escondido);
         escondido = q.seg;
         if (q.estrellas < n) {
           g.estrellas = q.estrellas;
           sonar({ tono: 660, hasta: 440, dura: 0.3, onda: 'triangle', volumen: 0.07 });
-          if (!q.estrellas) { dejar(j); return j.avisar('Los perdiste. La guardia se cansó de buscar.', 4000); }
+          if (!q.estrellas) { dejar(j); bandosDe(j)?.hecho('escapo'); return j.avisar('Los perdiste. La guardia se cansó de buscar.', 4000); }
           while (tropa.length > CUANTOS[q.estrellas]!) tropa.pop()!.liberar();
         }
       }
@@ -193,7 +198,7 @@ export default {
 
     r.nota({ id: 'guardias', renglones: () => (g.barrer.length ? [{ titulo: 'Barrer la plaza', detalle: `quedan ${g.barrer.length}`, listo: false }] : []) });
     r.lugar({ id: 'guardias', lista: () => (g.barrer[0] ? [{ id: 'guardias:barrer', nombre: 'Barrer la plaza', detalle: `Quedan ${g.barrer.length} montones`, pos: g.barrer[0], signo: 'mision', color: '#d99a3a', propio: true }] : []) });
-    r.ficha({ id: 'guardias', capitulo: 'Viajes', nombre: 'La guardia', objeto: MONEDA, detalle: 'Si rompés cosas de una ciudad o asustás a la gente con un vehículo, te salen a buscar. No lastiman: cobran una multa o te hacen barrer. Se los pierde escondiéndose, mejor agachado, o cambiándose de ropa donde no miren.', pista: 'En las ciudades hay reglas.' });
+    r.ficha({ id: 'guardias', capitulo: 'Viajes', nombre: 'La guardia', objeto: MONEDA, detalle: 'Si rompés cosas de una ciudad o asustás a la gente con un vehículo o con magia, te salen a buscar. No lastiman: cobran una multa o te hacen barrer. Se los pierde escondiéndose, mejor agachado, o cambiándose de ropa donde no miren.', pista: 'En las ciudades hay reglas.' });
 
     r.sistema({
       id: 'guardias',
@@ -208,7 +213,7 @@ export default {
         juego = j; antes = j.hora; armada = null; charla = false; calma = pegado = escondido = susto = 0; visto = [...j.jugador.pos]; ropa = puesta(j);
         faltan = CUANTOS[g.estrellas] ?? 0;
         hud?.pintar(0, MAX, null);
-        j.datos.guardias = { get estrellas() { return g.estrellas; }, alerta: (c, n, dice, desde) => alerta(j, c, n, dice, desde), alAtrapar } satisfies GuardiasVivos;
+        j.datos.guardias = { get estrellas() { return g.estrellas; }, alerta: (c, n, dice, desde) => alerta(j, c, n, dice, desde), susto(c, dice) { if (j.creativo || calma > 0 || !llama(g, 'sustos')) return false; lio(j, c, dice); return true; }, alAtrapar } satisfies GuardiasVivos;
         if (oyendo) return;
         oyendo = true;
         j.eventos.on('bloque:romper', ({ pos, bloque }) => { if (juego) rompio(juego, pos, bloque.id); });

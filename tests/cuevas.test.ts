@@ -13,9 +13,9 @@ import { estalactita, estalagmita, FiguraArana, FiguraTriton, ramillete } from '
 import { COFRE, CRISTAL, tapar, type Cueva } from '../src/paquetes/cuevas/trazado';
 import { Triton } from '../src/paquetes/cuevas/triton';
 
-const registro = crearRegistro(paquetes), sin = crearRegistro(paquetes.filter((p) => !['altura', 'confines', 'ciudades', 'plaza', 'estilos', 'granja', 'cuevas', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'supervivencia', 'estructuras'].includes(p.id))), SEMILLAS = [1, 2, 3, 99, 12345], DT = 1 / 60;
+const registro = crearRegistro(paquetes), sin = crearRegistro(paquetes.filter((p) => !['altura', 'confines', 'ciudades', 'plaza', 'estilos', 'granja', 'cuevas', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'supervivencia', 'estructuras', 'dragon'].includes(p.id))), SEMILLAS = [1, 2, 3, 99, 12345], DT = 1 / 60;
 const hechos = new Map(SEMILLAS.map((s) => { const g = generar(registro, s); g.mundo.indexar(); return [s, { ...g, cuevas: g.datos.cuevas as Cueva[] }]; }));
-const solas = crearRegistro(paquetes.filter((p) => !['altura', 'confines', 'ciudades', 'plaza', 'estilos', 'granja', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'supervivencia', 'estructuras'].includes(p.id)));
+const solas = crearRegistro(paquetes.filter((p) => !['altura', 'confines', 'ciudades', 'plaza', 'estilos', 'granja', 'vecindad', 'leyendas', 'liquidos', 'brasas', 'mar', 'supervivencia', 'estructuras', 'dragon'].includes(p.id)));
 const medio = ([x, y, z]: Vec3): Vec3 => [x + 0.5, y, z + 0.5];
 
 describe('trazado', () => {

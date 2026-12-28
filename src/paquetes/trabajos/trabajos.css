@@ -6,3 +6,5 @@
 #trabajo i { display: block; height: 100%; background: var(--ambar); }
 #trabajo.apura b { color: #ff8a6b; }
 #trabajo.apura i { background: #e2604c; }
+/* La hora del trabajo en curso va en el mismo lugar que los primeros pasos: mientras tanto, esa tarjeta espera. */
+#hud:has(#trabajo:not([hidden])) #comienzo { display: none; }

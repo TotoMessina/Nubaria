@@ -8,5 +8,7 @@ export interface Extra { /** El `id` de su página del cuaderno. */ id: string; 
 export interface Criadero {
   nacer(clase: Clase, pos: Vec3, extra?: Extra): Monstruo;
   flecha(pos: Vec3, vel: Vec3, dano: number, causa: string): void;
+  /** Una flecha de quien juega. */
+  tirar(pos: Vec3, vel: Vec3, dano: number): void;
 }
 export const criaderos = new WeakMap<Juego, Criadero>();

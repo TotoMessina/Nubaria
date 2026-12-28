@@ -66,7 +66,7 @@ Para reaccionar a algo que pasa, usá `juego.eventos.on('bloque:romper', …)`. 
 - Un cartel muestra un objetivo por vez (`PASOS`, en `reglas.ts`): troncos, mesa, pico, Tila, puerta y cama, casa, primer vecino y primer viaje. Lo que ya se hizo por cuenta propia se saltea.
 - Mientras tanto, `juego.velado(que)` dice qué espera: los deseos y las barras llegan con la casa, y los contadores, cuando tienen algo que contar. Un paquete que quiera esperar lo consulta; lo que avisa de un peligro no se tapa nunca.
 - Tila regala el primer estandarte, para que la casa no dependa del horno y el cobre. Sin casa, las dos primeras noches son tranquilas (`juego.tregua`).
-- La guía se abre con G y tiene todo lo que se puede hacer. Está en `guia.ts`: sumá un renglón cuando agregues algo. Las teclas y las recetas las toma del juego. `GUIA.md` es la misma lista y se rehace con `npx vitest run -u tests/comienzo.test.ts`.
+- La guía se abre con G y tiene todo lo que se puede hacer. Está en `guia.ts`: sumá un renglón cuando agregues algo. Las teclas y las recetas las toma del juego. `GUIA.md` es la misma lista y se rehace con `npx vitest run tests/comienzo.test.ts -u`.
 
 ## Clima
 
@@ -437,6 +437,58 @@ Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo 
 - `lazos.ts` son las reglas sin dibujo: cuánto se quiere cada par, qué pasa cada mañana, qué recuerda cada quien y los pedidos que nacen de eso.
 - `convivencia.ts` lo lleva al juego: avisos, charlas, entregas y bodas. Se guarda en `lazos`, dentro de `DatosReino`; una partida vieja empieza sin historia previa.
 
+## El reino
+
+`paquetes/herreria` y `paquetes/reino`: armas forjadas, rangos, torneos y un castillo propio.
+
+- `herreria/reglas.ts` tiene las piezas, las tres calidades y los martillazos. El peso de un arma es `cadencia` en su `Herramienta` (segundos entre golpes); `galope` es el daño de más a caballo.
+- `reino/reglas.ts` son los números sin dibujo: lo que pide cada rango (`pruebas`), los rivales, los premios y la nota del castillo (`puntuar`).
+- `castillo.ts` mira lo construido alrededor del trono. Usa `mundo.cambios`, así que lo que ya estaba en la isla no suma.
+- `torneo.ts` son las tres disciplinas, sin dibujo. Ninguna usa `j.herir`: nadie pierde vida. La justa es una `Montura` que lleva a quien juega por una pasarela dibujada, sin bloques; `vuelta` guarda de dónde salió, por si se cierra el juego en el medio.
+- `escena.ts` dibuja los torneos y `caballo.ts`, el caballo, que se maneja como el ciervo (`Ciervo` con otro `Porte`).
+
+## El feudo
+
+`paquetes/feudo`: la gente que vive alrededor del castillo propio. Empieza con el rango de señor y se maneja desde el trono.
+
+- `reglas.ts` son los números sin dibujo: `amanecer` pasa un día (se come, se cobra, cambia el ánimo, alguien puede irse). Nadie se va sin una mañana de aviso, y se va de a uno.
+- `pleitos.ts` son los casos. Lo que dice cada parte es fijo; lo que vio el testigo cambia según `razon`. Para sumar uno alcanza con otro renglón.
+- `lugares.ts` busca jergones y lugares de trabajo entre `mundo.sueltos`. Las casas se reconocen igual que las del pueblo, pero con `feudo:jergon`: un vecino del pueblo no ocupa un jergón, ni al revés.
+- `escena.ts` mueve a la gente mientras se la ve. El trabajo se cuenta aunque no se la vea; las cosechas salen de las plantas de verdad.
+- Con el trono habla por `juego.datos`: `reinoDe(j)` da el trono y el nivel del castillo, y `feudoDe(j)` suma sus opciones y su caja.
+
+## Los asedios
+
+`paquetes/asedio`: la hueste del Barón Cardo contra el castillo propio. Hace falta ser señor y tener por lo menos un fortín.
+
+- `reglas.ts` tiene el calendario, las oleadas, los premios y lo que se llevan. No toca el mundo.
+- `terreno.ts` mira el castillo desde afuera: dónde baja la hueste, dónde entra una escalera, dónde pega el ariete y qué bloques se pueden romper. Sólo se rompen bloques puestos por quien juega, macizos y lejos del salón; nunca algo que guarda cosas.
+- `batalla.ts` lleva la pelea; `tropa.ts` mueve a la gente y `maquinas.ts` a las escaleras, el ariete y la catapulta. Cada bloque roto queda en `roturas`, que se guarda con la partida, y después `index.ts` los repone de a uno.
+- `puente.ts` es el puente levadizo. El eje es el único bloque que se pone: los tablones y la hoja levantada salen de él y no dejan nada al romperse.
+- `asedioDe(j)` avisa cuándo hay pelea. Mientras tanto el feudo guarda a la gente y el reino no vuelve a medir el castillo.
+
+## La corte
+
+`paquetes/corte`: banquetes en el salón del trono. Se piden desde el trono y pasan al otro día, a la tarde.
+
+- `gente.ts` son los diez invitados: gustos, tema, humor, rival y señas. Para sumar uno alcanza con otro renglón; las pruebas revisan que las intrigas sigan teniendo una sola solución con cualquier mesa.
+- `intrigas.ts` arma la deducción: cada persona dice una seña verdadera de quien lo hizo, y sólo miente quien lo hizo.
+- `reglas.ts` tiene los puntos (comida 40, música y risas 20, charla 15, intriga 15, salón 10), el trato con cada quien y el prestigio, que abre invitados nuevos.
+- `cena.ts` lleva la noche; `escena.ts` mueve y sienta a la gente; `trajes.ts` es la ropa y los dos bloques.
+- `corteDe(j)` avisa cuándo hay cena y quiénes son amistades. Lo usan el trono y los asedios.
+- La cena no se guarda por la mitad: si se cierra el juego, vuelve a empezar al abrirlo, y lo servido vuelve al inventario.
+
+## Los bandos
+
+`paquetes/bandos`: la Corona, los Candiles (los magos) y la Bandada (la gente de Pía Urraca) se acuerdan de lo que hace quien juega. Cruza cosas que ya estaban: tiendas, trabajos, guardia, magia, reino y gran golpe.
+
+- `reglas.ts` son los números sin dibujo. Cada bando tiene de −100 a 100 puntos y seis niveles, de −2 a 3. `HECHOS` dice qué le importa a cada uno, y `memoria` guarda hasta seis recuerdos por bando. El enojo se pasa un punto por día; lo bueno no se olvida.
+- Para sumar algo que les importe: un renglón en `HECHOS` y `bandosDe(j)?.hecho('...')`. Lo que ya emite `fama`, `hazana`, `logro` o `jefe:vencido` se escucha en `index.ts`.
+- Qué cambia: `precioDe(j, n, bando)` cobra según de quién es la tienda (ropa y muebles, la Corona; vehículos y ofertas del mercado, la Bandada). Los trabajos pagan más o menos, la guardia perdona o reconoce, los hechizos gastan distinto y la caja de Grajo se cuida menos.
+- `favores.ts`: uno por bando y por día. En un recado, lo que se lleva se le puede dar a otro bando: quien lo pidió pierde 25 puntos de confianza.
+- `persigue.ts`: con un bando muy enojado, en las ciudades sale a buscarte un ratero o un candil con un hechizo de hipo, y la guardia si es la Corona. Nadie saca vida. El ratero se lleva el 10 % de las monedas, 15 como mucho, y las devuelve si lo alcanzan.
+- Las charlas se suman a las del heraldo y de Pía con `bandosDe(j)?.charla(...)`. Celsa Candil habla por los magos, en la plaza. En modo creativo los bandos no cuentan.
+
 ## Compañeros
 
 `paquetes/companeros`: quien te tiene dos corazones (`CONFIA`) puede viajar con vos, hasta tres a la vez. Explora, construye o pelea, y se le puede pedir que siga, que espere o que vuelva.
@@ -512,6 +564,7 @@ En cada ciudad cuelga un tablero azul, al lado de la puerta de la taberna. Cada 
 - **Repartos**: varios paquetes para puertas de la misma ciudad, contra reloj y en cualquier orden. Si sobra tiempo hay propina, hasta la mitad de la paga. Si se acaba, se cobra lo entregado. Cuando el reparto es de un negocio propio, la mitad de la paga entra además en su caja.
 - **Pasajeros**: alguien que quiere ir a otra puerta de la ciudad o, desde el nivel 2, a otro pueblo. Se frena al lado para que suba y otra vez al llegar. Sirve cualquier vehículo con asiento (`pasajero` en `Montura`): bicicleta, moto, avioneta o barco. La paga es fija; la propina baja con los golpes y con la demora.
 - **Recompensas**: un monstruo con nombre en una isla cercana. Aparece al acercarse; si uno se aleja o cae, sigue ahí. Se cobra en el tablero de cualquier ciudad.
+- **Encargos de magia** (`trabajos/encargos.ts`): uno por día en cada ciudad, sólo para quien sabe alguno de los hechizos de `PEDIDOS`. Se hacen lanzándolo cerca de cada lugar marcado, sin reloj. La magia no fabrica monedas: paga la ciudad, como en cualquier trabajo.
 - `paquetes/trabajos/reglas.ts` tiene pagas, tiempos, niveles y a quiénes se busca. El tiempo sale de medir el camino a pie entre las puertas. La carrera viaja entre archipiélagos; los trabajos en curso, no.
 
 ## Vehículos
@@ -537,7 +590,7 @@ Para gastar lo que se gana y que se note. En cada ciudad hay una tienda de ropa 
 
 Nadie pega ni lastima en ninguna de las dos cosas. En modo creativo la guardia no sale.
 
-- **La guardia** (`paquetes/guardias`): de 1 a 3 estrellas. Salen a buscar a quien rompe tres cosas de una ciudad en un día (no cuentan la casa propia ni las cosechas) o asusta dos veces a la gente con un vehículo. Son más rápidos que caminando y más lentos que corriendo. Si lo alcanzan, paga una multa (hasta 50 monedas, y nunca más del 20 % de lo que lleva) o barre la plaza; por una sola estrella puede convencerlos, y ayuda ser conocido. Cada 9 segundos sin que lo vean se va una estrella, antes si está agachado o fuera de la ciudad. Cambiarse de ropa donde no miran las borra todas.
+- **La guardia** (`paquetes/guardias`): de 1 a 3 estrellas. Salen a buscar a quien rompe tres cosas de una ciudad en un día (no cuentan la casa propia ni las cosechas) o asusta dos veces a la gente con un vehículo o con magia (`susto`). Son más rápidos que caminando y más lentos que corriendo. Si lo alcanzan, paga una multa (hasta 50 monedas, y nunca más del 20 % de lo que lleva) o barre la plaza; por una sola estrella puede convencerlos, y ayuda ser conocido. Cada 9 segundos sin que lo vean se va una estrella, antes si está agachado o fuera de la ciudad. Cambiarse de ropa donde no miran las borra todas.
 - **El gran golpe** (`paquetes/golpe`): es optativo. Pía Urraca espera cerca de cada taberna y quiere devolver lo que Crispín Grajo no devuelve. Se mira el lugar desde sus lados, se consiguen ganzúas, se elige cómo entrar (en silencio, con uniforme o con cohetes) y se va de noche. Cada guardia tiene pintado en el piso lo que ve. La cerradura son tres trabas que se frenan a tiempo, y errar hace ruido. Paga 220 monedas, 40 más por cada golpe hecho hasta cinco, y un 40 % extra si nadie lo vio. Si la guardia lo alcanza o amanece se pierde la bolsa, pero no lo preparado. Hay que esperar tres días entre uno y otro.
 - No construye nada: usa edificios que ya están, así que sirve en partidas empezadas. `golpe/reglas.ts` elige el edificio, la caja y las rondas (`armarSitio`) y tiene los pagos y la cerradura; `guardias/reglas.ts`, las multas y quién ve a quién. Otro paquete llama a la guardia con `guardiasDe(j)?.alerta(ciudad, estrellas, texto)`.
 
@@ -577,6 +630,18 @@ Cada ciudad tiene un día de mercado y una noche de fiesta por semana de siete d
 - **Piolet**: mantené el clic derecho contra una pared para treparla.
 - **Catre**: se duerme sin fundar un pueblo, y queda como lugar donde reaparecés.
 - Todo está en `src/paquetes/altura/`: `lugares.ts` (qué va dónde), `aguila.ts` (vuelo), `figuras.ts` y `modelos.ts`. La etapa corre última y sólo toca roca pelada; en una partida de antes, donde ya se construyó no aparece nada.
+
+### El dragón
+
+- Duerme en la **cumbre** más alta de cada archipiélago donde nadie haya construido. De pie te oye a 11 metros; agachado, casi no. El primer golpe, dormido, vale doble.
+- **Sale a cazar** el cuarto día y después cada seis, siempre con luz: a la mañana avisa con humo. Bajo techo no alcanza a nadie, no se mete con las ciudades y no rompe nada de lo construido. Se va a los seis ataques, o antes si pierde un tercio de la vida; entonces deja dos escamas.
+- **Pelea**: pasa tirando fuego (los círculos rojos avisan dónde), embiste y baja a descansar. En el piso muerde sólo al que tiene enfrente. El frío, de la lanza o de Helada, lo baja del aire.
+- **Premio**: monedas, oro, pocos diamantes y escamas para un escudo y un peto. A los ocho días otro ocupa la cumbre, con más vida.
+- **Huevo**: queda al vencerlo, o en la cumbre vacía si todavía no tenés dragón. A menos de 4 bloques de un hogar, una fogata o lava nace en 240 segundos, con vos cerca.
+- **Cría**: sale verde, azul, violeta o dorada. Con tres pescados crece; entre uno y otro pasan 150 segundos. Clic derecho la deja quieta o la hace seguirte; al dragón grande, eso se le dice agachado.
+- **Montarlo**: clic derecho de pie. Saltar levanta vuelo y sube, agacharse baja y desmonta, avanzar va hacia donde mirás. El clic izquierdo echa fuego, que sólo lastima a lo que ataca. Cruza a otros archipiélagos con vos.
+- `mio.ts` es cómo vuela y sigue el propio, y `crianza.ts` el huevo, la comida, el fuego y lo que se guarda.
+- Todo está en `src/paquetes/dragon/`: `dragon.ts` (cómo se mueve y ataca, sin dibujo), `reglas.ts` (días, vida y botín), `figura.ts` y `modelos.ts`. No toca la generación: usa las cumbres que deja `altura`, así que anda en partidas empezadas.
 
 ## Máquinas
 
@@ -661,6 +726,23 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 - `paquetes/pociones`: la mesa mezcla de dos a tres cosas en frascos con agua. Sumar una poción es un renglón en `POCIONES` (`mezclas.ts`), con su pista para el cuaderno; las que nombran algo que no está no aparecen. `caldero.ts` tiene las reglas, sin dibujo.
 - Las mezclas se descubren probando. Lo que ya se sabe y las que salieron turbias viajan con quien juega; lo que hay en cada mesa queda en su archipiélago. El diamante alarga el efecto, sólo en una mezcla conocida.
 - Los efectos por un rato están en `Efectos` (`motor/dotes.ts`, `jugador.efectos`). Dos iguales no se acumulan.
+
+## Magia
+
+- `paquetes/magia`: la varita, el fulgor un hechizo por cada faro encendido y los que enseñan las ciudades. `reglas.ts` (sin dibujo) tiene la lista `HECHIZOS`, lo que cuestan, lo que hacen en cada grado, la recarga y la maestría; `vuelo.ts`, la chispa y a quién alcanza el empujón. Cada hechizo se hace en `HACER`, en `index.ts`: si devuelve `false`, no gasta.
+- Los faros enseñan a quien se queda cerca, así que en una partida con faros ya encendidos alcanza con acercarse a uno. Lo aprendido no se pierde y viaja con quien juega.
+- La varita común no se fabrica. Con la tecla de magia, al lado de un faro encendido, se consigue otra.
+- La tecla llama a `juego.hechizar`. La magia no da monedas ni diamantes. Los únicos bloques que cambia son el hielo de los puentes, que se derrite, y las plantas que hace crecer.
+- Las escuelas: un hechizo con `escuela` (`ciudad` y `corazones`) lo enseña cualquiera de esa ciudad, en la charla. Para sumar otra ciudad van su nombre en `ESCUELAS` y lo que dice en `LECCION`. Haber terminado la historia de la ciudad vale por todos los corazones.
+- `puente.ts`: el hielo recuerda lo que había en cada celda (aire o agua quieta) y lo devuelve. Se guarda con el archipiélago, en el sistema `magia-hielo`, para que nunca quede para siempre.
+- `bosque.ts`: qué plantas crecen y a quién agarran las raíces. Una planta responde una vez cada `CANSADA` segundos. Las raíces sólo agarran a los `Golpeable` con `atrapar`: los que caminan (`Andante.preso`), y sólo se duermen los que tienen `dormir`.
+- `escuelas.ts`: qué se oye, hasta dónde llega el paso de luz, el escudo, qué se funde y a quién alcanza la bola de fuego. El escudo es `juego.amparo`: recibe el golpe después de la armadura, y no cuenta para lo que lastima siempre (caídas, lava, falta de aire). El farol va a lo que señala la brújula (`PuenteMapa.sigue`).
+- La chispa usa los bloques de `PRENDE` como si se los tocara, y termina lo que se cocina en un hogar (`apurar`, en `cocina`).
+- `mundo.ts`: lo que hace la gente al ver magia. Lo que dice de cada hechizo está en `DICEN`; el cariño suma una vez por día por persona. Una chispa o una bola de fuego cerca de alguien molesta, menos si hay un monstruo cerca o es un duelo.
+- `duelo.ts`: los duelos amistosos, sin dibujo. Quien sale depende de los que ya se ganaron en esa ciudad (`FUERZAS`, `RIVALES`; se guardan en el sistema `magia-duelos`). El rival no está en `juego.golpeables`: sólo lo alcanzan los hechizos, que buscan en `vivos`. Nadie pierde vida, y no dan monedas.
+- `legendarias.ts`: las cuatro varitas que hacen algo más mientras están en la mano (`poderDe`). La de lucero es la única con receta; `DE_JEFE` dice qué jefe suelta cada una de las otras, y se entrega con el evento `jefe:vencido`, también cuando el jefe vuelve. La del Círculo suma un grado, así que `por` sabe seguir después de III.
+- `mago.ts` y `circulo.ts`: el jefe mago, sin dibujo, y lo que pasa en el Círculo de Piedras (la maravilla `piedras` de los confines). Se lo llama con Luz, de noche, con los cinco faros y `PIDE` hechizos de ciudades. Sólo lo lastiman los golpes con `magia: true`; el resto rebota. Haberle ganado viaja con quien juega.
+- La Sexta Llama se prende en el Círculo, después de ganarle al mago y con las llaves de Serena encima, que no se gastan. Da el hechizo `llama` y `SEXTA` de fulgor una vez en la vida; la llama queda en ese archipiélago (sistema `magia-circulo`) y recarga como un faro.
 
 ## Museo
 

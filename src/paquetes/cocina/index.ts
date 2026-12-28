@@ -18,7 +18,7 @@ interface Vivo { fogon: Fogon; dibujo: DibujoFogon | null; charla: Interactuable
 interface Datos { fogones: Guardado[]; efectos: Partial<Record<Efecto, number>>; visto: boolean }
 
 /** Qué tan bien cocina quien juega, en `juego.datos.cocina`: lo cambian otros paquetes. */
-export interface CocinaViva { rapida: number; /** Lo que espera un plato listo antes de quemarse. */ paciencia: number; /** De 0 a 1: chance de que salgan dos. */ doble: number; /** Lo que duran los efectos de la comida. */ dura: number }
+export interface CocinaViva { rapida: number; /** Lo que espera un plato listo antes de quemarse. */ paciencia: number; /** De 0 a 1: chance de que salgan dos. */ doble: number; /** Lo que duran los efectos de la comida. */ dura: number; /** Termina de golpe lo que se cocina en ese hogar. Devuelve false si no había nada. */ apurar?(pos: Vec3): boolean }
 export const cocinaDe = (j: Juego): CocinaViva | undefined => j.datos.cocina as CocinaViva | undefined;
 
 /** Cocinar en el hogar a leña. Los platos dan, además de vida, algo por un rato. */
@@ -150,7 +150,7 @@ export default {
         for (const g of guardado?.fogones ?? []) Object.assign(nuevo(j, g.pos).fogon, { echado: g.echado, reloj: g.reloj });
         guardado = null;
         busca = 0;
-        j.datos.cocina = { rapida: 1, paciencia: 1, doble: 0, dura: 1 } satisfies CocinaViva;
+        j.datos.cocina = { rapida: 1, paciencia: 1, doble: 0, dura: 1, apurar: (pos) => vivos.get(pos.join())?.fogon.apurar() ?? false } satisfies CocinaViva;
         aplicar(j);
         if (oyendo) return;
         oyendo = true;

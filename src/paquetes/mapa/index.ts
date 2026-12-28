@@ -14,6 +14,8 @@ export interface PuenteMapa {
   faltan(): Lugar[];
   /** Anota un lugar en el mapa. La brújula lo señala si no se estaba siguiendo nada, o siempre con `seguir`. */
   revelar(l: Lugar, seguir?: boolean): void;
+  /** El lugar que señala la brújula, si se sigue alguno. */
+  sigue(): Lugar | null;
 }
 
 /** Mapa que se descubre al andar, brújula y cuaderno. Los demás paquetes le suman cosas con `r.lugar` y `r.ficha`. */
@@ -58,6 +60,7 @@ export default {
         j.datos.mapa = {
           faltan: () => { const l = todos(j), ya = new Set(b.conocidos(l)); return l.filter((x) => !ya.has(x)); },
           revelar(l, seguir) { b.vistos.add(l.id); b.explorar(l.pos[0], l.pos[2], 10); if (seguir) b.meta = l.id; else b.meta ??= l.id; espera = 0; },
+          sigue: () => (b.meta ? conocidos(j).find((l) => l.id === b.meta) ?? null : null),
         } satisfies PuenteMapa;
         if (typeof document === 'undefined') return;
         brujula ??= new Brujula(document.getElementById('hud')!);

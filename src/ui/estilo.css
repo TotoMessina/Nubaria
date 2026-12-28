@@ -125,6 +125,7 @@ dt{font-weight:bold;color:var(--ambar)}
 #opciones{display:grid;gap:6px;max-height:34vh;overflow:auto;margin-top:16px;padding:3px}
 #opciones button,.trato{border:2px solid var(--oscura);border-radius:9px;background:var(--boton);color:var(--tinta);box-shadow:var(--alza)}
 #opciones button{padding:9px 14px;font-size:16px}
+#dialogo>:not(.rueda) #opciones button small{margin-left:8px;opacity:.8}
 #opciones button:hover,.trato:not(:disabled):hover{background:var(--boton-h)}
 #dialogo button:focus-visible,#taller button:focus-visible{outline:3px solid var(--agua);outline-offset:0}
 #tratos{display:grid;align-content:start;gap:5px;max-height:min(52vh,420px);overflow:auto;padding:5px;border-radius:10px;background:var(--fondo);box-shadow:var(--hundido)}
