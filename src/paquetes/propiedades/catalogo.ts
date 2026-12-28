@@ -54,6 +54,22 @@ export const TIPOS: Record<string, Record<string, Tipo>> = {
     cabana: casa('Casa de tablas', 130), pension: casa('La pensión', 280),
     taberna: negocio('La Última Caldera', 800, 'cocina:pan', 2), taller: negocio('El taller de vapor', 550, 'maquinas:carbon', 5), telegrafo: negocio('El telégrafo', 450, 'maquinas:lingote-cobre', 2),
   },
+  raiz: {
+    choza: casa('Choza', 120), 'choza-larga': casa('Choza de familia', 230),
+    taberna: negocio('El Colmillo', 800, 'jardin:baya', 5), botica: negocio('La botica', 450, 'jardin:soplo', 5), talla: negocio('El tallador', 450, 'base:tronco', 8),
+  },
+  medianoche: {
+    caseron: casa('Caserón angosto', 160), 'caseron-largo': casa('Caserón de familia', 300),
+    taberna: negocio('La Última Vela', 800, 'cocina:pan', 2), relojes: negocio('La relojería', 550, 'maquinas:lingote-cobre', 2), cajas: negocio('La carpintería', 450, 'base:tronco', 8),
+  },
+  marea: {
+    barraca: casa('Barraca', 130), 'barraca-larga': casa('Barraca de familia', 240),
+    taberna: negocio('El Loro Ausente', 800, 'pesca:brumina', 2), redes: negocio('La casa de las redes', 400, 'base:nubita', 5), perlas: negocio('La casa del coral', 500, 'cuevas:cristal', 3),
+  },
+  pliego: {
+    cuadrito: casa('Cuadrito', 140), tira: casa('Tira de familia', 260),
+    taberna: negocio('El Globo Vacío', 800, 'cocina:pan', 2), imprenta: negocio('La imprenta', 550, 'maquinas:carbon', 5), tintero: negocio('La casa de la tinta', 400, 'jardin:baya', 5),
+  },
 };
 /** Casas que se venden por ciudad: las demás siguen siendo de su gente. */
 export const CASAS = 2;

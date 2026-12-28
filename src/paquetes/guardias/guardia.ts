@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import type { Juego } from '../../motor/juego';
 import type { Reaccion, Vec3 } from '../../motor/tipos';
 import { CULTURAS } from '../ciudades';
@@ -13,6 +14,7 @@ export class Guardia {
   readonly a: Andador;
   private readonly visible: Quien;
   private readonly figura: FiguraPoblador;
+  private mano: THREE.Object3D | null = null;
   /** `suya`: su gente y su ropa, si no es de una ciudad. */
   constructor(private j: Juego, c: Pick<Ciudad, 'cultura'>, readonly semilla: number, pos: Vec3, viste?: Rol, suya?: Pick<Cultura, 'roles' | 'aspecto'>) {
     const cultura = suya ?? CULTURAS[c.cultura]!, roles = cultura.roles.filter((r) => r.vela), rol = viste ?? roles[semilla % roles.length] ?? cultura.roles[0]!;
@@ -23,8 +25,11 @@ export class Guardia {
   }
   /** Deja el farol: tiene las manos para otra cosa. */
   soltarFarol(): void { this.visible.libre = true; }
-  /** Sentado a esa altura, por ejemplo en una montura. */
-  sentar(alto: number): void { this.visible.animo = 'sentado'; this.visible.asiento = alto; }
+  /** Sentado a esa altura, por ejemplo en una montura. Con null se para. */
+  sentar(alto: number | null): void { this.visible.animo = alto === null ? 'quieto' : 'sentado'; this.visible.asiento = alto ?? undefined; }
+  animar(a: Visible['animo']): void { this.visible.animo = a; }
+  /** Le da algo para la mano. Se puede compartir entre varios: no se suelta con la figura. */
+  empunar(o: THREE.Object3D): void { this.mano = o; this.figura.empunar(o); }
   get pos(): Vec3 { return this.a.pos; }
   get rumbo(): number { return this.a.rumbo; }
   mirar(p: Readonly<Vec3>): void { this.a.rumbo = Math.atan2(p[0] - this.pos[0], p[2] - this.pos[2]); }
@@ -36,5 +41,5 @@ export class Guardia {
     v.cuerpo.pos = this.a.pos; v.cuerpo.rumbo = this.a.rumbo; v.rapidez = this.a.rapidez;
     this.figura.actualizar(v, atento ? this.j.jugador.ojos : [1e4, 0, 1e4], this.j.esNoche, dt);
   }
-  liberar(): void { this.j.render.objetos.remove(this.figura.objeto); this.figura.liberar(); }
+  liberar(): void { this.mano?.removeFromParent(); this.j.render.objetos.remove(this.figura.objeto); this.figura.liberar(); }
 }

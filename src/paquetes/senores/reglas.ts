@@ -1,6 +1,6 @@
 import type { Dotes } from '../../motor/dotes';
 import type { Juego } from '../../motor/juego';
-import type { Color, Vec3 } from '../../motor/tipos';
+import type { Color, Dialogo, Vec3 } from '../../motor/tipos';
 import { type Cual, DOMINIOS } from '../cosido/dominios';
 
 export const TODOS: readonly Cual[] = DOMINIOS.map((d) => d.id);
@@ -9,6 +9,7 @@ export const colorDe = (d: Cual): Color => DOMINIOS.find((x) => x.id === d)!.col
 /** Para el medio de una frase: «La Corona» pasa a «la Corona». */
 export const enFrase = (d: Cual): string => nombreDe(d).replace(/^La /, 'la ').replace(/^Mar /, 'el Mar ');
 export const conDe = (d: Cual): string => (d === 'palmares' ? 'del Mar de los Palmares' : `de ${enFrase(d)}`);
+export const aDe = (d: Cual): string => (d === 'palmares' ? 'al Mar de los Palmares' : `a ${enFrase(d)}`);
 
 /** Dos parejas de amigos contra otras dos: La Corona y Escarcha con Voltaje y el cañón, y la selva y los Palmares con la noche y Tinta. La Costura no toma partido. */
 const PAREJAS: readonly (readonly [Cual, Cual])[] = [['corona', 'voltaje'], ['escarcha', 'canon'], ['selva', 'tinta'], ['palmares', 'noche']];
@@ -144,5 +145,7 @@ export const DONES: Readonly<Partial<Record<Cual, { nombre: string; que: string;
 };
 
 /** Lo que comparte con otros paquetes, en `juego.datos.senores`. */
-export interface SenoresVivos { nivel(d: Cual): Nivel; /** Lo que cuesta algo en la tienda donde se está. */ precio(n: number): number }
+export interface SenoresVivos { nivel(d: Cual): Nivel; /** Lo que cuesta algo en la tienda donde se está. */ precio(n: number): number; puntos(d: Cual): number; tregua(d: Cual): boolean; /** Ya se habló con quien manda ahí. */ conoce(d: Cual): boolean; /** Cambia la confianza y lo cuenta. Sin `corre`, no les llega ni al amigo ni al rival. */ mover(d: Cual, n: number, corre?: boolean): void; /** Dónde está quien manda, o null si en este mundo no entró. */ sitio(d: Cual): Vec3 | null; /** Cómo se llama. */ nombre(d: Cual): string; /** Pasos abiertos, uno por faro encendido, y los que hay. */ pasos(): [abiertos: number, hay: number]; /** Todos los rivales quedan en tregua. */ pactar(): void }
+/** Lo que otros paquetes suman a la charla con un señor. */
+export const charlas = new Set<(j: Juego, d: Cual, nombre: string, volver: () => void) => Dialogo['opciones']>();
 export const senoresDe = (j: Juego): SenoresVivos | undefined => j.datos.senoresVivos as SenoresVivos | undefined;

@@ -2,6 +2,10 @@ import { sonar } from '../../motor/sonido';
 import type { Juego } from '../../motor/juego';
 import type { Paquete } from '../../motor/tipos';
 import * as Corona from '../ciudades/corona/bloques';
+import * as Marea from '../ciudades/marea/bloques';
+import * as Medianoche from '../ciudades/medianoche/bloques';
+import * as Pliego from '../ciudades/pliego/bloques';
+import * as Raiz from '../ciudades/raiz/bloques';
 import * as Vapor from '../ciudades/vapor/bloques';
 import * as Voltaje from '../ciudades/voltaje/bloques';
 import { acercar, SIN_TINTE, type Tinte } from '../../render/ambiente';
@@ -31,13 +35,17 @@ export default {
     r.bloque({ id: 'tinta:negra', nombre: 'Tinta seca', detalle: 'Un trazo negro, para construir', arriba: '#1d1c20', lado: '#18171b', textura: 'liso', dureza: 0.4 });
     r.receta({ da: 'base:tabla', cantidad: 2, pide: { 'noche:tronco': 1 } });
 
-    for (const { bloques } of [Corona, Voltaje, Vapor]) bloques(r);
+    for (const { bloques } of [Corona, Voltaje, Vapor, Raiz, Medianoche, Marea, Pliego]) bloques(r);
 
     const ciudad = { capitulo: 'Pueblos', cosido } as const;
     r.ficha(
       { ...ciudad, id: 'cosido:corona', nombre: 'Alta Corona', objeto: Corona.ESTANDARTE, detalle: 'Una muralla clara, casas de vigas a la vista y un castillo de cuatro torres. Se puede entrar a ver a la reina, y subir a la terraza.', pista: 'Está en el medio de La Corona, al sur de La Costura. Buscá los techos rojos' },
       { ...ciudad, id: 'cosido:voltaje', nombre: 'Ciudad Voltaje', objeto: Voltaje.CARTEL, detalle: 'Torres de chapa y vidrio con neón en cada piso. La gente es de metal, y muy educada.', pista: 'Está en el medio de Voltaje, al norte de La Costura. De noche se ve sola' },
       { ...ciudad, id: 'cosido:vapor', nombre: 'Última Parada', objeto: Vapor.CARTEL, detalle: 'Un pueblo de tablas y cobre alrededor de una locomotora que nunca llegó. Se puede subir a la cabina.', pista: 'Está en el medio de Cañón Rojo, al sudoeste. Seguí las chimeneas' },
+      { ...ciudad, id: 'cosido:raiz', nombre: 'Raíz Honda', objeto: Raiz.CRANEO, detalle: 'Chozas de caña al pie de una pirámide con musgo. En la plaza hay un costillar que se cruza por abajo.', pista: 'Está en algún claro de Selva Honda, al oeste. Buscá la pirámide' },
+      { ...ciudad, id: 'cosido:medianoche', nombre: 'Villa Vigilia', objeto: Medianoche.VITRAL, detalle: 'Caserones de techo negro y una mansión con un rosetón violeta. Adentro hay un piano.', pista: 'Está en algún llano de Noche Larga, al noroeste. Los vitrales alumbran desde lejos' },
+      { ...ciudad, id: 'cosido:marea', nombre: 'Puerto Sal', objeto: Marea.ANCLA, detalle: 'Barracas con un casco dado vuelta de techo, alrededor de un galeón varado. Se sube a la cubierta por adentro.', pista: 'Está en la arena del Mar de los Palmares, al sudeste. Buscá las velas' },
+      { ...ciudad, id: 'cosido:pliego', nombre: 'Borrador', objeto: Pliego.TINTERO, detalle: 'Una ciudad de papel con los filos en tinta. El castillo tiene dos lápices de torre y un libro de techo.', pista: 'Está en Tinta, al este. Es lo único con renglones' },
     );
 
     const fondo = 'base:pizarra';

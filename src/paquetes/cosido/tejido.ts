@@ -52,7 +52,7 @@ export function repartir({ islas, azar, semilla, biomas, datos }: ContextoGenera
     comarcas.push(...suyas);
   }
   // En el medio de cada dominio con ciudad no va nada más.
-  const solares = DOMINIOS.filter((d) => d.ciudad).map((d): Solar => { const [x, z] = tela.medio(d); return { dominio: d.id, x, y: LLANO, z }; }), libre = (c: Isla) => solares.every((s) => Math.hypot(s.x - c.x, s.z - c.z) > APARTE);
+  const solares = DOMINIOS.filter((d) => d.ciudad && !d.suelta).map((d): Solar => { const [x, z] = tela.medio(d); return { dominio: d.id, x, y: LLANO, z }; }), libre = (c: Isla) => solares.every((s) => Math.hypot(s.x - c.x, s.z - c.z) > APARTE);
   comarcas.splice(0, comarcas.length, ...comarcas.filter(libre));
   const deCostura = comarcas.filter((c) => c.bioma);
   const biomaEn = (x: number, z: number, { dominio, borde } = tela.en(x, z)): DefBioma | undefined => {
@@ -62,7 +62,7 @@ export function repartir({ islas, azar, semilla, biomas, datos }: ContextoGenera
     const a = x + (ruido(x * 0.07, z * 0.07, semilla + 61) - 0.5) * 16, b = z + (ruido(x * 0.07, z * 0.07, semilla + 62) - 0.5) * 16;
     if (dominio.id === 'costura') { let mejor = casa?.bioma, menos = Infinity; for (const c of deCostura) { const k = Math.hypot(c.x - a, c.z - b); if (k < menos) { menos = k; mejor = c.bioma; } } return mejor; }
     const [mx, mz] = tela.medio(dominio);
-    if (dominio.ciudad && Math.hypot(mx - a, mz - b) < SOLAR + 6) return de(dominio.bioma);
+    if (dominio.ciudad && !dominio.suelta && Math.hypot(mx - a, mz - b) < SOLAR + 6) return de(dominio.bioma);
     const r = retazos.find((q) => Math.hypot(q.x - mx, q.z - mz) < 70 && Math.hypot(q.x - a, q.z - b) < q.r);
     return r?.bioma ?? de(dominio.bioma) ?? de('bosque');
   };
@@ -130,28 +130,30 @@ export function coser(ctx: Pick<ContextoGeneracion, 'mundo' | 'num' | 'zona'>, x
   return [[x0, y0, z0], [x1, y1, z1]];
 }
 /** La puntada que pasa por encima: un arco de una orilla a la otra. */
-function arco({ mundo: m, num }: ContextoGeneracion, [x0, y0, z0]: readonly [number, number, number], [x1, y1, z1]: readonly [number, number, number], corre: number): void {
+function arco({ mundo: m, num }: ContextoGeneracion, [x0, y0, z0]: readonly [number, number, number], [x1, y1, z1]: readonly [number, number, number], corre: number, celdas: number[]): void {
   const hilo = num(HILO), l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l, nz = (x1 - x0) / l, alto = 6 + l * 0.35;
   for (let t = 0; t <= 1; t += 0.02) {
     const x = x0 + (x1 - x0) * t + nx * corre * (t * 2 - 1), z = z0 + (z1 - z0) * t + nz * corre * (t * 2 - 1), y = Math.round(y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * alto);
-    for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) for (let h = 0; h < 2; h++) if (!m.get(Math.round(x) + a, y + h, Math.round(z) + b)) m.poner(Math.round(x) + a, y + h, Math.round(z) + b, hilo);
+    for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) for (let h = 0; h < 2; h++) if (!m.get(Math.round(x) + a, y + h, Math.round(z) + b) && m.dentro(Math.round(x) + a, y + h, Math.round(z) + b)) { m.poner(Math.round(x) + a, y + h, Math.round(z) + b, hilo); celdas.push(m.indice(Math.round(x) + a, y + h, Math.round(z) + b)); }
   }
 }
 
 /** Une los dominios entre sí y la casa con La Costura. */
 export function puntadas(ctx: ContextoGeneracion): void {
-  const { datos, islas } = ctx, { tela } = datos.cosido as Cosido, hechas: { x: number; y: number; z: number }[] = [];
+  const { datos, islas } = ctx, { tela } = datos.cosido as Cosido, hechas: { x: number; y: number; z: number }[] = [], arcos: number[] = [];
   tela.costuras(PUNTADA).forEach(({ x, z, dx, dz }, i) => {
     if (tela.rasgones.some((r) => Math.hypot(r.x - x, r.z - z) < r.r + 5)) return;
     const p = coser(ctx, x, z, dx, dz, 9);
     if (!p) return;
     hechas.push({ x, y: Math.round((p[0][1] + p[1][1]) / 2), z });
-    if (i % CON_ARCO === 0) arco(ctx, ...p, 7);
+    if (i % CON_ARCO === 0) arco(ctx, ...p, 7, arcos);
   });
   const casa = islas.find((i) => i.tipo === 'central');
   if (casa) for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + 0.4, dx = Math.cos(a), dz = Math.sin(a), medio = (casa.r + tela.casa.r) / 2 + 1, p = coser(ctx, casa.x + dx * medio, casa.z + dz * medio, dx, dz, 16);
-    if (p) { hechas.push({ x: Math.round(casa.x + dx * medio), y: p[0][1], z: Math.round(casa.z + dz * medio) }); arco(ctx, ...p, 5); }
+    if (p) { hechas.push({ x: Math.round(casa.x + dx * medio), y: p[0][1], z: Math.round(casa.z + dz * medio) }); arco(ctx, ...p, 5, arcos); }
   }
   datos.puntadas = hechas;
+  // Los del cielo se pueden soltar al final (ver `costurera/arcos.ts`).
+  datos.arcos = arcos;
 }

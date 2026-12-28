@@ -43,6 +43,8 @@ export interface Rol {
   id: string;
   /** Cómo se presenta su oficio. */
   oficio: string;
+  /** Quien se llama siempre igual, en cualquier partida. */
+  nombre?: string;
   /** El lugar donde trabaja, de los que marcan los planos. Si ese edificio no entró, esta persona no está. */
   puesto?: string;
   /** Lugares por los que pasea. */
@@ -74,6 +76,8 @@ export interface Amurallada {
   id: string;
   /** El bioma del que toma el suelo, cuando no nace de una isla sino en un lugar reservado. */
   bioma?: string;
+  /** Los árboles de esas tierras, para no dejar copas en el aire. */
+  arboles?: { tronco: string; hojas: string };
   /** En vez de muralla con torres y pasarela, una cerca baja. */
   cerca?: true;
   paleta: Paleta;

@@ -24,6 +24,10 @@ import { CEREZOS } from './cerezos';
 import * as Z from './cerezos/bloques';
 import * as Nombre from './cerezos/historia';
 import { CORONA } from './corona';
+import { MAREA } from './marea';
+import { MEDIANOCHE } from './medianoche';
+import { PLIEGO } from './pliego';
+import { RAIZ } from './raiz';
 import { VAPOR } from './vapor';
 import { VOLTAJE } from './voltaje';
 import { VOLCAN } from './volcan';
@@ -33,7 +37,7 @@ import { chico, llaves as dibujoLlaves, luzLlaves, luzMesa, mesa } from './vispe
 import { LLAVES, MESA, nuevo as sinPedazos, Vispera, type Guardado as Carta } from './vispera/historia';
 import { ORDEN } from './vispera/textos';
 
-export const CULTURAS: Record<string, Cultura> = { escarcha: ESCARCHA, bosque: BOSQUE, hongos: HONGOS, prisma: PRISMA, volcan: VOLCAN, cerezos: CEREZOS, corona: CORONA, voltaje: VOLTAJE, vapor: VAPOR };
+export const CULTURAS: Record<string, Cultura> = { escarcha: ESCARCHA, bosque: BOSQUE, hongos: HONGOS, prisma: PRISMA, volcan: VOLCAN, cerezos: CEREZOS, corona: CORONA, voltaje: VOLTAJE, vapor: VAPOR, raiz: RAIZ, medianoche: MEDIANOCHE, marea: MAREA, pliego: PLIEGO };
 /** Las ciudades que ya terminaron su historia, en cualquier archipiélago. */
 export const contadas: { lista: () => readonly string[] } = { lista: () => [] };
 /** Lo que otro paquete le hace decir a la gente de una ciudad sin historia propia. */

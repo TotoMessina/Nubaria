@@ -42,7 +42,7 @@ function buscar<T>(x: number, z: number, de: number, hasta: number, cada: number
 
 type Pone = (a: number, h: number, b: number, id: string) => void;
 const esquinas = [[-3, -3], [3, -3], [-3, 3], [3, 3]] as const, borde = (a: number, b: number) => Math.max(Math.abs(a), Math.abs(b));
-/** Cómo es cada sede. `h` 0 es el piso; el señor se para en (0, 1, −1) y mira hacia +b. */
+/** Cómo es cada sede, para quien no tiene ciudad o no le entró. `h` 0 es el piso; el señor se para en (0, 1, −1) y mira hacia +b. */
 const SEDES: Partial<Record<Cual, { usa: readonly string[]; piso(a: number, b: number): string; hacer(p: Pone): void }>> = {
   // Un toldo de retazos sobre una mesa larga.
   costura: {
@@ -125,7 +125,7 @@ export function trazar(ctx: ContextoGeneracion): void {
   const lejos = (l: readonly Readonly<Vec3>[], x: number, z: number, d: number) => l.every((p) => Math.hypot(p[0] - x, p[2] - z) > d), suelo = (id: string) => { const b = biomas.find((q) => q.id === id); return b ? [num(b.suelo.cima), num(b.suelo.relleno)] : []; };
   for (const d of DOMINIOS) {
     const s = SEDES[d.id];
-    if (!s) continue;
+    if (!s || ciudades.some((q) => q.cultura === d.ciudad)) continue;
     const suelos = new Set([d.bioma, ...d.otros].flatMap(suelo)), [mx, mz] = c.tela.medio(d);
     const va = (desnivel: number) => buscar(mx, mz, d.id === 'costura' ? casa.r + 14 : 0, LEJOS, 4, (x, z) => {
       const p = c.tela.en(x, z);

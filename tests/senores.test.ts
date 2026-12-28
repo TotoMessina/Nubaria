@@ -6,6 +6,9 @@ import type { Mundo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import type { Dialogo, Golpeable, Interactuable, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
+import { CULTURAS, habla } from '../src/paquetes/ciudades';
+import type { Ciudad } from '../src/paquetes/ciudades/tipos';
+import type { Habitante } from '../src/paquetes/ciudades/vida';
 import { type Cual, DOMINIOS } from '../src/paquetes/cosido/dominios';
 import { type Cosido, HILO } from '../src/paquetes/cosido/tejido';
 import { precioDe } from '../src/paquetes/fama/reglas';
@@ -18,10 +21,15 @@ import { abrirPaso, amanecer, amigoDe, BIENVENIDO, CONFIANZA, DONES, type Guarda
 import { genteDe } from '../src/paquetes/senores/ropa';
 import { VOCES } from '../src/paquetes/senores/textos';
 import type { Trazado } from '../src/paquetes/senores/trazado';
+import { claveDe, type Poblado } from '../src/paquetes/vecindad/trazado';
 
 const r = crearRegistro(paquetes);
 let m: Mundo, datos: Record<string, unknown>;
 beforeAll(() => { ({ mundo: m, datos } = generar(r, 7, 'cosido')); }, 270_000);
+
+/** La ciudad de un dominio, si tiene, y dónde está su señor. */
+const ciudadDe = (d: Cual) => { const id = DOMINIOS.find((x) => x.id === d)!.ciudad; return id ? (datos.ciudades as Ciudad[]).find((c) => c.cultura === id) : undefined; };
+const lugarDe = (d: Cual): Vec3 => { const c = ciudadDe(d); return c ? c.lugares[CULTURAS[c.cultura]!.roles.find((x) => x.id === 'custodia')!.puesto!]![0]! : (datos.senores as Trazado).sedes[d]!; };
 
 describe('alianzas y rivales', () => {
   it('cada uno tiene un amigo y un rival, y el rival de mi amigo es amigo de mi rival', () => {
@@ -107,6 +115,15 @@ describe('los señores', () => {
       expect(alcanzar(m, pie!, 6000).lugares.some((q) => Math.hypot(q[0] - p[0], q[2] - p[2]) > 16), d).toBe(true);
     }
   });
+  it('quien tiene ciudad vive ahí con el nombre de siempre, y no queda ninguna sede vacía', () => {
+    for (const { id, ciudad } of DOMINIOS) if (ciudad && VOCES[id].nombre) expect(CULTURAS[ciudad]!.roles.find((x) => x.id === 'custodia')!.nombre, id).toBe(VOCES[id].nombre);
+  });
+  it('en una partida de antes donde la ciudad no entró, el señor está igual, y se le puede hablar', () => {
+    const c = ciudadDe('selva')!, p = partida({}, [], { vecindad: (datos.vecindad as Poblado[]).filter((t) => claveDe(t) !== c.clave) }), [x, , z] = c.centro;
+    p.j.jugador.pos = [x + 0.5, m.cima(x, z) + 1, z + 3]; p.pasar(0.1);
+    const q = [...p.j.interactuables].find((i) => i.nombre === VOCES.selva.nombre)!;
+    q.alUsar(p.juego); expect(p.g().conocidos).toEqual(['selva']);
+  });
   it('su gente se dibuja sin errores', () => {
     for (const d of TODOS) { const g = genteDe(d); if (g) for (const rol of g.roles) { let n = 0; new Persona(g.aspecto(rol, 77)).objeto.traverse((o) => { const p = (o as unknown as { geometry?: { getAttribute(k: string): { array: ArrayLike<number> } } }).geometry?.getAttribute('position'); if (p) { n += p.array.length; expect(Array.from(p.array).every(Number.isFinite), `${d} ${rol.id}`).toBe(true); } }); expect(n).toBeGreaterThan(1000); } }
   });
@@ -125,12 +142,12 @@ describe('los señores', () => {
 });
 
 /** Una partida de mentira, parada donde se le diga. */
-const partida = (g: Partial<Guardado> | null = {}, prendidos: number[] = []) => {
+const partida = (g: Partial<Guardado> | null = {}, prendidos: number[] = [], cambia: Record<string, unknown> = {}) => {
   let d: Dialogo | null = null, guardado = 0;
   const bolsa: Record<string, number> = { 'base:moneda': 200 }, dicho: string[] = [], faros = datos.faros as Vec3[], on = new Set(prendidos), s = r.sistemas.find((q) => q.id === 'senores')!;
   const jugador = { pos: [0, 0, 0] as Vec3, vel: [0, 0, 0] as Vec3, yaw: 0, enSuelo: true, montura: null as unknown, liberar() {}, dotes: new Dotes(), get ojos(): Vec3 { return [this.pos[0], this.pos[1] + 1.55, this.pos[2]]; } };
   const j = {
-    registro: r, mundo: m, datos: { ...datos } as Record<string, unknown>, dimension: null, forma: 'cosido', hora: 0.1, esNoche: false, creativo: false, soloCubre: false, estado: 'juego', interactuables: new Set<Interactuable>(), golpeables: new Set<Golpeable>(), jugador, dotes: jugador.dotes,
+    registro: r, mundo: m, datos: { ...datos, ...cambia } as Record<string, unknown>, dimension: null, forma: 'cosido', hora: 0.1, esNoche: false, creativo: false, soloCubre: false, estado: 'juego', interactuables: new Set<Interactuable>(), golpeables: new Set<Golpeable>(), jugador, dotes: jugador.dotes,
     esBloque: (p: Vec3, id: string) => id === 'faros:encendido' && faros.some((f, i) => on.has(i) && f.join() === p.join()),
     inventario: { cuentaDe: (id: string) => bolsa[id] ?? 0, gastar: (n: number, k = 1) => { const { id } = r.def(n); if ((bolsa[id] ?? 0) < k) return false; bolsa[id]! -= k; return true; }, sumar: (n: number, k: number) => { const { id } = r.def(n); bolsa[id] = (bolsa[id] ?? 0) + k; } },
     hablar: (x: Dialogo) => { d = x; }, avisar: (x: string) => { dicho.push(x); }, guardar() { guardado++; }, eventos: { emitir() {}, on() {} }, render: { objetos: { add() {}, remove() {} }, particulas: { estallar() {} } },
@@ -141,7 +158,12 @@ const partida = (g: Partial<Guardado> | null = {}, prendidos: number[] = []) => 
   return {
     j, juego, bolsa, dicho, on, g: () => s.guardar!(juego) as Guardado, d: () => d!, guardado: () => guardado,
     pasar: (seg: number, dt = 0.05) => { for (let t = 0; t < seg; t += dt) s.actualizar!(juego, dt); },
-    ir(c: Cual) { const [x, y, z] = (datos.senores as Trazado).sedes[c]!; jugador.pos = [x + 0.5, y, z + 3]; s.actualizar!(juego, 0.05); const q = [...j.interactuables].find((i) => i.nombre === VOCES[c].nombre)!; q.alUsar(juego); },
+    ir(c: Cual) {
+      const [x, y, z] = lugarDe(c), ciudad = ciudadDe(c); jugador.pos = [x + 0.5, y, z + 3]; s.actualizar!(juego, 0.05);
+      // En una ciudad se lo encuentra como a cualquier habitante.
+      if (ciudad) { habla.de!(juego, ciudad.cultura, { rol: { id: 'custodia' }, nombre: VOCES[c].nombre } as Habitante).opciones![0]!.accion!(); return; }
+      const q = [...j.interactuables].find((i) => i.nombre === VOCES[c].nombre)!; q.alUsar(juego);
+    },
     elegir: (t: string) => { const o = d!.opciones.find((x) => x.texto.startsWith(t)); if (!o || o.apagada) return false; o.accion?.(); return true; },
   };
 };
@@ -199,12 +221,12 @@ describe('en una partida', () => {
     p.ir('tinta'); expect(p.elegir('Contarle')).toBe(true); expect(p.g().puntos.tinta).toBe(14);
   });
   it('las tiendas del dominio cobran según cómo te ven', () => {
-    const p = partida({ puntos: { ...nuevo().puntos, noche: -80 }, pactos: ['selva'] }), s = (datos.senores as Trazado).sedes;
-    p.j.jugador.pos = [...s.noche!]; expect(precioDe(p.juego, 100)).toBe(120); expect(senoresDe(p.juego)!.nivel('noche')).toBe(-2);
-    p.j.jugador.pos = [...s.selva!]; expect(precioDe(p.juego, 100)).toBe(90);
+    const p = partida({ puntos: { ...nuevo().puntos, noche: -80 }, pactos: ['selva'] });
+    p.j.jugador.pos = [...lugarDe('noche')]; expect(precioDe(p.juego, 100)).toBe(120); expect(senoresDe(p.juego)!.nivel('noche')).toBe(-2);
+    p.j.jugador.pos = [...lugarDe('selva')]; expect(precioDe(p.juego, 100)).toBe(90);
   });
   it('donde te tienen en la lista negra sale una patrulla por día, que cobra un peaje y no lastima', () => {
-    const p = partida({ puntos: { ...nuevo().puntos, tinta: -80 } }), [x, y, z] = (datos.senores as Trazado).sedes.tinta!;
+    const p = partida({ puntos: { ...nuevo().puntos, tinta: -80 } }), [x, y, z] = lugarDe('tinta');
     p.j.jugador.pos = [x + 0.5, y, z + 4.5];
     p.pasar(60, 0.1);
     expect(p.g().salieron).toEqual(['tinta']);

@@ -43,7 +43,7 @@ export const PRECIOS: Record<string, readonly [lote: number, soles: number]> = {
   'base:tronco': [3, 1], 'base:tabla': [3, 1], 'base:pizarra': [3, 1], 'base:arcilla': [3, 1], 'base:ladrillo': [2, 1], 'base:nubita': [1, 1], 'base:esquirla': [1, 40], 'base:lampara': [1, 2],
   'jardin:baya': [1, 1], 'jardin:nabo': [1, 1], 'jardin:soplo': [1, 1], 'jardin:compota': [1, 4], 'jardin:trigo': [2, 1], 'jardin:papa': [1, 1], 'cocina:pan': [1, 3], 'fauna:huevo': [1, 1], 'fauna:tortilla': [1, 4],
   'pesca:brumina': [1, 2], 'pesca:farolito': [1, 3], 'pesca:guiso': [1, 5], 'pesca:manta': [1, 6], 'pesca:cometa': [1, 10], 'pesca:luna': [1, 15],
-  'prisma:cristal': [1, 2], 'voltaje:neon': [1, 2], 'voltaje:cristal': [1, 2], 'canon:terracota': [4, 1], 'escarcha:hielo': [2, 1], 'hongos:espora': [1, 2], 'cuevas:cristal': [1, 2],
+  'prisma:cristal': [1, 2], 'voltaje:neon': [1, 2], 'voltaje:cristal': [1, 2], 'canon:terracota': [4, 1], 'selva:tronco': [3, 1], 'noche:tronco': [3, 1], 'palmares:tronco': [3, 1], 'palmares:coral': [2, 1], 'confines:hueso': [2, 1], 'tinta:papel': [4, 1], 'tinta:negra': [3, 1], 'escarcha:hielo': [2, 1], 'hongos:espora': [1, 2], 'cuevas:cristal': [1, 2],
   'jardin:frutilla': [1, 2], 'jardin:tomate': [1, 2], 'jardin:maiz': [1, 2], 'jardin:calabaza': [1, 3], 'jardin:sandia': [1, 5], 'granja:leche': [1, 2], 'granja:queso': [1, 5], 'granja:lana-gris': [1, 1], 'granja:lana-marron': [1, 1], 'granja:lana-negra': [1, 1], 'granja:lana-rosa': [1, 6],
   'maquinas:carbon': [2, 1], 'maquinas:lingote-hierro': [1, 3], 'maquinas:lingote-cobre': [1, 3], 'maquinas:chapa': [1, 4],
   'molienda:harina': [2, 1], 'molienda:hierro-lavado': [1, 1], 'molienda:cobre-lavado': [1, 1], 'corral:miel': [1, 2],

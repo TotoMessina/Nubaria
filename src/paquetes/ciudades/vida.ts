@@ -47,7 +47,7 @@ export class Vida {
       if (i >= MAXIMO || (rol.puesto && !puesto) || (!rol.vela && !camas.length)) continue;
       // La cama más cercana a donde trabaja.
       const de = puesto ?? ciudad.centro, metros = (c: Vec3) => Math.hypot(c[0] - de[0], c[2] - de[2]), cama = rol.vela ? null : camas.splice(camas.reduce((m, c, k) => (metros(c) < metros(camas[m]!) ? k : m), 0), 1)[0]!;
-      const cara = Math.floor(azar() * 1e6), lista = rol.ella ? 'ella' : 'el', nombre = cultura.nombres[lista][(desde + van[lista]++) % cultura.nombres[lista].length]!, pos = this.junto(j, puesto ?? this.lugar(rol, i) ?? ciudad.centro);
+      const cara = Math.floor(azar() * 1e6), lista = rol.ella ? 'ella' : 'el', nombre = rol.nombre ?? cultura.nombres[lista][(desde + van[lista]++) % cultura.nombres[lista].length]!, pos = this.junto(j, puesto ?? this.lugar(rol, i) ?? ciudad.centro);
       const datos: Datos = alDia({ id: 9500 + orden * 20 + i, nombre, oficio: 'huerta', semilla: cara, cama, pos, sinCasa: 0, regalo: false, puesto, ...(rol.nino ? { edad: 1 } : {}) });
       const h: Habitante = { rol, nombre, p: new Poblador(datos), figura: null, cara, cama };
       this.gente.push(h);

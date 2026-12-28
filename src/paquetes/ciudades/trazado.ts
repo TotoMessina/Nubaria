@@ -308,7 +308,7 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
     o.terreno(x, y, z, tapa);
     for (let k = y + 1; k <= Math.max(y, h) + DESPEJA; k++) o.terreno(x, k, z, 0);
   };
-  const hojas = new Set(['base:fronda', 'hongos:sombrero', 'hongos:laminilla', 'cerezos:flores'].filter((id) => ctxExiste(ctx, id)).map(num)), madera = new Set(['base:tronco', 'hongos:tallo'].filter((id) => ctxExiste(ctx, id)).map(num));
+  const hojas = new Set(['base:fronda', 'hongos:sombrero', 'hongos:laminilla', 'cerezos:flores', ...(cultura.arboles ? [cultura.arboles.hojas] : [])].filter((id) => ctxExiste(ctx, id)).map(num)), madera = new Set(['base:tronco', 'hongos:tallo', ...(cultura.arboles ? [cultura.arboles.tronco] : [])].filter((id) => ctxExiste(ctx, id)).map(num));
   const troncos: [number, number][] = [], copas: Vec3[] = [];
   cadaUna((dx, dz) => { if (es(dx, dz) || !m.dentro(X + dx, 0, Z + dz)) return; for (let y = h - 8; y < h + DESPEJA; y++) { const b = m.get(X + dx, y, Z + dz); if (madera.has(b)) troncos.push([dx, dz]); else if (hojas.has(b)) copas.push([dx, y, dz]); } });
   for (const [x, z] of cola) alisar(x, z, T[en(x, z)]!, arriba);

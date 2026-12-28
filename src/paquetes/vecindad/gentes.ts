@@ -59,4 +59,24 @@ export const GENTES: Record<string, Gente> = {
     da: ['maquinas:lingote-cobre', 'canon:terracota', 'maquinas:carbon', 'maquinas:lingote-hierro'], quiere: ['escarcha:hielo', 'jardin:compota', 'base:nubita', 'base:tronco', 'jardin:baya', 'pesca:guiso'],
     dice: ['Acá no hay apuro. El tren tampoco lo tuvo.', 'Si ves una nube blanca, es una caldera. Si ves una negra, corré.', 'Sombra gratis. Agua, a voluntad.'],
   },
+  raiz: {
+    aparte: true, nombres: ['Raíz Honda'], arte: 'selva:craneo',
+    da: ['selva:tronco', 'jardin:baya', 'jardin:soplo', 'confines:hueso'], quiere: ['base:lampara', 'maquinas:lingote-cobre', 'cocina:pan', 'base:nubita', 'base:ladrillo', 'corral:miel'],
+    dice: ['Hablá bajo. No es por respeto: es por los grandes.', 'La escalera ya estaba cuando llegamos. La subimos igual.', 'Acá todo crece. Hasta lo que uno no quiere.'],
+  },
+  medianoche: {
+    aparte: true, nombres: ['Villa Vigilia'], arte: 'noche:lapida',
+    da: ['noche:tronco', 'base:lampara', 'jardin:nabo', 'maquinas:carbon'], quiere: ['corral:miel', 'jardin:frutilla', 'prisma:cristal', 'base:nubita', 'jardin:compota', 'horizonte:oro'],
+    dice: ['Buenas noches. Es el único saludo que tenemos.', 'Pasá, pasá. Tenemos todo el tiempo del mundo.', 'Los vitrales no se apagan. A veces guiñan.'],
+  },
+  marea: {
+    aparte: true, nombres: ['Puerto Sal'], arte: 'palmares:ancla',
+    da: ['pesca:brumina', 'palmares:tronco', 'palmares:coral', 'jardin:sandia'], quiere: ['base:tabla', 'jardin:papa', 'jardin:compota', 'maquinas:lingote-hierro', 'cocina:pan', 'horizonte:oro'],
+    dice: ['¿Puerto? Sí. ¿Barcos? Uno. ¿Flota? No.', 'Acá la hora se mide en siestas.', 'Si encontrás una botella con un mensaje, es mío. Contestame.'],
+  },
+  pliego: {
+    aparte: true, nombres: ['Borrador'], arte: 'tinta:tintero',
+    da: ['tinta:papel', 'tinta:negra', 'base:lampara'], quiere: ['jardin:baya', 'jardin:frutilla', 'prisma:cristal', 'maquinas:carbon', 'jardin:soplo', 'corral:miel'],
+    dice: ['Traés colores puestos. Qué lujo.', 'No llueve hace mucho. Tocamos madera. Bueno, papel.', 'Si algo no te gusta, decilo. Se borra.'],
+  },
 };

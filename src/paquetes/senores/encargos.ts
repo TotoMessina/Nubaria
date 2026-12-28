@@ -3,7 +3,7 @@ import type { Vec3 } from '../../motor/tipos';
 import type { Cual } from '../cosido/dominios';
 import type { Cosido } from '../cosido/tejido';
 import { celdaDe } from '../pueblo/caminos';
-import { amigoDe, enFrase, type Encargo, type Guardado, rivalDe, TODOS } from './reglas';
+import { amigoDe, conDe, enFrase, type Encargo, type Guardado, rivalDe, TODOS } from './reglas';
 import { VOCES } from './textos';
 
 /** Monedas por llevar una carta y por atar un pendón: se cruza medio mundo. */
@@ -35,4 +35,4 @@ export function armar(g: Guardado, d: Cual, m: Mundo, c: Cosido, puntadas: reado
   const x = de(VOCES[d].pide.filter(([id]) => existe(id)));
   return x ? { de: d, clase: 'traer', pide: { id: x[0], cantidad: x[1] }, paga: x[2] } : null;
 }
-export const tituloDe = (e: Encargo): string => (e.clase === 'traer' ? `Provisiones para ${enFrase(e.de)}` : e.clase === 'carta' ? `Una carta para ${enFrase(e.a!)}` : `Un pendón en la costura de ${enFrase(e.a!)}`);
+export const tituloDe = (e: Encargo): string => (e.clase === 'traer' ? `Provisiones para ${enFrase(e.de)}` : e.clase === 'carta' ? `Una carta para ${enFrase(e.a!)}` : `Un pendón en la costura ${conDe(e.a!)}`);

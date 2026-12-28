@@ -8,6 +8,7 @@ import { paquetes } from '../src/paquetes';
 import { CULTURAS } from '../src/paquetes/ciudades';
 import type { Ciudad } from '../src/paquetes/ciudades/tipos';
 import { Vida } from '../src/paquetes/ciudades/vida';
+import type { Maravilla } from '../src/paquetes/confines/maravillas';
 import { DOMINIOS } from '../src/paquetes/cosido/dominios';
 import type { Cosido } from '../src/paquetes/cosido/tejido';
 import { Persona } from '../src/paquetes/habitantes/persona';
@@ -36,6 +37,13 @@ describe('las ciudades de los dominios', () => {
       expect((datos.vecindad as Poblado[]).filter((t) => claveDe(t) === c.clave && t.bioma === c.cultura)).toHaveLength(1);
       expect(c.edificios.length).toBeGreaterThanOrEqual(10);
       expect(c.camas.length).toBeGreaterThanOrEqual(10);
+    }
+  });
+  it('las que buscan lugar no tapan una maravilla, un faro ni otro pueblo', () => {
+    const cosas = [...(datos.maravillas as Maravilla[]).map((q) => [q.centro, q.radio] as const), ...(datos.faros as Vec3[]).map((p) => [p, 8] as const)];
+    for (const c of ciudades) if (con.find((d) => d.ciudad === c.cultura)!.suelta) {
+      for (const [i] of c.obra) { const [x, , z] = m.posicion(i); for (const [p, r] of cosas) if (Math.hypot(p[0] - x, p[2] - z) < r) expect.fail(`${c.cultura} pisa ${p}`); }
+      for (const t of datos.vecindad as Poblado[]) if (claveDe(t) !== c.clave) expect(Math.hypot(t.centro[0] - c.centro[0], t.centro[2] - c.centro[2]), c.cultura).toBeGreaterThan(60);
     }
   });
   it('se llega caminando a cada cama, a cada puesto y a lo alto del edificio principal', () => {
@@ -76,7 +84,7 @@ describe('su gente', () => {
   });
   it('en los archipiélagos no se las nombra, ni a los señores', () => {
     const de = (cosido: boolean) => fichasDe(registro, cosido).filter((f) => f.cosido).length;
-    expect([de(false), de(true)]).toEqual([0, 4]);
+    expect([de(false), de(true)]).toEqual([0, 10]);
   });
 });
 

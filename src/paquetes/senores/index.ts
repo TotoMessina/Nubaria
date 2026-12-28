@@ -8,11 +8,13 @@ import { type Cual, DOMINIOS } from '../cosido/dominios';
 import { type Cosido, HILO } from '../cosido/tejido';
 import { Guardia } from '../guardias/guardia';
 import { ademas, rehacer } from '../habilidades/ramas';
+import { fronterasDe } from '../fronteras/reglas';
 import type { PuenteMapa } from '../mapa';
 import { Parada } from '../trabajos/dibujo';
+import { claveDe, type Poblado } from '../vecindad/trazado';
 import { Arco } from './dibujo';
 import { armar, MOLESTA, RECIBE, tituloDe, VALE } from './encargos';
-import { abrirPaso, amanecer, amigoDe, colorDe, comoDe, conDe, DEJAR, DONES, enFrase, FARO, hayTregua, jurar, leer, mover, nivelDe, nombreDe, nuevo, PACES, pacesDe, pactarTregua, precioCon, pueden, RIVALIDADES, rivalDe, romper, siguiente, TODOS, TRAE, TRAICION, TRAIDO, trabaDe, TREGUA, type SenoresVivos } from './reglas';
+import { aDe, abrirPaso, amanecer, amigoDe, charlas, colorDe, comoDe, conDe, DEJAR, DONES, enFrase, FARO, hayTregua, jurar, leer, mover, nivelDe, nombreDe, nuevo, PACES, pacesDe, pactarTregua, precioCon, pueden, RIVALIDADES, rivalDe, romper, siguiente, TODOS, TRAE, TRAICION, TRAIDO, trabaDe, TREGUA, type SenoresVivos } from './reglas';
 import { genteDe } from './ropa';
 import { VOCES } from './textos';
 import { trazar, type Trazado, USA } from './trazado';
@@ -36,8 +38,13 @@ export default {
     let arcos: { d: Cual; en: 'casa' | 'faro'; arco: Arco; a: Vec3; charla: Interactuable }[] = [];
     const cosido = (j: Juego) => (j.dimension ? undefined : (j.datos.cosido as Cosido | undefined)), trazado = (j: Juego): Trazado => (j.datos.senores as Trazado | undefined) ?? { sedes: {}, pasos: [] };
     const ciudadDe = (j: Juego, d: Cual): Ciudad | undefined => { const id = DOMINIOS.find((x) => x.id === d)!.ciudad; return id ? ((j.datos.ciudades as Ciudad[] | undefined) ?? []).find((c) => c.cultura === id) : undefined; };
+    /** En una partida de antes, donde ya se había construido no hay ciudad: queda sólo quien manda. */
+    const falta = (j: Juego, c: Ciudad): boolean => !((j.datos.vecindad as Poblado[] | undefined) ?? []).some((t) => claveDe(t) === c.clave);
+    const enPie = (j: Juego, [x, , z]: Vec3): Vec3 => [x, j.mundo.cima(x, z) + 1, z];
+    /** Quienes no viven en una ciudad: hay que dibujarlos acá. */
+    const solos = (j: Juego): [Cual, Vec3][] => [...(Object.entries(trazado(j).sedes) as [Cual, Vec3][]), ...TODOS.flatMap((d): [Cual, Vec3][] => { const c = genteDe(d) && ciudadDe(j, d); return c && falta(j, c) ? [[d, enPie(j, c.centro)]] : []; })];
     /** Dónde está cada señor, o null si en este mundo no entró. */
-    const sitio = (j: Juego, d: Cual): Vec3 | null => { const c = ciudadDe(j, d); return c ? (Object.entries(c.lugares).find(([k]) => k === CULTURAS[c.cultura]!.roles.find((x) => x.id === 'custodia')?.puesto)?.[1][0] ?? c.centro) : trazado(j).sedes[d] ?? null; };
+    const sitio = (j: Juego, d: Cual): Vec3 | null => { const c = ciudadDe(j, d); return c ? (falta(j, c) ? enPie(j, c.centro) : Object.entries(c.lugares).find(([k]) => k === CULTURAS[c.cultura]!.roles.find((x) => x.id === 'custodia')?.puesto)?.[1][0] ?? c.centro) : trazado(j).sedes[d] ?? null; };
     const quien = (d: Cual): string => VOCES[d].nombre ?? VOCES[d].titulo.replace(/^./, (l) => l.toUpperCase());
     const listo = (j: Juego): void => { j.eventos.emitir('contadores', undefined); j.guardar(); };
 
@@ -95,7 +102,7 @@ export default {
       const e = c && armar(g, d, j.mundo, c, (j.datos.puntadas as { x: number; y: number; z: number }[] | undefined) ?? [], (x) => !!sitio(j, x), (id) => r.existe(id), Math.random);
       if (!e) return no('«Hoy no se me ocurre nada. Disfrutalo.»');
       const que = e.pide ? `${e.pide.cantidad} de ${r.def(r.num(e.pide.id)).nombre.toLowerCase()}` : '', rival = rivalDe(d), queda = !!rival && !hayTregua(g, d);
-      decir(j, d, nombre, [`«${v[e.clase === 'traer' ? 'trae' : e.clase]}»`, `${tituloDe(e)}.${que ? ` Hacen falta ${que}.` : ''} Paga ${monedas(e.paga)}.`, queda ? `Cumplir le va a molestar a ${enFrase(rival)}.` : ''], [{ texto: 'Ahora no', accion: volver }, { texto: 'Me ocupo', accion: () => {
+      decir(j, d, nombre, [`«${v[e.clase === 'traer' ? 'trae' : e.clase]}»`, `${tituloDe(e)}.${que ? ` Hacen falta ${que}.` : ''} Paga ${monedas(e.paga)}.`, queda ? `Cumplir le va a molestar ${aDe(rival)}.` : ''], [{ texto: 'Ahora no', accion: volver }, { texto: 'Me ocupo', accion: () => {
         g.encargo = e; g.pidieron.push(d);
         acorde(523, 784); marcar(j); seguir(j); listo(j);
       } }]);
@@ -137,7 +144,7 @@ export default {
           acorde(784, 988); listo(j);
           decir(j, d, nombre, [`«${v.tributo}»`, `Te da ${l.map(([id, k]) => `${k} de ${r.def(r.num(id)).nombre.toLowerCase()}`).join(' y ')}.`], [{ texto: 'Gracias', accion: volver }]);
         } }] : []),
-        ...(rival && n !== 3 && n >= 0 ? [{ texto: 'Jurar una alianza', ...(traba ? { apagada: traba } : {}), accion: () => decir(j, d, nombre, [`Una alianza da el don de ${enFrase(d)}: ${regalo!.que}. También un tributo por día y sus mejores precios.`, tregua ? 'Con la tregua, a su rival no le importa.' : `Mientras dure, no se puede jurar con ${enFrase(rival)}, y no le va a gustar.`, 'Si después la rompés, te cierran la puerta.'], [{ texto: 'Lo pienso', accion: volver }, { texto: 'Juro', accion: () => {
+        ...(rival && n !== 3 && n >= 0 ? [{ texto: 'Jurar una alianza', ...(traba ? { apagada: traba } : {}), accion: () => decir(j, d, nombre, [`Una alianza da el don ${conDe(d)}: ${regalo!.que}. También un tributo por día y sus mejores precios.`, tregua ? 'Con la tregua, a su rival no le importa.' : `Mientras dure, no se puede jurar con ${enFrase(rival)}, y no le va a gustar.`, 'Si después la rompés, te cierran la puerta.'], [{ texto: 'Lo pienso', accion: volver }, { texto: 'Juro', accion: () => {
           let va = false;
           mirando(j, () => { va = jurar(g, d); });
           if (!va) return volver();
@@ -147,7 +154,7 @@ export default {
           listo(j);
           decir(j, d, nombre, [`«${v.jura}»`, `Tenés el don ${regalo!.nombre}: ${regalo!.que}.`], [{ texto: 'Que así sea' }]);
         } }]) }] : []),
-        ...(d === 'costura' ? RIVALIDADES.filter((p) => pueden(g, p)).map((p) => ({ texto: `Sentar a la mesa a ${enFrase(p.a)} y ${enFrase(p.b)}`, ...(oro < TREGUA ? { apagada: `La cena cuesta ${monedas(TREGUA)}, y tenés ${oro}` } : {}), accion: () => decir(j, d, nombre, [`«Los dos te abren la puerta. Eso no pasa seguido. Pongo la mesa, vos ponés ${monedas(TREGUA)}, y que nadie elija la silla.»`, 'Con una tregua, ayudar a uno ya no enoja al otro, y podés jurar con los dos.'], [{ texto: 'Todavía no', accion: volver }, { texto: `Pagar la cena (${monedas(TREGUA)})`, accion: () => {
+        ...(d === 'costura' ? RIVALIDADES.filter((p) => pueden(g, p)).map((p) => ({ texto: `Sentar a la mesa ${aDe(p.a)} y ${enFrase(p.b)}`, ...(oro < TREGUA ? { apagada: `La cena cuesta ${monedas(TREGUA)}, y tenés ${oro}` } : {}), accion: () => decir(j, d, nombre, [`«Los dos te abren la puerta. Eso no pasa seguido. Pongo la mesa, vos ponés ${monedas(TREGUA)}, y que nadie elija la silla.»`, 'Con una tregua, ayudar a uno ya no enoja al otro, y podés jurar con los dos.'], [{ texto: 'Todavía no', accion: volver }, { texto: `Pagar la cena (${monedas(TREGUA)})`, accion: () => {
           if (!pueden(g, p) || !j.inventario.gastar(r.num(MONEDA), TREGUA)) return;
           mirando(j, () => pactarTregua(g, p));
           acorde(392, 494, 587, 784, 988); j.eventos.emitir('experiencia', { puntos: 60 }); listo(j);
@@ -156,6 +163,7 @@ export default {
         ...(n < 0 ? [{ texto: `Hacer las paces (${monedas(cuesta)})`, ...(oro < cuesta ? { apagada: `Te faltan ${monedas(cuesta - oro)}` } : {}), accion: () => { if (nivelDe(g, d) >= 0 || !j.inventario.gastar(r.num(MONEDA), cuesta)) return; mirando(j, () => mover(g, d, PACES - g.puntos[d], false)); listo(j); volver(); } }] : []),
         ...(e?.de === d ? [{ texto: 'No voy a poder con lo que me pediste', accion: () => { g.encargo = null; marcar(j); mirando(j, () => mover(g, d, DEJAR, false)); listo(j); volver(); } }] : []),
         ...(n === 3 ? [{ texto: 'Romper la alianza', accion: () => decir(j, d, nombre, ['¿Romper la alianza? Perdés su don y su confianza, y su amigo también se entera.'], [{ texto: 'No, sigue en pie', accion: volver }, { texto: 'Romperla', accion: () => { mirando(j, () => romper(g, d)); acorde(330, 262, 196); listo(j); decir(j, d, nombre, [`«${v.rompe}»`], [{ texto: 'Irme' }]); } }]) }] : []),
+        ...[...charlas].flatMap((f) => f(j, d, nombre, volver)),
         { texto: '¿Quién está con quién?', accion: () => mapa(j, d, nombre, volver) },
       ]);
     };
@@ -168,7 +176,7 @@ export default {
     const sacar = (j: Juego): void => { if (!sede) return; sede.cuerpo.liberar(); j.interactuables.delete(sede.charla); sede = null; };
     const ver = (j: Juego, dt: number): void => {
       if (sede) { sede.cuerpo.actualizar(dt, 0, true); if (plano(sede.cuerpo.pos, j.jugador.pos) > SE_VE + 12) sacar(j); return; }
-      const hay = (Object.entries(trazado(j).sedes) as [Cual, Vec3][]).find(([, p]) => plano(p, j.jugador.pos) < SE_VE), gente = hay && genteDe(hay[0]);
+      const hay = solos(j).find(([, p]) => plano(p, j.jugador.pos) < SE_VE), gente = hay && genteDe(hay[0]);
       if (!hay || !gente) return;
       const [d, [x, y, z]] = hay, nombre = quien(d), cuerpo = new Guardia(j, { cultura: '' }, 300 + TODOS.indexOf(d), [x + 0.5, y, z + 0.5], gente.roles[0], gente);
       cuerpo.soltarFarol(); cuerpo.mirar([x + 0.5, y, z + 5]);
@@ -183,7 +191,7 @@ export default {
       if (patrulla) { patrulla.actualizar(dt); if (patrulla.acabo) soltar(); return; }
       const [x, , z] = j.jugador.pos, d = c.dominioEn(x, z)?.id ?? null;
       if (d !== donde) { donde = d; enemigo = LLEGA; }
-      if (!d || nivelDe(g, d) !== -2 || g.salieron.includes(d) || j.jugador.montura || j.soloCubre || (enemigo -= dt) > 0) return;
+      if (!d || nivelDe(g, d) !== -2 || g.salieron.includes(d) || j.jugador.montura || j.soloCubre || fronterasDe(j)?.pelea || (enemigo -= dt) > 0) return;
       enemigo = 6;
       const p = Perseguidor.sitio(j, Math.random), v = VOCES[d].patrulla, suya = genteDe(d) ?? undefined, cultura = DOMINIOS.find((q) => q.id === d)!.ciudad ?? '';
       if (!p || !v.nombre) return;
@@ -218,7 +226,7 @@ export default {
     const poner = (j: Juego): void => {
       for (const p of trazado(j).pasos) for (const en of ['casa', 'faro'] as const) {
         const pos = en === 'casa' ? p.casa : p.alla, otro = en === 'casa' ? p.alla : p.casa, d = p.dominio, arco = new Arco(pos, en === 'casa' ? p.miraCasa : p.faro, colorDe(d), g.pasos.includes(d)), otra = `${d}:${en === 'casa' ? 'faro' : 'casa'}`;
-        const charla: Interactuable = { radio: 1.2, nombre: en === 'casa' ? `Paso a ${enFrase(d)}` : 'Paso a casa', rotulo: en === 'casa' ? `Paso a ${enFrase(d)}` : 'Paso a casa', centro: () => [pos[0] + 0.5, pos[1] + 1.3, pos[2] + 0.5], alUsar: (q) => { if (arco.abierto) cruzar(q, otro, otra); else q.avisar(`Está cosido. Se abre al encender el faro ${conDe(d)}.`, 4000); } };
+        const charla: Interactuable = { radio: 1.2, nombre: en === 'casa' ? `Paso ${aDe(d)}` : 'Paso a casa', rotulo: en === 'casa' ? `Paso ${aDe(d)}` : 'Paso a casa', centro: () => [pos[0] + 0.5, pos[1] + 1.3, pos[2] + 0.5], alUsar: (q) => { if (arco.abierto) cruzar(q, otro, otra); else q.avisar(`Está cosido. Se abre al encender el faro ${conDe(d)}.`, 4000); } };
         j.render.objetos.add(arco.objeto); j.interactuables.add(charla);
         arcos.push({ d, en, arco, a: otro, charla });
       }
@@ -251,7 +259,7 @@ export default {
       const m = meta(j);
       return [...(m ? [m] : []),
         ...TODOS.flatMap((d): Lugar[] => { const pos = sitio(j, d); return pos ? [{ id: `senor:${d}`, nombre: VOCES[d].nombre ?? `${CENTRO} en ${enFrase(d)}`, detalle: `${nombreDe(d)}. Te ven así: ${comoDe(nivelDe(g, d)).toLowerCase()}`, pos, signo: 'fortaleza', color: colorDe(d), cerca: 30, importante: true, ...(g.conocidos.includes(d) ? { propio: true } : {}) }] : []; }),
-        ...arcos.filter((x) => x.arco.abierto).map((x): Lugar => ({ id: `paso:${x.d}:${x.en}`, nombre: x.en === 'casa' ? `Paso a ${enFrase(x.d)}` : 'Paso a casa', pos: x.arco.pos, signo: 'teletransporte', color: colorDe(x.d), propio: true }))];
+        ...arcos.filter((x) => x.arco.abierto).map((x): Lugar => ({ id: `paso:${x.d}:${x.en}`, nombre: x.en === 'casa' ? `Paso ${aDe(x.d)}` : 'Paso a casa', pos: x.arco.pos, signo: 'teletransporte', color: colorDe(x.d), propio: true }))];
     } });
     r.ficha({ id: 'senores', cosido: true, capitulo: 'Pueblos', nombre: 'Los señores', objeto: HILO, detalle: 'Cada dominio tiene quien lo manda. La Corona y Escarcha están enfrentadas con Voltaje y Cañón Rojo; la Selva y los Palmares, con Noche Larga y Tinta. Con encargos se gana confianza, y con confianza se jura una alianza, que trae un don. Retal, en La Costura, puede sentar a dos rivales a la misma mesa.', pista: 'Juntá un pedazo del hilo que cose el mundo.' });
 
@@ -266,7 +274,7 @@ export default {
         juego = j; antes = j.hora; espera = 0; enemigo = LLEGA; donde = null; pisa = '';
         // Lo dibujado se fue con el mundo anterior.
         sede = null; marca = null; patrulla = null; arcos = [];
-        if (cosido(j)) j.datos.senoresVivos = { nivel: (d) => nivelDe(g, d), precio: (n) => { const [x, , z] = j.jugador.pos, d = j.creativo ? undefined : cosido(j)?.dominioEn(x, z)?.id; return d ? precioCon(n, nivelDe(g, d)) : n; } } satisfies SenoresVivos;
+        if (cosido(j)) j.datos.senoresVivos = { nivel: (d) => nivelDe(g, d), precio: (n) => { const [x, , z] = j.jugador.pos, d = j.creativo ? undefined : cosido(j)?.dominioEn(x, z)?.id; return d ? precioCon(n, nivelDe(g, d)) : n; }, puntos: (d) => g.puntos[d], tregua: (d) => hayTregua(g, d), conoce: (d) => g.conocidos.includes(d), mover: (d, n, corre = true) => { mirando(j, () => mover(g, d, n, corre)); listo(j); }, sitio: (d) => sitio(j, d), nombre: quien, pasos: () => [trazado(j).pasos.filter((p) => g.pasos.includes(p.dominio)).length, trazado(j).pasos.length], pactar: () => { g.treguas = RIVALIDADES.map((p) => p.id); listo(j); } } satisfies SenoresVivos;
         else delete j.datos.senoresVivos;
         rehacer(j.dotes);
         if (!cosido(j)) return;
