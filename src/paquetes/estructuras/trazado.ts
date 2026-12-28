@@ -19,8 +19,8 @@ const delCentro = new WeakMap<Mundo, Corriente[]>();
 
 /** Va última de todas, en el aire que quedó libre: no cambia nada de lo que ya había. */
 export function levantar(ctx: ContextoGeneracion, existe: (id: string) => boolean): void {
-  const { mundo: m, datos, lejos, vecinas, semilla } = ctx, corrientes = (datos.corrientes as Corriente[] | undefined) ?? [];
-  if (!lejos && !vecinas.length) { delCentro.set(m, corrientes); return; }
+  const { mundo: m, datos, lejos, vecinas, semilla, cosido } = ctx, corrientes = (datos.corrientes as Corriente[] | undefined) ?? [];
+  if (!lejos && !vecinas.length && !cosido) { delCentro.set(m, corrientes); return; }
   const aire = distancias(m, [...corrientes, ...(delCentro.get(m) ?? [])]), suelos = tierras(ctx), hechas: Estructura[] = [];
   const orden = Object.keys(HACER) as (keyof typeof HACER)[];
   for (let i = orden.length - 1; i > 0; i--) { const k = Math.floor(ctx.azar() * (i + 1)); [orden[i], orden[k]] = [orden[k]!, orden[i]!]; }

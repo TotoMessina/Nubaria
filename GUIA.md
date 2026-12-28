@@ -17,6 +17,10 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Tirar algo.** Q tira uno de lo que llevás en la mano; si lo mantenés, todo.
 - **Ver el mapa y seguir un lugar.** M abre el mapa, el cuaderno y las misiones. Elegí un lugar y la brújula de arriba te lo señala. Doble clic pone una marca tuya. El buscador encuentra lo importante, y «Detalles» muestra cuevas, ruinas, animales y comercios.
 - **Cambiar teclas, sonido y gráficos.** Esc y después Configuración. Ahí también se descarga una copia de la partida.
+- **Tener varios mundos.** Esc y después Mis mundos. Al empezar uno nuevo, el que estabas jugando queda guardado ahí. Lo abrís cuando quieras y sigue como lo dejaste.
+- **Recorrer el Mundo Cosido.** Las partidas nuevas empiezan en una isla en el medio de nueve dominios, cada uno de un universo distinto. Se cruza de uno a otro caminando por las puntadas, los hilos rojos gigantes. Los cinco faros están en cinco dominios. En los huecos donde se juntan las telas hay minas, templos y mazmorras. En el medio de La Corona, de Voltaje y de Cañón Rojo hay una ciudad con gente, casas en venta y trabajo: Alta Corona, Ciudad Voltaje y Última Parada.
+- **Tratar con los señores.** Cada dominio tiene quien lo gobierna: en su ciudad, o en una sede que marca el mapa. Hablale para hacerle un encargo por día: llevarle cosas, una carta o atar su pendón en la frontera del rival. Ayudar a uno acerca a su amigo y aleja a su rival. Con 45 de confianza podés jurar una alianza, que da un don, un tributo por día y mejores precios. Con los dos rivales a la vez no se puede, salvo que Retal, en La Costura, los siente a cenar: hace falta que los dos te abran la puerta, y 60 monedas. Si un dominio te pone en la lista negra, ahí te cobran más y una patrulla te saca un peaje, pero nunca te lastima. Se arregla pagando las paces o dejando pasar los días.
+- **Cruzar por los pasos.** Cerca de tu casa hay cinco aros cosidos, uno por faro. Al encender un faro, el suyo se abre: lo cruzás caminando y salís al lado de ese faro. Sirve también para volver.
 - **Construir sin límites.** Esc y después Modo creativo. Es una partida aparte: la tuya no se toca.
 
 ## Herramientas y minerales
@@ -149,6 +153,13 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Dar un banquete.** Poné sillas (2 × tabla de madera) al lado de mesas (5 × tabla de madera) en el salón del trono. Después, clic derecho en el trono y «Dar un banquete»: elegís a quién invitar y pagás las cartas. Vienen al otro día, a la tarde. Serviles lo que cocinaste con el plato en la mano: cada persona come dos platos distintos y tiene sus gustos.
 - **Animar la noche.** La juglara hace bailar a la mesa y el bufón hace una broma sobre quien elijas, pero no todo el mundo se ríe. Hablá con cada persona de lo que le interesa. Si dos discuten, elegí cómo cortarla. Candelabros (2 × lámpara + 1 × piedra + 1 × tabla de madera) y tapices (5 × lana + 2 × tabla de madera) visten el salón.
 - **Resolver una intriga.** Con tres invitados o más, algo pasa en la mesa. Preguntá qué vieron y compará con las señas de cada quien: miente una sola persona, la que lo hizo. Después elegís si lo contás o le guardás el secreto. Quien se hace de tu amistad ayuda: pelea en los asedios, trae más monedas o habla bien de vos.
+
+## Las caravanas
+
+- **Comerciar con una caravana.** Van de pueblo en pueblo y se ven en el mapa. Cuando paran, hablá con quien las guía: compran lo que buscan en el próximo pueblo y venden lo que traen del anterior. También podés viajar por 3 monedas.
+- **Traerlas a tu casa.** Poné una posta (2 × tronco + 3 × tabla de madera + 1 × lámpara) al aire libre, con un lugar parejo de 3 por 7 al lado. Sin posta, paran cerca de tu castillo. En la posta se cuelga una bandera para que vengan. Si tenés tierras, les vendés lo que sobra del granero.
+- **Cuidarles el viaje.** Se acepta cuando están paradas y se sube al carro. Gente con sombrilla intenta enganchar los sacos: pegale antes. Cobrás por cada saco que llega. También podés poner monedas en la carga: si llega todo, vuelven más.
+- **Asaltar una caravana.** Sólo cuando descansan, a mitad de camino. Primero hay que cansar a la custodia y después sacar los sacos. A la Bandada le encanta y te ayuda si es amiga; la Corona se enoja, y las caravanas no te venden nada por tres días.
 
 ## Los bandos
 

@@ -7,7 +7,7 @@ export const COFRE = 'cuevas:cofre', CRISTAL = 'cuevas:cristal', ESTALACTITA = '
 
 /** Radio de isla desde el que entra una cueva, y cuánta roca se le suma por debajo para que sea honda. */
 const ISLA_MIN = 8.5, RAIZ = 8;
-const INTENTOS = 80, LEJOS_DE_TODO = 5.5;
+const INTENTOS = 80, INTENTOS_COSIDO = 25, LEJOS_DE_TODO = 5.5;
 /** En las islas del borde se descartan las cuevas con menos techo que esto. En el centro no: movería las de partidas empezadas. */
 const OSCURA = 0.4;
 /** Bloques que se avanza por cada uno que se baja: con menos de 1,5 quedan escalones que no se pueden subir. */
@@ -28,10 +28,14 @@ export interface Cueva {
 
 /** Cambios sobre el mundo que todavía no se hicieron: si la cueva no sale, se tiran. */
 class Obra {
-  readonly celdas = new Map<number, number>();
-  constructor(readonly m: Mundo) {}
-  get(x: number, y: number, z: number): number { return this.m.dentro(x, y, z) ? this.celdas.get(this.m.indice(x, y, z)) ?? this.m.get(x, y, z) : 0; }
-  poner(x: number, y: number, z: number, b: number): void { if (this.m.dentro(x, y, z)) this.celdas.set(this.m.indice(x, y, z), b); }
+  private readonly hechas = new Map<number, number>();
+  constructor(readonly m: Mundo, private raiz: ReadonlyMap<number, number>) {}
+  /** Lo cambiado en esa celda. La raíz no se copia: la mayoría de los intentos se descartan. */
+  en(i: number): number | undefined { return this.hechas.get(i) ?? this.raiz.get(i); }
+  /** Todo junto, primero la raíz. */
+  todo(): Map<number, number> { const t = new Map(this.raiz); for (const [i, b] of this.hechas) t.set(i, b); return t; }
+  get(x: number, y: number, z: number): number { return this.m.dentro(x, y, z) ? this.en(this.m.indice(x, y, z)) ?? this.m.get(x, y, z) : 0; }
+  poner(x: number, y: number, z: number, b: number): void { if (this.m.dentro(x, y, z)) this.hechas.set(this.m.indice(x, y, z), b); }
 }
 
 export function cavarCuevas(ctx: ContextoGeneracion): void {
@@ -41,17 +45,18 @@ export function cavarCuevas(ctx: ContextoGeneracion): void {
     ...((datos.ruinas as { cofre: Vec3 }[] | undefined) ?? []).map((r) => r.cofre), ...islas.filter((i) => i.tipo === 'central').map((i): Vec3 => [i.x, i.y, i.z]),
   ];
   islas.forEach((I, i) => {
-    if (I.r < ISLA_MIN) return;
+    // En el Mundo Cosido van en las comarcas: el dominio entero es demasiado grande para tantearlo.
+    if (I.r < ISLA_MIN || (I.hecha && I.tipo === 'vasta')) return;
     const azar = crearAzar(semilla ^ hashTexto(`cueva/${i}`)), raiz = engrosar(ctx, I);
-    for (let k = 0; k < INTENTOS; k++) {
-      const obra = new Obra(m);
-      for (const [c, b] of raiz) obra.celdas.set(c, b);
-      const cueva = cavar(obra, I, azar, ocupado, num, semilla, ctx.lejos ? ctx.biomas : [I.bioma!]);
+    for (let k = 0; k < (ctx.cosido ? INTENTOS_COSIDO : INTENTOS); k++) {
+      const obra = new Obra(m, raiz);
+      const cueva = cavar(obra, I, azar, ocupado, num, semilla, ctx.lejos || ctx.cosido ? ctx.biomas : [I.bioma!]);
       if (!cueva) continue;
-      cueva.antes = [...obra.celdas.keys()].map((c) => [c, m.celdas[c]!]);
-      for (const [c, b] of obra.celdas) m.celdas[c] = b;
+      const celdas = obra.todo();
+      cueva.antes = [...celdas.keys()].map((c) => [c, m.celdas[c]!]);
+      for (const [c, b] of celdas) m.celdas[c] = b;
       const [cx, cy, cz] = cueva.cofre;
-      if ((ctx.vecinas.length || ctx.lejos) && encierro(m, [cx, cy + 1, cz]) < OSCURA) { for (const [c, b] of cueva.antes) m.celdas[c] = b; continue; }
+      if ((ctx.vecinas.length || ctx.lejos || ctx.cosido) && encierro(m, [cx, cy + 1, cz]) < OSCURA) { for (const [c, b] of cueva.antes) m.celdas[c] = b; continue; }
       cuevas.push(cueva);
       return;
     }
@@ -60,14 +65,14 @@ export function cavarCuevas(ctx: ContextoGeneracion): void {
 }
 
 /** Roca que se agrega debajo de la isla, más en el medio que en los bordes. */
-function engrosar({ mundo: m, num, vecinas, lejos }: ContextoGeneracion, I: Isla): Map<number, number> {
+function engrosar({ mundo: m, num, vecinas, lejos, cosido }: ContextoGeneracion, I: Isla): Map<number, number> {
   const R = Math.ceil(I.r * 1.2), roca = num(I.bioma!.suelo.fondo), celdas = new Map<number, number>();
   for (let z = I.z - R; z <= I.z + R; z++) for (let x = I.x - R; x <= I.x + R; x++) {
     const e = 1 - Math.hypot(x - I.x, z - I.z) / I.r;
     let y = I.y - 1;
     if (e <= 0 || !m.solido(x, y, z)) continue;
     // En el borde se busca desde abajo, para no rellenar el sótano de una ruina.
-    if (vecinas.length || lejos) { y = 0; while (!m.solido(x, y, z)) y++; } else while (y > 0 && m.solido(x, y - 1, z)) y--;
+    if (vecinas.length || lejos || cosido) { y = 0; while (!m.solido(x, y, z)) y++; } else while (y > 0 && m.solido(x, y - 1, z)) y--;
     for (let k = Math.round(RAIZ * e ** 0.7 + hash2(x, z, 3) * 1.5 * e); k > 0 && y > 3; k--) celdas.set(m.indice(x, --y, z), roca);
   }
   return celdas;
@@ -80,7 +85,7 @@ function cavar(obra: Obra, I: Isla, azar: () => number, ocupado: Vec3[], num: (i
   if (cima < 0 || m.get(bx, cima, bz) !== num(suelo.cima) || ocupado.some((o) => Math.hypot(o[0] - bx, o[2] - bz) < LEJOS_DE_TODO)) return null;
 
   /* El recorrido: una espiral que baja hasta quedar debajo del centro. */
-  const piedra = (x: number, y: number, z: number) => m.solido(x, y, z) || obra.celdas.has(m.indice(x, y, z));
+  const piedra = (x: number, y: number, z: number) => m.solido(x, y, z) || obra.en(m.indice(x, y, z)) !== undefined;
   let hondo = I.y - 3;
   while (hondo > 3 && piedra(I.x, hondo - 1, I.z)) hondo--;
   const baja = cima - hondo - 2, llano = 2 * (SALA + EMPAREJA) + FONDO + EMPAREJA;
@@ -157,7 +162,7 @@ function cavar(obra: Obra, I: Isla, azar: () => number, ocupado: Vec3[], num: (i
 
 /** El camino a pie desde la superficie hasta el cofre, que también se puede hacer de vuelta; null si no hay. */
 function camino(obra: Obra, cofre: Vec3, hueco: Set<number>, [bx, bz]: [number, number]): Vec3[] | null {
-  const { m } = obra, solido = (x: number, y: number, z: number) => { const i = m.indice(x, y, z); return !hueco.has(i) && (m.solido(x, y, z) || obra.celdas.get(i)! > 0); };
+  const { m } = obra, solido = (x: number, y: number, z: number) => { const i = m.indice(x, y, z); return !hueco.has(i) && (m.solido(x, y, z) || obra.en(i)! > 0); };
   const libre = ([x, y, z]: Vec3) => solido(x, y - 1, z) && !solido(x, y, z) && !solido(x, y + 1, z);
   if (!libre(cofre)) return null;
   const viene = new Map<string, Vec3 | null>([[cofre.join(), null]]), cola: Vec3[] = [cofre];

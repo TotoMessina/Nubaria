@@ -61,8 +61,8 @@ export default {
     r.bioma({ id: 'canon', nombre: 'Cañón Rojo', confin, aire: '#ffb58a', grados: 30, precipitacion: { nombre: 'Lluvia de arena', color: '#dc9a68', caida: 2.4, tamano: 0.08 }, suelo: { cima: 'canon:arena', relleno: 'canon:terracota', fondo }, capas: ['canon:clara', 'canon:oscura'], decorar: canon });
     r.bioma({ id: 'palmares', nombre: 'Costa de los Palmares', confin, llano: true, aire: '#c8f4ff', grados: 27, suelo: { cima: 'palmares:arena', relleno: 'palmares:arena', fondo }, decorar: palmares });
 
-    r.etapa({ id: 'islas-de-los-confines', orden: 5, confin: 'solo', generar: repartir });
-    r.etapa({ id: 'biomas-de-los-confines', orden: 25, confin: 'solo', generar: asignar });
+    r.etapa({ id: 'islas-de-los-confines', cosido: 'no', orden: 5, confin: 'solo', generar: repartir });
+    r.etapa({ id: 'biomas-de-los-confines', cosido: 'no', orden: 25, confin: 'solo', generar: asignar });
     r.etapa({ id: 'franjas-del-canon', orden: 32, confin: 'solo', generar: pintar });
     // Después del agua y los minerales, y antes de los refugios de montaña, que buscan roca que nadie usó.
     r.etapa({ id: 'maravillas', orden: 135, confin: 'solo', generar: (ctx) => levantar(ctx, r.existe(COFRE) ? COFRE : null) });

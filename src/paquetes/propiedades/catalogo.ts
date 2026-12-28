@@ -42,6 +42,18 @@ export const TIPOS: Record<string, Record<string, Tipo>> = {
     'casa-papel': casa('Pabellón de papel', 320),
     taberna: negocio('La Taza Tibia', 800, 'cocina:pan', 2), faroleria: negocio('La farolería', 500, 'maquinas:carbon', 3),
   },
+  corona: {
+    'casa-corona': casa('Casa del reino', 140), 'casa-familia': casa('Casa de familia', 260),
+    taberna: negocio('El Escudo Roto', 800, 'cocina:pan', 2), armeria: negocio('La armería', 600, 'maquinas:lingote-hierro', 2), horno: negocio('El horno de pan', 450, 'jardin:nabo', 5),
+  },
+  voltaje: {
+    capsula: casa('Cápsula', 180), bloque: casa('Piso en un bloque', 320),
+    taberna: negocio('El Cortocircuito', 800, 'corral:miel', 1), taller: negocio('El taller de repuestos', 600, 'maquinas:lingote-cobre', 2), invernadero: negocio('El último jardín', 500, 'jardin:baya', 4),
+  },
+  vapor: {
+    cabana: casa('Casa de tablas', 130), pension: casa('La pensión', 280),
+    taberna: negocio('La Última Caldera', 800, 'cocina:pan', 2), taller: negocio('El taller de vapor', 550, 'maquinas:carbon', 5), telegrafo: negocio('El telégrafo', 450, 'maquinas:lingote-cobre', 2),
+  },
 };
 /** Casas que se venden por ciudad: las demás siguen siendo de su gente. */
 export const CASAS = 2;

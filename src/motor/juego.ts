@@ -7,12 +7,12 @@ import { Experiencia } from './experiencia';
 import { sale, type Dotes } from './dotes';
 import { rayo, rayoEsfera, type Impacto } from './fisica';
 import * as deposito from './deposito';
-import { generar, generarDimension, generarLejos } from './generador';
+import { generar, generarDimension, generarLejos, hacer, type Paso } from './generador';
 import { aArchivo, alIrse, deArchivo, desempacar, empacar, escribir, leer, VERSION, type Lugar, type Partida } from './guardado';
 import { Inventario, type Casilla } from './inventario';
 import { CAIDA_PLANEO, Jugador } from './jugador';
 import { dondeNacer } from './arranque';
-import type { Mundo } from './mundo';
+import type { Forma, Mundo } from './mundo';
 import { ritmo } from './picado';
 import type { Registro } from './registro';
 import { danoPorCaida, Salud, VIDA_INICIAL } from './salud';
@@ -37,6 +37,9 @@ const A_MANO = 0.45, PICOS = ['', 'madera', 'piedra', 'hierro', 'diamante u obsi
 /** Qué tan de frente tiene que venir un golpe para que lo pare el escudo: 1 es justo adelante. */
 const DE_FRENTE = 0.25;
 const ALCANCE = 5.5, DURACION_DIA = 480, FONDO = -14;
+
+/** Se entera de cómo va el mundo que se está haciendo. */
+export type Avance = (p: Paso) => void;
 
 /** Une las piezas y maneja la partida. Es lo que reciben los paquetes. */
 export class Juego {
@@ -67,6 +70,14 @@ export class Juego {
   /** Lo guardado de los sistemas que duermen en esta dimensión, para devolverlo igual. */
   private guardado: Record<string, unknown> = {};
   private viajando = false;
+  /** Tapa la pantalla y muestra el avance mientras se arma un mundo. Lo pone la interfaz. */
+  telon: ((titulo: string, hacer: (avance: Avance) => Promise<void>) => Promise<void>) | null = null;
+  /** Se está haciendo otro mundo: las medidas ya son las del nuevo, así que el que se ve no se dibuja ni se guarda. */
+  armando = false;
+  /** Se jugó o se guardó alguna vez: un mundo que recién se preparó no hace falta apartarlo. */
+  private tocada = false;
+  /** Cómo es el mundo de esta partida. */
+  forma: Forma = 'archipielago';
   /** true si el mundo recién se creó, false si se cargó de una partida. */
   partidaNueva = true;
   /** De 0 a 1: 0 amanece, 0.25 mediodía, 0.5 anochece. */
@@ -152,28 +163,84 @@ export class Juego {
   }
 
   /* ---- Partida ---- */
-  continuar(): boolean { const p = leer(this.creativo); this.cargar(p); return !!p; }
+  /** Sigue con la partida guardada o, si no hay, prepara un mundo nuevo. `avance` se entera de cómo va. */
+  async continuar(avance?: Avance): Promise<boolean> { const p = leer(this.creativo); await this.preparar(p, avance); this.tocada = !!p; return !!p; }
+  /** Como `cargar`, pero haciendo el mundo de a una etapa, así la pantalla llega a mostrar el avance. */
+  private async preparar(p: Partida | null, avance?: Avance, f: Forma = 'cosido', estreno = false): Promise<void> {
+    const lugar: Lugar = p?.archipielago ?? [0, 0], origen = p?.semilla ?? Math.floor(Math.random() * 1e9);
+    if (capaDe(lugar)) return this.cargar(p, estreno);
+    this.armando = true;
+    try { await this.armar(p, origen, lugar, p ? p.forma ?? 'archipielago' : f, estreno, avance); } finally { this.armando = false; }
+  }
+  private async armar(p: Partida | null, origen: number, lugar: Lugar, f: Forma, estreno: boolean, avance?: Avance): Promise<void> {
+    // Con la página tapada no hay nada que mostrar, y el navegador haría esperar un segundo por vez.
+    const respirar = () => (document.hidden ? null : new Promise((r) => setTimeout(r, 0))), pasos = hacer(this.registro, semillaDe(origen, lugar), f, distancia(lugar));
+    for (;;) {
+      const q = pasos.next();
+      if (q.done) { avance?.({ etapa: 'listo', parte: 1 }); await respirar(); return this.cargar(p, estreno, { origen, forma: f, ...q.value }); }
+      avance?.(q.value);
+      await respirar();
+    }
+  }
   /** Volar, tener de todo, romper al instante y no recibir daño. */
   get creativo(): boolean { return this.modo.activo; }
   /**
    * Pasa del modo normal al creativo o al revés. Cada uno tiene su propia partida: la primera vez,
    * el creativo empieza con una copia de la normal. Devuelve false, sin cambiar nada, si no se pudo guardar.
    */
-  cambiarModo(): boolean {
+  async cambiarModo(avance?: Avance): Promise<boolean> {
+    if (this.viajando) return false;
+    this.viajando = true;
+    try { return await this.pasarDeModo(avance); } finally { this.viajando = false; }
+  }
+  private async pasarDeModo(avance?: Avance): Promise<boolean> {
     const actual = this.partida(), va = !this.creativo;
     if (!escribir(actual, this.creativo)) { this.avisar('No se pudo guardar la partida en este navegador.'); return false; }
     const otra = leer(va) ?? (va ? JSON.parse(JSON.stringify(actual)) as Partida : null);
     // La copia del creativo se lleva también los demás archipiélagos.
     if (va && otra && !leer(va)) void deposito.todos(false, actual.semilla).then((l) => deposito.reemplazar(true, actual.semilla, l)).catch(() => this.avisar('No se pudieron copiar los otros archipiélagos.'));
     this.modo.valor = Number(va);
-    this.cargar(otra);
+    try { await this.preparar(otra, avance); } catch (e) {
+      console.error(e);
+      this.modo.valor = Number(!va);
+      this.cargar(actual);
+      this.avisar('No se pudo abrir la otra partida. Seguís en esta.', 5000);
+      return false;
+    }
+    this.tocada = !!otra;
     this.guardar();
     return true;
   }
-  nuevo(): void {
-    this.cargar(null);
-    this.guardar();
-    void deposito.reemplazar(this.creativo, this.origen).catch(() => undefined);
+  /** Los mundos que no se están jugando, en este modo. */
+  async otrosMundos(): Promise<deposito.Apartado[]> { return (await deposito.apartados(this.creativo)).filter((a) => a.partida.semilla !== this.origen); }
+  /** Empieza de cero. El mundo que se estaba jugando queda apartado, para volver cuando se quiera. */
+  nuevo(avance?: Avance): Promise<void> { return this.cambiarDeMundo(null, avance); }
+  /** Vuelve a un mundo apartado, y aparta el de ahora. */
+  async abrir(semilla: number, avance?: Avance): Promise<void> {
+    const a = await deposito.apartado(this.creativo, semilla);
+    if (!a) throw Error('Ese mundo ya no está.');
+    await this.cambiarDeMundo(a.partida, avance);
+    await deposito.retomar(this.creativo, semilla).catch(() => undefined);
+  }
+  async borrarMundo(semilla: number): Promise<void> { if (semilla !== this.origen) await deposito.borrar(this.creativo, semilla); }
+  /** Si algo falla, avisa con un error y se sigue en el de antes. */
+  private async cambiarDeMundo(p: Partida | null, avance?: Avance): Promise<void> {
+    if (this.viajando) throw Error('Esperá a que termine de armarse.');
+    this.viajando = true;
+    const antes = this.partida();
+    try {
+      // Primero queda a salvo lo de antes: recién después se pisa.
+      if (this.tocada) await deposito.apartar(this.creativo, { partida: antes, fecha: Date.now() }).catch(() => { throw Error('No se pudo apartar tu mundo en este navegador, así que no se cambió nada.'); });
+      try {
+        await this.preparar(p, avance);
+        if (!escribir(this.partida(), this.creativo)) throw Error('sin lugar');
+      } catch (e) {
+        console.error(e);
+        this.cargar(antes);
+        throw Error('No se pudo abrir ese mundo. Seguís en el que estabas.');
+      }
+      this.tocada = true;
+    } finally { this.viajando = false; }
   }
   /** Archipiélagos de distancia hasta casa. */
   get distancia(): number { return distancia(this.archipielago); }
@@ -196,7 +263,9 @@ export class Juego {
       // Un respiro para que se llegue a ver el aviso: armar las islas lleva un momento.
       await new Promise((r) => setTimeout(r, 60));
       const de = this.dimension ?? this.dimensionDe(a), duermen = de && this.registro.duermenEn(de);
-      this.cargar(alLlegar(this.registro, actual, a, alla, pos ?? alla?.nacer ?? [0, 0, 0], (id) => !!duermen?.has(this.registro.duenoDe(id))), !alla);
+      const alli = alLlegar(this.registro, actual, a, alla, pos ?? alla?.nacer ?? [0, 0, 0], (id) => !!duermen?.has(this.registro.duenoDe(id))), llegar = (avance?: Avance) => this.preparar(alli, avance, undefined, !alla);
+      // Una dimensión se arma enseguida; un mundo entero, no.
+      if (this.telon && !capaDe(a)) await this.telon(distancia(a) ? 'Cruzando la bruma' : 'Volviendo a casa', llegar); else await llegar();
       if (!pos && !alla) { this.jugador.pos = [...this.jugador.nacer]; this.jugador.liberar(this.mundo); }
       return true;
     } catch (e) {
@@ -212,10 +281,11 @@ export class Juego {
 
   private dimensionDe(l: Lugar): DefDimension | null { const c = capaDe(l); return (c && this.registro.dimensiones.find((d) => d.capa === c)) || null; }
 
-  /** `estreno`: es la primera vez que se pisa ese archipiélago, aunque la partida siga. */
-  cargar(p: Partida | null, estreno = false): void {
+  /** `estreno`: es la primera vez que se pisa ese archipiélago, aunque la partida siga. `hecho`: el mundo, si ya se generó. */
+  cargar(p: Partida | null, estreno = false, hecho?: { origen: number; forma: Forma } & ReturnType<typeof generar>): void {
     this.partidaNueva = !p || estreno;
-    this.origen = p?.semilla ?? Math.floor(Math.random() * 1e9);
+    this.origen = hecho?.origen ?? p?.semilla ?? Math.floor(Math.random() * 1e9);
+    this.forma = hecho?.forma ?? (p ? p.forma ?? 'archipielago' : 'cosido');
     this.archipielago = p?.archipielago ?? [0, 0];
     this.semilla = semillaDe(this.origen, this.archipielago);
     this.dimension = this.dimensionDe(this.archipielago);
@@ -224,7 +294,8 @@ export class Juego {
     dormidos.clear();
     if (this.dimension) for (const q of this.registro.duermenEn(this.dimension)) dormidos.add(q);
     callarFondos();
-    Object.assign(this, this.dimension ? generarDimension(this.registro, this.semilla, this.dimension) : this.distancia ? generarLejos(this.registro, this.semilla, this.distancia) : generar(this.registro, this.semilla));
+    const { mundo, islas, datos } = hecho ?? (this.dimension ? generarDimension(this.registro, this.semilla, this.dimension, this.forma) : this.distancia ? generarLejos(this.registro, this.semilla, this.distancia) : generar(this.registro, this.semilla, this.forma));
+    Object.assign(this, { mundo, islas, datos });
     this.inventario = new Inventario(this.registro, this.eventos);
     const j = this.jugador;
     if (this.creativo) this.inventario.llenar();
@@ -276,14 +347,14 @@ export class Juego {
     for (const s of this.registro.sistemas) if (s.guardar && !this.duerme(s.id)) sistemas[s.id] = s.guardar(this);
     Object.assign(sistemas, this.guardado);
     return {
-      version: VERSION, semilla: this.origen, ...(this.distancia ? { archipielago: this.archipielago } : {}), ...empacar(this.registro, this.mundo, this.inventario),
+      version: VERSION, semilla: this.origen, ...(this.forma === 'cosido' ? { forma: this.forma } : {}), ...(this.distancia ? { archipielago: this.archipielago } : {}), ...empacar(this.registro, this.mundo, this.inventario),
       jugador: { pos: j.pos, yaw: j.yaw, pitch: j.pitch, nacer: j.nacer }, hora: this.hora, vida: this.salud.vida, vidaMax: this.salud.max, sistemas,
       caidos: [...this.caidos.lista].map((c) => (c.gasto ? [this.registro.def(c.num).id, c.cantidad, c.pos, c.gasto] : [this.registro.def(c.num).id, c.cantidad, c.pos])),
     };
   }
   /** ¿Ese sistema, o el paquete de ese bloque, no anda en la dimensión en la que se está? */
   duerme(que: string | number): boolean { return this.registro.dormidos.has(this.registro.duenoDe(que)); }
-  guardar(): void { if (!escribir(this.partida(), this.creativo)) this.avisar('No se pudo guardar la partida en este navegador.'); }
+  guardar(): void { if (!this.armando && !escribir(this.partida(), this.creativo)) this.avisar('No se pudo guardar la partida en este navegador.'); }
   /** El texto de un archivo con la partida actual y todos los archipiélagos visitados. */
   async exportar(): Promise<string> {
     const p = this.partida(), otros = await deposito.todos(this.creativo, this.origen);
@@ -291,10 +362,16 @@ export class Juego {
     return aArchivo(Object.keys(otros).length ? { ...p, otros } : p);
   }
   /** Reemplaza la partida por la de un archivo. Si algo falla, avisa con un error y deja la que estaba. */
-  async importar(texto: string): Promise<void> {
-    const { otros, ...nueva } = deArchivo(texto), actual = JSON.stringify(this.partida());
+  async importar(texto: string, avance?: Avance): Promise<void> {
+    if (this.viajando) throw Error('Esperá a que termine de armarse.');
+    this.viajando = true;
+    try { await this.reemplazar(texto, avance); } finally { this.viajando = false; }
+  }
+  private async reemplazar(texto: string, avance?: Avance): Promise<void> {
+    const { otros, ...nueva } = deArchivo(texto), actual = JSON.stringify(this.partida()), anterior = this.origen;
+    if (nueva.semilla !== anterior && await deposito.apartado(this.creativo, nueva.semilla).catch(() => undefined)) throw Error('Ese mundo ya está entre los tuyos. Abrilo desde «Mis mundos», o borralo antes de cargar el archivo.');
     try {
-      this.cargar(nueva);
+      await this.preparar(nueva, avance);
       // Sin otros archipiélagos no hace falta el depósito: limpiarlo es sólo por orden.
       await deposito.reemplazar(this.creativo, this.origen, otros).catch((e: unknown) => { if (otros) throw e; });
     } catch (e) {
@@ -303,12 +380,15 @@ export class Juego {
       throw Error('Esa partida no se pudo abrir. Seguís con la que tenías.');
     }
     this.guardar();
+    this.tocada = true;
+    // Lo que tenía guardado la partida reemplazada ya no sirve.
+    if (this.origen !== anterior) await deposito.borrar(this.creativo, anterior).catch(() => undefined);
   }
   ir(estado: Estado): void {
     if (estado !== 'taller') this.ventana = null;
     this.estado = estado;
     this.picado = 0;
-    if (estado === 'juego') activarSonido(); else this.guardar();
+    if (estado === 'juego') { this.tocada = true; activarSonido(); } else this.guardar();
     this.eventos.emitir('estado', estado);
   }
   avisar(texto: string, ms = 3200): void { this.eventos.emitir('aviso', { texto, ms }); }
@@ -500,7 +580,7 @@ export class Juego {
     const bloque = this.registro.def(num);
     if (!bloque.colocable) return;
     const pos = r.pos.map((v, i) => v + r.normal[i]!) as Vec3;
-    if (!this.mundo.dentro(...pos)) return this.avisar('Ahí termina el archipiélago.', 1500);
+    if (!this.mundo.dentro(...pos)) return this.avisar(this.forma === 'cosido' ? 'Ahí se termina la tela.' : 'Ahí termina el archipiélago.', 1500);
     if ((this.mundo.get(...pos) && !this.mundo.soloLiquido(...pos)) || this.jugador.ocupa(pos)) return;
     if (!this.inventario.gastar(num)) return;
     const puesto = bloque.alColocar?.(this, r) ?? num;
@@ -512,6 +592,7 @@ export class Juego {
 
   /* ---- Ciclo ---- */
   cuadro(dt: number): void {
+    if (this.armando) return;
     if (this.estado === 'juego') this.actualizar(dt);
     else if (this.ventana) { if (this.ventana.vive()) this.ventana.actualizar(dt); else this.ir('juego'); }
     this.render.dibujar(this, dt);

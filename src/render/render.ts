@@ -10,7 +10,7 @@ import { Acabado } from './acabado';
 import { DibujoCaidos } from './caidos';
 import { Iconos } from './iconos';
 import { DibujoLiquidos } from './liquidos';
-import { ambiente, bajoAgua, type Tiempo, verEnAgua } from './ambiente';
+import { ambiente, bajoAgua, tenir, type Tiempo, type Tinte, verEnAgua } from './ambiente';
 import type { Tela } from './brazo';
 import { Lejos } from './lejos';
 import { Mano } from './mano';
@@ -54,6 +54,8 @@ export class Render {
   readonly escena = new THREE.Scene();
   readonly camara = new THREE.PerspectiveCamera(FOV, 1, 0.05, 400);
   /** Lo cambia el paquete de clima. */
+  /** El cielo propio de donde se está parado, o null si es el de siempre. */
+  tinte: Tinte | null = null;
   readonly tiempo: Tiempo = { nubes: 0, alcance: 1, destello: 0 };
   /** Campo de visión elegido, en grados. */
   readonly vision = new Ajuste('nubaria-fov', FOV, 50, 110);
@@ -189,7 +191,7 @@ export class Render {
     const lejos = j.visibilidad * this.tiempo.alcance;
     this.niebla = this.niebla ? this.niebla + (lejos - this.niebla) * Math.min(1, dt * 0.6) : lejos;
 
-    const { camara: c, cuerpo, u } = this, { mojado, sumergido } = j.jugador, hondo = sumergido && !mojado!.def.quema ? Math.max(0, mojado!.hondo - OJOS) * (j.dimension?.turbia ?? 1) : -1, a = bajoAgua(j.dimension?.luz ?? ambiente(j.hora, this.tiempo), hondo, j.dimension?.luz.dia);
+    const { camara: c, cuerpo, u } = this, { mojado, sumergido } = j.jugador, hondo = sumergido && !mojado!.def.quema ? Math.max(0, mojado!.hondo - OJOS) * (j.dimension?.turbia ?? 1) : -1, cielo = j.dimension?.luz ?? ambiente(j.hora, this.tiempo), a = bajoAgua(this.tinte && !j.dimension ? tenir(cielo, this.tinte) : cielo, hondo, j.dimension?.luz.dia);
     if (j.estado === 'juego') cuerpo.actualizar(j.jugador, dt);
     const [x, y, z] = j.jugador.ojos, { yaw, pitch } = j.jugador;
     const ojo: Vec3 = [x + Math.cos(yaw) * cuerpo.lateral, y + cuerpo.vertical, z + Math.sin(yaw) * cuerpo.lateral];

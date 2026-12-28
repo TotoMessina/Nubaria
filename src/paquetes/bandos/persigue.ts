@@ -1,8 +1,8 @@
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
-import type { Golpeable, Interactuable, Vec3 } from '../../motor/tipos';
+import type { Color, Golpeable, Interactuable, Vec3 } from '../../motor/tipos';
 import { CULTURAS } from '../ciudades';
-import type { Ciudad } from '../ciudades/tipos';
+import type { Ciudad, Cultura } from '../ciudades/tipos';
 import { Guardia } from '../guardias/guardia';
 import { libre } from '../guardias/reglas';
 import { escapar } from '../propiedades/escena';
@@ -10,7 +10,9 @@ import { alcanzar, celdaDe } from '../pueblo/caminos';
 import { Senal } from './dibujo';
 import { QUIENES } from './reglas';
 
-export type Clase = 'ratero' | 'bromista';
+/** La patrulla es de un señor del Mundo Cosido: alcanza, cobra y se va. */
+export type Clase = 'ratero' | 'bromista' | 'patrulla';
+export interface Como { nombre: string; color: Color; semilla: number; suya?: Pick<Cultura, 'roles' | 'aspecto'>; /** Si le hablan o le pegan antes de que llegue. */ frena: string }
 /** Metros a los que salen, a los que llegan y a los que tira un hechizo. */
 const SALEN = [11, 19] as const, TOCA = 1.5, TIRA = 6;
 /** Bloques por segundo. Quien juega camina a 4,6 y corre a 7,2: siempre se los puede dejar atrás o alcanzar. */
@@ -46,13 +48,13 @@ export class Perseguidor {
   private readonly charla: Interactuable;
   private readonly blanco: Golpeable;
 
-  constructor(private j: Juego, c: Ciudad, readonly clase: Clase, pos: Vec3, private vista: Vista) {
-    const rol = CULTURAS[c.cultura]!.roles.find((x) => !x.nino && !x.vela), nombre = clase === 'ratero' ? 'Ratero de la Bandada' : 'Candil ofendido', centro = (): Vec3 => [this.pos[0], this.pos[1] + 1, this.pos[2]];
-    this.cuerpo = new Guardia(j, c, clase === 'ratero' ? 811 : 823, [pos[0] + 0.5, pos[1], pos[2] + 0.5], rol);
+  constructor(private j: Juego, c: Pick<Ciudad, 'cultura'>, readonly clase: Clase, pos: Vec3, private vista: Vista, private como?: Como) {
+    const { roles } = como?.suya ?? CULTURAS[c.cultura]!, rol = roles.find((x) => !x.nino && !!x.vela === !!como), nombre = como?.nombre ?? (clase === 'ratero' ? 'Ratero de la Bandada' : 'Candil ofendido'), centro = (): Vec3 => [this.pos[0], this.pos[1] + 1, this.pos[2]];
+    this.cuerpo = new Guardia(j, c, como?.semilla ?? (clase === 'ratero' ? 811 : 823), [pos[0] + 0.5, pos[1], pos[2] + 0.5], rol, como?.suya);
     this.cuerpo.soltarFarol();
-    this.senal = new Senal('flecha', QUIENES[clase === 'ratero' ? 'bandada' : 'magos'].color);
+    this.senal = new Senal('flecha', como?.color ?? QUIENES[clase === 'ratero' ? 'bandada' : 'magos'].color);
     j.render.objetos.add(this.senal.objeto);
-    this.charla = { radio: 0.8, nombre, rotulo: 'Frenarlo', centro, alUsar: () => this.frenar() };
+    this.charla = { radio: 0.8, nombre, rotulo: como ? `Hablar con ${nombre}` : 'Frenarlo', centro, alUsar: () => this.frenar() };
     this.blanco = { radio: 0.6, nombre, centro, alGolpear: () => this.frenar() };
     j.interactuables.add(this.charla); j.golpeables.add(this.blanco);
   }
@@ -69,6 +71,7 @@ export class Perseguidor {
   /** Clic de cualquiera de los dos: se rinde enseguida. */
   private frenar(): void {
     if (this.fase === 'va') return;
+    if (this.como) { this.cuerpo.reaccionar('niega'); return this.j.avisar(this.como.frena, 3000); }
     const n = this.botin;
     this.botin = 0;
     this.cuerpo.reaccionar('niega');
@@ -90,10 +93,10 @@ export class Perseguidor {
         const de = celdaDe(this.j.mundo, this.pos), meta = celdaDe(this.j.mundo, u.pos), l = de && meta ? alcanzar(this.j.mundo, de, BUSCA, (p) => p.join() === meta.join(), baranda(this.j)) : null;
         if (l?.hallado) a.ruta = l.ruta(l.hallado).slice(1);
       }
-      if (cerca && (this.clase === 'ratero' ? d < TOCA : d < TIRA && libre(this.j.mundo, this.pos, u.pos))) {
+      if (cerca && (this.clase !== 'bromista' ? d < TOCA : d < TIRA && libre(this.j.mundo, this.pos, u.pos))) {
         this.cuerpo.mirar(u.pos);
         this.botin = this.vista.toca();
-        this.cuerpo.reaccionar('rie');
+        this.cuerpo.reaccionar(this.como ? 'niega' : 'rie');
         a.ruta = []; this.t = this.piensa = 0;
         this.fase = this.botin ? 'huye' : 'va';
       } else if (this.t > INSISTE) { this.vista.fin(0); this.irse(); }

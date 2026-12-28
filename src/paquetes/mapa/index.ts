@@ -56,7 +56,7 @@ export default {
         cargado = false;
         espera = 0;
         lugares = [];
-        fichas = fichasDe(r);
+        fichas = fichasDe(r, j.forma === 'cosido');
         j.datos.mapa = {
           faltan: () => { const l = todos(j), ya = new Set(b.conocidos(l)); return l.filter((x) => !ya.has(x)); },
           revelar(l, seguir) { b.vistos.add(l.id); b.explorar(l.pos[0], l.pos[2], 10); if (seguir) b.meta = l.id; else b.meta ??= l.id; espera = 0; },

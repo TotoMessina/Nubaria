@@ -19,6 +19,8 @@ export class Registro {
   readonly biomas: DefBioma[] = [];
   /** Los que sólo salen en otros archipiélagos. */
   readonly lejanos: DefBioma[] = [];
+  /** Los que sólo salen en el Mundo Cosido. */
+  readonly cosidos: DefBioma[] = [];
   /** Los que sólo salen en los confines, lo de más afuera de cada archipiélago. */
   readonly confines: DefBioma[] = [];
   readonly etapas: EtapaGeneracion[] = [];
@@ -85,9 +87,9 @@ export class Registro {
     return this.haceres.flatMap((f) => f()).map((p) => ({ ...p, pide: p.pide.map((x) => ({ ...x, ids: x.ids.filter((id) => this.existe(id)) })) }))
       .filter((p) => [p.en, ...Object.keys(p.da)].every((id) => this.existe(id)) && p.pide.every((x) => x.ids.length));
   }
-  bioma(def: DefBioma): void { (def.confin ? this.confines : def.desde ? this.lejanos : this.biomas).push(def); }
-  /** Los de casa, los de lejos y los de los confines. */
-  get tierras(): DefBioma[] { return [...this.biomas, ...this.lejanos, ...this.confines]; }
+  bioma(def: DefBioma): void { (def.cosido ? this.cosidos : def.confin ? this.confines : def.desde ? this.lejanos : this.biomas).push(def); }
+  /** Todos: los de casa, los de lejos, los de los confines y los del Mundo Cosido. */
+  get tierras(): DefBioma[] { return [...this.biomas, ...this.lejanos, ...this.confines, ...this.cosidos]; }
   etapa(def: EtapaGeneracion): void { this.etapas.push(def); this.etapas.sort((a, b) => a.orden - b.orden); }
   sistema(def: Sistema): void { this.sistemas.push(def); this.deSistema.set(def.id, this.paquete); }
   dimension(def: DefDimension): void { this.dimensiones.push(def); }

@@ -19,10 +19,13 @@ import * as P from './prisma/bloques';
 import * as Aviso from './prisma/historia';
 import { instalar, pisada, quitar } from './trazado';
 import type { Ciudad, Cultura } from './tipos';
-import { Vida, type Propio } from './vida';
+import { type Habitante, Vida, type Propio } from './vida';
 import { CEREZOS } from './cerezos';
 import * as Z from './cerezos/bloques';
 import * as Nombre from './cerezos/historia';
+import { CORONA } from './corona';
+import { VAPOR } from './vapor';
+import { VOLTAJE } from './voltaje';
 import { VOLCAN } from './volcan';
 import * as F from './volcan/bloques';
 import * as Llaves from './volcan/historia';
@@ -30,9 +33,11 @@ import { chico, llaves as dibujoLlaves, luzLlaves, luzMesa, mesa } from './vispe
 import { LLAVES, MESA, nuevo as sinPedazos, Vispera, type Guardado as Carta } from './vispera/historia';
 import { ORDEN } from './vispera/textos';
 
-export const CULTURAS: Record<string, Cultura> = { escarcha: ESCARCHA, bosque: BOSQUE, hongos: HONGOS, prisma: PRISMA, volcan: VOLCAN, cerezos: CEREZOS };
+export const CULTURAS: Record<string, Cultura> = { escarcha: ESCARCHA, bosque: BOSQUE, hongos: HONGOS, prisma: PRISMA, volcan: VOLCAN, cerezos: CEREZOS, corona: CORONA, voltaje: VOLTAJE, vapor: VAPOR };
 /** Las ciudades que ya terminaron su historia, en cualquier archipiélago. */
 export const contadas: { lista: () => readonly string[] } = { lista: () => [] };
+/** Lo que otro paquete le hace decir a la gente de una ciudad sin historia propia. */
+export const habla: { de: ((j: Juego, cultura: string, h: Habitante) => ReturnType<Propio>) | null } = { de: null };
 /** Metros a la plaza para que lo que se toca sea de esa ciudad. */
 const DE_ACA = 40;
 /** En cuántas islas se prueba fundar una ciudad donde no había pueblo. */
@@ -58,7 +63,7 @@ export default {
       const k = claveDe(t), c = ciudades.find((x) => x.clave === k);
       if (!c || !juego) return undefined;
       let v = vidas.get(k);
-      if (!v) { const vecino = vecinoDe(c); if (!vecino) return undefined; vidas.set(k, (v = new Vida(juego, c, CULTURAS[c.cultura]!, ciudades.indexOf(c), (j, h) => vispera.comenta(c.cultura, h, cuentan[c.cultura]!.propio(vecino, vidas.get(k)!)(j, h))))); }
+      if (!v) { const vecino = vecinoDe(c); if (!vecino) return undefined; vidas.set(k, (v = new Vida(juego, c, CULTURAS[c.cultura]!, ciudades.indexOf(c), (j, h) => vispera.comenta(c.cultura, h, cuentan[c.cultura]?.propio(vecino, vidas.get(k)!)(j, h) ?? habla.de?.(j, c.cultura, h) ?? {})))); }
       return v;
     };
     /** Dónde pasa cada historia: en la ciudad más grande de esa cultura. */

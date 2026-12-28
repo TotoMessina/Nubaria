@@ -11,12 +11,19 @@
   <div id="dano"></div><div id="metas"></div><div id="vida" role="img"></div><div id="armadura" role="img" hidden><svg viewBox="0 0 30 30"><path d="M3 3H11V7H19V3H27V13H23V27H7V13H3Z"/></svg><b></b></div><div id="nivel" role="img"><i></i><b></b></div>
   <div id="mira"></div><div id="punto"></div><div id="notas"></div><div id="mirado"></div><div id="pista"></div><div id="barra"></div><div id="teclas"><b data-t="mochila">E</b> mochila <b data-t="mapa">M</b> mapa <b data-t="guia">G</b> guía <span id="ver-habilidades" hidden><b data-t="habilidades">H</b> habilidades<em></em></span> <b data-t="tirar">Q</b> tirar</div><div id="aviso" role="status"></div>
 </div>
+<div id="armando" hidden role="status"><div><h2 id="armando-titulo"></h2><p id="armando-que"></p><div id="armando-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Avance"><i></i></div></div></div>
 <div id="menu" class="capa on"><div>
   <h1>Nubaria</h1>
-  <p id="historia">La bruma se tragó el archipiélago. Juntá oro, tendé puentes entre las islas y encendé los cinco faros para despejarla.</p>
+  <p id="historia">La bruma se tragó los mundos, y alguien cosió los pedazos que quedaban. Juntá oro, cruzá las puntadas y encendé los cinco faros para despejarla.</p>
   <p id="modo-aviso" role="status" hidden><b>Modo creativo.</b> Tocá <span data-t="saltar">Espacio</span> dos veces para volar: <span data-t="saltar">Espacio</span> sube y <span data-t="agacharse">Shift</span> baja. Tu partida está guardada aparte.</p>
-  <div class="acc"><button id="jugar">Jugar</button><button id="nuevo">Mundo nuevo</button><button id="creativo">Modo creativo</button><button id="pantalla"></button><button id="configurar" aria-expanded="false" aria-controls="ajustes">Configuración</button></div>
+  <div class="acc"><button id="jugar">Jugar</button><button id="mundos" aria-expanded="false" aria-controls="mis-mundos">Mis mundos</button><button id="creativo">Modo creativo</button><button id="pantalla"></button><button id="configurar" aria-expanded="false" aria-controls="ajustes">Configuración</button></div>
   <div id="mandos" hidden></div>
+  <div id="mis-mundos" hidden>
+    <p>Al empezar uno nuevo, el que estás jugando queda guardado acá y podés volver cuando quieras.</p>
+    <ul id="lista-mundos"></ul>
+    <div class="acc"><button id="nuevo">Empezar el Mundo Cosido</button></div>
+    <p id="mundos-aviso" role="status"></p>
+  </div>
   <div id="ajustes" hidden>
     <div id="pestanas" role="tablist" aria-label="Configuración"><button id="p-camara" role="tab" aria-controls="h-camara">Cámara</button><button id="p-teclado" role="tab" aria-controls="h-teclado">Controles</button><button id="p-sonido" role="tab" aria-controls="h-sonido">Sonido</button><button id="p-imagen" role="tab" aria-controls="h-imagen">Gráficos</button><button id="p-partida" role="tab" aria-controls="h-partida">Partida</button></div>
     <div id="h-camara" class="hoja" role="tabpanel" aria-labelledby="p-camara">

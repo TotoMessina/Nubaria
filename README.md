@@ -148,6 +148,24 @@ En `motor/mundo.ts`: `NUCLEO` es el archipiélago de siempre, con los faros y lo
 - Lo de adentro no puede cambiar por algo que se haga más afuera: las partidas guardan sólo las diferencias con el mundo generado. Por lo mismo, cambiar `BORDE`, `ANILLO` o las islas de afuera descoloca lo que ya se construyó ahí.
 - Para guardar una celda usá `codigo` y `celda` (`motor/guardado.ts`), nunca el índice, que depende del tamaño del mundo.
 
+## El Mundo Cosido
+
+Las partidas nuevas empiezan acá: 1024 × 64 × 1024, con nueve dominios de universos distintos. Las de antes siguen en las islas. Cuál es está en `Partida.forma` y no cambia nunca.
+
+- `medir(forma)` (`motor/mundo.ts`) cambia `ANCHO`, `DESDE`, `HASTA` y `TROZOS` antes de generar. Leelos cada vez: una cuenta hecha con ellos al cargar el módulo queda vieja.
+- `hacer` (`motor/generador.ts`) genera de a una etapa por vez, para mostrar el avance; `generar` lo hace de corrido. El Mundo Cosido se hace en una sola vuelta: corren todas las etapas menos las que dicen `cosido: 'no'`, y las de `cosido: 'solo'` corren nada más que ahí. `ctx.cosido` avisa en cuál se está.
+- `paquetes/cosido/dominios.ts` tiene un renglón por dominio: lugar, biomas, relieve y si tiene faro. `tela.ts` dice de quién es cada punto y cuánto falta hasta la costura. `tejido.ts` levanta el suelo y da las puntadas.
+- Cada dominio es una isla `vasta` dividida en `comarcas`; las dos llevan `hecha`, porque su tierra no la hace la etapa `terreno`. Un bioma con `cosido: true` sale sólo en este mundo.
+- Los rasgones, donde se juntan las telas, son aire a propósito: ahí entran la mina, el templo, la mazmorra y el Gran Faro.
+- Un dominio con `ciudad` guarda su medio (`Cosido.solares`): suelo parejo, sin comarcas ni ríos. La cultura vive en `paquetes/ciudades/` y se ata a su dominio con `enSuDominio` (`ciudades/dominio.ts`), así que en las islas no aparece.
+- El `cielo` de cada dominio es un `Tinte` (`render/ambiente.ts`): multiplica los colores del día y puede sumar brillo, gris y estrellas. Lo que no se dice queda como siempre.
+- `paquetes/senores/` tiene a quien gobierna cada dominio. `reglas.ts` lleva la confianza, las alianzas, las treguas y los dones; `textos.ts`, lo que dice y pide cada cual; `encargos.ts` arma los pedidos. Los dominios con ciudad usan a quien tiene la custodia; los demás, una sede que levanta `trazado.ts`.
+- Un don de alianza se suma con `ademas` (`habilidades/ramas.ts`), así no se pierde al recalcular las habilidades. Los precios del dominio pasan por `precioDe` (`fama/reglas.ts`).
+- Un paso une la isla del comienzo con un faro. Es un atajo: no cierra ningún camino. Los faros se apoyan en `I.y`, no en `cima`, que en la selva da la copa de un árbol.
+- A todo se tiene que llegar caminando desde la casa. Lo revisan `tests/cosido.test.ts` y, para las ciudades, `tests/dominios.test.ts`.
+
+**Varios mundos.** El que se juega está en localStorage. Los demás, en la base del navegador, bajo `mundos/`, y cada uno se reconoce por su semilla. Al cambiar, primero se aparta el de ahora y recién después se pisa; si algo falla, se sigue en el que estaba.
+
 ## Otros archipiélagos
 
 Al llevar el barco hasta el final del mundo se cruza a otro archipiélago, sin límite. Están en una grilla: casa es `[0, 0]`, y cada lugar tiene siempre las mismas islas porque su semilla sale de la de la partida (`motor/viaje.ts`).
@@ -478,6 +496,16 @@ Se hacen amigos, se pelean, se amigan y se casan entre ellos; se acuerdan de lo 
 - `corteDe(j)` avisa cuándo hay cena y quiénes son amistades. Lo usan el trono y los asedios.
 - La cena no se guarda por la mitad: si se cierra el juego, vuelve a empezar al abrirlo, y lo servido vuelve al inventario.
 
+## Las caravanas
+
+`paquetes/caravanas`: carros con dos ciervos que van de pueblo en pueblo por arriba de la bruma. Hay hasta dos a la vez.
+
+- `reglas.ts` tiene los tiempos, los precios de la escolta, lo que se pone en la carga y el botín. No toca el mundo.
+- `camino.ts` busca dónde entra una caravana (3 por 7, parejo y a cielo abierto), arma el viaje por arriba de lo que haya y elige dónde descansar.
+- Dónde está cada una sale de la fase y los segundos que lleva: de lejos no se dibuja nada, y al acercarse aparece en su lugar. `carreta.ts` es lo que se ve.
+- `pelea.ts` son quienes atacan en el viaje y la custodia en un asalto. Nadie sale lastimado.
+- Si se cierra el juego en plena escolta, la caravana sigue sola y no se pierde ni se cobra nada.
+
 ## Los bandos
 
 `paquetes/bandos`: la Corona, los Candiles (los magos) y la Bandada (la gente de Pía Urraca) se acuerdan de lo que hace quien juega. Cruza cosas que ya estaban: tiendas, trabajos, guardia, magia, reino y gran golpe.
@@ -693,7 +721,7 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 
 - **No cambies el `id` de un bloque publicado**: las partidas guardan los bloques por ese nombre.
 - El mundo se vuelve a generar desde la semilla y encima se aplican tus cambios. Si modificás el terreno o sumás un bioma, las partidas viejas van a ver el terreno nuevo. Probá esos cambios en un mundo nuevo.
-- Tamaño del mundo: 800 × 64 × 800 (los faros y los personajes, en los 160 × 160 del medio), hasta 1023 bloques distintos y 12 luces cercanas a la vez.
+- Tamaño del mundo: 1024 × 64 × 1024 en el Mundo Cosido; en las islas, 800 × 64 × 800 (los faros y los personajes, en los 160 × 160 del medio), hasta 1023 bloques distintos y 12 luces cercanas a la vez.
 
 ## Mochila y modelos
 

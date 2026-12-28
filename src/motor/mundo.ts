@@ -9,8 +9,24 @@ import type { Vec3 } from './tipos';
  * rodea se sumó después, el ANILLO, alrededor de todo eso, más tarde, y el CONFIN, lo de más afuera, al final: por eso
  * hay coordenadas negativas y el centro sigue en el mismo lugar.
  */
-export const NUCLEO = 160, BORDE = 96, ANILLO = 96, CONFIN = 128, ANCHO = NUCLEO + 2 * (BORDE + ANILLO + CONFIN), DESDE = -BORDE - ANILLO - CONFIN, HASTA = NUCLEO + BORDE + ANILLO + CONFIN, CENTRO = NUCLEO / 2;
-export const ALTO = 64, TROZO = 16, TROZOS = ANCHO / TROZO;
+export const NUCLEO = 160, BORDE = 96, ANILLO = 96, CONFIN = 128, CENTRO = NUCLEO / 2;
+/** Cuánto mide el mundo en el que se está. Los pone `medir`: quien los use tiene que leerlos cada vez, y no guardarse una cuenta hecha con ellos. */
+export let ANCHO = NUCLEO + 2 * (BORDE + ANILLO + CONFIN), DESDE = -BORDE - ANILLO - CONFIN, HASTA = DESDE + ANCHO;
+export const ALTO = 64, TROZO = 16;
+export let TROZOS = ANCHO / TROZO;
+/** Cómo es el mundo de una partida: las islas de siempre, o el Mundo Cosido. No cambia nunca, y vale también para sus dimensiones. */
+export type Forma = 'archipielago' | 'cosido';
+/** Lado del Mundo Cosido. */
+export const COSIDO = 1024;
+export let forma: Forma = 'archipielago';
+/** Prepara las medidas antes de hacer un mundo de esa forma. Los `Mundo` que ya había dejan de servir. */
+export function medir(f: Forma): void {
+  forma = f;
+  ANCHO = f === 'cosido' ? COSIDO : NUCLEO + 2 * (BORDE + ANILLO + CONFIN);
+  DESDE = CENTRO - ANCHO / 2;
+  HASTA = DESDE + ANCHO;
+  TROZOS = ANCHO / TROZO;
+}
 export const enNucleo = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < NUCLEO && z < NUCLEO;
 /** Un cuadrado del mundo, de `desde` a `hasta` en x y en z, menos el `hueco` del medio, que ya estaba hecho. */
 export interface Zona { desde: number; hasta: number; hueco?: Zona }
@@ -19,6 +35,8 @@ export const ZONA_CENTRO: Zona = { desde: 0, hasta: NUCLEO }, ZONA_BORDE: Zona =
 export const ZONA_VIEJA: Zona = { desde: -BORDE, hasta: NUCLEO + BORDE }, ZONA_ANILLO: Zona = { desde: -BORDE - ANILLO, hasta: NUCLEO + BORDE + ANILLO, hueco: ZONA_VIEJA };
 /** Lo que medía el mundo antes de los confines, y los confines. */
 export const ZONA_INTERIOR: Zona = { desde: ZONA_ANILLO.desde, hasta: ZONA_ANILLO.hasta }, ZONA_CONFIN: Zona = { desde: DESDE, hasta: HASTA, hueco: ZONA_INTERIOR };
+/** El Mundo Cosido se hace de una sola vez. */
+export const ZONA_COSIDA: Zona = { desde: CENTRO - COSIDO / 2, hasta: CENTRO + COSIDO / 2 };
 export const enZona = (o: Zona, x: number, z: number): boolean => x >= o.desde && z >= o.desde && x < o.hasta && z < o.hasta && !(o.hueco && enZona(o.hueco, x, z));
 export const enAnillo = (x: number, z: number): boolean => enZona(ZONA_ANILLO, x, z);
 export const enConfin = (x: number, z: number): boolean => !enZona(ZONA_INTERIOR, x, z);
@@ -171,8 +189,10 @@ export class Mundo {
     this.liquidos.clear();
     this.alterados.clear();
     for (let z = DESDE; z < HASTA; z++) for (let x = DESDE; x < HASTA; x++) this.cima(x, z);
+    // Casi todo es un cubo común, que no hay que anotar en ningún lado.
+    const { bloques, cubos, niveles } = this.registro, comun = Uint8Array.from(bloques, (b, n) => Number(!n || (!!cubos[n] && !niveles[n] && !b?.luz)));
     for (let y = 0, i = 0; y < ALTO; y++) for (let z = DESDE; z < HASTA; z++) for (let x = DESDE; x < HASTA; x++, i++)
-      if (this.celdas[i]) this.iluminar(i, x, y, z);
+      if (!comun[this.celdas[i]!]) this.iluminar(i, x, y, z);
     for (let k = 0; k < TROZOS * TROZOS; k++) { this.sucios.add(k); this.liquidosSucios.add(k); }
   }
 

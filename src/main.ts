@@ -7,7 +7,7 @@ import { Interfaz } from './ui/interfaz';
 
 const juego = new Juego(crearRegistro(paquetes), document.querySelector('canvas')!);
 const interfaz = new Interfaz(juego);
-interfaz.listo(juego.continuar());
+await interfaz.conAvance('Armando tu mundo', async (avance) => interfaz.listo(await juego.continuar(avance)));
 
 const compas = new Compas();
 let antes = performance.now();

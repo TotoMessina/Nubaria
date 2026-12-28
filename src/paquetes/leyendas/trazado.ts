@@ -68,7 +68,7 @@ function disco(r: number, f: (dx: number, dz: number, d: number) => void): void 
 /** Va última de todas: el agua, las cuevas, las ruinas y los pueblos ya están, y no se los toca. */
 export function trazar(ctx: ContextoGeneracion): void {
   const { islas, datos } = ctx, pueblos = (datos.vecindad as { centro: Vec3 }[] | undefined) ?? [], sitios: Sitio[] = [];
-  const libres = islas.filter((I) => I.tipo === 'grande' && !pueblos.some((p) => Math.hypot(p.centro[0] - I.x, p.centro[2] - I.z) < DE_PUEBLO)).sort((a, b) => b.r - a.r);
+  const libres = islas.filter((I) => (I.tipo === 'grande' || (ctx.cosido && I.tipo === 'comarca')) && !pueblos.some((p) => Math.hypot(p.centro[0] - I.x, p.centro[2] - I.z) < DE_PUEBLO)).sort((a, b) => b.r - a.r);
   const tope = cuidados(ctx);
   for (const [id, hacer] of [['villa', villa], ['jardin', jardin]] as const) {
     let l: Lapiz | null = null;

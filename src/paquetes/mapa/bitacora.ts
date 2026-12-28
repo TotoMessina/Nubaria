@@ -2,7 +2,7 @@ import { ANCHO, DESDE } from '../../motor/mundo';
 import type { Color, Lugar, Vec3 } from '../../motor/tipos';
 
 /** Bloques por lado de cada cuadrito que se descubre, cuadritos por lado, y metros que se descubren alrededor. */
-export const CELDA = 4, LADO = ANCHO / CELDA, ALCANCE = 28;
+export const CELDA = 4, ALCANCE = 28;
 export const MAX_MARCAS = 40, LARGO_NOMBRE = 24;
 export const COLORES: readonly Color[] = ['#ff7d61', '#ffc65c', '#8fd06a', '#6fc3ff', '#d59bff'];
 
@@ -14,7 +14,9 @@ export interface Guardado { desde: number; lado: number; explorado: string; vist
 
 /** Lo que quien juega ya conoce: por dónde anduvo, qué encontró y qué anotó. No sabe nada de dibujo. */
 export class Bitacora {
-  readonly explorado = new Uint8Array(LADO * LADO);
+  /** Cuadritos por lado, según el mundo en el que se está. */
+  readonly lado = ANCHO / CELDA;
+  readonly explorado = new Uint8Array(this.lado * this.lado);
   /** Lugares y páginas del cuaderno ya descubiertos. */
   readonly vistos: Set<string>;
   readonly fichas: Set<string>;
@@ -35,25 +37,25 @@ export class Bitacora {
     for (let i = 0; i < g.lado * g.lado; i++) {
       if (!((bits[i >> 3] ?? 0) & (1 << (i & 7)))) continue;
       const a = (i % g.lado) + corre, b = Math.floor(i / g.lado) + corre;
-      if (a >= 0 && b >= 0 && a < LADO && b < LADO) this.explorado[a + LADO * b] = 1;
+      if (a >= 0 && b >= 0 && a < this.lado && b < this.lado) this.explorado[a + this.lado * b] = 1;
     }
   }
   guardar(): Guardado {
     const bits = new Uint8Array(Math.ceil(this.explorado.length / 8));
     this.explorado.forEach((v, i) => { if (v) bits[i >> 3]! |= 1 << (i & 7); });
-    return { desde: DESDE, lado: LADO, explorado: btoa(String.fromCharCode(...bits)), vistos: [...this.vistos], fichas: [...this.fichas], marcas: this.marcas.map((m) => ({ ...m })), meta: this.meta, fijados: [...this.fijados] };
+    return { desde: DESDE, lado: this.lado, explorado: btoa(String.fromCharCode(...bits)), vistos: [...this.vistos], fichas: [...this.fichas], marcas: this.marcas.map((m) => ({ ...m })), meta: this.meta, fijados: [...this.fijados] };
   }
 
   /** Descubre lo que hay alrededor de un punto. */
   explorar(x: number, z: number, alcance = ALCANCE): void {
     const c = (v: number) => (v - DESDE) / CELDA - 0.5, r = alcance / CELDA, cx = c(x), cz = c(z);
-    for (let b = Math.max(0, Math.ceil(cz - r)); b <= Math.min(LADO - 1, cz + r); b++)
-      for (let a = Math.max(0, Math.ceil(cx - r)); a <= Math.min(LADO - 1, cx + r); a++)
-        if ((a - cx) ** 2 + (b - cz) ** 2 <= r * r) this.explorado[a + LADO * b] = 1;
+    for (let b = Math.max(0, Math.ceil(cz - r)); b <= Math.min(this.lado - 1, cz + r); b++)
+      for (let a = Math.max(0, Math.ceil(cx - r)); a <= Math.min(this.lado - 1, cx + r); a++)
+        if ((a - cx) ** 2 + (b - cz) ** 2 <= r * r) this.explorado[a + this.lado * b] = 1;
   }
   conoce(x: number, z: number): boolean {
     const a = Math.floor((x - DESDE) / CELDA), b = Math.floor((z - DESDE) / CELDA);
-    return a >= 0 && b >= 0 && a < LADO && b < LADO && this.explorado[a + LADO * b] === 1;
+    return a >= 0 && b >= 0 && a < this.lado && b < this.lado && this.explorado[a + this.lado * b] === 1;
   }
 
   /** Anota los lugares que hay que ver de cerca. */

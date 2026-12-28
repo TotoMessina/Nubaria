@@ -43,9 +43,9 @@ export default {
     });
     r.recetaSiHay({ da: BENGALA, cantidad: 1, pide: { 'maquinas:carbon': 2, 'base:tabla': 1 } });
 
-    r.etapa({ id: 'continentes', orden: 5, lejos: 'solo', generar: repartir });
-    r.etapa({ id: 'tierras-del-anillo', orden: 5, anillo: 'solo', generar: tierras });
-    r.etapa({ id: 'relieve', orden: 31, anillo: 'tambien', confin: 'tambien', lejos: 'solo', generar: (ctx) => levantar(ctx, r.existe('liquidos:agua') ? ctx.num('liquidos:agua') : null, r.existe('escarcha:nieve') && ctx.zona !== ZONA_CONFIN ? ctx.num('escarcha:nieve') : null) });
+    r.etapa({ id: 'continentes', cosido: 'no', orden: 5, lejos: 'solo', generar: repartir });
+    r.etapa({ id: 'tierras-del-anillo', cosido: 'no', orden: 5, anillo: 'solo', generar: tierras });
+    r.etapa({ id: 'relieve', cosido: 'no', orden: 31, anillo: 'tambien', confin: 'tambien', lejos: 'solo', generar: (ctx) => levantar(ctx, r.existe('liquidos:agua') ? ctx.num('liquidos:agua') : null, r.existe('escarcha:nieve') && ctx.zona !== ZONA_CONFIN ? ctx.num('escarcha:nieve') : null) });
 
     /** Mientras se arma el otro lado queda este cartel, y el juego quieto. */
     async function cruzar(j: Juego, a: Lugar, pos?: Vec3): Promise<boolean> {
@@ -62,6 +62,7 @@ export default {
     /** Se sale por un lado y se entra por el opuesto. */
     const entrada = ([dx, dz]: [number, number], [x, y, z]: Vec3): Vec3 => [dx ? (dx > 0 ? DESDE - AFUERA + ENTRA : HASTA + AFUERA - ENTRA) : x, y, dz ? (dz > 0 ? DESDE - AFUERA + ENTRA : HASTA + AFUERA - ENTRA) : z];
     const preguntar = (j: Juego, hacia: [number, number]) => {
+      if (j.forma === 'cosido') return j.avisar('Acá se termina la tela. Del otro lado sólo hay bruma.', 4000);
       const [x, z] = j.archipielago, a: Lugar = [x + hacia[0], z + hacia[1]], d = distancia(a), conocido = visitados.has(a.join());
       j.hablar({
         nombre: 'El final del archipiélago', color: AZUL,

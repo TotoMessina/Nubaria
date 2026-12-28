@@ -24,3 +24,8 @@ it('rechaza datos imposibles', () => {
   ];
   for (const m of malos) expect(() => deArchivo(aArchivo({ ...partida(), ...m } as Partida)), JSON.stringify(m)).toThrow('dañado');
 });
+
+it('el archivo recuerda cómo es el mundo, y rechaza una forma que no conoce', () => {
+  expect(deArchivo(aArchivo({ ...partida(), forma: 'cosido' })).forma).toBe('cosido');
+  expect(() => deArchivo(aArchivo({ ...partida(), forma: 'redondo' as 'cosido' }))).toThrow('dañado');
+});

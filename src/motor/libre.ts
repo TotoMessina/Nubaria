@@ -18,15 +18,17 @@ interface Corriente { x: number; z: number; radio: number }
 
 /** Lugares libres de arriba a abajo, del más cercano a casa al más lejano, cada uno con la orilla de donde sale su puente. */
 export function lugaresLibres({ mundo: m, biomas, num, zona: { desde, hasta }, datos, previos }: ContextoGeneracion, { radio, suelo, aire, puente, margen, cuantos }: Hueco): [centro: Vec3, orilla: Vec3 | null][] {
+  // En constantes: se leen millones de veces.
+  const lado = ANCHO, area = lado * lado, { celdas } = m;
   // Lo más alto de cada columna, y -1 donde no hay nada.
-  const alto = new Int16Array(ANCHO * ANCHO).fill(-1), d = new Float32Array(ANCHO * ANCHO).fill(999), suelos = new Set(biomas.map((b) => num(b.suelo.cima)));
-  for (let y = 0, i = 0; y < ALTO; y++) for (let c = 0; c < ANCHO * ANCHO; c++, i++) if (m.celdas[i]) { alto[c] = y; d[c] = 0; }
+  const alto = new Int16Array(area).fill(-1), d = new Float32Array(area).fill(999), suelos = new Set(biomas.map((b) => num(b.suelo.cima)));
+  for (let y = 0, i = 0; y < ALTO; y++) for (let c = 0; c < area; c++, i++) if (celdas[i]) { alto[c] = y; d[c] = 0; }
   for (const { x, z, radio } of [previos.corrientes, datos.corrientes].flatMap((l) => (l as Corriente[] | undefined) ?? []))
     for (let c = Math.floor(z - radio); c <= z + radio; c++) for (let a = Math.floor(x - radio); a <= x + radio; a++) if (m.dentro(a, 0, c)) d[m.columna(a, c)] = 0;
   const ida = [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.41], [1, -1, 1.41]] as const;
-  for (const s of [1, -1]) for (let n = 0; n < ANCHO * ANCHO; n++) {
-    const i = s > 0 ? n : ANCHO * ANCHO - 1 - n, x = i % ANCHO, z = Math.floor(i / ANCHO);
-    for (const [a, c, k] of ida) { const X = x + a * s, Z = z + c * s; if (X >= 0 && Z >= 0 && X < ANCHO && Z < ANCHO) d[i] = Math.min(d[i]!, d[X + ANCHO * Z]! + k); }
+  for (const s of [1, -1]) for (let n = 0; n < area; n++) {
+    const i = s > 0 ? n : area - 1 - n, x = i % lado, z = Math.floor(i / lado);
+    for (const [a, c, k] of ida) { const X = x + a * s, Z = z + c * s; if (X >= 0 && Z >= 0 && X < lado && Z < lado) d[i] = Math.min(d[i]!, d[X + lado * Z]! + k); }
   }
   const orillaDe = (x: number, z: number): Vec3 | null => {
     let mejor = Infinity, o: Vec3 | null = null;

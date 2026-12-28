@@ -14,10 +14,10 @@ export default {
   requiere: ['base'],
   instalar(r) {
     r.etapa({ id: 'isla-central', orden: 0, generar: islaCentral });
-    r.etapa({ id: 'islotes', orden: 20, generar: islotes });
-    r.etapa({ id: 'islas-lejanas', orden: 22, borde: 'solo', lejos: 'no', generar: islasLejanas });
-    r.etapa({ id: 'islas-del-anillo', orden: 23, anillo: 'solo', generar: islasDelAnillo });
-    r.etapa({ id: 'biomas', orden: 25, anillo: 'tambien', borde: 'tambien', generar: asignarBiomas });
+    r.etapa({ id: 'islotes', cosido: 'no', orden: 20, generar: islotes });
+    r.etapa({ id: 'islas-lejanas', cosido: 'no', orden: 22, borde: 'solo', lejos: 'no', generar: islasLejanas });
+    r.etapa({ id: 'islas-del-anillo', cosido: 'no', orden: 23, anillo: 'solo', generar: islasDelAnillo });
+    r.etapa({ id: 'biomas', cosido: 'no', orden: 25, anillo: 'tambien', borde: 'tambien', generar: asignarBiomas });
     r.etapa({ id: 'terreno', orden: 30, anillo: 'tambien', confin: 'tambien', borde: 'tambien', generar: terreno });
     r.etapa({ id: 'decoracion', orden: 40, anillo: 'tambien', confin: 'tambien', borde: 'tambien', generar: decorar });
     r.etapa({ id: 'brotes', orden: 50, anillo: 'tambien', confin: 'tambien', borde: 'tambien', generar: brotes });

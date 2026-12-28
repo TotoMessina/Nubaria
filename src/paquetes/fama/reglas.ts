@@ -1,9 +1,10 @@
 import type { Juego } from '../../motor/juego';
 import { bandosDe, type Bando } from '../bandos/reglas';
 import { personajeDe } from '../personaje/rasgos';
+import { senoresDe } from '../senores/reglas';
 
 /** Por qué se conoce a alguien: decide qué le dicen por la calle. */
-export type Por = 'reparto' | 'viaje' | 'caza' | 'propiedad' | 'jefe' | 'faro' | 'casa' | 'musica' | 'aventura' | 'vehiculo' | 'gente' | 'magia' | 'torneo' | 'asedio' | 'banquete';
+export type Por = 'reparto' | 'viaje' | 'caza' | 'propiedad' | 'jefe' | 'faro' | 'casa' | 'musica' | 'aventura' | 'vehiculo' | 'gente' | 'magia' | 'torneo' | 'asedio' | 'banquete' | 'caravana';
 export const NIVELES = [
   { desde: 0, nombre: 'Cara nueva', trae: '' },
   { desde: 30, nombre: 'Cara conocida', trae: 'Te saludan por la calle' },
@@ -57,6 +58,7 @@ const POR: Readonly<Record<Por, readonly string[]>> = {
   vehiculo: ['¡Qué máquina tenés! La escucho y ya sé que venís.', '¿Me llevás a dar una vuelta algún día?'],
   magia: ['¿Me mostrás la varita? Sólo mirarla, prometo.', 'Mi hijo ahora quiere estudiar para mago. Gracias, supongo.'],
   torneo: ['¡Vi la justa! Se me cayó el pochoclo.', 'Mi hija ahora anda por la casa con una olla en la cabeza y un palo.'],
+  caravana: ['¿Viajaste en una caravana? ¿Y no te mareaste?', 'Mi pedido llegó entero gracias a vos. Era un florero.'],
   banquete: ['Me contaron lo del banquete. ¿Quedó algo? Pregunto por un amigo.', 'Dicen que en tu mesa se come bien y se discute mejor.'],
   asedio: ['¿Es cierto que les tiraste la escalera con ellos arriba?', 'Mi primo estaba en la hueste. Dice que pegás fuerte, y que igual volvería.'],
   gente: ['¡Siempre con un saludo! Así da gusto.', 'Todos te quieren por acá.'],
@@ -87,7 +89,7 @@ export interface FamaViva {
 }
 export const famaDe = (j: Juego): FamaViva | undefined => j.datos.fama as FamaViva | undefined;
 /** Con descuento, si lo hay. Cada tienda es de un bando, que cobra según cómo se lleve con quien compra. */
-export const precioDe = (j: Juego, n: number, bando: Bando = 'corona'): number => { const de = personajeDe(j)?.rebaja ?? 0, q = famaDe(j)?.precio(n) ?? n, p = bandosDe(j)?.precio(bando, q) ?? q; return de && p ? Math.max(1, Math.round(p * (1 - de))) : p; };
+export const precioDe = (j: Juego, n: number, bando: Bando = 'corona'): number => { const de = personajeDe(j)?.rebaja ?? 0, q = famaDe(j)?.precio(n) ?? n, b = bandosDe(j)?.precio(bando, q) ?? q, p = senoresDe(j)?.precio(b) ?? b; return de && p ? Math.max(1, Math.round(p * (1 - de))) : p; };
 export function resumen(puntos: number, nivel: number): string {
   const sigue = NIVELES[nivel + 1];
   return `Tu fama: ${NIVELES[nivel]!.nombre.toLowerCase()}, ${puntos}${sigue ? ` de ${sigue.desde}` : ' puntos'}.${nivel ? ` En las tiendas te descuentan un ${Math.round(nivel * REBAJA * 100)} %.` : ' Trabajar, comprar propiedades y vestirte bien la suben.'}`;

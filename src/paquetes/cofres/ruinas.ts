@@ -23,7 +23,7 @@ export function construirRuinas(ctx: ContextoGeneracion): void {
   const ocupado = [...((datos.faros as Vec3[] | undefined) ?? []), ...Object.values((datos.habitantes as Record<string, Vec3> | undefined) ?? {})];
   let antiguos = 0;
   for (const I of ctx.islas) {
-    if (ctx.vecinas.length || ctx.lejos) {
+    if (ctx.vecinas.length || ctx.lejos || (ctx.cosido && I.tipo !== 'faro')) {
       for (let k = 0; k < PRUEBAS; k++) {
         const p = buscar(ctx, I, ocupado), ruina = p && levantar(ctx, p, false);
         if (!ruina) break;

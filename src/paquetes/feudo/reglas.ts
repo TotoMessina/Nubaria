@@ -62,6 +62,13 @@ export function repartir(d: Cosas, n: number): number {
 /** Guarda lo que entre. Devuelve cuánto guardó. */
 export function guardar(d: Cosas, id: string, k: number): number { const n = Math.max(0, Math.min(k, GRANERO - total(d))); if (n) d[id] = (d[id] ?? 0) + n; return n; }
 
+/** Lo que se puede vender del granero sin tocar la comida de tres días. */
+export function sobraDe(g: Guardado): Cosas {
+  const s: Cosas = {};
+  let come = porciones(g.granero) - g.gente.length * 3;
+  for (const [id, k] of Object.entries(g.granero)) { const vale = PORCIONES[id] ?? 0, n = vale ? Math.max(0, Math.min(k, Math.floor(come / vale))) : k; if (n > 0) { s[id] = n; come -= n * vale; } }
+  return s;
+}
 export interface Manana { cobro: number; hambre: number; seFue: Aldeano | null; dudan: Aldeano[]; vencio: boolean; pleito: boolean }
 /** Pasa un día: se come, se cobra, cambia el ánimo, alguien puede irse y puede aparecer un pleito. */
 export function amanecer(g: Guardado, azar: () => number): Manana {
@@ -114,5 +121,5 @@ export function fallar(g: Guardado, f: Fallo): boolean | null {
 }
 
 /** Lo que comparte con el trono, en `juego.datos.feudo`. */
-export interface FeudoVivo { /** Hubo algo lindo para toda la gente. */ festejar(puntos: number): void; readonly caja: number; /** Cuántos quieren tanto estas tierras que salen a defenderlas. */ readonly valientes: number; vaciar(): number; opciones(volver: () => void): Dialogo['opciones']; resumen(): string }
+export interface FeudoVivo { /** Lo que se paga por lo que sobra en el granero, y venderlo: devuelve cuánto se cobra. */ sobra(): number; venderSobra(): number; /** Hubo algo lindo para toda la gente. */ festejar(puntos: number): void; readonly caja: number; /** Cuántos quieren tanto estas tierras que salen a defenderlas. */ readonly valientes: number; vaciar(): number; opciones(volver: () => void): Dialogo['opciones']; resumen(): string }
 export const feudoDe = (j: Juego): FeudoVivo | undefined => j.datos.feudo as FeudoVivo | undefined;

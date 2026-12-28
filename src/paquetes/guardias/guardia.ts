@@ -1,7 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import type { Reaccion, Vec3 } from '../../motor/tipos';
 import { CULTURAS } from '../ciudades';
-import type { Ciudad, Rol } from '../ciudades/tipos';
+import type { Ciudad, Cultura, Rol } from '../ciudades/tipos';
 import { Andador } from '../propiedades/escena';
 import { FiguraPoblador, type Visible } from '../pueblo/figura';
 import { alguienNuevo } from '../pueblo/gente';
@@ -13,8 +13,9 @@ export class Guardia {
   readonly a: Andador;
   private readonly visible: Quien;
   private readonly figura: FiguraPoblador;
-  constructor(private j: Juego, c: Ciudad, readonly semilla: number, pos: Vec3, viste?: Rol) {
-    const cultura = CULTURAS[c.cultura]!, roles = cultura.roles.filter((r) => r.vela), rol = viste ?? roles[semilla % roles.length] ?? cultura.roles[0]!;
+  /** `suya`: su gente y su ropa, si no es de una ciudad. */
+  constructor(private j: Juego, c: Pick<Ciudad, 'cultura'>, readonly semilla: number, pos: Vec3, viste?: Rol, suya?: Pick<Cultura, 'roles' | 'aspecto'>) {
+    const cultura = suya ?? CULTURAS[c.cultura]!, roles = cultura.roles.filter((r) => r.vela), rol = viste ?? roles[semilla % roles.length] ?? cultura.roles[0]!;
     this.a = new Andador([...pos]);
     this.visible = { datos: { ...alguienNuevo([], semilla % 997, pos, () => 0), semilla }, cuerpo: { pos: this.a.pos, rumbo: 0 } as Quien['cuerpo'], animo: 'quieto', rapidez: 0 };
     this.figura = new FiguraPoblador(this.visible, cultura.aspecto(rol, semilla));

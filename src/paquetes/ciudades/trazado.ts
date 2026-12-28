@@ -13,6 +13,8 @@ const LARGO = 30, RADIO = 24, PLAZA = 6;
 /** … cuánto hay que dejar libre arriba de una cueva, y lo más alta que puede estar la plaza para que entren las torres. */
 const HONDO = 2, TECHO = 40;
 const CAVA = 9, RELLENA = 6, DESPEJA = 24, COPA = 4.5;
+/** Cuánto se corre del medio de un lugar reservado para ella. */
+const RESERVADO = 8;
 /** Edificios que tiene que tener por lo menos para que valga la pena, con cuántos ya no se busca más, y cuántos lugares se prueban. */
 const MINIMO = 8, MUCHOS = 15, INTENTOS = 14;
 /** Entre un farol y otro, y entre torre y torre de la muralla. */
@@ -60,7 +62,8 @@ export function ajeno({ mundo: m, datos, previos }: ContextoGeneracion, propio: 
 /** Convierte un pueblo en ciudad. Si no hay lugar devuelve null, y no cambió nada. */
 export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada, azar: Azar, porque: (motivo: string) => void = () => {}): Ciudad | null {
   const { mundo: m, num, semilla, biomas, islas } = ctx, { tope, celdas } = ajeno(ctx, t), o = new Obra(m, num, celdas);
-  const isla = islas.filter((i) => i.bioma && (i.tipo === 'grande' || i.tipo === 'comarca')).sort((a, b) => Math.hypot(a.x - t.centro[0], a.z - t.centro[2]) - Math.hypot(b.x - t.centro[0], b.z - t.centro[2]))[0]!, suelo = isla.bioma!.suelo;
+  const propio = cultura.bioma ? biomas.find((b) => b.id === cultura.bioma) : undefined;
+  const isla = propio ? { x: t.centro[0], z: t.centro[2], r: RESERVADO, bioma: propio } : islas.filter((i) => i.bioma && (i.tipo === 'grande' || i.tipo === 'comarca')).sort((a, b) => Math.hypot(a.x - t.centro[0], a.z - t.centro[2]) - Math.hypot(b.x - t.centro[0], b.z - t.centro[2]))[0]!, suelo = isla.bioma!.suelo;
   const suelos = new Set(biomas.flatMap((b) => [b.suelo.cima, b.suelo.relleno]).concat('base:pizarra').map(num));
   // Primero el lugar vuelve a ser como era antes del pueblo.
   for (const [i, b] of t.antes) o.terreno(...m.posicion(i), b);
@@ -313,18 +316,18 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
   const empedrar = (dx: number, dz: number, y: number) => o.poner(X + dx, y, Z + dz, C[hash2(X + dx, Z + dz, semilla + 5) > 0.35 ? 0 : 1]);
 
   /* ---- La muralla ---- */
-  const piedra = num(paleta.muralla), almena = num(paleta.almena);
+  const piedra = num(paleta.muralla), almena = num(paleta.almena), { cerca } = cultura;
   const base = ([x, z]: [number, number]) => T[en(x, z)]!;
   muro.forEach((c) => {
     const [x, z] = c, y = base(c), fuera = OCHO.filter(([a, b]) => !es(x + a, z + b) && dentro(x + a, z + b)).map(([a, b]) => g[en(x + a, z + b)]!), hondo = Math.max(y - 9, Math.min(y, ...fuera.map((v) => (v < 0 ? y - 3 : v))));
-    for (let k = hondo; k <= y + 4; k++) o.poner(X + x, k, Z + z, piedra);
-    if ((x + z) & 1) o.poner(X + x, y + 5, Z + z, almena);
+    for (let k = hondo; k <= y + (cerca ? 1 : 4); k++) o.poner(X + x, k, Z + z, piedra);
+    if ((x + z) & 1) o.poner(X + x, y + (cerca ? 2 : 5), Z + z, almena);
   });
-  for (const c of adarve) for (let k = 0; k <= 3; k++) o.poner(X + c[0], base(c) + k, Z + c[1], piedra);
+  if (!cerca) for (const c of adarve) for (let k = 0; k <= 3; k++) o.poner(X + c[0], base(c) + k, Z + c[1], piedra);
   // Torres repartidas por el ángulo, lejos de las puertas.
   const bocas = abiertas.map((a) => [a.fx * a.fin, a.fz * a.fin] as [number, number]), torres: [number, number][] = [];
   for (const c of [...muro].sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]))) if ([...bocas].every((b) => Math.hypot(b[0] - c[0], b[1] - c[1]) > 7) && torres.every((b) => Math.hypot(b[0] - c[0], b[1] - c[1]) >= TORRES)) torres.push(c);
-  for (const [tx, tz] of torres) {
+  if (!cerca) for (const [tx, tz] of torres) {
     const y = T[en(tx, tz)]!, p = new Pincel(o, X + tx, y, Z + tz, 0);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
       if (!m.dentro(X + tx + a, 0, Z + tz + b) || vedado(X + tx + a, Z + tz + b)) continue;
@@ -334,10 +337,12 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
       if (a && b) p.poner(a, 8, -b, paleta.poste);
     }
     p.poner(0, 8, 0, paleta.farol);
+    // Sin tejas, la torre termina en la luz.
+    if (!paleta.techo) continue;
     for (let r = 2; r >= 0; r--) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
       if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
       const k = 9 + (2 - r), s = Math.abs(b) === r ? (b < 0 ? 0 : 2) : a < 0 ? 1 : 3;
-      if (!r) o.poner(X + tx, y + k, Z + tz, num(`${paleta.techo}-losa`)); else o.poner(X + tx + a, y + k, Z + tz + b, num(s ? `${paleta.techo}-${s}` : paleta.techo));
+      if (!r) o.poner(X + tx, y + k, Z + tz, num(paleta.losa ?? `${paleta.techo}-losa`)); else o.poner(X + tx + a, y + k, Z + tz + b, num(s ? `${paleta.techo}-${s}` : paleta.techo));
     }
     p.caja(-1, 1, 9, 9, -1, 1, paleta.teja);
     p.poner(0, 10, 0, paleta.teja);
@@ -351,11 +356,11 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
     let y = T[en(...at(n, 0))]!;
     for (let s = n + 1; s <= fin; s++) for (let c = -2; c <= 2; c++) {
       const [a, b] = at(s, c), piso = es(a, b) ? T[en(a, b)]! : T[en(...at(Math.min(s, fin), 0))]!;
-      if (Math.abs(c) === 2) { if (es(a, b)) for (let k = 0; k <= 6; k++) o.poner(X + a, piso + k, Z + b, piedra); continue; }
+      if (Math.abs(c) === 2) { if (es(a, b)) for (let k = 0; k <= (cerca ? 2 : 6); k++) o.poner(X + a, piso + k, Z + b, piedra); continue; }
       empedrar(a, b, piso);
-      for (let k = 1; k <= 6; k++) o.poner(X + a, piso + k, Z + b, k > 3 && s > n + 1 ? piedra : 0);
+      for (let k = 1; k <= 6; k++) o.poner(X + a, piso + k, Z + b, k > 3 && (cerca ? s === fin && k === 5 : s > n + 1) ? piedra : 0);
     }
-    for (const c of [-2, 2]) { const [a, b] = at(n + 1, c); if (es(a, b)) o.poner(X + a, T[en(a, b)]! + 7, Z + b, num(paleta.farol)); }
+    for (const c of [-2, 2]) { const [a, b] = at(n + 1, c); if (es(a, b)) o.poner(X + a, T[en(a, b)]! + (cerca ? 3 : 7), Z + b, num(paleta.farol)); }
     y = T[en(...at(Math.min(n, fin), 0))]!;
     // Dos torreones que se ven de lejos, con sus estandartes hacia afuera.
     const torreon = (c: number) => {
@@ -400,7 +405,7 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
   /* ---- Faroles, patios y una escalera a la muralla ---- */
   const nada = (x: number, z: number) => es(x, z) && uso[en(x, z)] === LIBRE && !plaza(x, z) && !m.get(X + x, T[en(x, z)]! + 1, Z + z) && m.cima(X + x, Z + z) === T[en(x, z)];
   escalera: for (const [x, z] of adarve) for (const [a, b] of LADOS) for (const [c, d] of LADOS) {
-    if (a * c + b * d || !nada(x + a, z + b)) continue;
+    if (cerca || a * c + b * d || !nada(x + a, z + b)) continue;
     // Tres escalones pegados a la pared, que terminan al lado de la pasarela.
     const paso = [2, 1, 0].map((k) => [x + a + c * k, z + b + d * k] as [number, number]);
     // Y el lugar para pararse antes del primero.

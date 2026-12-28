@@ -91,11 +91,11 @@ export function asentar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, d: Asen
   const vedado = (x: number, z: number): boolean => { if (!m.dentro(x, 0, z)) return true; const y = suelo(x, z); return (tope.get(m.columna(x, z)) ?? -1) > (y < 0 ? 20 : y - 2); };
 
   /* ---- Dónde ---- */
-  const sitios: { c: number; pos: Vec3; giro: number }[] = [], L = Math.ceil(isla.r) + 4;
+  const sitios: { c: number; pos: Vec3; giro: number }[] = [], L = Math.ceil(isla.r) + 4, paso = ctx.cosido ? 2 : 1; // en el Mundo Cosido entra casi en cualquier lado: alcanza con mirar uno de cada cuatro
   for (let giro = 0; giro < 4; giro++) {
     // Primero las de los bordes: son las que más fallan, y con una alcanza para descartar.
     const q = new Pincel(o, 0, 0, 0, giro), planta = d.planta.map(([u, v]): [number, number, boolean] => { const [x, , z] = q.en(u, 0, v); return [x, z, d.optativa(u, v)]; }).sort((a, b) => Math.hypot(b[0], b[1]) - Math.hypot(a[0], a[1]));
-    for (let z = Math.round(isla.z) - L; z <= isla.z + L; z++) for (let x = Math.round(isla.x) - L; x <= isla.x + L; x++) {
+    for (let z = Math.round(isla.z) - L; z <= isla.z + L; z += paso) for (let x = Math.round(isla.x) - L; x <= isla.x + L; x += paso) {
       const altos: number[] = [];
       let asoma = 0, salta = 0, mal = false;
       for (const [a, b, puede] of planta) { if (vedado(x + a, z + b)) { if (puede) { salta++; continue; } mal = true; break; } const s = suelo(x + a, z + b); if (s < 4) { if (puede) salta++; else if (++asoma > ASOMA) { mal = true; break; } } else altos.push(s); }

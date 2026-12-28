@@ -1,13 +1,13 @@
 import { ANCHO, DESDE, type Mundo } from '../../motor/mundo';
 import type { Registro } from '../../motor/registro';
-import { CELDA, LADO, type Bitacora } from './bitacora';
+import { CELDA, type Bitacora } from './bitacora';
 
 const BRUMA = [203, 214, 226] as const;
 
 /** Dibuja el mundo desde arriba, un punto por bloque, sólo donde ya se anduvo. `datos` es RGBA, de ANCHO × ANCHO. */
 export function pintar(m: Mundo, r: Registro, b: Bitacora, datos: Uint8ClampedArray): void {
   const colores = r.bloques.map((x) => { const n = parseInt((x?.arriba ?? '#000000').slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] as const; });
-  const visto = (a: number, c: number) => (a < 0 || c < 0 || a >= LADO || c >= LADO ? 0 : b.explorado[a + LADO * c]!);
+  const visto = (a: number, c: number) => (a < 0 || c < 0 || a >= b.lado || c >= b.lado ? 0 : b.explorado[a + b.lado * c]!);
   for (let v = 0, i = 0; v < ANCHO; v++) for (let u = 0; u < ANCHO; u++, i += 4) {
     // El borde de lo explorado se desvanece en vez de cortarse en cuadritos.
     const fu = (u + 0.5) / CELDA - 0.5, fv = (v + 0.5) / CELDA - 0.5, a = Math.floor(fu), c = Math.floor(fv), s = fu - a, t = fv - c;

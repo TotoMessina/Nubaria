@@ -8,7 +8,7 @@ import { idEtapa, idFruto } from '../jardin/cultivo';
 import { type DefPlanta, plantas } from '../jardin/plantas';
 import { rumboFrente } from '../muebles/rumbos';
 import { rumboCama } from '../pueblo/casas';
-import { alcanza, type Cosas, existentes, sacar, total } from '../pueblo/economia';
+import { alcanza, type Cosas, existentes, PRECIOS, sacar, total } from '../pueblo/economia';
 import { alguienNuevo } from '../pueblo/gente';
 import type { Puente } from '../pueblo/puente';
 import { FALTAS } from '../pueblo/registro';
@@ -16,7 +16,7 @@ import { reinoDe } from '../reino/reglas';
 import { Aldea, type Destino } from './escena';
 import { acomodar, campo, igual, libres, type Puesto, recorrer, type Vista } from './lugares';
 import * as M from './modelos';
-import { alegrar, type Aldeano, amanecer, casoDe, type Clase, CLASES, comoAnda, conNombres, fallar, type Fallo, type FeudoVivo, GENTE, GRANERO, guardar, type Guardado, HARTO, IMPUESTOS, JERGON, leer, LLAMA, LLEGA, meta, MUELE, nuevo, partes, PESADO, PIEDRA, porciones, PORCIONES, preguntar, PREGUNTAS, promedio, respuesta, ritmo, TRABAJOS } from './reglas';
+import { alegrar, sobraDe, type Aldeano, amanecer, casoDe, type Clase, CLASES, comoAnda, conNombres, fallar, type Fallo, type FeudoVivo, GENTE, GRANERO, guardar, type Guardado, HARTO, IMPUESTOS, JERGON, leer, LLAMA, LLEGA, meta, MUELE, nuevo, partes, PESADO, PIEDRA, porciones, PORCIONES, preguntar, PREGUNTAS, promedio, respuesta, ritmo, TRABAJOS } from './reglas';
 
 const MONEDA = 'base:moneda', VERDE = '#8fb35a', ORO = '#e0b354', TRIGO = 'jardin:trigo';
 /** Metros a los que se ve a la gente, y segundos entre una mirada a las tierras y otra, de cerca y de lejos. */
@@ -271,9 +271,12 @@ export default {
         aldea.olvidar();
         for (const p of plantas) for (const e of [1, 2, 3] as const) if (r.existe(idEtapa(p, e))) etapas.set(r.num(idEtapa(p, e)), { p, e });
         vista = null; revisa = 0; antes = j.hora; llega = LLEGA / 3;
+        const valen = (l: Cosas): number => Math.floor(Object.entries(l).reduce((s, [id, k]) => s + (PRECIOS[id] ? (k / PRECIOS[id]![0]) * PRECIOS[id]![1] : 0), 0));
         const vivo: FeudoVivo = {
           get caja() { return g.caja; },
           get valientes() { return trono(j) ? Math.min(2, Math.floor(g.gente.filter((a) => a.animo >= 75).length / 2)) : 0; },
+          sobra: () => (trono(j) ? valen(sobraDe(g)) : 0),
+          venderSobra() { if (!trono(j)) return 0; const l = sobraDe(g), n = valen(l); if (n) sacar(g.granero, l); return n; },
           festejar(n) { for (const a of g.gente) alegrar(a, n); },
           vaciar() { const k = g.caja; g.caja = 0; return k; },
           opciones: (volver) => (trono(j) ? [{ texto: g.pleito ? 'Tus tierras (hay un pleito)' : 'Tus tierras', accion: () => tierras(j, volver) }] : []),

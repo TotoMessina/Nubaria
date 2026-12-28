@@ -5,6 +5,7 @@ import { crearRegistro } from '../src/motor/registro';
 import type { Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
 import { CULTURAS } from '../src/paquetes/ciudades';
+import { DOMINIOS } from '../src/paquetes/cosido/dominios';
 import { LLAVES, MESA, nuevo, Vispera } from '../src/paquetes/ciudades/vispera/historia';
 import { CARTA, DESPUES, LLEGAN, NOMBRE, ORDEN, PARES, PIEZAS, RECLAMOS, type Tierra } from '../src/paquetes/ciudades/vispera/textos';
 import { aguas } from '../src/paquetes/pesca/aguas';
@@ -43,7 +44,7 @@ function sentadas(cual = 0) { const p = partida(cual); p.juntar(); p.ordenar(ORD
 describe('la víspera', () => {
   afterEach(() => { aguas.trato = null; });
   it('hay un pedazo, una llegada y un después para cada ciudad y cada final', () => {
-    expect([...ORDEN].sort()).toEqual(Object.keys(CULTURAS).sort());
+    expect([...ORDEN].sort()).toEqual(Object.keys(CULTURAS).filter((c) => !DOMINIOS.some((d) => d.ciudad === c)).sort());
     expect(PARES.flat().sort()).toEqual([...ORDEN].sort());
     expect(NOMBRE).toBe('SERENA');
     expect(CARTA.join(' ')).toContain('Serena');

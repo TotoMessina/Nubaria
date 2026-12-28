@@ -70,6 +70,8 @@ export const HECHOS = {
   banquete: { da: { corona: 3 }, dice: 'diste un banquete que todavía se comenta' },
   'mesa-magos': { da: { magos: 4 }, dice: 'sentaste a Celsa a tu mesa' },
   'mesa-bandada': { da: { bandada: 4 }, dice: 'le abriste la puerta grande a Pía' },
+  escolta: { da: { corona: 3 }, dice: 'cuidaste una caravana y no faltó un saco' },
+  asalto: { da: { corona: -9, bandada: 7 }, dice: 'asaltaste una caravana' },
   apretar: { da: { bandada: -3 }, dice: 'apretás a tu gente con el impuesto' },
   'favor-corona': { da: { corona: 10, bandada: -4 }, dice: 'le hiciste un favor a la Corona' },
   'favor-magos': { da: { magos: 10, corona: -2 }, dice: 'les hiciste un favor a los Candiles' },

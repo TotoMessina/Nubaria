@@ -145,7 +145,7 @@ export interface DefProceso {
   nota?: string;
 }
 
-export interface Isla { x: number; y: number; z: number; r: number; tipo: string; /** Lo asigna la etapa "biomas". */ bioma?: DefBioma }
+export interface Isla { x: number; y: number; z: number; r: number; tipo: string; /** Lo asigna la etapa "biomas". */ bioma?: DefBioma; /** Su tierra ya la hizo otra etapa. */ hecha?: true }
 
 export interface DefBioma {
   id: string;
@@ -162,6 +162,8 @@ export interface DefBioma {
   desde?: number;
   /** Si está, sólo sale en los confines: la vuelta de más afuera, en casa y en los demás archipiélagos. */
   confin?: boolean;
+  /** Si está, sólo sale en el Mundo Cosido. */
+  cosido?: boolean;
   /** Tierra baja: en las islas enormes no levanta montañas. */
   llano?: boolean;
   /** Otros bloques que forman su terreno, además de los de `suelo`. */
@@ -188,6 +190,8 @@ export interface ContextoGeneracion {
   biomas: readonly DefBioma[];
   /** Archipiélagos de distancia hasta casa: 0 es casa. */
   lejos: number;
+  /** Es el Mundo Cosido: una sola vuelta, con todo adentro. */
+  cosido: boolean;
   /** Lo que una etapa quiera dejarle al juego (queda en juego.datos). */
   datos: Record<string, unknown>;
 }
@@ -202,6 +206,8 @@ export interface EtapaGeneracion {
   confin?: 'tambien' | 'solo';
   /** Los demás archipiélagos se hacen de una vuelta, con las etapas que llevan `borde`. 'no' la deja afuera; 'solo' es una que no corre en casa. */
   lejos?: 'no' | 'solo';
+  /** En el Mundo Cosido corren todas, de una vuelta. 'no' la deja afuera; 'solo' es una que no corre en ningún otro lado. */
+  cosido?: 'no' | 'solo';
   generar(ctx: ContextoGeneracion): void;
 }
 
@@ -387,6 +393,8 @@ export interface Ficha {
   figura?(): Object3D;
   /** Metros a los que se lo reconoce. */
   lejos?: number;
+  /** Sólo está en el Mundo Cosido. */
+  cosido?: true;
 }
 
 /** Algo vivo a lo que se le puede pegar. Agregalo a juego.golpeables. */

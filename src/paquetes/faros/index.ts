@@ -60,7 +60,7 @@ export default {
       luz: { color: [1, 0.8, 0.42], radio: 16 }, colocable: false, alUsar: () => true,
     });
 
-    r.etapa({ id: 'islas-de-faro', orden: 10, generar: reservarIslas });
+    r.etapa({ id: 'islas-de-faro', cosido: 'no', orden: 10, generar: reservarIslas });
     r.etapa({ id: 'faros', orden: 60, generar: construir });
     r.contador({ id: 'faros', etiqueta: 'faros', color: '#ffc65c', valor: (j) => (j.distancia ? '' : `${encendidos(j)}/${lugares(j).length}`) });
     r.lugar({ id: 'faros', lista: (j) => lugares(j).map((p) => {
@@ -90,7 +90,8 @@ function reservarIslas({ islas, azar }: ContextoGeneracion): void {
 function construir({ islas, mundo, num, datos }: ContextoGeneracion): void {
   const ladrillo = num('base:ladrillo'), faros: Vec3[] = [];
   for (const I of islas.filter((i) => i.tipo === 'faro')) {
-    const y0 = mundo.cima(I.x, I.z);
+    // En el Mundo Cosido el suelo ya está parejo ahí: medir desde arriba lo dejaría sobre la copa de un árbol.
+    const y0 = I.hecha ? I.y : mundo.cima(I.x, I.z);
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
       for (let y = y0 + 1; y < ALTO; y++) mundo.poner(I.x + dx, y, I.z + dz, 0);
       if (Math.abs(dx) + Math.abs(dz) < 4) for (let y = y0; y > y0 - 4; y--) mundo.poner(I.x + dx, y, I.z + dz, ladrillo);

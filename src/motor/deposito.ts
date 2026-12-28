@@ -1,4 +1,4 @@
-import type { Archipielago } from './guardado';
+import type { Archipielago, Partida } from './guardado';
 
 /**
  * Los archipiélagos en los que no se está. Van en la base de datos del navegador, que tiene mucho más lugar que
@@ -53,10 +53,26 @@ export async function todos(creativo: boolean, semilla: number): Promise<Record<
   });
   return lista;
 }
-/** Deja en ese modo sólo estos, o ninguno: los de una partida anterior ya no sirven. */
+/** Deja en esa partida sólo estos, o ninguno. Los de las demás partidas no se tocan. */
 export async function reemplazar(creativo: boolean, semilla: number, lista: Record<string, Archipielago> = {}): Promise<void> {
   await hacer('readwrite', (t) => {
-    t.delete(rango(prefijo(creativo)));
+    t.delete(rango(prefijo(creativo, semilla)));
     for (const [k, a] of Object.entries(lista)) t.put(a, prefijo(creativo, semilla) + k);
   });
 }
+
+/* ---- Los mundos que no se están jugando ---- */
+/** Cada partida se reconoce por su semilla. Sus otros archipiélagos siguen en su lugar mientras está apartada. */
+export interface Apartado { partida: Partida; /** Cuándo se dejó, en milisegundos. */ fecha: number }
+const mundos = (creativo: boolean) => `mundos/${creativo ? 'creativo' : 'normal'}/`;
+export const apartar = async (creativo: boolean, a: Apartado): Promise<void> => { await hacer('readwrite', (t) => t.put(a, mundos(creativo) + a.partida.semilla)); };
+export const apartado = (creativo: boolean, semilla: number): Promise<Apartado | undefined> => hacer<Apartado>('readonly', (t) => t.get(mundos(creativo) + semilla));
+/** Todos, del que se dejó último al más viejo. */
+export async function apartados(creativo: boolean): Promise<Apartado[]> {
+  const lista = await hacer<Apartado[]>('readonly', (t) => t.getAll(rango(mundos(creativo))) as IDBRequest<Apartado[]>);
+  return (lista ?? []).sort((a, b) => b.fecha - a.fecha);
+}
+/** Ya se está jugando: deja de estar apartado, pero sus archipiélagos quedan. */
+export const retomar = async (creativo: boolean, semilla: number): Promise<void> => { await hacer('readwrite', (t) => { t.delete(mundos(creativo) + semilla); }); };
+/** Lo borra del todo, con sus archipiélagos. */
+export const borrar = async (creativo: boolean, semilla: number): Promise<void> => { await hacer('readwrite', (t) => { t.delete(mundos(creativo) + semilla); t.delete(rango(prefijo(creativo, semilla))); }); };

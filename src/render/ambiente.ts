@@ -32,6 +32,27 @@ export function ambiente(hora: number, { nubes, destello }: Tiempo = { nubes: 0,
   };
 }
 
+/** Cómo tiñe el cielo un lugar. Los colores multiplican la luz de esa hora: [1, 1, 1] la deja igual. */
+export interface Tinte {
+  horizonte: Vec3;
+  cenit: Vec3;
+  sol: Vec3;
+  /** Luz propia, que se ve sobre todo de noche. */
+  brillo: Vec3;
+  /** Cuánto se apagan los colores del cielo, de 0 a 1. */
+  gris: number;
+  /** Cuánto se ven las estrellas aunque sea de día. */
+  estrellas: number;
+}
+export const SIN_TINTE: Tinte = { horizonte: [1, 1, 1], cenit: [1, 1, 1], sol: [1, 1, 1], brillo: [0, 0, 0], gris: 0, estrellas: 0 };
+/** Un paso de `a` hacia `b`: con `t` en 1 ya llegó. */
+export const acercar = (a: Tinte, b: Tinte, t: number): Tinte => ({ horizonte: mezcla(a.horizonte, b.horizonte, t), cenit: mezcla(a.cenit, b.cenit, t), sol: mezcla(a.sol, b.sol, t), brillo: mezcla(a.brillo, b.brillo, t), gris: a.gris + (b.gris - a.gris) * t, estrellas: a.estrellas + (b.estrellas - a.estrellas) * t });
+/** La misma hora vista desde un lugar con cielo propio. */
+export function tenir(a: Ambiente, t: Tinte): Ambiente {
+  const con = (c: Vec3, k: Vec3, b: number) => { const g = c[0] * 0.25 + c[1] * 0.6 + c[2] * 0.15; return c.map((v, i) => (v + (g - v) * t.gris) * k[i]! + t.brillo[i]! * b) as Vec3; };
+  return { ...a, horizonte: con(a.horizonte, t.horizonte, 1), cenit: con(a.cenit, t.cenit, 0.35), colorSol: a.colorSol.map((v, i) => v * t.sol[i]!) as Vec3, estrellas: Math.max(a.estrellas, t.estrellas) };
+}
+
 /** Parte de la luz del día que llega a esos metros de hondura: arriba casi toda, y a los 18 casi nada. */
 export const luzHonda = (hondo: number): number => Math.max(0.03, Math.exp(-((hondo / 10) ** 2)));
 /** Metros hasta los que se ve adentro del agua. */

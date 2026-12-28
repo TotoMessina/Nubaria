@@ -76,8 +76,14 @@ export function estadoDe(h: Habilidad, g: Grados, libres: number): Estado {
   if (h.pide.length && !h.pide.some((id) => g[id])) return 'cerrada';
   return libres >= h.cuesta ? 'lista' : 'cara';
 }
-/** Deja en `d` lo que dan esas habilidades, y nada más. */
+/** Lo que suman otros paquetes, por ejemplo una alianza. Después de cambiarlo hay que llamar a `rehacer`. */
+export const ademas = new Set<(d: Dotes) => void>();
+let ultimos: Grados = {};
+export const rehacer = (d: Dotes): void => aplicar(d, ultimos);
+/** Deja en `d` lo que dan esas habilidades y lo de `ademas`, y nada más. */
 export function aplicar(d: Dotes, g: Grados): void {
+  ultimos = g;
   d.reiniciar();
+  for (const f of ademas) f(d);
   for (const h of HABILIDADES) { const n = Math.min(h.max, g[h.id] ?? 0); if (n) h.aplicar(d, n); }
 }

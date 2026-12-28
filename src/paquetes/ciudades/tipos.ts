@@ -16,6 +16,8 @@ export interface Paleta {
   poste: string;
   /** Un techo inclinado de cuatro rumbos (`id`, `id-1`, `id-2`, `id-3`) y su bloque entero. */
   techo: string;
+  /** La cumbrera, si no es `techo` con `-losa`. */
+  losa?: string;
   teja: string;
   farol: string;
   escalera: string;
@@ -70,6 +72,10 @@ export interface Cultura {
 /** Lo que hace falta para una ciudad con plaza, avenidas y muralla. */
 export interface Amurallada {
   id: string;
+  /** El bioma del que toma el suelo, cuando no nace de una isla sino en un lugar reservado. */
+  bioma?: string;
+  /** En vez de muralla con torres y pasarela, una cerca baja. */
+  cerca?: true;
   paleta: Paleta;
   /** El edificio principal. Se prueban del más grande al más chico; `sotano` es cuánto cava. */
   salones: readonly Plano[];

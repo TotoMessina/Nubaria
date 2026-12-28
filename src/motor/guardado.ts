@@ -1,5 +1,5 @@
 import { CASILLAS, LUGARES, type Casilla, type Inventario } from './inventario';
-import { ALTO, enNucleo, NUCLEO, type Mundo } from './mundo';
+import { ALTO, CENTRO, COSIDO, enNucleo, type Forma, forma, NUCLEO, type Mundo } from './mundo';
 import type { Registro } from './registro';
 import { CUERPO, type Vec3 } from './tipos';
 
@@ -11,6 +11,8 @@ export const VERSION = 1;
 export interface Partida {
   version: number;
   semilla: number;
+  /** Falta en las partidas de cuando sólo había islas. */
+  forma?: Forma;
   paleta: string[];
   cambios: [celda: number, paleta: number][];
   inventario: Record<string, number>;
@@ -50,13 +52,15 @@ export const alIrse = (p: Partida): Archipielago => ({ paleta: p.paleta, cambios
  * Afuera va una grilla aparte, que no depende de cuánto mida el borde.
  */
 const CELDAS = NUCLEO * NUCLEO * ALTO, LADO = 1024;
+/** Cuánto se corre esa grilla para que no haya negativos. El Mundo Cosido la llena entera, así que va justo. */
+const corrida = (): number => (forma === 'cosido' ? COSIDO / 2 - CENTRO : LADO / 2);
 export function codigo(m: Mundo, i: number): number {
-  const [x, y, z] = m.posicion(i);
-  return enNucleo(x, z) ? x + NUCLEO * (z + NUCLEO * y) : CELDAS + x + LADO / 2 + LADO * (z + LADO / 2 + LADO * y);
+  const [x, y, z] = m.posicion(i), k = corrida();
+  return enNucleo(x, z) ? x + NUCLEO * (z + NUCLEO * y) : CELDAS + x + k + LADO * (z + k + LADO * y);
 }
 /** La celda de un código, o -1 si queda fuera del mundo. */
 export function celda(m: Mundo, c: number): number {
-  const lado = c < CELDAS ? NUCLEO : LADO, k = c < CELDAS ? c : c - CELDAS, corre = c < CELDAS ? 0 : LADO / 2;
+  const lado = c < CELDAS ? NUCLEO : LADO, k = c < CELDAS ? c : c - CELDAS, corre = c < CELDAS ? 0 : corrida();
   const x = (k % lado) - corre, z = (Math.floor(k / lado) % lado) - corre, y = Math.floor(k / (lado * lado));
   return m.dentro(x, y, z) ? m.indice(x, y, z) : -1;
 }
@@ -141,7 +145,7 @@ export function deArchivo(texto: string): Partida {
   if (p.version !== VERSION) throw Error('Esa partida es de otra versión del juego.');
   const bien =
     esNumero(p.semilla) && esNumero(p.hora) && esMundo(p)
-    && falta(p.archipielago, esGrilla) && falta(p.otros, (v) => esObjeto(v) && Object.entries(v).every(esOtro))
+    && falta(p.forma, (v) => v === 'archipielago' || v === 'cosido') && falta(p.archipielago, esGrilla) && falta(p.otros, (v) => esObjeto(v) && Object.entries(v).every(esOtro))
     && esObjeto(p.inventario) && Object.values(p.inventario).every((k) => esEntero(k))
     && falta(p.casillas, (v) => Array.isArray(v) && v.length <= CASILLAS && v.every((c) => c === null || esGuardada(c))) && falta(p.aparte, (v) => esObjeto(v) && Object.values(v).every((l) => Array.isArray(l) && l.every((k) => esEntero(k)))) && falta(p.espera, (v) => Array.isArray(v) && v.every(esGuardada))
     && falta(p.equipo, (v) => Array.isArray(v) && v.length <= CUERPO.length && v.every((x) => x === null || typeof x === 'string'))

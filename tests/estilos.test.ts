@@ -4,6 +4,7 @@ import { crearRegistro } from '../src/motor/registro';
 import type { Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
 import { CULTURAS } from '../src/paquetes/ciudades';
+import { DOMINIOS } from '../src/paquetes/cosido/dominios';
 import { ESTILOS, pideDe } from '../src/paquetes/estilos/catalogo';
 import { posibles } from '../src/paquetes/estilos';
 import { crearSuelo, deFrente, dibujar, HONDO, probar, type Pieza } from '../src/paquetes/estilos/obra';
@@ -31,7 +32,7 @@ const camas = (l: readonly Pieza[]): Vec3[] => l.filter((p) => p[3] === r.num(CA
 
 describe('estilos', () => {
   it('hay uno por ciudad, con todo lo que nombra', () => {
-    expect(Object.keys(ESTILOS).sort()).toEqual(Object.keys(CULTURAS).sort());
+    expect(Object.keys(ESTILOS).sort()).toEqual(Object.keys(CULTURAS).filter((c) => !DOMINIOS.some((d) => d.ciudad === c)).sort());
     for (const e of Object.values(ESTILOS)) { for (const id of pideDe(e)) expect(r.existe(id), id).toBe(true); expect(e.encargos.length).toBeGreaterThanOrEqual(3); expect(new Set(e.encargos.map((x) => x.nombre)).size).toBe(e.encargos.length); }
   });
   for (const [k, e] of Object.entries(ESTILOS)) it(`${k}: todo lo que se encarga es una casa de verdad`, () => {

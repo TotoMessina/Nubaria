@@ -5,11 +5,16 @@ const ALTO = 4;
 
 /** Una sombrilla grande con una lámpara colgada. Devuelve dónde se para el personaje. */
 export function construir(ctx: ContextoGeneracion, p: Personaje): Vec3 | null {
-  const { mundo, num } = ctx, islas = ctx.islas.filter((i) => i.bioma?.id === p.bioma);
+  const islas = ctx.islas.filter((i) => i.bioma?.id === p.bioma);
   // En la isla de inicio, justo adelante de donde se aparece; en las demás, en el medio de la más grande sin faro.
   const I = islas.find((i) => i.tipo === 'central') ?? islas.sort((a, b) => Number(a.tipo === 'faro') - Number(b.tipo === 'faro') || b.r - a.r)[0];
   if (!I) return null;
-  const x = I.x, z = I.z - (I.tipo === 'central' ? 8 : I.tipo === 'faro' ? 6 : 0), y = piso(ctx, I, x, z);
+  // En el Mundo Cosido el medio del dominio puede ser una cumbre: va en la primera comarca con suelo del suyo.
+  if (I.hecha) for (const c of islas) if (c.tipo === 'comarca' && ctx.mundo.get(c.x, ctx.mundo.cima(c.x, c.z), c.z) === ctx.num(c.bioma!.suelo.cima)) return levantar(ctx, p, c);
+  return levantar(ctx, p, I);
+}
+function levantar(ctx: ContextoGeneracion, p: Personaje, I: Isla): Vec3 | null {
+  const { mundo, num } = ctx, x = I.x, z = I.z - (I.tipo === 'central' ? 8 : I.tipo === 'faro' ? 6 : 0), y = piso(ctx, I, x, z);
   if (y === null) return null;
   const tabla = num('base:tabla'), tronco = num('base:tronco'), techo = num(p.techo);
   for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {

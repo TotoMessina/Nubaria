@@ -43,4 +43,20 @@ export const GENTES: Record<string, Gente> = {
     da: ['cerezos:tabla', 'base:nubita', 'jardin:soplo', 'cocina:bizcochuelo'], quiere: ['pesca:farolito', 'escarcha:hielo', 'prisma:cristal', 'maquinas:carbon', 'corral:miel', 'jardin:frutilla'],
     dice: ['Si se te cae un pétalo en la taza, no lo saques. Trae buena letra.', 'Las paredes son de papel. Los secretos, de otra cosa.', 'Decime tu nombre despacio. No es para el libro, es para saludarte.'],
   },
+  // Las de los dominios del Mundo Cosido.
+  corona: {
+    aparte: true, nombres: ['Alta Corona'], arte: 'corona:estandarte',
+    da: ['base:tabla', 'jardin:nabo', 'base:nubita', 'cocina:pan'], quiere: ['voltaje:neon', 'maquinas:lingote-hierro', 'jardin:frutilla', 'corral:miel', 'prisma:cristal', 'horizonte:oro'],
+    dice: ['Del portón para adentro, todos somos de la reina. Para afuera, depende.', 'Saludá al castillo. No contesta, pero se nota.', 'Los techos rojos se ven desde la costura. Es para que nadie se pierda.'],
+  },
+  voltaje: {
+    aparte: true, nombres: ['Ciudad Voltaje'], arte: 'voltaje:cartel',
+    da: ['voltaje:neon', 'voltaje:cristal', 'maquinas:lingote-cobre'], quiere: ['corral:miel', 'jardin:soplo', 'base:tronco', 'maquinas:carbon', 'jardin:baya', 'maquinas:lingote-hierro'],
+    dice: ['Hola. Fin del saludo. ¿Lo hice bien?', 'De noche la ciudad se ve desde cinco mundos. El sexto no mira.', 'Pisá las placas claras. Las oscuras también, pero con respeto.'],
+  },
+  vapor: {
+    aparte: true, nombres: ['Última Parada'], arte: 'vapor:cartel',
+    da: ['maquinas:lingote-cobre', 'canon:terracota', 'maquinas:carbon', 'maquinas:lingote-hierro'], quiere: ['escarcha:hielo', 'jardin:compota', 'base:nubita', 'base:tronco', 'jardin:baya', 'pesca:guiso'],
+    dice: ['Acá no hay apuro. El tren tampoco lo tuvo.', 'Si ves una nube blanca, es una caldera. Si ves una negra, corré.', 'Sombra gratis. Agua, a voluntad.'],
+  },
 };

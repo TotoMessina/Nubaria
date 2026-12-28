@@ -1,7 +1,7 @@
 import type { Ajuste } from '../motor/ajustes';
 import { LADO } from '../motor/crafteo';
 import { CASILLAS, LUGARES, type Casilla } from '../motor/inventario';
-import type { Juego } from '../motor/juego';
+import type { Avance, Juego } from '../motor/juego';
 import { activarSonido, aplicarVolumen, sonar, volumenGeneral } from '../motor/sonido';
 import { ACCIONES, type Accion } from '../motor/teclas';
 import { CUERPO, type Dialogo, type Pieza, type Trato } from '../motor/tipos';
@@ -20,10 +20,18 @@ const DOBLE = 300;
 /** Desde qué número se cuentan las casillas de una caja o una máquina abierta. */
 const AFUERA = 100;
 
+/** De qué se trata cada mundo, en el menú. */
+const HISTORIA = {
+  archipielago: 'La bruma se tragó el archipiélago. Juntá oro, tendé puentes entre las islas y encendé los cinco faros para despejarla.',
+  cosido: 'La bruma se tragó los mundos, y alguien cosió los pedazos que quedaban. Juntá oro, cruzá las puntadas y encendé los cinco faros para despejarla.',
+} as const;
+/** Lo que se lee mientras se arma un mundo. Cada parte queda hasta la que sigue. */
+const MIENTRAS: readonly (readonly [desde: number, texto: string])[] = [[0, 'Eligiendo los retazos…'], [0.1, 'Tendiendo la tierra…'], [0.25, 'Plantando árboles…'], [0.4, 'Levantando ruinas y pueblos…'], [0.6, 'Cavando cuevas…'], [0.8, 'Dando las últimas puntadas…']];
+const enPalabras = (etapa: string, parte: number): string => (etapa === 'listo' ? 'Últimos detalles…' : MIENTRAS.findLast(([d]) => parte >= d)![1]);
+
 /** Todo lo que es HTML. Escucha eventos del juego y nunca cambia reglas. */
 export class Interfaz {
   private reloj = 0;
-  private confirmar = 0;
   private pendiente = true;
   /** La casilla bajo el mouse o con el foco, o -1. `enLista` es lo apuntado del buscador o de una receta. */
   private encima = -1;
@@ -53,7 +61,8 @@ export class Interfaz {
     $('levantarse').onclick = () => juego.levantarse();
     eventos.on('dialogo', (d) => this.pintarDialogo(d));
     $('jugar').onclick = () => juego.ir('juego');
-    $('nuevo').onclick = () => this.nuevo();
+    this.prepararMundos();
+    juego.telon = (titulo, hacer) => this.conAvance(titulo, hacer);
     const modo = () => {
       $('creativo').textContent = juego.creativo ? 'Volver a tu partida' : 'Modo creativo';
       $('historia').hidden = juego.creativo;
@@ -61,7 +70,7 @@ export class Interfaz {
       $('hud').classList.toggle('creativo', juego.creativo);
       this.pintarMandos();
     };
-    $('creativo').onclick = () => { if (juego.cambiarModo()) this.listo(true); modo(); };
+    $('creativo').onclick = () => void this.conAvance(juego.creativo ? 'Volviendo a tu partida' : 'Armando el modo creativo', async (a) => { if (await juego.cambiarModo(a)) this.listo(true); modo(); if (!$('mis-mundos').hidden) await this.listarMundos(); });
     modo();
     this.prepararCopia();
     const pantalla = $('pantalla'), nombrar = () => { pantalla.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; };
@@ -274,7 +283,7 @@ export class Interfaz {
     if (this.juego.inventario.retirar(todo)) sonar({ tono: 520, dura: 0.12, onda: 'triangle' });
   }
 
-  listo(habiaPartida: boolean): void { $('jugar').textContent = habiaPartida ? 'Continuar' : 'Jugar'; }
+  listo(habiaPartida: boolean): void { $('historia').textContent = this.juego.forma === 'cosido' ? HISTORIA.cosido : HISTORIA.archipielago; $('jugar').textContent = habiaPartida ? 'Continuar' : 'Jugar'; }
 
   /** Lo que dice el cartel de arriba, para tocarlo sólo cuando cambia. */
   private mirado = '';
@@ -346,22 +355,47 @@ export class Interfaz {
       confirmar.focus();
     };
     confirmar.onclick = async () => {
-      try { await juego.importar(texto); this.listo(true); decir('Partida cargada. Apretá Continuar para jugar.'); } catch (e) { decir((e as Error).message); }
+      try { await this.conAvance('Abriendo la partida', (a) => juego.importar(texto, a)); this.listo(true); decir('Partida cargada. Apretá Continuar para jugar.'); } catch (e) { decir((e as Error).message); }
       olvidar();
     };
   }
-  private nuevo(): void {
-    const b = $('nuevo');
-    if (Date.now() - this.confirmar < 4000) {
-      this.confirmar = 0;
-      b.textContent = 'Mundo nuevo';
-      this.juego.nuevo();
-      this.juego.ir('juego');
-      return;
-    }
-    this.confirmar = Date.now();
-    b.textContent = '¿Borrar el actual?';
-    setTimeout(() => { b.textContent = 'Mundo nuevo'; }, 4000);
+  /** Tapa la pantalla mientras se hace un mundo y muestra cómo va. */
+  async conAvance(titulo: string, hacer: (avance: Avance) => Promise<void>): Promise<void> {
+    const capa = $('armando'), barra = $('armando-barra'), menu = $('menu');
+    $('armando-titulo').textContent = titulo;
+    const poner = (parte: number, que: string) => { const k = Math.round(parte * 100); $('armando-que').textContent = que; barra.setAttribute('aria-valuenow', String(k)); (barra.firstElementChild as HTMLElement).style.width = `${k}%`; };
+    poner(0, 'Preparando el telar…');
+    capa.hidden = false;
+    menu.inert = true;
+    try { await hacer(({ etapa, parte }) => poner(parte, enPalabras(etapa, parte))); } finally { capa.hidden = true; menu.inert = false; }
+  }
+  /* ---- Mis mundos ---- */
+  private prepararMundos(): void {
+    const { juego } = this, panel = $('mis-mundos'), b = $('mundos');
+    const abrir = (si: boolean): void => { panel.hidden = !si; b.setAttribute('aria-expanded', String(si)); if (si) void this.listarMundos(); };
+    b.onclick = () => abrir(!!panel.hidden);
+    $('nuevo').onclick = () => void this.conAvance('Cosiendo los mundos', async (a) => { await juego.nuevo(a); this.listo(true); abrir(false); juego.ir('juego'); }).catch((e: Error) => this.decirMundos(e.message));
+  }
+  private decirMundos(texto: string): void { $('mundos-aviso').textContent = texto; }
+  private async listarMundos(): Promise<void> {
+    const { juego } = this, lista = $('lista-mundos');
+    this.decirMundos('');
+    let otros: Awaited<ReturnType<Juego['otrosMundos']>>;
+    try { otros = await juego.otrosMundos(); } catch { lista.replaceChildren(); return this.decirMundos('Este navegador no deja ver los mundos guardados.'); }
+    if (!otros.length) return lista.replaceChildren(nodo('li', '', 'Todavía no tenés otros mundos.'));
+    lista.replaceChildren(...otros.map(({ partida: p, fecha }) => {
+      const nombre = p.forma === 'cosido' ? 'Mundo Cosido' : 'Archipiélago', cuando = new Date(fecha).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+      const ir = nodo('button', '', 'Abrir'), borrar = nodo('button', 'borrar', 'Borrar');
+      ir.setAttribute('aria-label', `Abrir ${nombre}, jugado el ${cuando}`);
+      borrar.setAttribute('aria-label', `Borrar ${nombre}, jugado el ${cuando}`);
+      ir.onclick = () => void this.conAvance('Abriendo tu mundo', async (a) => { await juego.abrir(p.semilla, a); this.listo(true); }).then(() => this.listarMundos()).then(() => this.decirMundos('Listo. Apretá Continuar para jugar.'), (e: Error) => this.decirMundos(e.message));
+      let seguro = 0;
+      borrar.onclick = async () => {
+        if (Date.now() - seguro > 5000) { seguro = Date.now(); borrar.textContent = '¿Borrar para siempre?'; setTimeout(() => { borrar.textContent = 'Borrar'; }, 5000); return; }
+        try { await juego.borrarMundo(p.semilla); await this.listarMundos(); } catch { this.decirMundos('No se pudo borrar.'); }
+      };
+      return nodo('li', '', nodo('span', '', nodo('b', '', nombre), ` jugado el ${cuando}`), ir, borrar);
+    }));
   }
   private avisar(texto: string, ms: number): void {
     $('aviso').textContent = texto;

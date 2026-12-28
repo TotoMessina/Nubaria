@@ -30,7 +30,8 @@ export function decorar(ctx: ContextoGeneracion): void {
 
 /** Bioma de la isla donde está quien juega, si hay una. */
 export function biomaActual(j: Juego): DefBioma | undefined {
-  const [x, y, z] = j.jugador.pos;
+  const [x, y, z] = j.jugador.pos, cosido = j.datos.cosido as { biomaEn(x: number, z: number): DefBioma | undefined } | undefined;
+  if (cosido) return cosido.biomaEn(x, z);
   return j.islas.find((i) => Math.hypot(i.x - x, i.z - z) < i.r * 1.2 && Math.abs(i.y - y) < 20)?.bioma;
 }
 
@@ -57,7 +58,8 @@ export function descubrimientos(r: Registro): void {
       j.render.particulas.aire = b.aire;
       if (!j.jugador.enSuelo || vistos.has(b.id)) return;
       vistos.add(b.id);
-      j.avisar(`Descubriste ${b.nombre}.`, 4000);
+      // Los dominios ya se presentan solos.
+      if (!b.cosido) j.avisar(`Descubriste ${b.nombre}.`, 4000);
       j.eventos.emitir('contadores', undefined);
     },
   });

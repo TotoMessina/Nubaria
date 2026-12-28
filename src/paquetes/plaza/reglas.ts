@@ -22,6 +22,9 @@ export const FIESTAS: Readonly<Record<string, { nombre: string; dice: string }>>
   prisma: { nombre: 'la Velada de las Estrellas', dice: 'Las estrellas vienen todas las noches. Una vez por semana, nosotros también.' },
   volcan: { nombre: 'la Fiesta de la Colada', dice: 'Hoy no se martilla. Hoy el único golpe es el del bombo.' },
   cerezos: { nombre: 'la Fiesta de los Faroles', dice: 'Se prende uno por cada persona que está. Y uno más, por las dudas.' },
+  corona: { nombre: 'el Baile de la Reina', dice: 'Baila la reina, baila el panadero, y por un rato no se sabe quién es quién.' },
+  voltaje: { nombre: 'la Noche del Apagón', dice: 'Bajamos las luces a la mitad. Es lo más romántico que sabemos hacer.' },
+  vapor: { nombre: 'la Fiesta del Silbato', dice: 'A la hora en que tenía que llegar el tren, tocamos el silbato y bailamos igual.' },
 };
 export const fiestaDe = (cultura: string): { nombre: string; dice: string } => FIESTAS[cultura] ?? { nombre: 'la fiesta de la plaza', dice: 'Una vez por semana se baila. Es lo justo.' };
 

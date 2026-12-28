@@ -10,7 +10,7 @@ import { pintar } from './terreno';
 
 interface Datos { bitacora: Bitacora; fichas: readonly Ficha[]; lugares: Lugar[] }
 /** Puntos de pantalla por bloque: de lejos, de cerca y al abrir. */
-const LEJOS = 0.6, CERCA = 10, AL_ABRIR = 3.2;
+const LEJOS = 0.45, CERCA = 10, AL_ABRIR = 3.2;
 /** En la vista de detalles, por debajo de este acercamiento los dibujos se achican para no taparse. */
 const CHICOS = 2;
 /** Puntos que puede moverse el mouse para que siga siendo un clic. */
@@ -102,6 +102,7 @@ export class Pantalla {
       this.raiz.classList.toggle('on', e === 'mapa');
       if (e !== 'mapa') return;
       this.d = leer();
+      if (this.imagen.width !== ANCHO) { this.imagen = new ImageData(ANCHO, ANCHO); this.suelo.width = this.suelo.height = ANCHO; }
       pintar(j.mundo, j.registro, this.d.bitacora, this.imagen.data);
       this.suelo.getContext('2d')!.putImageData(this.imagen, 0, 0);
       this.sel = null;
@@ -300,9 +301,9 @@ export class Pantalla {
       nodo('div', 'acciones', seguir, boton('Borrar', () => { b.borrar(m); this.sel = null; this.refrescar(); })));
   }
   private pintarLista(): void {
-    const islas = this.j.islas.filter((I) => I.tipo !== 'comarca'), vistas = islas.filter((I) => this.d.bitacora.conoce(I.x, I.z)).length;
+    const cosido = this.j.forma === 'cosido', islas = this.j.islas.filter((I) => (cosido ? I.tipo === 'comarca' : I.tipo !== 'comarca')), vistas = islas.filter((I) => this.d.bitacora.conoce(I.x, I.z)).length;
     this.avance.hidden = !islas.length;
-    this.avance.textContent = `Conocés ${vistas} de ${islas.length} islas de este archipiélago.`;
+    this.avance.textContent = cosido ? `Conocés ${vistas} de ${islas.length} comarcas del Mundo Cosido.` : `Conocés ${vistas} de ${islas.length} islas de este archipiélago.`;
     const { pos } = this.j.jugador, { detalles } = this, texto = this.busca.value, orden = [...this.d.lugares].sort((a, b) => metros(pos, a.pos) - metros(pos, b.pos));
     this.vistas.forEach((v, i) => v.setAttribute('aria-pressed', String(detalles === !!i)));
     this.titulo.textContent = detalles ? 'Lugares menores' : 'Lugares importantes';
