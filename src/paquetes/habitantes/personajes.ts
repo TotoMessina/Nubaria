@@ -117,7 +117,7 @@ export const personajes: Personaje[] = [
       },
       {
         id: 'pipa-manto', meta: { tipo: 'traer', pide: { 'hongos:sombrero': 6, 'jardin:soplo': 2 } }, premio: { manto: true },
-        pedido: ['Te vi llegar planeando. Lindo. Pero bajás como una piedra educada.', 'Con 6 sombreros de hongo y 2 dientes de león te coso un manto que cae casi sin caer.'],
+        pedido: ['Te vi llegar de otra isla, y en una sola pieza. Lindo. Pero bajás como una piedra educada.', 'Con 6 sombreros de hongo y 2 dientes de león te coso un manto que cae casi sin caer.'],
         espera: '6 sombreros de hongo y 2 dientes de león. Los dientes de león se dan en las islas rosas.',
         gracias: ['Probátelo. No, no te lo saques nunca más, lo cosí con vos adentro.', 'Desde ahora, cuando planees, vas a bajar mucho más despacio.'],
       },

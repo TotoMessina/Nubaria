@@ -27,7 +27,7 @@ export default {
     const decir = (texto: string, notas: readonly number[] = [], ms = 4500) => { if (!carteles.length) proximo = Math.max(proximo, 1.8); carteles.push({ texto, ms, notas }); };
     const monedas = (j: Juego, k: number) => j.inventario.sumar(r.num(MONEDA), k);
 
-    const entorno = (j: Juego): Entorno => ({ dia: g.dia, nivel: (c) => necesidadesDe(j)?.nivel(c) ?? 100, gente: tratoDe(j)?.gente() ?? [], nuevos: tratoDe(j)?.nuevos() ?? 0, existe: (id) => r.existe(id) });
+    const entorno = (j: Juego): Entorno => ({ dia: g.dia, nivel: (c) => necesidadesDe(j)?.nivel(c) ?? 100, gente: tratoDe(j)?.gente() ?? [], nuevos: tratoDe(j)?.nuevos() ?? 0, sinAla: !j.jugador.alas, existe: (id) => r.existe(id) });
     const mundo = (j: Juego): Mundo => {
       const reino = (j.datos.pueblo as Puente | undefined)?.reino, gente = reino?.pueblos.flatMap((p) => p.gente) ?? [], t = tratoDe(j), otros = gente.filter((d) => !d.hijo);
       return {

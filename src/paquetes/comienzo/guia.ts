@@ -11,8 +11,8 @@ export interface Capitulo { nombre: string; cosas: readonly Cosa[] }
 
 export const GUIA: readonly Capitulo[] = [
   { nombre: 'Lo básico', cosas: [
-    { que: 'Moverte y mirar', como: '{avanzar}, {izquierda}, {atras} y {derecha} para caminar, el mouse para mirar. {correr} para correr. Con {agacharse} te agachás: no te caés de los bordes y no asustás a los animales.' },
-    { que: 'Saltar y planear', como: '{saltar} para saltar. Mantenelo apretado en el aire para planear. En una columna de aire, te sube.' },
+    { que: 'Moverte y mirar', como: '{avanzar}, {izquierda}, {atras} y {derecha} para caminar, el mouse para mirar. {correr} para correr; también con Ctrl o tocando dos veces {avanzar}. El juego entra solo en pantalla completa: si no, el navegador usa Ctrl+W para cerrar la pestaña. Para salir, mantené Esc; para que no entre más, el botón del menú. Con {agacharse} te agachás: no te caés de los bordes y no asustás a los animales.' },
+    { que: 'Saltar y planear', como: '{saltar} para saltar. Con un ala puesta, mantenelo apretado en el aire para planear. En una columna de aire, te sube.' },
     { que: 'Romper y poner', como: 'Clic izquierdo mantenido para picar; pasá por encima de lo que cae para guardarlo. Clic derecho para poner lo que llevás en la mano.' },
     { que: 'Usar y hablar', como: 'Clic derecho sobre una persona, un animal, un mueble o una máquina. También sirve para comer lo que tengas en la mano.' },
     { que: 'Fabricar cosas', como: 'Abrí la mochila con {mochila}. La tabla de 2 × 2 alcanza para lo simple. Para el resto hacé una mesa de trabajo ({=mesa:trabajo}) y usala con clic derecho. En «Recetas» buscás cualquier cosa y ves cómo se hace.', de: ['mesa:trabajo'] },
@@ -84,6 +84,7 @@ export const GUIA: readonly Capitulo[] = [
     { que: 'Pescar', como: 'Con la caña ({=pesca:cana}), clic derecho desde un borde hacia la bruma. Cuando el corcho se hunda, clic; mantené para recoger y soltá cuando el pez tire.', de: ['pesca:cana'] },
   ] },
   { nombre: 'Viajar', cosas: [
+    { que: 'Conseguir un ala', como: 'Cosela en la mesa ({=ala:ala}) y ponétela con clic derecho: es para siempre. El manto de Pipa también sirve. Las partidas de antes ya la tienen.', de: ['ala:ala'] },
     { que: 'Cruzar a otra isla', como: 'Un puente de bloques, planeando desde un lugar alto o por las columnas de aire, que unen todas las islas.' },
     { que: 'Encender los cinco faros', como: 'Buscá los haces de luz. Cada faro pide 20 monedas: clic derecho para encenderlo. La bruma retrocede y pasás a reaparecer ahí.', de: ['faros'] },
     { que: 'Aprender magia', como: 'Quedate un momento al lado de un faro encendido: el primero te da una varita, y cada uno enseña un hechizo. Con la varita en la mano, clic derecho lo lanza y {magia} abre la rueda para elegir otro. Si la perdés, {magia} al lado de un faro te da otra.', de: ['magia'] },
@@ -177,8 +178,8 @@ export const GUIA: readonly Capitulo[] = [
     { que: 'Cuidar tu secreto', como: 'Lo que hacés con el traje le da renombre a tu otro nombre, no a tu fama. Si alguien te ve cambiarte, sospecha de vos: hacelo donde no te vean. La sospecha baja con los días. A quien te quiera mucho (cuatro corazones) le podés contar tu secreto, y te cubre.', de: ['heroe'] },
     { que: 'Sacarte la máscara', como: 'Con algo de renombre, hablá con cualquiera de la ciudad con el traje puesto. Desde entonces los auxilios también suman a tu fama y dejan propina, pero el renombre crece más despacio, y no se puede volver atrás. Si la sospecha llega a cien, se sabe igual.', de: ['heroe'] },
     { que: 'Encontrar a tu rival', como: 'Cada traje tiene uno, y aparece en las ciudades cuando ya sos la novedad del barrio y patrullás con ese traje. Preguntá «¿Alguien me anda buscando?». Si perdés, se va y no te saca nada.', de: ['villanos'] },
-    { que: 'Pelear con un rival', como: 'Levanta los brazos antes de atacar: ahí hay que moverse. Las ondas del piso se saltan, de los charcos se sale caminando y a quien embiste se lo esquiva de costado. Cada tanto se queda sin aire, y entonces tus golpes valen más del doble.', de: ['villanos'] },
-    { que: 'Frenar la fuga', como: 'Con los seis rivales presos, esperá un día y patrullá una ciudad. Los otros cinco trajes pelean a tu lado. Vienen de a dos, y al final sale Nadie, que los copia a todos. Si caés, seguís desde la tanda a la que llegaste.', de: ['villanos'] },
+    { que: 'Pelear con un rival', como: 'Hay uno de un metro y otro de casi cuatro, y cada uno se mueve a su manera. Todos avisan antes de atacar, con un aro en el piso: ahí hay que moverse. Las ondas del piso se saltan, de los charcos se sale caminando y a quien embiste se lo esquiva de costado. Cada tanto se queda sin aire, y entonces tus golpes valen más del doble.', de: ['villanos'] },
+    { que: 'Frenar la fuga', como: 'Con los seis rivales presos, esperá un día y patrullá una ciudad. Los otros cinco trajes pelean a tu lado, cada uno con la forma que quiso: un ovillo con patas, un gigante de piedra, un pájaro de tormenta… Vienen de a dos, y al final sale Nadie, que los copia a todos. Si caés, seguís desde la tanda a la que llegaste.', de: ['villanos'] },
     { que: 'Cuidar la energía', como: 'Vuelve sola y mucho más rápido en el piso. Cuanto más usás un poder, más energía tenés. Los poderes no rompen construcciones ni lastiman animales o gente.', de: ['poderes'] },
     { que: 'Cambiar de traje', como: 'Se usa uno por vez. Con {personaje} te sacás o te ponés el que llevás; para elegir otro, usá tu ropero o un espejo. No cambia tu ropa, y al usar un poder se pone solo.', de: ['poderes', 'ropa'] },
   ] },

@@ -321,6 +321,7 @@ export class Juego {
     this.salud.reiniciar(p?.vida);
     this.sinAire = 0;
     j.caidaPlaneo = CAIDA_PLANEO;
+    j.alas = true;
     this.interactuables.clear();
     this.aQuien = this.dialogo = null;
     if (p?.vida === 0) j.reaparecer(this.mundo);

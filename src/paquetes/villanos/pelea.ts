@@ -6,11 +6,10 @@ import { hacia } from '../criaturas/andante';
 import { libre } from '../guardias/reglas';
 import { Efectos } from '../poderes/efectos';
 import { FICHAS, poderesDe, type Rol } from '../poderes/reglas';
-import { TRAJES } from '../poderes/trajes';
 import { Cuerpo } from './cuerpo';
+import { ALIADOS_FORMAS, RIVALES_FORMAS } from './formas';
 import { Peligros } from './peligros';
 import { elige, entra, type Ataque, type Rival } from './reglas';
-import { PIELES, PINTAS } from './trajes';
 
 export type Estado = 'espera' | 'entra' | 'mide' | 'avisa' | 'ataca' | 'cansado' | 'rinde' | 'fin';
 /** Segundos que avisa cada ataque: el momento de correrse. */
@@ -40,9 +39,9 @@ export class Villano {
   constructor(private p: Pelea, readonly quien: Rol | 'nadie', readonly r: Rival, readonly vidaMax: number, private sitio: Vec3) {
     const { j } = p;
     this.vida = vidaMax;
-    this.cuerpo = new Cuerpo(j, sitio, 311 + r.nombre.length * 17, PINTAS[quien], PIELES[quien], r.escala);
+    this.cuerpo = new Cuerpo(j, sitio, quien === 'nadie' ? null : RIVALES_FORMAS[quien]);
     const yo = this;
-    this.blanco = { radio: 0.7 * (r.escala ?? 1), hostil: true, get nombre() { return yo.estado === 'cansado' ? `${r.nombre}, sin aire` : r.nombre; }, centro: () => this.cuerpo.centro, alGolpear: (_, d, g) => this.recibir(g.dano, d, g.congela), atrapar: (s) => { this.quieto = Math.max(this.quieto, Math.min(ZAFA, s)); }, zafa: ZAFA };
+    this.blanco = { radio: this.cuerpo.radio, hostil: true, get nombre() { return yo.estado === 'cansado' ? `${r.nombre}, sin aire` : r.nombre; }, centro: () => this.cuerpo.centro, alGolpear: (_, d, g) => this.recibir(g.dano, d, g.congela), atrapar: (s) => { this.quieto = Math.max(this.quieto, Math.min(ZAFA, s)); }, zafa: ZAFA };
   }
   get enPie(): boolean { return this.estado !== 'rinde' && this.estado !== 'fin'; }
   get brava(): boolean { return this.vida < this.vidaMax / 2; }
@@ -77,7 +76,7 @@ export class Villano {
       case 'entra': a.rumbo = Math.atan2(dx, dz); gesto = true; if (this.t > 1) this.pasar('mide'); break;
       case 'mide': {
         // Da vueltas a media distancia, y se acerca si está lejos.
-        const va = lejos > 9 ? 1 : lejos < 4 ? -0.7 : 0.15, k = Math.hypot(va, 0.8);
+        const va = lejos > 9 ? 1 : lejos < 4 + c.largo ? -0.7 : 0.15, k = Math.hypot(va, 0.8);
         vx = (dx * va + dz * this.lado * 0.8) / k; vz = (dz * va - dx * this.lado * 0.8) / k; v = r.rapidez * (this.brava ? 1.2 : 1) * (lejos > 16 ? 1.6 : 1);
         if (this.t > (this.brava ? 0.6 : 1.1) + p.azar() * 0.05 && lejos < 26) {
           if (this.conYo) this.ataque = elige(r, this.brava, lejos, u[1] - a.pos[1], this.ataque, p.azar);
@@ -108,7 +107,7 @@ export class Villano {
     if (!v || this.estado === 'mide') a.rumbo = this.estado === 'cansado' || this.estado === 'rinde' ? a.rumbo : Math.atan2(dx, dz);
     if (corte && this.estado === 'mide') { if (a.enSuelo && (this.salta -= dt) <= 0) { this.salta = 0.7; a.vel[1] = 8.6; if (lejos < 9) this.lado = -this.lado; } }
     if (corte && this.estado === 'ataca' && this.ataque === 'embiste' && this.t > 0.1) this.marearse();
-    c.dibujar(dt, gesto);
+    c.dibujar(dt, gesto || (this.estado === 'ataca' && this.t < 0.25), this.estado === 'cansado' || this.estado === 'rinde');
   }
   private descanso = DESCANSA;
   private marearse(): void {
@@ -130,7 +129,7 @@ export class Villano {
     if (!this.conYo) { const t = p.aliadoCerca(c.pos); if (t) { p.efectos.haz(c.centro, t.cuerpo.centro, r.color); t.aturdir(1.4); } return; }
     if (a === 'abanico') {
       const n = this.brava ? 5 : 3, al: Vec3 = [u.pos[0], u.pos[1] + 1, u.pos[2]];
-      for (let i = 0; i < n; i++) p.peligros.tirar(c.centro, al, (i - (n - 1) / 2) * 0.2, r.color, r.dano, causa);
+      for (let i = 0; i < n; i++) p.peligros.tirar(c.mano, al, (i - (n - 1) / 2) * 0.2, r.color, r.dano, causa);
       sonar({ tono: 900, hasta: 380, dura: 0.16, onda: 'triangle', volumen: 0.08 });
     } else if (a === 'onda') {
       for (let i = 0; i <= Number(this.brava); i++) p.peligros.onda(c.pos, i * 0.65, r.color, r.dano, causa);
@@ -153,7 +152,7 @@ export class Villano {
     const pegar = (k: number): void => { this.pego = true; j.herir(r.dano, this.causa(a), { empuje: [dx * k, 4, dz * k] }); };
     if (!this.conYo || a === 'abanico' || a === 'onda' || a === 'charco') { if (this.t > 0.45) this.soltar(); return [0, 0, 0]; }
     if (a === 'embiste') {
-      if (lejos < 1.5 && alto < 1.7 && !this.pego) { pegar(9); this.soltar(); return [0, 0, 0]; }
+      if (lejos < 1.5 + c.largo && alto < 1.7 && !this.pego) { pegar(9); this.soltar(); return [0, 0, 0]; }
       if (this.t > 1.25) { this.marearse(); return [0, 0, 0]; }
       if (p.azar() < dt * 30) j.render.particulas.estallar([c.pos[0] - 0.5, c.pos[1] - 0.2, c.pos[2] - 0.5], { arriba: '#cbb9a0', lado: '#a9a08e' }, 2);
       return [...this.dir, EMBISTE];
@@ -163,7 +162,7 @@ export class Villano {
       if (!this.pego) {
         this.pego = true;
         for (const g of [0, 0.7, -0.7, 1.5, -1.5, 3.1]) {
-          const q: Vec3 = [u.pos[0] - Math.sin(u.yaw + g) * 2, u.pos[1] + 0.05, u.pos[2] + Math.cos(u.yaw + g) * 2];
+          const q: Vec3 = [u.pos[0] - Math.sin(u.yaw + g) * (2 + c.largo), u.pos[1] + 0.05, u.pos[2] + Math.cos(u.yaw + g) * (2 + c.largo)];
           if (choca(j.mundo, ...q, c.a.medio, c.a.alto) || !j.mundo.solido(Math.floor(q[0]), Math.floor(q[1] - 0.6), Math.floor(q[2]))) continue;
           c.mudar(q); break;
         }
@@ -173,11 +172,11 @@ export class Villano {
         sonar({ tono: 70, hasta: 420, dura: 0.3, onda: 'sine', volumen: 0.12 });
       }
       // Ya se lo ve: queda medio segundo para correrse.
-      if (this.t > 1.3) { if (lejos < 2.4 && alto < 1.8) { if (j.herir(r.dano, this.causa(a), { empuje: [dx * 5, 3, dz * 5] })) poderesDe(j)?.drenar(DRENA); } this.soltar(); }
+      if (this.t > 1.3) { if (lejos < 2.4 + c.largo && alto < 1.8) { if (j.herir(r.dano, this.causa(a), { empuje: [dx * 5, 3, dz * 5] })) poderesDe(j)?.drenar(DRENA); } this.soltar(); }
       return [0, 0, 0];
     }
     // El tirón: arrastra hasta tener cerca, y ahí empuja. Una pared lo corta.
-    if (lejos < 2.4 && alto < 2) { pegar(12); this.soltar(); return [0, 0, 0]; }
+    if (lejos < 2.4 + c.largo && alto < 2) { pegar(12); this.soltar(); return [0, 0, 0]; }
     if (this.t > 1.5 || lejos > 20 || !libre(j.mundo, c.pos, u.pos)) { this.soltar(); return [0, 0, 0]; }
     const k = 1 - Math.exp(-dt * 4.5);
     u.vel[0] += (-dx * TIRA - u.vel[0]) * k; u.vel[2] += (-dz * TIRA - u.vel[2]) * k;
@@ -201,7 +200,7 @@ export class Aliado {
   private mareo = 0;
   private lado: number;
   constructor(private p: Pelea, readonly rol: Rol, pos: Vec3) {
-    this.cuerpo = new Cuerpo(p.j, pos, 700 + rol.length, TRAJES[rol].armar, TRAJES[rol].tela().piel, TRAJES[rol].ancho && 1.05);
+    this.cuerpo = new Cuerpo(p.j, pos, ALIADOS_FORMAS[rol]);
     this.espera = 1 + p.azar() * 2;
     this.lado = p.azar() < 0.5 ? -1 : 1;
     const [x, y, z] = this.cuerpo.centro;
@@ -222,7 +221,7 @@ export class Aliado {
       if (this.rol === 'centella') p.efectos.rayo(c.centro, b, 0.03); else if (this.rol === 'coloso') p.efectos.onda([v.cuerpo.pos[0], v.cuerpo.pos[1] + 0.1, v.cuerpo.pos[2]], 2.4); else p.efectos.haz(c.centro, b, FICHAS[this.rol].color);
       v.recibir(AYUDA, [dx, 0, dz]);
     }
-    c.dibujar(dt, !quieto && this.espera < 0.35 && !!v);
+    c.dibujar(dt, !quieto && this.espera < 0.35 && !!v, quieto);
   }
   liberar(): void { this.cuerpo.liberar(); }
 }
@@ -256,8 +255,24 @@ export class Pelea {
     activos.forEach((v, i) => { v.conYo = !this.aliados.length || i === Math.floor(this.turno) % activos.length; });
     for (const v of this.villanos) v.actualizar(dt);
     for (const a of this.aliados) a.actualizar(dt);
+    this.separar(dt);
     this.peligros.actualizar(dt);
     this.efectos.actualizar(dt);
+  }
+  /** Nadie se para adentro de nadie, y menos de quien juega: se corre más el más chico. */
+  private separar(dt: number): void {
+    const l = [...this.villanos.filter((v) => v.estado !== 'fin'), ...this.aliados].map((q) => q.cuerpo).filter((c) => c.seVe), k = Math.min(1, dt * 10), u = this.j.jugador.pos;
+    const choque = (a: Readonly<Vec3>, b: Readonly<Vec3>, junto: number, i: number): [number, number] | null => {
+      let x = a[0] - b[0], z = a[2] - b[2], d = Math.hypot(x, z);
+      if (d >= junto || Math.abs(a[1] - b[1]) > 2.5) return null;
+      if (d < 0.05) { x = Math.sin(i * 2.4); z = Math.cos(i * 2.4); d = 1; return [x * junto * k, z * junto * k]; }
+      return [(x / d) * (junto - d) * k, (z / d) * (junto - d) * k];
+    };
+    l.forEach((a, i) => {
+      for (const b of l.slice(i + 1)) { const s = choque(a.pos, b.pos, a.bulto + b.bulto, i); if (s) { const cede = b.bulto / (a.bulto + b.bulto); a.correr(s[0] * cede, s[1] * cede); b.correr(-s[0] * (1 - cede), -s[1] * (1 - cede)); } }
+      const s = choque(a.pos, u, a.bulto + 0.35, i);
+      if (s) a.correr(...s);
+    });
   }
   /** Saca a los de una tanda que ya terminó. */
   limpiar(): void { for (const v of this.villanos) v.liberar(); this.villanos = []; this.peligros.vaciar(); }

@@ -210,6 +210,7 @@ Un pozo de brasas lleva a unas cavernas de lava que hay debajo de cada archipié
 
 - `paquetes/corrientes`: `trazado.ts` une todas las islas con el recorrido más corto y pone columnas de aire en los huecos; la fuerza, el radio y el alto son las constantes del principio. El ventilador (`corrientes:respiradero`) es un bloque que hace su propia corriente. El motor sólo conoce `jugador.ascenso`.
 - `paquetes/cofres`: `ruinas.ts` tiene las tres formas de ruina y `botin.ts`, la tabla de lo que sale. En una partida empezada antes de que existieran, las ruinas que caerían cerca de algo que cambiaste no aparecen.
+- `paquetes/ala`: el planeo se gana. El ala de tela se pone una vez (`enMano`) y queda guardada en el sistema `ala`; el manto de Pipa también la da. El motor sólo conoce `jugador.alas`, que es verdadero si nadie lo cambia: sin el paquete se planea desde el principio. Una partida sin el dato guardado es de antes y ya planea.
 - `paquetes/gancho`: `tiro.ts` tiene el alcance, la velocidad y cuándo se suelta, sin dibujo. Se arma con engranajes de los cofres.
 - `gancho` necesita `cofres`, y `cofres` necesita `corrientes`: se pueden borrar en ese orden.
 
@@ -806,9 +807,10 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 `src/paquetes/villanos/`. Un rival por rol y una fuga en la que vuelven todos.
 
 - `reglas.ts`: quiénes son (`RIVALES`, `NADIE`), cuándo retan, premios, tandas de la fuga (`PAREJAS`) y lo que se guarda.
+- `formas.ts`: el cuerpo de cada rival y de cada traje aliado, por partes que se mueven solas (`Parte.mueve`) según el `Pulso`. Una `Forma` dice también cuánto mide, cuánto ocupa al caminar (menos de lo que mide: un gigante no se traba en los árboles) y a dónde hay que pegarle. `cuerpo.ts` la dibuja y la hace caminar. Nadie es el único con cuerpo de persona, estirado (`trajes.ts`).
 - `pelea.ts`: `Villano` (mide, avisa, ataca y cada tanto se queda sin aire), `Aliado` (uno de los otros trajes) y `Pelea`, que los junta y reparte turnos: con equipo, sólo uno va por quien juega. Para sumar un ataque: su nombre en `Ataque`, su aviso en `AVISO` y lo que hace en `lanzar` o `seguir`.
 - `peligros.ts`: lo que hay que esquivar (tiros, ondas y charcos). Todo se ve venir.
-- `cuerpo.ts` y `trajes.ts`: cómo caminan y cómo se visten. No rompen bloques ni sacan nada al ganar.
+- No rompen bloques ni sacan nada al ganar.
 
 ## Museo
 
@@ -840,6 +842,7 @@ Una dimensión entera bajo el agua, una por archipiélago. Reemplaza al Mar Colg
 
 ## Teclas y volumen
 
+- `src/motor/pantalla.ts` entra en pantalla completa al jugar y pide las teclas (`keyboard.lock`): es la única manera de que Ctrl+W no cierre la pestaña. Si se sale, el juego pausa. Donde el navegador no lo permite (Firefox y Safari), avisa una vez y pregunta antes de cerrar.
 - `src/motor/teclas.ts` tiene la lista de acciones con su tecla de fábrica. Quien juega las cambia en Configuración; quedan en `nubaria-teclas`. Para sumar una acción, agregala a `ACCIONES` y consultala en `entrada.ts` con `hace('accion')`.
 - En los textos de `index.html`, `<span data-t="tirar">` muestra la tecla elegida.
 - El volumen general (`nubaria-volumen`) está en `src/motor/sonido.ts`. Todo sonido nuevo tiene que conectarse a `salida`, no a los parlantes.

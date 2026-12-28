@@ -1,3 +1,4 @@
+import { Box3, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { crearAzar } from '../src/motor/azar';
 import { generar } from '../src/motor/generador';
@@ -10,7 +11,9 @@ import { calleA, sitiosDe } from '../src/paquetes/heroe/lugares';
 import { ROLES, type Rol } from '../src/paquetes/poderes/reglas';
 import { Pelea } from '../src/paquetes/villanos/pelea';
 import { amanecer, type Ataque, elige, entra, frenar, FUGA, type Guardado, hayFuga, leer, NADIE, nuevo, OLEADAS, PAREJAS, POR_DIA, presos, puedeRetar, RENOMBRE, REVANCHA, RIVALES, TOPE, vencer, vidaDe, villanosDe } from '../src/paquetes/villanos/reglas';
-import { PINTAS } from '../src/paquetes/villanos/trajes';
+import { FiguraForma } from '../src/paquetes/villanos/cuerpo';
+import { ALIADOS_FORMAS, RIVALES_FORMAS, TODAS } from '../src/paquetes/villanos/formas';
+import { nadie } from '../src/paquetes/villanos/trajes';
 import { pueblosVecinos } from '../src/paquetes/vecindad/extension';
 import { claveDe, type Poblado } from '../src/paquetes/vecindad/trazado';
 
@@ -55,7 +58,7 @@ describe('las reglas', () => {
     expect(new Set(ROLES.map((q) => RIVALES[q].ataques[0])).size).toBe(ROLES.length);
     expect([...NADIE.ataques].sort()).toEqual([...new Set(ROLES.map((q) => RIVALES[q].ataques[0]))].sort());
     expect(PAREJAS.flat().sort()).toEqual([...ROLES].sort());
-    for (const f of Object.values(PINTAS)) { const t = f(); for (const l of [t.cabeza, t.ropa, t.piernas]) { expect(l.length).toBeGreaterThan(0); for (const q of l) expect(q.getAttribute('color')).toBeTruthy(); } }
+    { const t = nadie(); for (const l of [t.cabeza, t.ropa, t.piernas]) { expect(l.length).toBeGreaterThan(0); for (const q of l) expect(q.getAttribute('color')).toBeTruthy(); } }
   });
   it('pegarle sin aire conviene, y nadie cae de un golpe', () => {
     expect(entra(10, true)).toBeGreaterThan(entra(10, false) * 2); expect(entra(999, true)).toBeLessThanOrEqual(TOPE * 1.5);
@@ -84,6 +87,24 @@ describe('las reglas', () => {
   });
 });
 
+describe('las formas', () => {
+  const quieta = { t: 0, paso: 0, anda: 0, gesto: 0, flojo: 0 };
+  /** Lo que ocupa dibujada, de pie. */
+  const medida = (f: (typeof TODAS)[number]) => { const x = new FiguraForma(f); x.objeto.updateMatrixWorld(true); const b = new Box3().setFromObject(x.objeto, true); x.liberar(); return b; };
+  it('hay de todos los tamaños, y ninguna se repite', () => {
+    const altos = TODAS.map((f) => { const b = medida(f); return b.max.y - b.min.y; });
+    expect(Math.min(...altos)).toBeLessThan(1.3); expect(Math.max(...altos)).toBeGreaterThan(3.4); expect(altos.filter((a) => a > 1.5 && a < 1.95).length).toBeLessThan(4);
+    expect(new Set(ROLES.map((q) => RIVALES_FORMAS[q].partes)).size).toBe(6); expect(new Set(ROLES.map((q) => ALIADOS_FORMAS[q].partes)).size).toBe(6);
+  });
+  it('miden lo que dicen, pisan el suelo y se les pega donde están', () => {
+    TODAS.forEach((f, i) => { const b = medida(f), alto = b.max.y - b.min.y; expect(Math.abs(alto - f.mide), `${i}: ${alto}`).toBeLessThan(0.35); if (!f.flota) expect(Math.abs(b.min.y), `${i}: ${b.min.y}`).toBeLessThan(0.12); expect(f.centro).toBeGreaterThan(b.min.y); expect(f.centro).toBeLessThan(b.max.y); expect(f.radio).toBeGreaterThan(alto * 0.25); expect(f.alto).toBeLessThanOrEqual(2.8); });
+  });
+  it('se mueven sin romperse, y al avisar cambian de pose', () => {
+    for (const f of TODAS) for (const q of [quieta, { t: 3, paso: 9, anda: 1, gesto: 1, flojo: 0 }, { t: 5, paso: 2, anda: 0, gesto: 0, flojo: 1 }]) for (const p of f.partes()) { expect(p.g.getAttribute('color')).toBeTruthy(); const o = new Object3D(); o.position.set(...p.en); p.mueve?.(o, q); for (const n of [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()]) expect(Number.isFinite(n)).toBe(true); }
+    for (const f of TODAS) { const pose = (gesto: number) => f.partes().map((p) => { const o = new Object3D(); o.position.set(...p.en); p.mueve?.(o, { ...quieta, gesto }); return [...o.position.toArray(), o.rotation.x, o.rotation.z, o.scale.x].map((n) => n.toFixed(2)).join(); }).join('|'); expect(pose(1)).not.toBe(pose(0)); }
+  });
+});
+
 describe('las peleas', () => {
   it('todos alcanzan a quien se queda quieto, y todos se quedan sin aire', () => {
     for (const rol of [...ROLES, 'nadie'] as const) {
@@ -93,6 +114,12 @@ describe('las peleas', () => {
       if (rol === 'centella') expect(x.poder.drenado).toBeGreaterThan(0);
       x.p.liberar(); expect([x.golpes.size, x.objetos.size], rol).toEqual([0, 0]);
     }
+  });
+  it('nadie se queda adentro de nadie, ni encima de quien juega', () => {
+    const x = pelear('baluarte'); x.p.llamar(ROLES.filter((q) => q !== 'hilo')); const u = x.j.jugador, l = [x.v, ...x.p.aliados].map((q) => q.cuerpo); for (const q of l) q.mudar(u.pos);
+    for (let k = 0; k < 20 * 4; k++) { u.vel = [0, 0, 0]; x.p.actualizar(0.05); }
+    for (const q of l) { expect(Math.hypot(q.pos[0] - u.pos[0], q.pos[2] - u.pos[2])).toBeGreaterThan(0.6); for (const w of l) if (w !== q) expect(Math.hypot(q.pos[0] - w.pos[0], q.pos[2] - w.pos[2])).toBeGreaterThan(0.4); expect(Math.abs(q.pos[1] - u.pos[1])).toBeLessThan(4); }
+    x.p.liberar(); expect(x.objetos.size).toBe(0);
   });
   it('en el aire no llegan las ondas', () => {
     const x = pelear('coloso'), q = x.j.jugador.pos; x.p.peligros.onda([q[0] - 3, q[1], q[2]], 0, '#ffffff', 4, 'onda'); const de = q[1];

@@ -74,7 +74,7 @@ export class Interfaz {
     modo();
     this.prepararCopia();
     const pantalla = $('pantalla'), nombrar = () => { pantalla.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; };
-    pantalla.onclick = () => void juego.entrada.pantallaCompleta();
+    pantalla.onclick = () => void juego.entrada.pantalla.alternar();
     document.addEventListener('fullscreenchange', nombrar);
     nombrar();
     const { cuerpo } = juego.render, balanceo = $('balanceo');

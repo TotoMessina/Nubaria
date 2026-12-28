@@ -8,8 +8,8 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 
 ## Lo básico
 
-- **Moverte y mirar.** W, A, S y D para caminar, el mouse para mirar. R para correr. Con Shift te agachás: no te caés de los bordes y no asustás a los animales.
-- **Saltar y planear.** Espacio para saltar. Mantenelo apretado en el aire para planear. En una columna de aire, te sube.
+- **Moverte y mirar.** W, A, S y D para caminar, el mouse para mirar. R para correr; también con Ctrl o tocando dos veces W. El juego entra solo en pantalla completa: si no, el navegador usa Ctrl+W para cerrar la pestaña. Para salir, mantené Esc; para que no entre más, el botón del menú. Con Shift te agachás: no te caés de los bordes y no asustás a los animales.
+- **Saltar y planear.** Espacio para saltar. Con un ala puesta, mantenelo apretado en el aire para planear. En una columna de aire, te sube.
 - **Romper y poner.** Clic izquierdo mantenido para picar; pasá por encima de lo que cae para guardarlo. Clic derecho para poner lo que llevás en la mano.
 - **Usar y hablar.** Clic derecho sobre una persona, un animal, un mueble o una máquina. También sirve para comer lo que tengas en la mano.
 - **Fabricar cosas.** Abrí la mochila con E. La tabla de 2 × 2 alcanza para lo simple. Para el resto hacé una mesa de trabajo (4 × tabla de madera) y usala con clic derecho. En «Recetas» buscás cualquier cosa y ves cómo se hace.
@@ -87,6 +87,7 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 
 ## Viajar
 
+- **Conseguir un ala.** Cosela en la mesa (4 × lana + 2 × tronco) y ponétela con clic derecho: es para siempre. El manto de Pipa también sirve. Las partidas de antes ya la tienen.
 - **Cruzar a otra isla.** Un puente de bloques, planeando desde un lugar alto o por las columnas de aire, que unen todas las islas.
 - **Encender los cinco faros.** Buscá los haces de luz. Cada faro pide 20 monedas: clic derecho para encenderlo. La bruma retrocede y pasás a reaparecer ahí.
 - **Aprender magia.** Quedate un momento al lado de un faro encendido: el primero te da una varita, y cada uno enseña un hechizo. Con la varita en la mano, clic derecho lo lanza y F abre la rueda para elegir otro. Si la perdés, F al lado de un faro te da otra.
@@ -186,8 +187,8 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Cuidar tu secreto.** Lo que hacés con el traje le da renombre a tu otro nombre, no a tu fama. Si alguien te ve cambiarte, sospecha de vos: hacelo donde no te vean. La sospecha baja con los días. A quien te quiera mucho (cuatro corazones) le podés contar tu secreto, y te cubre.
 - **Sacarte la máscara.** Con algo de renombre, hablá con cualquiera de la ciudad con el traje puesto. Desde entonces los auxilios también suman a tu fama y dejan propina, pero el renombre crece más despacio, y no se puede volver atrás. Si la sospecha llega a cien, se sabe igual.
 - **Encontrar a tu rival.** Cada traje tiene uno, y aparece en las ciudades cuando ya sos la novedad del barrio y patrullás con ese traje. Preguntá «¿Alguien me anda buscando?». Si perdés, se va y no te saca nada.
-- **Pelear con un rival.** Levanta los brazos antes de atacar: ahí hay que moverse. Las ondas del piso se saltan, de los charcos se sale caminando y a quien embiste se lo esquiva de costado. Cada tanto se queda sin aire, y entonces tus golpes valen más del doble.
-- **Frenar la fuga.** Con los seis rivales presos, esperá un día y patrullá una ciudad. Los otros cinco trajes pelean a tu lado. Vienen de a dos, y al final sale Nadie, que los copia a todos. Si caés, seguís desde la tanda a la que llegaste.
+- **Pelear con un rival.** Hay uno de un metro y otro de casi cuatro, y cada uno se mueve a su manera. Todos avisan antes de atacar, con un aro en el piso: ahí hay que moverse. Las ondas del piso se saltan, de los charcos se sale caminando y a quien embiste se lo esquiva de costado. Cada tanto se queda sin aire, y entonces tus golpes valen más del doble.
+- **Frenar la fuga.** Con los seis rivales presos, esperá un día y patrullá una ciudad. Los otros cinco trajes pelean a tu lado, cada uno con la forma que quiso: un ovillo con patas, un gigante de piedra, un pájaro de tormenta… Vienen de a dos, y al final sale Nadie, que los copia a todos. Si caés, seguís desde la tanda a la que llegaste.
 - **Cuidar la energía.** Vuelve sola y mucho más rápido en el piso. Cuanto más usás un poder, más energía tenés. Los poderes no rompen construcciones ni lastiman animales o gente.
 - **Cambiar de traje.** Se usa uno por vez. Con C te sacás o te ponés el que llevás; para elegir otro, usá tu ropero o un espejo. No cambia tu ropa, y al usar un poder se pone solo.
 

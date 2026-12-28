@@ -3,14 +3,14 @@ import { crearRegistro } from '../src/motor/registro';
 import { ACCIONES, Teclas, type Accion } from '../src/motor/teclas';
 import { paquetes } from '../src/paquetes';
 import { completar, enTexto, GUIA, guiaDe, receta } from '../src/paquetes/comienzo/guia';
-import { actual, avanzar, CAMA, ESTANDARTE, hayTregua, LANA, leer, MESA, NOCHES, nuevo, PASOS, posibles, PUERTA, terminado, TRONCO, velado, type Vista } from '../src/paquetes/comienzo/reglas';
+import { actual, ALA, avanzar, CAMA, ESTANDARTE, hayTregua, LANA, leer, MESA, NOCHES, nuevo, PASOS, posibles, PUERTA, terminado, TRONCO, velado, type Vista } from '../src/paquetes/comienzo/reglas';
 
 const r = crearRegistro(paquetes), teclas = new Teclas(), tecla = (a: Accion) => teclas.nombre(a);
 /** Con todos los paquetes. Una copia vieja del proyecto puede no tenerlos. */
 const todo = it.runIf(r.sistemas.some((s) => s.id === 'deseos'));
 const lleva: Record<string, number> = {}, puestos = new Set<string>();
 const ver = (v: Partial<Vista> = {}): Vista => ({
-  tiene: (id) => lleva[id] ?? 0, puso: (id) => puestos.has(id), pico: false, encargo: 'nuevo', casa: false, vecinos: 0, cruzo: false, destino: 'Pipa', tecla, ...v,
+  tiene: (id) => lleva[id] ?? 0, puso: (id) => puestos.has(id), pico: false, encargo: 'nuevo', casa: false, vecinos: 0, ala: false, cruzo: false, destino: 'Pipa', tecla, ...v,
 });
 
 describe('los primeros pasos', () => {
@@ -26,7 +26,9 @@ describe('los primeros pasos', () => {
     lleva[PUERTA] = 1; sigue(); expect(en()).toBe('muebles');
     lleva[CAMA] = 1; sigue(); expect(en()).toBe('casa');
     v.casa = true; sigue(); expect(en()).toBe('vecino');
-    v.vecinos = 1; sigue(); expect(en()).toBe('viaje');
+    v.vecinos = 1; sigue(); expect(en()).toBe('ala');
+    lleva[ALA] = 1; sigue(); expect(en()).toBe('ala');
+    v.ala = true; sigue(); expect(en()).toBe('viaje');
     v.cruzo = true; sigue(); expect(en()).toBeUndefined();
   });
   it('lo que ya se hizo por cuenta propia se saltea', () => {
@@ -51,6 +53,7 @@ describe('los primeros pasos', () => {
     expect(pide('herramientas:pico-madera')).toEqual({ 'base:tabla': 3, [TRONCO]: 2 });
     expect(pide(PUERTA)).toEqual({ 'base:tabla': 6 });
     expect(pide(CAMA)).toEqual({ 'base:tabla': 3, [LANA]: 3 });
+    expect(pide(ALA)).toEqual({ [LANA]: 4, [TRONCO]: 2 });
     expect(pide(LANA)).toEqual({ 'base:fronda': 3 });
     expect(pide(ESTANDARTE)).toEqual({ [TRONCO]: 3, [LANA]: 2, 'maquinas:lingote-cobre': 1 });
   });

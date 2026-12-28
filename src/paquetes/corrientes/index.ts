@@ -12,7 +12,7 @@ export default {
   requiere: ['base', 'archipielago'],
   instalar(r) {
     let fijas: Corriente[] = [], todas: Corriente[] = [], propias = new Map<number, Corriente>(), dibujo = new DibujoCorrientes();
-    let seg = 0, espera = 0, sabe = false, oyendo = false, cargado = false;
+    let seg = 0, espera = 0, sabe = false, visto = false, oyendo = false, cargado = false;
     const aire = crearFondo('bandpass');
 
     r.bloque({
@@ -40,6 +40,7 @@ export default {
       cargar(_, datos) { sabe = datos === true; cargado = true; },
       iniciar(j) {
         if (!cargado) sabe = false;
+        visto = false;
         cargado = false;
         fijas = (j.datos.corrientes as Corriente[] | undefined) ?? [];
         propias = new Map(); espera = 0;
@@ -59,6 +60,11 @@ export default {
         const cerca = todas.reduce((m, c) => (p[1] > c.base - 6 && p[1] < c.tope + 6 ? Math.min(m, Math.hypot(c.x - p[0], c.z - p[2]) - c.radio) : m), Infinity);
         aire(f ? 0.12 : Math.max(0, 0.06 * (1 - cerca / 9)), 500 + (f / FUERZA) * 350);
         if (sabe || cerca > 5) return;
+        if (!j.jugador.alas) {
+          if (!visto) j.avisar('Una corriente de aire. Con un ala puesta te llevaría hacia arriba: se cose en la mesa de trabajo.', 7000);
+          visto = true;
+          return;
+        }
         sabe = true;
         j.avisar(`Una corriente de aire. Saltá adentro y mantené ${j.entrada.mapa.nombre('saltar')}: te lleva hacia arriba y después planeás hasta otra isla.`, 8000);
       },

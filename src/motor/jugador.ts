@@ -56,6 +56,8 @@ export class Jugador {
   pitch = 0;
   enSuelo = false;
   planeando = false;
+  /** Tiene con qué planear. Un paquete puede hacer que haya que ganárselo. */
+  alas = true;
   montura: Montura | null = null;
   /** Lo que da un traje de buzo: segundos de aire de más, cuánto más rápido se nada, y peso para no salir a flote solo. */
   buceo = { aire: 0, aletas: 1, lastre: false };
@@ -204,7 +206,7 @@ export class Jugador {
     const { vel } = this, l = Math.hypot(i.lateral, i.avance) || 1, camina = !!(i.lateral || i.avance);
     const moja = (this.mojado = inmerso(m, this.pos)), nada = !!moja && moja.hondo > NADA;
     if (nada) this.suelto = '';
-    this.planeando = !this.enSuelo && !moja && this.suelto !== 'hilo' && this.suelto !== 'vuelo' && i.salta && (vel[1] < 0 || this.ascenso > 0);
+    this.planeando = this.alas && !this.enSuelo && !moja && this.suelto !== 'hilo' && this.suelto !== 'vuelo' && i.salta && (vel[1] < 0 || this.ascenso > 0);
     this.agachado = !!i.agacha && !this.planeando && !nada;
     this.bajada += ((this.agachado ? BAJA_VISTA : 0) - this.bajada) * (1 - Math.exp(-dt * RAPIDEZ_AGACHE));
     const corre = i.corre && i.avance > 0 && !this.agachado;

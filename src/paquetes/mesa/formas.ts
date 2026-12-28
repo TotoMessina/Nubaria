@@ -26,7 +26,7 @@ export const FORMAS: readonly (readonly [da: string, forma: string])[] = [
   ['temperatura:camisa', 'N N/NNN/ N '], ['temperatura:sandalias', 'N N/M M'], ['temperatura:cantimplora', ' M /MNM'],
   // Agua, aire y viajes
   ['liquidos:canal', 'M M/ M '], ['liquidos:canal-piedra', 'P P/ P '], ['liquidos:compuerta', 'MTM/ M '], ['liquidos:balde', 'MPM/ M '], ['liquidos:cano', 'AAA'], ['liquidos:pozo', 'MMM/PTP/PPP'], ['liquidos:bomba', ' T /MMM/PPP'], ['liquidos:molino', 'MTM/TPT/MTM'],
-  ['botes:bote', 'M M/MMM/T T'], ['muelles:grua', 'TTT/TM /PPP'], ['puerto:mercado', 'NMN/M M/LML'], ['barco:barco', 'NON/GTG/GTG'], ['corrientes:respiradero', 'NGN/L L'], ['teletransporte:teletransportador', 'DCD/CDC/PPP'], ['estructuras:riel', 'H H/HTH/H H'], ['estructuras:riel-impulsor', 'H H/HOH/H H'], ['estructuras:vagoneta', 'H H/HHH'], ['horizonte:bengala', 'k/k/M'], ['horizonte:bloque-oro', 'OO/OO'],
+  ['ala:ala', ' N /NNN/T T'], ['botes:bote', 'M M/MMM/T T'], ['muelles:grua', 'TTT/TM /PPP'], ['puerto:mercado', 'NMN/M M/LML'], ['barco:barco', 'NON/GTG/GTG'], ['corrientes:respiradero', 'NGN/L L'], ['teletransporte:teletransportador', 'DCD/CDC/PPP'], ['estructuras:riel', 'H H/HTH/H H'], ['estructuras:riel-impulsor', 'H H/HOH/H H'], ['estructuras:vagoneta', 'H H/HHH'], ['horizonte:bengala', 'k/k/M'], ['horizonte:bloque-oro', 'OO/OO'],
   ['molienda:lavadora', 'MTM/M M/PMP'], ['molienda:molino', 'MTM/PPP/PPP'], ['experiencia:mesa', ' M /DPD/PPP'],
   ['pociones:frasco', 'v v/ v '], ['pociones:mesa', 'vOv/CPC/PPP'], ['museo:vitrina', 'vvv/vMv/MMM'],
   // Mar

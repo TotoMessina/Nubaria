@@ -38,7 +38,7 @@ export default {
         tiene, puso: (id) => g.puestos.includes(id), pico: picos().some((id) => tiene(id) > 0),
         encargo: e?.hecho(ENCARGO) ? 'hecho' : e?.aceptado(ENCARGO) ? 'aceptado' : 'nuevo',
         casa: !!reino?.miCama, vecinos: reino?.pueblos.reduce((s, p) => s + p.gente.length, 0) ?? 0,
-        cruzo: enOtraIsla(j), destino: destino(j)?.nombre ?? '', tecla: (a) => j.entrada.mapa.nombre(a),
+        ala: j.jugador.alas, cruzo: enOtraIsla(j), destino: destino(j)?.nombre ?? '', tecla: (a) => j.entrada.mapa.nombre(a),
       };
     };
     const vigente = (j: Juego): Paso | undefined => (j.creativo ? undefined : actual(g, pasos));

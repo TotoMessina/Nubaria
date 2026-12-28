@@ -12,6 +12,8 @@ export interface Vista {
   encargo: 'nuevo' | 'aceptado' | 'hecho';
   casa: boolean;
   vecinos: number;
+  /** Tiene con qué planear. */
+  ala: boolean;
   /** Está parado en otra isla. */
   cruzo: boolean;
   /** Quién vive en la isla a la que conviene ir. */
@@ -31,7 +33,7 @@ export interface Paso {
 }
 
 export const TRONCO = 'base:tronco', TABLA = 'base:tabla', LANA = 'base:nubita', HOJAS = 'base:fronda', LAMPARA = 'base:lampara';
-export const MESA = 'mesa:trabajo', PICO = 'herramientas:pico-madera', PUERTA = 'pueblo:puerta', CAMA = 'pueblo:cama', ESTANDARTE = 'pueblo:estandarte';
+export const MESA = 'mesa:trabajo', PICO = 'herramientas:pico-madera', PUERTA = 'pueblo:puerta', CAMA = 'pueblo:cama', ESTANDARTE = 'pueblo:estandarte', ALA = 'ala:ala';
 /** El primer encargo de la vecina de al lado, y lo que pide. */
 export const ENCARGO = 'tila-lena', LENA = 6;
 const TRONCOS = 3;
@@ -84,6 +86,12 @@ export const PASOS: readonly Paso[] = [
     id: 'vecino', titulo: 'Tu primer vecino', pide: [CAMA],
     como: () => 'Poné otra cama, en tu casa o en otra igual: cada una necesita 4 lugares de piso. De día, en un ratito, alguien baja del cielo a vivir con vos.',
     hecho: (v) => v.vecinos > 0,
+  },
+  {
+    id: 'ala', titulo: 'Tu ala', pide: [ALA, LANA, TRONCO],
+    como: (v) => (v.tiene(ALA) ? `Elegila en la barra y ponétela con clic derecho: queda para siempre. Después, ${v.tecla('saltar')} apretado en el aire es planear.`
+      : `En la mesa de trabajo, con 4 lanas y 2 troncos (tenés ${v.tiene(LANA)} y ${v.tiene(TRONCO)}). Con ella vas a planear de una isla a otra.`),
+    hecho: (v) => v.ala,
   },
   {
     id: 'viaje', titulo: 'Tu primer viaje', pide: [],

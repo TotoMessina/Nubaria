@@ -1,5 +1,6 @@
 import { Ajuste } from './ajustes';
 import type { Juego } from './juego';
+import { Pantalla } from './pantalla';
 import { normal, Teclas, type Accion } from './teclas';
 
 /** Milisegundos entre dos toques de W para salir corriendo. */
@@ -20,6 +21,10 @@ export class Entrada {
   readonly toqueAgacha = new Ajuste('nubaria-toque-agacharse', 0, 0, 1);
   readonly toqueCorre = new Ajuste('nubaria-toque-correr', 0, 0, 1);
   readonly mapa = new Teclas();
+  /** Al salir de la pantalla completa se pausa: corriendo con Ctrl, la próxima W cerraría la pestaña. */
+  readonly pantalla = new Pantalla(() => { if (this.juego.estado === 'juego') this.juego.ir('menu'); });
+  /** Ya se explicó por qué Ctrl puede cerrar la ventana. */
+  private explicado = false;
   /** Lo que quedó activado con un toque. Sigue así al abrir la mochila o pausar. */
   private fijoAgacha = false;
   private fijoCorre = false;
@@ -54,24 +59,25 @@ export class Entrada {
       if (e.ctrlKey) e.preventDefault(); // si no, Ctrl + rueda agranda la página
       juego.inventario.elegir(juego.inventario.elegido + Math.sign(e.deltaY || e.deltaX));
     }, { passive: false });
-    // Ctrl+W cierra la pestaña y no se puede impedir desde una ventana común: al menos que pregunte.
-    addEventListener('beforeunload', (e) => { if (juego.estado === 'juego' && this.ctrl) e.preventDefault(); });
+    // Si el navegador no presta las teclas, Ctrl+W no se puede impedir: al menos que pregunte.
+    addEventListener('beforeunload', (e) => { if (juego.estado === 'juego' && this.ctrl && !this.pantalla.segura) e.preventDefault(); });
     lienzo.addEventListener('mousedown', (e) => {
       if (juego.estado !== 'juego') return;
       if (!document.pointerLockElement) this.capturar();
+      this.agrandar();
       this.botones.add(e.button);
       if (e.button === 2) juego.usar();
     });
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement) this.capturado = true;
-      else if (this.capturado && juego.estado === 'juego') juego.ir('menu');
+      else if (this.capturado && !this.pantalla.cambia && juego.estado === 'juego') juego.ir('menu');
     });
     juego.eventos.on('mundo:listo', () => this.desfijar());
     juego.eventos.on('estado', (e) => {
       if (e === 'caido') this.desfijar();
       this.capturado = false;
       this.soltar();
-      if (e === 'juego') this.capturar();
+      if (e === 'juego') { this.capturar(); this.agrandar(); }
       else if (document.pointerLockElement) document.exitPointerLock();
     });
   }
@@ -86,6 +92,8 @@ export class Entrada {
 
   private tecla(e: KeyboardEvent): void {
     const j = this.juego, code = normal(e.code), accion = this.mapa.accion(code);
+    // Primero que nada y en cualquier pantalla: puede abrirse una charla mientras se corre con Ctrl y W apretadas.
+    if (e.ctrlKey && e.code === 'KeyW') e.preventDefault();
     if (j.estado === 'menu' || j.estado === 'caido') return;
     // Escribiendo un nombre, las letras son letras.
     if (e.target instanceof HTMLInputElement && e.code !== 'Escape') return;
@@ -114,19 +122,26 @@ export class Entrada {
     }
     if (accion === 'agacharse' && !e.repeat) this.fijoAgacha = !this.fijoAgacha;
     if (accion === 'correr' && !e.repeat) {
+      if (code === 'ControlLeft') this.advertir();
       this.fijoCorre = !this.fijoCorre;
       if (this.toqueCorre.activo && !this.fijoCorre) this.carrera = false;
     }
     this.teclas.add(code);
     if (this.ctrlCorre && this.hace('avanzar')) this.carrera = true;
   }
-  /** En pantalla completa el navegador deja que el juego se quede con Ctrl+W. */
-  async pantallaCompleta(): Promise<void> {
-    try {
-      if (document.fullscreenElement) return await document.exitFullscreen();
-      await document.documentElement.requestFullscreen();
-      await (navigator as { keyboard?: { lock?(teclas: string[]): Promise<void> } }).keyboard?.lock?.(['KeyW', this.mapa.de('avanzar'), this.mapa.de('atras'), this.mapa.de('izquierda'), this.mapa.de('derecha')]);
-    } catch { /* no disponible: queda la pregunta antes de cerrar */ }
+  /** Entra en pantalla completa si hace falta y si sirve para quedarse con Ctrl+W. */
+  private agrandar(): void {
+    const { pantalla: p } = this;
+    if (!p.sola.activo || !p.puede || p.segura || p.cambia) return;
+    // Al cambiar de tamaño el navegador puede soltar el mouse: se lo vuelve a pedir.
+    void p.entrar().then(() => { if (this.juego.estado === 'juego' && !document.pointerLockElement) this.capturar(); });
+  }
+  /** Una vez por sesión, si Ctrl+W todavía puede cerrar la ventana. */
+  private advertir(): void {
+    if (this.explicado || this.pantalla.segura || this.toqueCorre.activo) return;
+    this.explicado = true;
+    const { mapa } = this, w = mapa.nombre('avanzar');
+    this.juego.avisar(`Ojo: en una ventana, el navegador usa Ctrl+W para cerrar. ${this.pantalla.puede ? 'Con «Pantalla completa», en el menú, eso no pasa.' : 'Este navegador no deja evitarlo.'} También corrés con ${mapa.nombre('correr')} o tocando dos veces ${w}.`, 9000);
   }
   /** Apaga lo que se activó con un toque. */
   desfijar(): void { this.fijoAgacha = this.fijoCorre = false; }

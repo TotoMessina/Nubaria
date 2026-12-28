@@ -6,7 +6,7 @@ export interface Hecho { que: string; cosa?: string; quien?: string; k?: number 
 
 /* ---- Deseos ---- */
 /** Lo que hace falta saber para que un deseo tenga sentido hoy. */
-export interface Entorno { dia: number; nivel(cual: Cual): number; gente: readonly Conocido[]; nuevos: number; existe(id: string): boolean }
+export interface Entorno { dia: number; nivel(cual: Cual): number; gente: readonly Conocido[]; nuevos: number; /** Todavía no tiene con qué planear. */ sinAla?: boolean; existe(id: string): boolean }
 export interface DefDeseo {
   id: string;
   texto: string;
@@ -41,7 +41,7 @@ export const DESEOS: readonly DefDeseo[] = [
   { id: 'cocinar', texto: 'Cocinar algo', que: 'cocinar', cuanto: 1, estrellas: 2, cual: 'hambre', pide: 'muebles:hogar', desde: 2 },
   { id: 'cosechar', texto: 'Cosechar plantas', que: 'cosechar', cuanto: 5, estrellas: 1, cual: 'hambre' },
   { id: 'pescar', texto: 'Pescar algo', que: 'pescar', cuanto: 2, estrellas: 2, cual: 'diversion', pide: 'pesca:cana', desde: 2 },
-  { id: 'planear', texto: 'Planear un buen rato', que: 'planear', cuanto: 20, estrellas: 1, cual: 'diversion' },
+  { id: 'planear', texto: 'Planear un buen rato', que: 'planear', cuanto: 20, estrellas: 1, cual: 'diversion', si: (e) => !e.sinAla },
   { id: 'nadar', texto: 'Nadar un rato', que: 'nadar', cuanto: 12, estrellas: 1, cual: 'higiene' },
   { id: 'tina', texto: 'Darte un baño en una tina', que: 'usar', cosa: 'tina', cuanto: 1, estrellas: 2, cual: 'higiene', pide: 'necesidades:tina', desde: 3 },
   { id: 'lavarse', texto: 'Lavarte en un lavamanos', que: 'usar', cosa: 'lavamanos', cuanto: 1, estrellas: 1, cual: 'higiene', pide: 'necesidades:lavamanos', desde: 2 },

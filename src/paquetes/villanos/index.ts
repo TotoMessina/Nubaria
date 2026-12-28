@@ -70,7 +70,7 @@ export default {
       const no = { texto: 'Todavía no', accion: () => { c.rechazo = 12; } };
       if (c.rol) { const v = RIVALES[c.rol]; j.hablar({ nombre: v.nombre, color: v.color, parrafos: [v.reta, v.consejo], opciones: [{ texto: 'Acá se termina', accion: () => empezar(j) }, no] }); return; }
       const mio = poderesDe(j)?.titulo ?? 'vos';
-      j.hablar({ nombre: 'La fuga', color: NADIE.color, parrafos: g.oleada ? ['Siguen ahí, y los que ya frenaste no volvieron.', 'Los otros trajes esperan tu señal.'] : ['Dos te esperan en la luz. Los otros cuatro miran desde los techos, y con ellos hay alguien de blanco, con una percha en los hombros.', `Entonces oís tela que se arrastra. Los otros cinco trajes salieron solos del ropero. El ovillo, la piedra, la vara, la armadura, el escudo, la herradura: cada uno eligió una vez, y hoy eligen de nuevo. Se paran al lado de ${mio}.`], opciones: [{ texto: '¡Todos juntos!', accion: () => empezar(j) }, no] });
+      j.hablar({ nombre: 'La fuga', color: NADIE.color, parrafos: g.oleada ? ['Siguen ahí, y los que ya frenaste no volvieron.', 'Los otros trajes esperan tu señal.'] : ['Dos te esperan en la luz. Los otros cuatro miran desde los techos, y con ellos hay alguien de blanco, con una percha en los hombros.', `Entonces oís tela que se arrastra. Los otros cinco trajes salieron solos del ropero, y sin nadie adentro cada uno tomó la forma que quiso. El ovillo, la piedra, la vara, la armadura, el escudo, la herradura: cada uno eligió una vez, y hoy eligen de nuevo. Se paran al lado de ${mio}.`], opciones: [{ texto: '¡Todos juntos!', accion: () => empezar(j) }, no] });
     };
     const empezar = (j: Juego): void => {
       const c = curso;
@@ -145,8 +145,8 @@ export default {
     pueblosVecinos.charla = (j, v) => { const p = poderesDe(j); return [...(otras?.(j, v) ?? []), ...(!j.creativo && p?.puesto && p.titulo && p.rol && ciudadesDe(j).some((c) => c.clave === claveDe(v.t)) ? [{ texto: '¿Alguien me anda buscando?', accion: () => preguntar(j) }] as Opciones : [])]; };
 
     r.ficha(
-      { id: 'villanos', capitulo: 'Viajes', nombre: 'Los seis rivales', objeto: 'base:pizarra', detalle: `Uno por cada traje: ${ROLES.map((q) => RIVALES[q].nombre).join(', ')}. Aparecen en las ciudades si patrullás con el traje que les toca y ya tenés renombre. Avisan antes de atacar y cada tanto se quedan sin aire.`, pista: 'Cuando se habla mucho de alguien con traje, alguien más se compra uno.' },
-      { id: 'villanos-nadie', capitulo: 'Viajes', nombre: 'Nadie', objeto: 'base:nubita', detalle: 'El séptimo traje, el que no eligió ninguna persona. Copia lo que hacen los seis rivales.', pista: 'Una cárcel con seis rivales adentro es una mala idea.' },
+      { id: 'villanos', capitulo: 'Viajes', nombre: 'Los seis rivales', objeto: 'base:pizarra', detalle: `Uno por cada traje: ${ROLES.map((q) => RIVALES[q].nombre).join(', ')}. Ninguno se parece a otro: hay uno de un metro y otro de casi cuatro. Aparecen en las ciudades si patrullás con el traje que les toca y ya tenés renombre. Avisan antes de atacar y cada tanto se quedan sin aire.`, pista: 'Cuando se habla mucho de alguien con traje, alguien más se compra uno.' },
+      { id: 'villanos-nadie', capitulo: 'Viajes', nombre: 'Nadie', objeto: 'base:nubita', detalle: 'El séptimo traje, el que no eligió ninguna persona. Mide más de tres metros, de tanto colgar de la percha. Copia lo que hacen los seis rivales.', pista: 'Una cárcel con seis rivales adentro es una mala idea.' },
     );
     r.lugar({ id: 'villanos', lista: () => { const l = meta(); return l ? [l] : []; } });
     r.nota({ id: 'villanos', renglones: () => (curso ? [{ titulo: titulo(curso), detalle: curso.rol ? RIVALES[curso.rol].consejo : `tanda ${g.oleada + 1} de ${OLEADAS}`, listo: false }] : hayFuga(g) ? [{ titulo: 'Rumores de fuga', detalle: 'patrullá una ciudad con un traje', listo: false }] : []) });
