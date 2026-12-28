@@ -6,11 +6,11 @@ import type { Mundo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import type { Dialogo, Golpeable, Interactuable, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
-import { type Cual, DOMINIOS } from '../src/paquetes/cosido/dominios';
+import { type Cual, dominiosDe } from '../src/paquetes/cosido/dominios';
 import { type Cosido, HILO } from '../src/paquetes/cosido/tejido';
 import { pideArco, propios, vestir } from '../src/paquetes/costurera/arcos';
 import { buscar, type Claro, medir } from '../src/paquetes/costurera/claro';
-import { amanecer, elegir, type Final, FINALES, type Guardado, leer, nuevo, OCHO, QUIERE, retazoDe, votos } from '../src/paquetes/costurera/reglas';
+import { amanecer, elegir, type Final, FINALES, type Guardado, leer, nuevo, pleitoDe, QUIERE, retazoDe, SENORES, votos } from '../src/paquetes/costurera/reglas';
 import { CUENTA, HEBRA, OPINA, PLEITOS } from '../src/paquetes/costurera/textos';
 import { aplicar } from '../src/paquetes/habilidades/ramas';
 import { alcanzar, celdaDe } from '../src/paquetes/pueblo/caminos';
@@ -19,6 +19,7 @@ import type { Guardado as Confianza } from '../src/paquetes/senores/reglas';
 import type { Trazado } from '../src/paquetes/senores/trazado';
 
 const r = crearRegistro(paquetes), ORO = 'costurera:hilo-oro', hilo = r.num(HILO), oro = r.num(ORO);
+const OCHO = dominiosDe('cosido').map((d) => d.id).filter((d) => d !== 'costura');
 let m: Mundo, datos: Record<string, unknown>, arcos: number[], claro: Claro;
 const plano = (a: Readonly<Vec3>, b: Readonly<Vec3>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 beforeAll(() => {
@@ -32,10 +33,12 @@ beforeAll(() => {
 
 describe('las reglas del final', () => {
   it('cada señor da una hebra y tiene una opinión, y cada final tiene quien lo quiera', () => {
-    expect(OCHO).toHaveLength(8);
-    for (const d of OCHO) { expect(HEBRA[d], d).toBeTruthy(); expect(OPINA[d], d).toBeTruthy(); expect(FINALES).toContain(QUIERE[d]); }
+    expect(SENORES).toHaveLength(12); expect(OCHO).toHaveLength(8);
+    for (const d of SENORES) { expect(HEBRA[d], d).toBeTruthy(); expect(OPINA[d], d).toBeTruthy(); expect(FINALES).toContain(QUIERE[d]); }
     for (const f of FINALES) { expect(votos(f).length).toBeGreaterThan(1); expect(CUENTA[f].pasa.length).toBeGreaterThan(1); }
-    expect(PLEITOS.length % RIVALIDADES.length).toBe(0);
+    for (const q of RIVALIDADES) expect(PLEITOS.filter((p) => p.entre === q.id), q.id).toHaveLength(2);
+    // En un mundo de nueve dominios salen los de siempre, en el mismo orden.
+    expect([0, 1, 7, 8].map((dias) => pleitoDe({ ...nuevo(), dias }, OCHO).entre)).toEqual(['corona-voltaje', 'escarcha-canon', 'palmares-noche', 'corona-voltaje']);
   });
   it('el premio grande es uno solo, cada final paga una vez y cambiar no repite lo del día', () => {
     const g = nuevo();
@@ -43,7 +46,7 @@ describe('las reglas del final', () => {
     expect(elegir(g, 'gobernar')).toEqual({ estrena: true, paga: 30 }); expect(g.cobrado).toBe(true);
     expect(elegir(g, 'dejar')).toEqual({ estrena: false, paga: 0 });
     amanecer(g); expect([g.cobrado, g.dias]).toEqual([false, 1]);
-    const salen = new Set<Cual>(); for (let i = 0; i < 8; i++) { salen.add(retazoDe(g)); amanecer(g); } expect(salen.size).toBe(8);
+    const salen = new Set<Cual>(); for (let i = 0; i < 8; i++) { salen.add(retazoDe(g, OCHO)); amanecer(g); } expect(salen.size).toBe(8);
   });
   it('lee partidas viejas o rotas', () => {
     for (const d of [undefined, null, 3, {}, { fase: 9, hebras: ['nadie', 'costura'], sitio: [1, 'x', 2], eleccion: 'romper', dias: -4 }]) expect(leer(d)).toEqual(nuevo());
@@ -76,7 +79,7 @@ describe('los arcos', () => {
     const y = m.cima(casa.x + 3, casa.z + 3), l = alcanzar(m, celdaDe(m, [casa.x + 3.5, y + 1, casa.z + 3.5])!, 900_000).lugares, van = new Set<Cual>();
     for (const p of l) if (c.tela.en(p[0], p[2]).borde > 14) { const d = c.dominioEn(p[0], p[2]); if (d) van.add(d.id); }
     vestir(m, mios, hilo);
-    expect([...van].sort()).toEqual(DOMINIOS.map((d) => d.id).sort());
+    expect([...van].sort()).toEqual(['costura', ...OCHO].sort());
   }, 120_000);
 });
 

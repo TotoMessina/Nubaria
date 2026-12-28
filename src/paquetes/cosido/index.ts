@@ -17,7 +17,7 @@ interface Guardado { vistos: string[] }
 /** Qué tan rápido cambia el cielo, por segundo. */
 const CAMBIA = 0.6;
 
-/** El Mundo Cosido: nueve dominios de universos distintos en un solo mundo. Es el mapa de las partidas nuevas. */
+/** El Mundo Cosido: trece dominios de universos distintos en un solo mundo. Es el mapa de las partidas nuevas. */
 export default {
   id: 'cosido',
   requiere: ['base', 'archipielago'],

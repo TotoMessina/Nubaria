@@ -9,7 +9,7 @@ import { paquetes } from '../src/paquetes';
 import { CULTURAS, habla } from '../src/paquetes/ciudades';
 import type { Ciudad } from '../src/paquetes/ciudades/tipos';
 import type { Habitante } from '../src/paquetes/ciudades/vida';
-import { type Cual, DOMINIOS } from '../src/paquetes/cosido/dominios';
+import { type Cual, dominiosDe } from '../src/paquetes/cosido/dominios';
 import { type Cosido, HILO } from '../src/paquetes/cosido/tejido';
 import { precioDe } from '../src/paquetes/fama/reglas';
 import { aplicar } from '../src/paquetes/habilidades/ramas';
@@ -28,6 +28,7 @@ let m: Mundo, datos: Record<string, unknown>;
 beforeAll(() => { ({ mundo: m, datos } = generar(r, 7, 'cosido')); }, 270_000);
 
 /** La ciudad de un dominio, si tiene, y dónde está su señor. */
+const DOMINIOS = dominiosDe('cosido'), DE_ACA = DOMINIOS.map((d) => d.id);
 const ciudadDe = (d: Cual) => { const id = DOMINIOS.find((x) => x.id === d)!.ciudad; return id ? (datos.ciudades as Ciudad[]).find((c) => c.cultura === id) : undefined; };
 const lugarDe = (d: Cual): Vec3 => { const c = ciudadDe(d); return c ? c.lugares[CULTURAS[c.cultura]!.roles.find((x) => x.id === 'custodia')!.puesto!]![0]! : (datos.senores as Trazado).sedes[d]!; };
 
@@ -101,7 +102,7 @@ describe('los señores', () => {
       const v = VOCES[d];
       for (const [id, n, paga] of v.pide) { expect(r.existe(id), id).toBe(true); const [lote, soles] = PRECIOS[id]!; expect(paga, `${d}: ${id}`).toBeGreaterThanOrEqual((n / lote) * soles); expect(paga, `${d}: ${id}`).toBeLessThan((n / lote) * soles + 20); }
       for (const [id, n] of v.da) { expect(r.existe(id), id).toBe(true); const [lote, soles] = PRECIOS[id]!; expect((n / lote) * soles, `${d}: ${id}`).toBeLessThan(8); }
-      expect(!!v.faro).toBe(!!DOMINIOS.find((x) => x.id === d)!.faro);
+      expect(!!v.faro).toBe(!!dominiosDe('tapiz').find((x) => x.id === d)!.faro);
       if (d !== 'costura') { expect(DONES[d]).toBeTruthy(); expect(v.jura && v.rompe && v.tributo && v.patrulla.nombre && v.pendon).toBeTruthy(); }
     }
   });
@@ -129,15 +130,15 @@ describe('los señores', () => {
   });
   it('siempre hay algo para pedir, y los pendones van sobre una puntada de la frontera del rival', () => {
     const c = datos.cosido as Cosido, l = datos.puntadas as { x: number; y: number; z: number }[], clases = new Set<string>();
-    for (const d of TODOS) for (let i = 0; i < 30; i++) {
+    for (const d of DE_ACA) for (let i = 0; i < 30; i++) {
       const g = nuevo(); g.puntos[d] = 20;
-      const e = armar(g, d, m, c, l, () => true, (id) => r.existe(id), Math.random);
+      const e = armar(g, d, m, c, l, (x) => DE_ACA.includes(x), (id) => r.existe(id), Math.random);
       expect(e, d).toBeTruthy(); clases.add(e!.clase);
       if (e!.clase === 'carta') { expect(e!.a).not.toBe(d); expect(e!.a).not.toBe(rivalDe(d)); }
       if (e!.clase === 'pendon') { expect(e!.a).toBe(rivalDe(d)); const [x, y, z] = e!.punto!; expect(m.get(x, y - 1, z)).toBe(r.num(HILO)); }
     }
     expect([...clases].sort()).toEqual(['carta', 'pendon', 'traer']);
-    for (const d of TODOS) if (d !== 'costura') expect(frontera(c, l, d, [80, 80]).slice(0, 6).filter((p) => sobre(m, p)).length, d).toBeGreaterThan(2);
+    for (const d of DE_ACA) if (d !== 'costura') expect(frontera(c, l, d, [80, 80]).slice(0, 6).filter((p) => sobre(m, p)).length, d).toBeGreaterThan(2);
   });
 });
 

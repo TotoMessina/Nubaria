@@ -26,6 +26,6 @@ it('rechaza datos imposibles', () => {
 });
 
 it('el archivo recuerda cómo es el mundo, y rechaza una forma que no conoce', () => {
-  expect(deArchivo(aArchivo({ ...partida(), forma: 'cosido' })).forma).toBe('cosido');
+  for (const forma of ['archipielago', 'cosido', 'tapiz'] as const) expect(deArchivo(aArchivo({ ...partida(), forma })).forma).toBe(forma);
   expect(() => deArchivo(aArchivo({ ...partida(), forma: 'redondo' as 'cosido' }))).toThrow('dañado');
 });

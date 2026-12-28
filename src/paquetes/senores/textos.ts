@@ -27,7 +27,7 @@ export interface Voz {
 export const VOCES: Readonly<Record<Cual, Voz>> = {
   costura: {
     nombre: 'Retal', titulo: 'quien remienda La Costura',
-    saluda: ['Se te descosió algo con alguien. Se nota. Sentate, que acá no se le cierra la puerta a nadie.', 'Bienvenida la visita. Yo no mando: emparejo. Ocho señores, ocho genios, y una sola mesa.', 'Ya sos parte del dobladillo. Eso es un elogio.', 'Ya sos parte del dobladillo.'],
+    saluda: ['Se te descosió algo con alguien. Se nota. Sentate, que acá no se le cierra la puerta a nadie.', 'Bienvenida la visita. Yo no mando: emparejo. Cada señor con su genio, y una sola mesa.', 'Ya sos parte del dobladillo. Eso es un elogio.', 'Ya sos parte del dobladillo.'],
     delRival: '', jura: '', rompe: '', tributo: '',
     trae: 'Se está soltando una punta de la tela. Necesito algo con qué sujetarla.', carta: 'Hay que avisarle a alguien que su orilla se está deshilachando. Con tacto.', pendon: '',
     gracias: 'Quedó parejo. Vos y yo sabemos dónde está el nudo, pero nadie más.', recibe: 'A ver… Letra prolija y malas noticias. Lo de siempre. Gracias.',
@@ -101,5 +101,37 @@ export const VOCES: Readonly<Record<Cual, Voz>> = {
     trae: 'A esta página le faltan cosas de verdad. Las dibujo, pero no alimentan.', carta: 'No es una carta: es una viñeta suelta. Que la peguen donde corresponda.', pendon: 'Atá un renglón bien derecho en la costura de la Selva. Que aprendan.',
     gracias: 'Quedó en el cuadro. Fin del capítulo. Buen capítulo.', recibe: 'Una carta… Tiene faltas. Qué encanto.',
     da: [['base:lampara', 2]], pide: [['jardin:baya', 10, 16], ['maquinas:carbon', 10, 18], ['prisma:cristal', 5, 20]], patrulla: { nombre: 'Trazo vigilante', dice: 'Te saliste del cuadro.' },
+  },
+  umbria: {
+    nombre: 'Don Micelio', titulo: 'quien susurra en Umbría',
+    saluda: ['Shh. Eso no era un saludo. Era para que te calles.', 'Bajito. Más bajito. Ahí está. Ahora sí: hola.', 'El suelo late más tranquilo cuando venís. Es lo más lindo que le puedo decir a alguien.', 'Quedate en silencio conmigo un rato. No se lo pido a cualquiera.'],
+    delRival: 'En Valle Cerezo dicen los nombres en voz alta, de noche. De noche. Con lo que cuesta hacer dormir a un hongo.', jura: 'Ya está. Lo juré para adentro. Acá las promesas no hacen ruido.', rompe: 'No voy a gritar. Pero que sepas que lo estoy pensando.', tributo: 'Cayeron solas, sin hacer ruido. Como debe ser.',
+    trae: 'Abajo falta de todo, y nadie sube a pedirlo porque habría que hablar.', carta: 'Escribí poco. El resto es silencio, y también hay que entregarlo.', pendon: 'Atá nuestro pendón en la costura de Valle Cerezo. Sin campanitas.',
+    gracias: 'Bien hecho. Aplaudiría, pero ya sabés.', recibe: 'Una carta. Lo mejor de las cartas es que no suenan.',
+    da: [['hongos:espora', 2]], pide: [['base:lampara', 4, 20], ['base:pizarra', 12, 14], ['fauna:huevo', 5, 18]], patrulla: { nombre: 'Oreja de Umbría', dice: 'Te escuché venir desde ayer.' },
+  },
+  prisma: {
+    nombre: 'Visir Cenit', titulo: 'quien ordena el cielo de Prisma',
+    saluda: ['Las estrellas dijeron que vendrías. Lo dijeron con un suspiro.', 'Pasá, pasá. No pises la sombra del reloj, que después atrasa.', 'Le puse tu nombre a una estrella. Es chiquita, pero puntual.', 'Hoy el cielo está despejado y vos estás acá. No le pido más a un martes.'],
+    delRival: 'Tierra Brasa echa humo justo cuando pasa un cometa. Dicen que es casualidad. Son setenta y tres casualidades.', jura: 'Quedó anotado al lado del sol. Es donde pongo lo que no se mueve.', rompe: 'Vi venir muchas cosas. Ésta no. Voy a revisar los lentes.', tributo: 'Astillas del último lente. Juntan luz aunque nadie las mire.',
+    trae: 'De mirar para arriba se nos pasa la hora de comer, y la despensa queda abajo.', carta: 'Es una carta del cielo. Bueno, y también una carta. Que la lean con las dos manos.', pendon: 'Atá nuestro pendón en la costura de Tierra Brasa. Bien alto, a ver si lo ven entre el humo.',
+    gracias: 'Exacto. Ni un minuto antes ni un minuto después. Me emociona.', recibe: 'Gracias. La voy a leer al atardecer, que es cuando las letras tienen mejor luz.',
+    da: [['prisma:cristal', 2]], pide: [['jardin:baya', 10, 16], ['base:tronco', 14, 16], ['corral:miel', 2, 22]], patrulla: { nombre: 'Guardia del reloj', dice: 'Se terminó tu horario de visita.' },
+  },
+  cerezo: {
+    nombre: 'Maestra Hanae', titulo: 'quien sirve el té en Valle Cerezo',
+    saluda: ['Hay té. Para vos, tibio.', 'Decime tu nombre. Lindo. Ahora sentate: el agua está por hervir y no le gusta que la apuren.', 'Dejé tu taza al sol. Sabía que ibas a pasar.', 'El farol de la entrada lleva tu nombre. Si alguna noche no llegás, lo vamos a decir en voz alta.'],
+    delRival: 'En Umbría creen que callarse es escuchar. A veces hay que decir las cosas, aunque tiemble la taza.', jura: 'Escribí tu nombre al lado del mío. La tinta ya se secó. Eso es todo, y es muchísimo.', rompe: 'Voy a lavar tu taza y guardarla. No la rompo. Vos fijate qué hacés con eso.', tributo: 'De la rama que se cayó sola. Todavía huele a primavera.',
+    trae: 'Vienen visitas y en la casa falta lo más simple.', carta: 'La doblé cuatro veces, y en cada doblez hay un deseo. No la despliegues.', pendon: 'Atá una cinta con nombres en la costura de Umbría. Que los lean. En voz alta, si pueden.',
+    gracias: 'Lo hiciste con cuidado. Se nota en cómo lo apoyaste.', recibe: 'Primero el té, después la carta. Las malas noticias, con la taza vacía.',
+    da: [['cerezos:tabla', 8]], pide: [['escarcha:hielo', 8, 18], ['maquinas:carbon', 10, 18], ['jardin:frutilla', 5, 20]], patrulla: { nombre: 'Guarda del jardín', dice: 'Pisaste el musgo. El musgo tiene cien años.' },
+  },
+  brasa: {
+    nombre: 'Forjadora Ascua', titulo: 'quien golpea primero en Tierra Brasa',
+    saluda: ['¿Vos otra vez? Correte del yunque, que me tapás la bronca.', 'Si venís a hablar, hablá fuerte: acá el que susurra se pierde. Y si venís a trabajar, mejor.', 'Mirá esas manos. Ya tenés callos de los buenos.', 'Tu martillo está colgado al lado del mío. Nadie lo toca.'],
+    delRival: 'En Prisma se la pasan mirando el cielo. Alguien tiene que mirar dónde pisa.', jura: 'Dos metales, un solo golpe. Listo. Eso no se despega.', rompe: 'Se quebró en frío. Es la peor manera, porque se veía venir.', tributo: 'Recién salida, y ya no quema. Bueno, casi.',
+    trae: 'El fuego no se toma recreo, y la gente que lo cuida tampoco.', carta: 'Va en chapa, así que pesa. Lo importante pesa.', pendon: 'Atá nuestro pendón en la costura de Prisma. Del lado del telescopio.',
+    gracias: '¡Eso! Sin vueltas. Así se hacen las cosas y las bisagras.', recibe: '¿Papel? ¿Acá? Leémela rápido, antes de que se prenda.',
+    da: [['volcan:obsidiana', 2]], pide: [['escarcha:hielo', 8, 18], ['jardin:compota', 2, 20], ['base:nubita', 8, 18]], patrulla: { nombre: 'Fogonero de Tierra Brasa', dice: '¡Epa! Por acá no se pasa sin casco.' },
   },
 };

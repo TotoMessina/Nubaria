@@ -7,12 +7,12 @@ import { crearRegistro } from '../src/motor/registro';
 import type { Dialogo, Golpeable, Interactuable, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
 import type { Ciudad } from '../src/paquetes/ciudades/tipos';
-import type { Cual } from '../src/paquetes/cosido/dominios';
+import { type Cual, dominiosDe } from '../src/paquetes/cosido/dominios';
 import type { Cosido } from '../src/paquetes/cosido/tejido';
 import { buscar, type Campo, medir } from '../src/paquetes/fronteras/campo';
 import { amanecer, anunciar, AVISA, CADA, defiende, descanso, DURA, finalDe, type Guardado, leer, META, nuevo, proxima, quienes, terminar, type Toma, tomar, vidaDe } from '../src/paquetes/fronteras/reglas';
 import { alcanzar } from '../src/paquetes/pueblo/caminos';
-import { charlas, RIVALIDADES, type SenoresVivos, TODOS } from '../src/paquetes/senores/reglas';
+import { charlas, RIVALIDADES, type SenoresVivos } from '../src/paquetes/senores/reglas';
 
 const r = crearRegistro(paquetes), IDS = RIVALIDADES.map((p) => p.id), SITIO = { centro: [1, 2, 3] as Vec3, hacia: [1, 0] as [number, number] };
 let m: Mundo, datos: Record<string, unknown>;
@@ -24,7 +24,7 @@ beforeAll(() => {
   (globalThis as { document?: unknown }).document ??= { createElement: nada, getElementById: () => null };
   ({ mundo: m, datos } = generar(r, 7, 'cosido'));
   const ciudades = datos.ciudades as Ciudad[];
-  for (const d of TODOS) if (d !== 'costura') campos.set(d, buscar(m, datos.cosido as Cosido, datos.puntadas as never, d, (x, z) => ciudades.some((c) => Math.hypot(c.centro[0] - x, c.centro[2] - z) < 58), Math.random));
+  for (const { id: d } of dominiosDe('cosido')) if (d !== 'costura') campos.set(d, buscar(m, datos.cosido as Cosido, datos.puntadas as never, d, (x, z) => ciudades.some((c) => Math.hypot(c.centro[0] - x, c.centro[2] - z) < 58), Math.random));
 }, 270_000);
 
 describe('las reglas de la frontera', () => {
@@ -54,7 +54,7 @@ describe('las reglas de la frontera', () => {
   });
   it('va rotando entre las rivalidades, y con tregua o sin ganas no hay', () => {
     const g = nuevo(), van: string[] = [];
-    for (let i = 0; i < 4; i++) { const id = proxima(g, IDS)!; van.push(id); anunciar(g, id, SITIO); terminar(g, null); }
+    for (let i = 0; i < IDS.length; i++) { const id = proxima(g, IDS)!; van.push(id); anunciar(g, id, SITIO); terminar(g, null); }
     expect(van).toEqual(IDS); expect(proxima(g, [])).toBeNull(); expect(proxima(g, [IDS[3]!])).toBe(IDS[3]);
     anunciar(g, IDS[0]!, SITIO); expect(amanecer(g, [IDS[1]!])).toBe('tregua'); expect(g.sitio).toBeNull();
     g.paz = true; for (let i = 0; i < 20; i++) expect(amanecer(g, IDS)).toBeNull();

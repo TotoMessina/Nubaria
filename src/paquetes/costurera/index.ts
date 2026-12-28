@@ -18,8 +18,8 @@ import type { Poblado } from '../vecindad/trazado';
 import { pideArco, propios, vestir } from './arcos';
 import { buscar, type Claro, medir, pieCerca } from './claro';
 import { Aguja, alfiletero, alfileteroChico, tonoDe } from './dibujo';
-import { AGRADECE, amanecer, type CostureraViva, DONES, elegir, FALLO, type Final, FINALES, leer, nuevo, OCHO, parejaDe, PARTIR, QUIERE, RETAZO, retazoDe, TRIBUTO, votos } from './reglas';
-import { CUENTA, HEBRA, LLEGA, OPINA, PLEITOS, RELATO } from './textos';
+import { AGRADECE, amanecer, type CostureraViva, DONES, elegir, FALLO, type Final, FINALES, leer, nuevo, PARTIR, pleitoDe, QUIERE, RETAZO, retazoDe, SENORES, TRIBUTO, votos } from './reglas';
+import { CUENTA, HEBRA, LLEGA, OPINA, RELATO } from './textos';
 
 const MONEDA = 'base:moneda', ORO = 'costurera:hilo-oro', RECUERDO = 'costurera:alfiletero', LUGAR = 'costurera:aguja', ELLA = 'La Costurera', LILA = '#8a5f8f';
 /** Metros a los que se arma el claro, a los que se desarma y a los que se deja una ceremonia por la mitad. */
@@ -50,7 +50,9 @@ export default {
     const mapa = (j: Juego): void => { const l = lugar(); if (l) (j.datos.mapa as PuenteMapa | undefined)?.revelar(l, true); };
     const lugar = (): Lugar | null => (g.fase === 2 && g.sitio ? { id: LUGAR, nombre: 'La aguja de la Costurera', detalle: g.eleccion ? (g.eleccion === 'descoser' ? 'Desde ahí hay una puerta a cada dominio' : g.eleccion === 'dejar' ? 'La Costurera te guarda un retazo por día' : 'Ahí te esperan el tributo y los pleitos') : 'Te esperan los señores y la Costurera', pos: g.sitio, signo: g.eleccion ? 'maravilla' : 'mision', color: g.eleccion ? tonoDe(g.eleccion) : '#c9463d', propio: true, importante: true } : null);
     /** Los señores que hay en este mundo: en una partida muy construida puede faltar alguno. */
-    const hay = (j: Juego): Cual[] => { const s = senoresDe(j); return s ? OCHO.filter((d) => s.sitio(d)) : []; };
+    const hay = (j: Juego): Cual[] => { const s = senoresDe(j); return s ? SENORES.filter((d) => s.sitio(d)) : []; };
+    /** Los que tendría que haber: ocho, o doce en los mundos de trece dominios. */
+    const todos = (j: Juego): Cual[] => { const l = cosido(j)?.tela.dominios.map((d) => d.id) ?? []; return SENORES.filter((d) => l.includes(d)); };
     const faltan = (j: Juego): Cual[] => hay(j).filter((d) => !g.hebras.includes(d));
     ademas.add((d) => { if (g.eleccion && juego && cosido(juego) && !juego.creativo) DONES[g.eleccion].da(d); });
 
@@ -60,7 +62,7 @@ export default {
       if (!c) return null;
       const ciudades = (j.datos.ciudades as Ciudad[] | undefined) ?? [], pueblos = (j.datos.vecindad as Poblado[] | undefined) ?? [], hechos: Vec3[] = [];
       for (const [i, b] of j.mundo.cambios) if (b) hechos.push(j.mundo.posicion(i));
-      return buscar(j.mundo, c, casa ?? [c.tela.casa.x, 0, c.tela.casa.z], (x, z) => ciudades.some((q) => Math.hypot(q.centro[0] - x, q.centro[2] - z) < 52) || pueblos.some((q) => Math.hypot(q.centro[0] - x, q.centro[2] - z) < 34) || hechos.some((p) => Math.hypot(p[0] - x, p[2] - z) < 12));
+      return buscar(j.mundo, c, casa ?? [c.tela.casa.x, 0, c.tela.casa.z], (x, z) => ciudades.some((q) => Math.hypot(q.centro[0] - x, q.centro[2] - z) < 52) || pueblos.some((q) => Math.hypot(q.centro[0] - x, q.centro[2] - z) < 34) || hechos.some((p) => Math.hypot(p[0] - x, p[2] - z) < 12), todos(j).length);
     };
     const desarmar = (j: Juego): void => {
       if (!escena) return;
@@ -74,7 +76,7 @@ export default {
     const montar = (j: Juego): void => {
       const s = senoresDe(j);
       if (!g.sitio || !s) return;
-      let claro = medir(j.mundo, g.sitio);
+      let claro = medir(j.mundo, g.sitio, todos(j).length);
       if (!claro) {
         // Se construyó o se cavó ahí: la aguja se corre.
         claro = claroPara(j);
@@ -92,7 +94,7 @@ export default {
       oir(ella, ELLA, hablar);
       if (asamblea) {
         l.forEach((d, i) => {
-          const ciudad = DOMINIOS.find((x) => x.id === d)!.ciudad, gente = genteDe(d), rol = ciudad ? CULTURAS[ciudad]?.roles.find((x) => x.id === 'custodia') : undefined, cuerpo = gente ? new Guardia(j, { cultura: '' }, 300 + OCHO.indexOf(d), medio(puestos[i]!), gente.roles[0], gente) : new Guardia(j, { cultura: ciudad! }, 300 + OCHO.indexOf(d), medio(puestos[i]!), rol);
+          const ciudad = DOMINIOS.find((x) => x.id === d)!.ciudad, gente = genteDe(d), rol = ciudad ? CULTURAS[ciudad]?.roles.find((x) => x.id === 'custodia') : undefined, cuerpo = gente ? new Guardia(j, { cultura: '' }, 300 + SENORES.indexOf(d), medio(puestos[i]!), gente.roles[0], gente) : new Guardia(j, { cultura: ciudad! }, 300 + SENORES.indexOf(d), medio(puestos[i]!), rol);
           cuerpo.soltarFarol(); cuerpo.mirar(medio(centro));
           escena!.senores.push({ d, cuerpo });
           oir(cuerpo, s.nombre(d), (q) => opinar(q, d));
@@ -129,7 +131,7 @@ export default {
       saltar(j, alcanzar(j.mundo, de, 40, (p) => plano(p, de) >= 2).hallado ?? de, s);
     };
     const volverAca = (j: Juego): void => {
-      const c = g.sitio && medir(j.mundo, g.sitio);
+      const c = g.sitio && medir(j.mundo, g.sitio, todos(j).length);
       if (!c) return j.avisar('La aguja se está corriendo de lugar. Buscala en el mapa.', 3500);
       // Un poco al costado del medio, lejos de las puertas y de ella.
       saltar(j, alcanzar(j.mundo, c.centro, 60, (p) => plano(p, c.centro) >= 1.9 && plano(p, c.suya) > 2).hallado ?? c.centro, c.suya);
@@ -154,7 +156,7 @@ export default {
       pinta(j, c.nombre.toLowerCase(), [`«${c.ella}»`, 'Nada de lo que construiste se toca, y podés cambiar de idea cuando quieras.', ...c.pasa, `Te queda el don ${don.nombre}: ${don.que}.${g.eleccion ? ` Reemplaza al que tenés ahora.` : ''}`, l.length ? `Es lo que prefieren ${juntar(l.map(enFrase))}.` : ''], [{ texto: 'Lo pienso un poco más', accion: () => hablar(j) }, { texto: `Decidido: ${c.nombre.toLowerCase()}`, accion: () => empezar(j, f) }]);
     };
     const pleito = (j: Juego): void => {
-      const p = PLEITOS[g.dias % PLEITOS.length]!, { a, b } = parejaDe(g.dias), s = senoresDe(j)!, oro = j.inventario.cuentaDe(MONEDA);
+      const p = pleitoDe(g, todos(j)), { de: a, con: b } = p, s = senoresDe(j)!, oro = j.inventario.cuentaDe(MONEDA);
       const fallar = (texto: string, hacer: () => void): void => { if (g.fallado || g.eleccion !== 'gobernar') return; g.fallado = true; hacer(); acorde(392, 523); j.eventos.emitir('experiencia', { puntos: 12 }); j.guardar(); pinta(j, 'el pleito de hoy', [texto], [{ texto: 'Que pase quien sigue', accion: () => hablar(j) }]); };
       const razon = (x: Cual, y: Cual) => fallar(`${nombreDe(x)} se va con la frente alta. ${nombreDe(y)} pide que conste que no está de acuerdo. Consta.`, () => { s.mover(x, FALLO.gana, false); s.mover(y, FALLO.pierde, false); });
       pinta(j, 'el pleito de hoy', [p.que, `${nombreDe(a)}: «${p.a}»`, `${nombreDe(b)}: «${p.b}»`], [
@@ -171,9 +173,9 @@ export default {
       if (!f) {
         const primera = !g.conocida;
         if (primera) { g.conocida = true; j.eventos.emitir('experiencia', { puntos: 30 }); j.guardar(); }
-        return pinta(j, 'quien cosió el mundo', primera ? LLEGA : ['«Los ocho están acá, y todos tienen una opinión. Escuchalos, si querés. Después decidís vos.»'], [{ texto: 'Primero los escucho' }, ...caminos]);
+        return pinta(j, 'quien cosió el mundo', primera ? LLEGA : ['«Están todos acá, y cada cual tiene una opinión. Escuchalos, si querés. Después decidís vos.»'], [{ texto: 'Primero los escucho' }, ...caminos]);
       }
-      const l = hay(j).filter((d) => s.nivel(d) >= 1), don = DONES[f], ya = g.cobrado ? { apagada: 'Ya lo recibiste. Mañana hay más' } : {}, d = retazoDe(g);
+      const l = hay(j).filter((d) => s.nivel(d) >= 1), don = DONES[f], ya = g.cobrado ? { apagada: 'Ya lo recibiste. Mañana hay más' } : {}, d = retazoDe(g, todos(j));
       pinta(j, CUENTA[f].nombre.toLowerCase(), [`«${CUENTA[f].saluda}»`, `Tenés el don ${don.nombre}: ${don.que}.`], [
         { texto: 'Hasta luego' },
         ...(f === 'dejar' ? [{ texto: 'Recibir el retazo de hoy', ...ya, accion: () => {
@@ -189,7 +191,7 @@ export default {
           if (g.cobrado || !l.length) return;
           g.cobrado = true; j.inventario.sumar(r.num(MONEDA), l.length * TRIBUTO);
           acorde(784, 988); j.guardar();
-          pinta(j, 'el tributo de hoy', [`Mandaron algo ${juntar(l.map(enFrase))}: ${monedas(l.length * TRIBUTO)} en total.`, l.length < hay(j).length ? 'Manda quien te abre la puerta. Con más confianza, manda más gente.' : '«Los ocho. No se ponen de acuerdo ni en la hora, y mandaron los ocho.»'], [{ texto: 'Que se agradezca', accion: () => hablar(j) }]);
+          pinta(j, 'el tributo de hoy', [`Mandaron algo ${juntar(l.map(enFrase))}: ${monedas(l.length * TRIBUTO)} en total.`, l.length < hay(j).length ? 'Manda quien te abre la puerta. Con más confianza, manda más gente.' : '«Todos. No se ponen de acuerdo ni en la hora, y mandaron todos.»'], [{ texto: 'Que se agradezca', accion: () => hablar(j) }]);
         } }, { texto: 'Escuchar el pleito de hoy', ...(g.fallado ? { apagada: 'Por hoy no hay más' } : {}), accion: () => pleito(j) }] : []),
         { texto: 'Cambiar de idea', accion: () => pinta(j, 'el hilo se vuelve a enhebrar', ['«Se puede. Todo lo que cosí alguna vez lo descosí primero. Los llamo, y lo hacemos de nuevo.»'], [{ texto: 'No, está bien así', accion: () => hablar(j) }, ...caminos]) },
       ]);
@@ -212,13 +214,13 @@ export default {
         decir('el primer retazo', [f.length ? `Falta la hebra ${juntar(f.map(conDe))}. La da quien te abre la puerta: 20 de confianza.` : 'Están todas las hebras.', abiertos < total ? `Hay ${abiertos} de ${total} faros encendidos.` : 'Los faros están encendidos.', 'Una hebra dada no se pierde, aunque después se enojen. Podés juntar primero las de un lado y después las del otro, o sentar a los rivales a cenar.'], [{ texto: 'Sigo con eso', accion: volver }, { texto: 'Llamar a la Costurera', ...(f.length ? { apagada: `Faltan ${f.length} hebras`.replace('Faltan 1 hebras', 'Falta 1 hebra') } : abiertos < total ? { apagada: `Faltan ${total - abiertos} faros`.replace('Faltan 1 faros', 'Falta 1 faro') } : {}), accion: () => {
           if (g.fase !== 1 || faltan(j).length || s.pasos()[0] < s.pasos()[1]) return;
           const c = claroPara(j);
-          if (!c) return decir('el primer retazo', ['«Anudé las ocho y tiré. Se movió algo, pero no encuentra dónde clavarse: está todo construido. Dejale un claro grande y parejo en La Costura.»'], [{ texto: 'Voy a hacer lugar' }]);
+          if (!c) return decir('el primer retazo', ['«Las anudé y tiré. Se movió algo, pero no encuentra dónde clavarse: está todo construido. Dejale un claro grande y parejo en La Costura.»'], [{ texto: 'Voy a hacer lugar' }]);
           g.fase = 2; g.sitio = c.centro; llega = true;
           acorde(262, 392, 523, 659, 784); mapa(j); j.guardar();
-          decir('el primer retazo', ['Retal anuda las ocho hebras, tira una sola vez, y algo enorme silba en el cielo.', '«Ahí cayó. Es la aguja. Los señores ya están yendo, y no vienen a pelear, que yo sepa. Andá. Te está esperando.»', 'El lugar quedó marcado en el mapa.'], [{ texto: 'Allá voy' }]);
+          decir('el primer retazo', ['Retal anuda todas las hebras, tira una sola vez, y algo enorme silba en el cielo.', '«Ahí cayó. Es la aguja. Los señores ya están yendo, y no vienen a pelear, que yo sepa. Andá. Te está esperando.»', 'El lugar quedó marcado en el mapa.'], [{ texto: 'Allá voy' }]);
         } }]);
       };
-      if (g.fase === 0) return [{ texto: '¿Quién cosió el mundo?', accion: () => decir('el primer retazo', [...RELATO], [{ texto: 'Qué historia', accion: volver }, { texto: 'Voy a juntar las ocho hebras', accion: () => { if (g.fase) return; g.fase = 1; acorde(392, 523, 659); j.guardar(); juntas(); } }]) }];
+      if (g.fase === 0) return [{ texto: '¿Quién cosió el mundo?', accion: () => decir('el primer retazo', [...RELATO], [{ texto: 'Qué historia', accion: volver }, { texto: 'Voy a juntar las hebras', accion: () => { if (g.fase) return; g.fase = 1; acorde(392, 523, 659); j.guardar(); juntas(); } }]) }];
       return [{ texto: g.fase === 1 ? 'Las hebras para la Costurera' : '¿Dónde está la Costurera?', accion: g.fase === 1 ? juntas : () => { mapa(j); decir('el primer retazo', [g.eleccion ? '«Al lado de su aguja. Le llevé una silla y me la devolvió remendada.»' : '«Al lado de la aguja. Te la marqué en el mapa. No la hagas esperar, que ya esperó bastante.»'], [{ texto: 'Gracias', accion: volver }]); } }];
     };
     charlas.add((j, d, nombre, volver) => (cosido(j) && j.datos.costurera && !j.creativo ? reunir(j, d, nombre, volver) : []));
@@ -273,7 +275,7 @@ export default {
       if (!q.cierra) tarjeta?.pintar({ titulo: CUENTA[q.cual].hace.replace(/\.$/, ''), grande: `${q.hechas.size} de ${total}`, parte: q.hechas.size / total, apura: false });
     };
 
-    r.nota({ id: 'costurera', renglones: (j) => { if (!cosido(j) || g.eleccion || !g.fase || !senoresDe(j)) return []; const [a, n] = senoresDe(j)!.pasos(), l = hay(j), k = l.length - faltan(j).length; return [g.fase === 2 ? { titulo: 'La Costurera espera', detalle: 'al lado de su aguja, en La Costura', listo: false } : { titulo: 'Ocho hebras', detalle: `${k} de ${l.length}, y ${a} de ${n} faros${k === l.length && a === n ? '. Llevaselas a Retal' : ''}`, listo: k === l.length && a === n }]; } });
+    r.nota({ id: 'costurera', renglones: (j) => { if (!cosido(j) || g.eleccion || !g.fase || !senoresDe(j)) return []; const [a, n] = senoresDe(j)!.pasos(), l = hay(j), k = l.length - faltan(j).length; return [g.fase === 2 ? { titulo: 'La Costurera espera', detalle: 'al lado de su aguja, en La Costura', listo: false } : { titulo: 'Las hebras', detalle: `${k} de ${l.length}, y ${a} de ${n} faros${k === l.length && a === n ? '. Llevaselas a Retal' : ''}`, listo: k === l.length && a === n }]; } });
     r.lugar({ id: 'costurera', lista: (j) => { const l = cosido(j) ? lugar() : null; return l ? [l] : []; } });
     r.ficha({ id: 'costurera', cosido: true, capitulo: 'Viajes', nombre: 'La Costurera', objeto: RECUERDO, detalle: 'Cosió los pedazos de los mundos antes de que la bruma se los comiera, y sostuvo el nudo hasta que alguien le dijo que ya estaba. Con ella se puede descoser el mundo, dejarlo como está o gobernarlo, y también cambiar de idea.', pista: 'Preguntale a Retal, en La Costura, quién cosió el mundo.' });
 

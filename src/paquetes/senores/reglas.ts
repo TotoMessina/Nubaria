@@ -11,9 +11,9 @@ export const enFrase = (d: Cual): string => nombreDe(d).replace(/^La /, 'la ').r
 export const conDe = (d: Cual): string => (d === 'palmares' ? 'del Mar de los Palmares' : `de ${enFrase(d)}`);
 export const aDe = (d: Cual): string => (d === 'palmares' ? 'al Mar de los Palmares' : `a ${enFrase(d)}`);
 
-/** Dos parejas de amigos contra otras dos: La Corona y Escarcha con Voltaje y el cañón, y la selva y los Palmares con la noche y Tinta. La Costura no toma partido. */
-const PAREJAS: readonly (readonly [Cual, Cual])[] = [['corona', 'voltaje'], ['escarcha', 'canon'], ['selva', 'tinta'], ['palmares', 'noche']];
-const AMIGOS: readonly (readonly [Cual, Cual])[] = [['corona', 'escarcha'], ['voltaje', 'canon'], ['selva', 'palmares'], ['tinta', 'noche']];
+/** Dos parejas de amigos contra otras dos: La Corona y Escarcha con Voltaje y el cañón, y la selva y los Palmares con la noche y Tinta. Con trece dominios hay otra ronda igual: Umbría y Tierra Brasa con Valle Cerezo y Prisma. La Costura no toma partido. */
+const PAREJAS: readonly (readonly [Cual, Cual])[] = [['corona', 'voltaje'], ['escarcha', 'canon'], ['selva', 'tinta'], ['palmares', 'noche'], ['umbria', 'cerezo'], ['brasa', 'prisma']];
+const AMIGOS: readonly (readonly [Cual, Cual])[] = [['corona', 'escarcha'], ['voltaje', 'canon'], ['selva', 'palmares'], ['tinta', 'noche'], ['umbria', 'brasa'], ['cerezo', 'prisma']];
 const otroDe = (l: typeof PAREJAS, d: Cual): Cual | null => { const p = l.find((x) => x.includes(d)); return p ? (p[0] === d ? p[1] : p[0]) : null; };
 export const rivalDe = (d: Cual): Cual | null => otroDe(PAREJAS, d);
 export const amigoDe = (d: Cual): Cual | null => otroDe(AMIGOS, d);
@@ -56,7 +56,7 @@ export interface Guardado {
   pasos: Cual[];
 }
 /** Cómo te miran al llegar. La selva y la noche desconfían de cualquiera. */
-const EMPIEZAN: Record<Cual, number> = { costura: 20, corona: 8, escarcha: 8, voltaje: -5, canon: 0, selva: -18, noche: -18, palmares: 0, tinta: 0 };
+const EMPIEZAN: Record<Cual, number> = { costura: 20, corona: 8, escarcha: 8, voltaje: -5, canon: 0, selva: -18, noche: -18, palmares: 0, tinta: 0, umbria: -5, prisma: 5, cerezo: 8, brasa: 0 };
 export const nuevo = (): Guardado => ({ dia: 0, puntos: { ...EMPIEZAN }, pactos: [], treguas: [], conocidos: [], pidieron: [], cobrados: [], salieron: [], encargo: null, pasos: [] });
 const tope = (n: number): number => Math.max(-MAX, Math.min(MAX, n));
 export function leer(d: unknown): Guardado {
@@ -142,6 +142,10 @@ export const DONES: Readonly<Partial<Record<Cual, { nombre: string; que: string;
   escarcha: { nombre: 'Pie de montaña', que: 'las caídas te duelen un tercio menos', da: (d) => { d.caida *= 0.65; } },
   palmares: { nombre: 'Brazada larga', que: 'nadás un 25 % más rápido', da: (d) => { d.nado *= 1.25; } },
   tinta: { nombre: 'Buena letra', que: 'ganás un 15 % más de experiencia', da: (d) => { d.aprende *= 1.15; } },
+  umbria: { nombre: 'Espora al viento', que: 'planeando bajás un 15 % más lento', da: (d) => { d.planeo *= 0.85; } },
+  prisma: { nombre: 'Ojo de cristal', que: '12 de cada 100 minerales te dejan uno más', da: (d) => { d.veta += 0.12; } },
+  cerezo: { nombre: 'Mano de jardín', que: '20 de cada 100 cosechas dan un fruto más', da: (d) => { d.cosecha += 0.2; } },
+  brasa: { nombre: 'Buen temple', que: '10 de cada 100 veces, tu herramienta no se gasta', da: (d) => { d.cuida += 0.1; } },
 };
 
 /** Lo que comparte con otros paquetes, en `juego.datos.senores`. */

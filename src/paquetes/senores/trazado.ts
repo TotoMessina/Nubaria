@@ -1,7 +1,8 @@
 import type { Mundo } from '../../motor/mundo';
 import type { ContextoGeneracion, Vec3 } from '../../motor/tipos';
 import type { Ciudad } from '../ciudades/tipos';
-import { type Cual, DOMINIOS } from '../cosido/dominios';
+import type { Cual } from '../cosido/dominios';
+import { alcanzar } from '../pueblo/caminos';
 import { HILO, type Cosido } from '../cosido/tejido';
 
 /** Un paso une la casa con el faro de un dominio. `mira` es hacia dónde da cada arco. */
@@ -115,25 +116,83 @@ const SEDES: Partial<Record<Cual, { usa: readonly string[]; piso(a: number, b: n
       for (const a of [-3, 3]) p(a, 1, 1, 'base:lampara');
     },
   },
+  // Abajo de un hongo enorme, con otros cuatro haciendo de columnas.
+  umbria: {
+    usa: ['ciudades:baldosa-turba', 'ciudades:muro-turba', 'hongos:tallo', 'hongos:laminilla', 'ciudades:sombrero-violeta', 'ciudades:sombrero-crema', 'ciudades:farol-seta', 'vecindad:barril'],
+    piso: (a, b) => (Math.hypot(a, b) < 3 ? 'ciudades:baldosa-turba' : 'ciudades:muro-turba'),
+    hacer(p) {
+      for (const [a, b] of esquinas) for (let h = 1; h <= 6; h++) p(a, h, b, 'hongos:tallo');
+      for (let a = -1; a <= 1; a++) for (let h = 1; h <= 6; h++) p(a, h, -4, 'hongos:tallo');
+      for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) {
+        const d = Math.hypot(a, b), luna = (a * 3 + b * 5 + 40) % 11 === 0 ? 'ciudades:sombrero-crema' : 'ciudades:sombrero-violeta';
+        if (d < 5) p(a, 7, b, d < 3.6 ? 'hongos:laminilla' : luna);
+        if (d < 4.2) p(a, 8, b, luna); if (d < 3) p(a, 9, b, luna); if (d < 1.6) p(a, 10, b, luna);
+      }
+      p(0, 1, -3, 'ciudades:sombrero-crema'); for (const a of [-2, 2]) p(a, 1, -2, 'ciudades:farol-seta'); p(3, 1, 0, 'vecindad:barril');
+    },
+  },
+  // Un mirador de cal con cúpula turquesa, abierto a los cuatro lados.
+  prisma: {
+    usa: ['ciudades:baldosa-rosa', 'ciudades:azulejo', 'ciudades:pared-cal', 'ciudades:cupula-turquesa', 'ciudades:cupula-oro', 'ciudades:farol-estrella', 'ciudades:trono', 'prisma:nucleo'],
+    piso: (a, b) => (borde(a, b) === 4 || (Math.abs(a) === Math.abs(b) && a !== 0) ? 'ciudades:azulejo' : 'ciudades:baldosa-rosa'),
+    hacer(p) {
+      for (const [a, b] of esquinas) for (let h = 1; h <= 4; h++) p(a, h, b, 'ciudades:pared-cal');
+      for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) {
+        if (borde(a, b) >= 3) p(a, 5, b, borde(a, b) === 4 ? 'ciudades:azulejo' : 'ciudades:pared-cal');
+        for (let h = 6; h <= 10; h++) { const d = Math.hypot(a, b, (h - 6) * 1.05); if (d > 3.3 && d <= 4.3) p(a, h, b, 'ciudades:cupula-turquesa'); }
+      }
+      p(0, 11, 0, 'ciudades:cupula-oro');
+      for (let a = -2; a <= 2; a++) for (let h = 1; h <= 4; h++) p(a, h, -4, h === 3 && !a ? 'prisma:nucleo' : 'ciudades:pared-cal');
+      p(0, 1, -3, 'ciudades:trono'); for (const a of [-2, 2]) p(a, 1, -2, 'ciudades:farol-estrella');
+    },
+  },
+  // Una casa de té sin paredes: laca roja, esteras y un biombo de papel al fondo.
+  cerezo: {
+    usa: ['ciudades:madera-laca', 'ciudades:estera', 'ciudades:pared-papel', 'ciudades:teja-azul', 'ciudades:farol-papel', 'muebles:mesa', 'cerezos:tronco', 'cerezos:flores'],
+    piso: (a, b) => (borde(a, b) === 4 ? 'ciudades:madera-laca' : 'ciudades:estera'),
+    hacer(p) {
+      for (const [a, b] of esquinas) for (let h = 1; h <= 4; h++) p(a, h, b, 'ciudades:madera-laca');
+      for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const k = borde(a, b); p(a, k === 4 ? 5 : k === 3 ? 6 : 7, b, k === 4 && Math.abs(a) === Math.abs(b) ? 'ciudades:madera-laca' : 'ciudades:teja-azul'); if (k === 3) p(a, 5, b, 'ciudades:madera-laca'); if (k === 2) p(a, 6, b, 'ciudades:madera-laca'); }
+      for (let a = -2; a <= 2; a++) for (let h = 1; h <= 4; h++) p(a, h, -4, a % 2 ? 'ciudades:pared-papel' : h === 4 ? 'ciudades:madera-laca' : 'ciudades:pared-papel');
+      for (const a of [-2, 2]) { p(a, 1, 0, 'muebles:mesa'); p(a, 1, -2, 'ciudades:farol-papel'); }
+      p(-3, 1, -4, 'cerezos:tronco'); p(-3, 2, -4, 'cerezos:flores'); p(3, 1, -4, 'cerezos:tronco'); p(3, 2, -4, 'cerezos:flores');
+    },
+  },
+  // Una fragua abierta: columnas negras, techo de cobre y una boca de fuego detrás del yunque.
+  brasa: {
+    usa: ['ciudades:basalto-pulido', 'ciudades:ladrillo-negro', 'ciudades:chapa-cobre', 'ciudades:viga-hierro', 'ciudades:farol-fragua', 'ciudades:yunque', 'volcan:magma', 'volcan:obsidiana', 'vecindad:barril'],
+    piso: (a, b) => (borde(a, b) === 4 || (a + b) % 4 === 0 ? 'ciudades:ladrillo-negro' : 'ciudades:basalto-pulido'),
+    hacer(p) {
+      for (const [a, b] of esquinas) for (let h = 1; h <= 5; h++) p(a, h, b, h === 5 ? 'ciudades:viga-hierro' : 'ciudades:ladrillo-negro');
+      for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) p(a, 6 + Number(Math.abs(a) < 3) + Number(Math.abs(a) < 1), b, Math.abs(b) === 4 || !a ? 'ciudades:viga-hierro' : 'ciudades:chapa-cobre');
+      for (let a = -2; a <= 2; a++) for (let h = 1; h <= 6; h++) p(a, h, -4, h > 1 && h < 4 && Math.abs(a) < 2 ? 'volcan:magma' : h === 4 && !a ? 'volcan:obsidiana' : 'ciudades:ladrillo-negro');
+      for (let h = 9; h <= 12; h++) p(0, h, -4, 'ciudades:ladrillo-negro');
+      p(2, 1, 0, 'ciudades:yunque'); p(-2, 1, 0, 'vecindad:barril'); for (const a of [-2, 2]) p(a, 1, -2, 'ciudades:farol-fragua');
+    },
+  },
 };
 
+/** Los lugares a los que hay que poder ir caminando desde una sede para darla por unida al resto. */
+const UNIDA = 9000;
 /** Levanta las sedes de los señores que no tienen ciudad y elige dónde van los pasos. */
 export function trazar(ctx: ContextoGeneracion): void {
   const { mundo: m, num, datos, islas, biomas } = ctx, c = datos.cosido as Cosido | undefined;
   if (!c) return;
   const { casa } = c.tela, ciudades = (datos.ciudades as Ciudad[] | undefined) ?? [], faros = (datos.faros as Vec3[] | undefined) ?? [], gente = Object.values((datos.habitantes as Record<string, Vec3> | undefined) ?? {}), r: Trazado = { sedes: {}, pasos: [] };
   const lejos = (l: readonly Readonly<Vec3>[], x: number, z: number, d: number) => l.every((p) => Math.hypot(p[0] - x, p[2] - z) > d), suelo = (id: string) => { const b = biomas.find((q) => q.id === id); return b ? [num(b.suelo.cima), num(b.suelo.relleno)] : []; };
-  for (const d of DOMINIOS) {
+  for (const d of c.tela.dominios) {
     const s = SEDES[d.id];
     if (!s || ciudades.some((q) => q.cultura === d.ciudad)) continue;
     const suelos = new Set([d.bioma, ...d.otros].flatMap(suelo)), [mx, mz] = c.tela.medio(d);
-    const va = (desnivel: number) => buscar(mx, mz, d.id === 'costura' ? casa.r + 14 : 0, LEJOS, 4, (x, z) => {
+    // En los mundos de trece, además, que no quede en una punta separada por el agua. En los de nueve, moverla cambiaría partidas empezadas.
+    const unida = (p: Vec3) => alcanzar(m, p, UNIDA).lugares.length >= UNIDA;
+    const va = (desnivel: number, junto = c.tela.trece) => buscar(mx, mz, d.id === 'costura' ? casa.r + 14 : 0, LEJOS, 4, (x, z) => {
       const p = c.tela.en(x, z);
       if (p.dominio !== d || p.borde < 14 || !lejos(ciudades.map((q) => q.centro), x, z, DE_CIUDAD) || !lejos(faros, x, z, DE_FARO) || !lejos(gente, x, z, DE_GENTE)) return null;
       const y = parejo(m, suelos, x, z, LADO + 1, desnivel);
-      return y === null ? null : ([x, y, z] as Vec3);
+      return y === null || (junto && !unida([x, y + 1, z])) ? null : ([x, y, z] as Vec3);
     });
-    const l = va(1) ?? va(2) ?? va(4);
+    const l = va(1) ?? va(2) ?? va(4) ?? (c.tela.trece ? va(4, false) : null);
     if (!l) continue;
     const [x, y, z] = l, pone: Pone = (a, h, b, id) => { if (m.dentro(x + a, y + h, z + b)) m.poner(x + a, y + h, z + b, num(id)); };
     for (let b = -LADO; b <= LADO; b++) for (let a = -LADO; a <= LADO; a++) {
@@ -154,7 +213,7 @@ export function trazar(ctx: ContextoGeneracion): void {
     const a = (i / faros.length) * Math.PI * 2 + 1.03, cx = central.x + Math.cos(a) * (central.r - 5), cz = central.z + Math.sin(a) * (central.r - 5);
     const pie = (y0: number, x0: number, z0: number, hasta: number, suelos: ReadonlySet<number>, vale: (p: Vec3) => boolean): Vec3 | null => { for (const [q, desnivel] of [[1, 0], [1, 1], [0, 0]] as const) { const v = buscar(x0, z0, 0, hasta, 1, (x, z) => { const y = bajoTecho(m, suelos, x, y0, z, q, desnivel); return y !== null && vale([x, y + 1, z]) ? ([x, y + 1, z] as Vec3) : null; }); if (v) return v; } return null; };
     // Primero en su lugar; si está ocupado, donde entre.
-    const otros = r.pasos.map((q) => q.casa), libre = (hasta: number, entre: number) => pie(central.y, cx, cz, hasta, libres, (p) => lejos(otros, p[0], p[2], entre) && lejos(gente, p[0], p[2], 4) && Math.hypot(p[0] - central.x, p[2] - central.z) > 6), enCasa = libre(9, 5) ?? libre(central.r * 2, 4), propio = new Set([...DOMINIOS.find((d) => d.id === dominio)!.otros, DOMINIOS.find((d) => d.id === dominio)!.bioma].flatMap(suelo));
+    const otros = r.pasos.map((q) => q.casa), libre = (hasta: number, entre: number) => pie(central.y, cx, cz, hasta, libres, (p) => lejos(otros, p[0], p[2], entre) && lejos(gente, p[0], p[2], 4) && Math.hypot(p[0] - central.x, p[2] - central.z) > 6), enCasa = libre(9, 5) ?? libre(central.r * 2, 4), suyo = c.tela.dominios.find((d) => d.id === dominio)!, propio = new Set([...suyo.otros, suyo.bioma].flatMap(suelo));
     const alla = pie(f[1] - 1, f[0], f[2], 24, propio, (p) => Math.hypot(p[0] - f[0], p[2] - f[2]) > 4 && Math.abs(p[1] - f[1]) < 6);
     if (enCasa && alla) r.pasos.push({ dominio, faro: f, casa: enCasa, miraCasa: [central.x, enCasa[1], central.z], alla });
   });

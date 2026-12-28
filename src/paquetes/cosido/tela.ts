@@ -1,10 +1,12 @@
 import { crearAzar, hashTexto, ruido } from '../../motor/azar';
-import { CENTRO, ZONA_COSIDA } from '../../motor/mundo';
-import { DOMINIOS, LADO, type Dominio } from './dominios';
+import { CENTRO, type Forma, forma as deAhora } from '../../motor/mundo';
+import { type Dominio, dominiosDe } from './dominios';
 
-/** Metros libres entre la tela y el fin del mundo, y lo que mide cada dominio. */
-const MARGEN = 32, ORILLA = ZONA_COSIDA.desde + MARGEN;
-export const PAÑO = (ZONA_COSIDA.hasta - ZONA_COSIDA.desde - 2 * MARGEN) / LADO;
+/**
+ * Dónde cae cada costura, contado desde la orilla de la tela; el primero y el último son las dos orillas. En la de trece, los
+ * paños de las puntas son más grandes y los del medio más angostos: así la casa no queda tan lejos de los demás.
+ */
+const CORTES = { cosido: [0, 320, 640, 960], tapiz: [0, 304, 544, 784, 1088] } as const;
 /** Media costura: metros de aire a cada lado de la frontera. */
 export const MEDIA = 2.6;
 /** Radio de los rasgones, donde entran la mina, los templos y el Gran Faro, y del que rodea a la casa. */
@@ -19,41 +21,62 @@ export interface Agujero { x: number; z: number; r: number }
 export class Tela {
   readonly rasgones: Agujero[] = [];
   readonly casa: Agujero = { x: CENTRO, z: CENTRO, r: CASA };
+  readonly dominios: readonly Dominio[];
+  /** Son trece dominios, y La Costura ocupa cuatro paños. */
+  readonly trece: boolean;
+  /** Dónde empieza la tela, y cuántos paños tiene de lado. */
+  private readonly orilla: number;
+  private readonly lado: number;
+  private readonly cortes: readonly number[];
   private readonly s: number;
   private readonly grilla: Dominio[] = [];
-  constructor(semilla: number) {
+  constructor(semilla: number, f: Forma = deAhora) {
     this.s = (semilla ^ hashTexto('tela')) | 0;
-    for (const d of DOMINIOS) this.grilla[d.en[0] + LADO * d.en[1]] = d;
+    this.trece = f === 'tapiz';
+    this.dominios = dominiosDe(f);
+    this.cortes = CORTES[this.trece ? 'tapiz' : 'cosido'];
+    this.lado = this.cortes.length - 1;
+    this.orilla = CENTRO - this.cortes[this.lado]! / 2;
+    const LADO = this.lado, ORILLA = this.orilla;
+    if (this.trece) this.grilla = Array.from({ length: LADO * LADO }, () => this.dominios[0]!);
+    for (const d of this.dominios) { const [a, b] = this.lugar(d); this.grilla[a + LADO * b] = d; }
     const azar = crearAzar(this.s), corre = () => (azar() - 0.5) * 16;
     // Donde se juntan cuatro paños, y donde una costura llega a la orilla.
     for (let b = 0; b <= LADO; b++) for (let a = 0; a <= LADO; a++) {
       const enX = a % LADO !== 0, enZ = b % LADO !== 0;
-      if (!enX && !enZ) continue;
+      // En la de trece, el medio es todo de La Costura: ahí está la casa.
+      if ((!enX && !enZ) || (this.trece && a === 2 && b === 2)) continue;
       const adentro = (k: number) => (k === 0 ? 22 : k === LADO ? -22 : 0);
-      this.rasgones.push({ x: Math.round(ORILLA + a * PAÑO + adentro(a) + corre()), z: Math.round(ORILLA + b * PAÑO + adentro(b) + corre()), r: RASGON });
+      this.rasgones.push({ x: Math.round(ORILLA + this.cortes[a]! + adentro(a) + corre()), z: Math.round(ORILLA + this.cortes[b]! + adentro(b) + corre()), r: RASGON });
     }
   }
+  /** Su lugar en la grilla de este mundo. */
+  lugar(d: Dominio): readonly [col: number, fila: number] { return this.trece ? d.en : d.antes ?? d.en; }
   /** La frontera ondula: se corre el punto y se mira en una grilla derecha. */
   private corrido(x: number, z: number): [u: number, v: number] {
     const { s } = this, o = (k: number) => (ruido(x * 0.017, z * 0.017, s + k) - 0.5) * 46 + (ruido(x * 0.08, z * 0.08, s + k + 1) - 0.5) * 9;
-    return [x + o(1) - ORILLA, z + o(5) - ORILLA];
+    return [x + o(1) - this.orilla, z + o(5) - this.orilla];
   }
   en(x: number, z: number): Punto {
-    const [u, v] = this.corrido(x, z), en = (k: number) => Math.max(0, Math.min(LADO - 1, Math.floor(k / PAÑO)));
-    let borde = Math.min(u, v, LADO * PAÑO - u, LADO * PAÑO - v);
-    for (let k = 1; k < LADO; k++) borde = Math.min(borde, Math.abs(u - k * PAÑO) - MEDIA, Math.abs(v - k * PAÑO) - MEDIA);
+    const [u, v] = this.corrido(x, z), { cortes, lado } = this, fin = cortes[lado]!, en = (q: number) => { let k = 0; while (k < lado - 1 && q >= cortes[k + 1]!) k++; return k; }, dominio = this.grilla[en(u) + lado * en(v)]!, entera = this.trece && dominio.id === 'costura';
+    let borde = Math.min(u, v, fin - u, fin - v);
+    // Por adentro de La Costura no pasa ninguna.
+    for (let k = 1; k < lado; k++) if (!(entera && k === 2)) borde = Math.min(borde, Math.abs(u - cortes[k]!) - MEDIA, Math.abs(v - cortes[k]!) - MEDIA);
     const mella = 0.92 + 0.16 * ruido(x * 0.12, z * 0.12, this.s + 9);
     for (const h of this.rasgones) borde = Math.min(borde, Math.hypot(x - h.x, z - h.z) - h.r * mella);
-    return { dominio: this.grilla[en(u) + LADO * en(v)]!, borde: Math.min(borde, Math.hypot(x - this.casa.x, z - this.casa.z) - this.casa.r * mella) };
+    return { dominio, borde: Math.min(borde, Math.hypot(x - this.casa.x, z - this.casa.z) - this.casa.r * mella) };
   }
   /** El medio de un dominio, sin contar las ondas. */
-  medio({ en: [a, b] }: Dominio): [x: number, z: number] { return [Math.round(ORILLA + (a + 0.5) * PAÑO), Math.round(ORILLA + (b + 0.5) * PAÑO)]; }
+  medio(d: Dominio): [x: number, z: number] { const [a, b] = this.lugar(d), [w, h] = this.mide(d); return [Math.round(this.orilla + this.cortes[a]! + w / 2), Math.round(this.orilla + this.cortes[b]! + h / 2)]; }
+  /** Cuánto mide de oeste a este y de norte a sur. */
+  mide(d: Dominio): [ancho: number, largo: number] { const n = this.trece && d.id === 'costura' ? 2 : 1, [a, b] = this.lugar(d); return [this.cortes[a + n]! - this.cortes[a]!, this.cortes[b + n]! - this.cortes[b]!]; }
   /** Puntos sobre cada costura, cada tantos metros, con los dominios que une. `dx, dz` es la dirección que la cruza. */
   costuras(cada: number): { x: number; z: number; dx: number; dz: number }[] {
-    const lista: { x: number; z: number; dx: number; dz: number }[] = [];
-    for (let k = 1; k < LADO; k++) for (let t = cada / 2; t < LADO * PAÑO; t += cada) for (const e of [0, 1] as const) {
-      const largo = Math.round(ORILLA + t), cruza = (c: number) => this.corrido(e ? largo : c, e ? c : largo)[e] - k * PAÑO;
-      let c = Math.round(ORILLA + k * PAÑO) - 32;
+    const lista: { x: number; z: number; dx: number; dz: number }[] = [], { cortes, lado, orilla: ORILLA } = this;
+    for (let k = 1; k < lado; k++) for (let t = cada / 2; t < cortes[lado]!; t += cada) for (const e of [0, 1] as const) {
+      if (this.trece && k === 2 && t > cortes[1]! && t < cortes[3]!) continue;
+      const largo = Math.round(ORILLA + t), cruza = (c: number) => this.corrido(e ? largo : c, e ? c : largo)[e] - cortes[k]!;
+      let c = Math.round(ORILLA + cortes[k]!) - 32;
       while (cruza(c) < 0) c++;
       lista.push(e ? { x: largo, z: c, dx: 0, dz: 1 } : { x: c, z: largo, dx: 1, dz: 0 });
     }

@@ -6,11 +6,11 @@ import { ALTO, ANCHO, CENTRO, COSIDO, DESDE, HASTA, medir, type Mundo, ZONA_COSI
 import { crearRegistro } from '../src/motor/registro';
 import type { Isla, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
-import { DOMINIOS } from '../src/paquetes/cosido/dominios';
+import { dominiosDe } from '../src/paquetes/cosido/dominios';
 import { type Cosido, HILO } from '../src/paquetes/cosido/tejido';
 import { LLANO, Tela } from '../src/paquetes/cosido/tela';
 
-const registro = crearRegistro(paquetes);
+const registro = crearRegistro(paquetes), DOMINIOS = dominiosDe('cosido');
 let mundo: Mundo, islas: Isla[], datos: Record<string, unknown>, a: Set<number>, nacer: Vec3;
 
 /** Todo lo que se alcanza caminando: se sube de a un bloque y se baja de a tres. El agua se cruza nadando. */
@@ -44,8 +44,8 @@ beforeAll(() => {
 
 describe('la tela', () => {
   it('cada dominio tiene su lugar, y su medio le pertenece', () => {
-    for (const s of [1, 77, 2024]) { const t = new Tela(s); for (const d of DOMINIOS) if (d.id !== 'costura') { const p = t.en(...t.medio(d)); expect(p.dominio.id).toBe(d.id); expect(p.borde).toBeGreaterThan(60); } }
-    expect(new Set(DOMINIOS.map((d) => d.en.join())).size).toBe(9);
+    for (const s of [1, 77, 2024]) { const t = new Tela(s, 'cosido'); for (const d of DOMINIOS) if (d.id !== 'costura') { const p = t.en(...t.medio(d)); expect(p.dominio.id).toBe(d.id); expect(p.borde).toBeGreaterThan(60); } }
+    expect(new Set(DOMINIOS.map((d) => d.antes!.join())).size).toBe(9);
   });
   it('los biomas que nombra existen', () => { for (const d of DOMINIOS) for (const b of [d.bioma, ...d.otros]) expect(registro.tierras.some((t) => t.id === b), b).toBe(true); });
 });
@@ -96,4 +96,10 @@ it('un mundo de islas hecho después de uno cosido vuelve a su medida', () => {
   medir('cosido');
   hacer(registro, 1).next();
   expect([ANCHO, DESDE, HASTA]).toEqual([800, -320, 480]);
+});
+
+it('un mundo de nueve dominios sale igual que cuando se empezó: lo guardado son sólo las diferencias', () => {
+  const { tela } = datos.cosido as Cosido, texto = JSON.stringify([tela.rasgones, islas.map((I) => [I.x, I.y, I.z, I.r, I.tipo, I.bioma?.id]), datos.faros, datos.puntadas]);
+  let h = 7; for (let i = 0; i < texto.length; i++) h = (Math.imul(h, 31) + texto.charCodeAt(i)) | 0;
+  expect([texto.length, h]).toEqual([9951, 2097970341]);
 });

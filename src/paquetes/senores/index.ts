@@ -28,7 +28,7 @@ const LLEGA = 22, PEAJE = 12;
 const monedas = (n: number) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`, plano = (a: Readonly<Vec3>, b: Readonly<Vec3>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const acorde = (...tonos: number[]) => tonos.forEach((tono, i) => sonar({ tono, dura: 0.4, onda: 'triangle', volumen: 0.08, demora: i * 0.11 }));
 
-/** Los señores de los nueve dominios: encargos, alianzas, rivales, treguas y los pasos que abre cada faro. Sólo en el Mundo Cosido. */
+/** Los señores de los dominios: encargos, alianzas, rivales, treguas y los pasos que abre cada faro. Sólo en el Mundo Cosido. */
 export default {
   id: 'senores',
   requiere: ['base', 'cosido', 'faros'],
@@ -90,7 +90,7 @@ export default {
       const s = siguiente(g, d), n = nivelDe(g, d);
       j.hablar({ nombre, oficio: `${VOCES[d].titulo} · ${comoDe(n).toLowerCase()}`, color: colorDe(d), parrafos: parrafos.filter(Boolean), opciones, avance: { texto: s === null ? `Confianza: ${g.puntos[d]}` : `Confianza: ${g.puntos[d]} de ${s}`, parte: Math.max(0, Math.min(1, (g.puntos[d] + 50) / 95)) } });
     };
-    const mapa = (j: Juego, d: Cual, nombre: string, volver: () => void): void => decir(j, d, nombre, TODOS.map((x) => {
+    const mapa = (j: Juego, d: Cual, nombre: string, volver: () => void): void => decir(j, d, nombre, (cosido(j)?.tela.dominios ?? []).map(({ id: x }) => {
       const rival = rivalDe(x), amigo = amigoDe(x);
       return `${nombreDe(x)}: ${comoDe(nivelDe(g, x)).toLowerCase()} (${g.puntos[x]}).${rival ? ` Con ${enFrase(amigo!)}, contra ${enFrase(rival)}${hayTregua(g, x) ? ', en tregua' : ''}.` : ' No toma partido.'}`;
     }), [{ texto: 'Volver', accion: volver }]);
@@ -261,7 +261,7 @@ export default {
         ...TODOS.flatMap((d): Lugar[] => { const pos = sitio(j, d); return pos ? [{ id: `senor:${d}`, nombre: VOCES[d].nombre ?? `${CENTRO} en ${enFrase(d)}`, detalle: `${nombreDe(d)}. Te ven así: ${comoDe(nivelDe(g, d)).toLowerCase()}`, pos, signo: 'fortaleza', color: colorDe(d), cerca: 30, importante: true, ...(g.conocidos.includes(d) ? { propio: true } : {}) }] : []; }),
         ...arcos.filter((x) => x.arco.abierto).map((x): Lugar => ({ id: `paso:${x.d}:${x.en}`, nombre: x.en === 'casa' ? `Paso ${aDe(x.d)}` : 'Paso a casa', pos: x.arco.pos, signo: 'teletransporte', color: colorDe(x.d), propio: true }))];
     } });
-    r.ficha({ id: 'senores', cosido: true, capitulo: 'Pueblos', nombre: 'Los señores', objeto: HILO, detalle: 'Cada dominio tiene quien lo manda. La Corona y Escarcha están enfrentadas con Voltaje y Cañón Rojo; la Selva y los Palmares, con Noche Larga y Tinta. Con encargos se gana confianza, y con confianza se jura una alianza, que trae un don. Retal, en La Costura, puede sentar a dos rivales a la misma mesa.', pista: 'Juntá un pedazo del hilo que cose el mundo.' });
+    r.ficha({ id: 'senores', cosido: true, capitulo: 'Pueblos', nombre: 'Los señores', objeto: HILO, detalle: 'Cada dominio tiene quien lo manda. La Corona y Escarcha están enfrentadas con Voltaje y Cañón Rojo; la Selva y los Palmares, con Noche Larga y Tinta; y en los mundos de trece dominios, Umbría y Tierra Brasa, con Valle Cerezo y Prisma. Con encargos se gana confianza, y con confianza se jura una alianza, que trae un don. Retal, en La Costura, puede sentar a dos rivales a la misma mesa.', pista: 'Juntá un pedazo del hilo que cose el mundo.' });
 
     r.sistema({
       id: 'senores',
@@ -274,7 +274,7 @@ export default {
         juego = j; antes = j.hora; espera = 0; enemigo = LLEGA; donde = null; pisa = '';
         // Lo dibujado se fue con el mundo anterior.
         sede = null; marca = null; patrulla = null; arcos = [];
-        if (cosido(j)) j.datos.senoresVivos = { nivel: (d) => nivelDe(g, d), precio: (n) => { const [x, , z] = j.jugador.pos, d = j.creativo ? undefined : cosido(j)?.dominioEn(x, z)?.id; return d ? precioCon(n, nivelDe(g, d)) : n; }, puntos: (d) => g.puntos[d], tregua: (d) => hayTregua(g, d), conoce: (d) => g.conocidos.includes(d), mover: (d, n, corre = true) => { mirando(j, () => mover(g, d, n, corre)); listo(j); }, sitio: (d) => sitio(j, d), nombre: quien, pasos: () => [trazado(j).pasos.filter((p) => g.pasos.includes(p.dominio)).length, trazado(j).pasos.length], pactar: () => { g.treguas = RIVALIDADES.map((p) => p.id); listo(j); } } satisfies SenoresVivos;
+        if (cosido(j)) j.datos.senoresVivos = { nivel: (d) => nivelDe(g, d), precio: (n) => { const [x, , z] = j.jugador.pos, d = j.creativo ? undefined : cosido(j)?.dominioEn(x, z)?.id; return d ? precioCon(n, nivelDe(g, d)) : n; }, puntos: (d) => g.puntos[d], tregua: (d) => hayTregua(g, d), conoce: (d) => g.conocidos.includes(d), mover: (d, n, corre = true) => { mirando(j, () => mover(g, d, n, corre)); listo(j); }, sitio: (d) => sitio(j, d), nombre: quien, pasos: () => [trazado(j).pasos.filter((p) => g.pasos.includes(p.dominio)).length, trazado(j).pasos.length], pactar: () => { g.treguas = RIVALIDADES.filter((p) => sitio(j, p.a) && sitio(j, p.b)).map((p) => p.id); listo(j); } } satisfies SenoresVivos;
         else delete j.datos.senoresVivos;
         rehacer(j.dotes);
         if (!cosido(j)) return;

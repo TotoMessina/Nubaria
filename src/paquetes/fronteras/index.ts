@@ -20,11 +20,12 @@ const MONEDA = 'base:moneda', LUGAR = 'fronteras:campo';
 /** Metros a los que se arma el campo y a los que se desarma. */
 const SE_VE = 75, SE_VA = 95;
 /** Lo que regala cada dominio la primera vez que se gana con su gente. */
-const ESTANDARTE: Partial<Record<Cual, string>> = { corona: 'corona:estandarte', escarcha: 'ciudades:estandarte-norte', selva: 'selva:estandarte', noche: 'noche:estandarte', palmares: 'palmares:estandarte', tinta: 'tinta:estandarte', voltaje: 'voltaje:cartel', canon: 'vapor:cartel' };
+const ESTANDARTE: Partial<Record<Cual, string>> = { corona: 'corona:estandarte', escarcha: 'ciudades:estandarte-norte', selva: 'selva:estandarte', noche: 'noche:estandarte', palmares: 'palmares:estandarte', tinta: 'tinta:estandarte', voltaje: 'voltaje:cartel', canon: 'vapor:cartel', umbria: 'ciudades:estandarte-espiral', prisma: 'ciudades:estandarte-astro', cerezo: 'ciudades:estandarte-petalo', brasa: 'ciudades:estandarte-rueda' };
 /** Lo que dice al recibirte quien lleva el pendón. */
 const GRITA: Partial<Record<Cual, string>> = {
   corona: 'Por la reina, por el prado, y por el almuerzo que nos espera.', voltaje: 'Probabilidad de ganar: sesenta por ciento. Con usted, sesenta y uno.', canon: 'Esto se resuelve antes de que hierva el agua.', selva: 'La selva no empuja. La selva crece, y el otro se corre.',
   noche: 'Vinimos de día. Que se note el esfuerzo.', escarcha: 'Traje el almohadón de mi abuela. Está relleno de piedras. Es broma. Creo.', palmares: 'El que cae, se sienta. El que se sienta, cuenta un cuento. Reglas del mar.', tinta: 'Si perdemos, lo tachamos y lo dibujamos de nuevo.',
+  umbria: 'Vamos a ganar. Pero calladitos.', prisma: 'Los astros están de nuestro lado. El sol, por ejemplo, les da en la cara.', cerezo: 'Con respeto, con calma y con todo el almohadón.', brasa: '¡Al rojo vivo! Es una forma de decir. No traigan nada al rojo vivo.',
 };
 type Opciones = Dialogo['opciones'];
 const monedas = (n: number) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`, plano = (a: Readonly<Vec3>, b: Readonly<Vec3>) => Math.hypot(a[0] - b[0], a[2] - b[2]), mayus = (t: string) => t.replace(/^./, (l) => l.toUpperCase());

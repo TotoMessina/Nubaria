@@ -12,7 +12,7 @@ import { aArchivo, alIrse, deArchivo, desempacar, empacar, escribir, leer, VERSI
 import { Inventario, type Casilla } from './inventario';
 import { CAIDA_PLANEO, Jugador } from './jugador';
 import { dondeNacer } from './arranque';
-import type { Forma, Mundo } from './mundo';
+import { esCosido, type Forma, type Mundo } from './mundo';
 import { ritmo } from './picado';
 import type { Registro } from './registro';
 import { danoPorCaida, Salud, VIDA_INICIAL } from './salud';
@@ -166,7 +166,7 @@ export class Juego {
   /** Sigue con la partida guardada o, si no hay, prepara un mundo nuevo. `avance` se entera de cómo va. */
   async continuar(avance?: Avance): Promise<boolean> { const p = leer(this.creativo); await this.preparar(p, avance); this.tocada = !!p; return !!p; }
   /** Como `cargar`, pero haciendo el mundo de a una etapa, así la pantalla llega a mostrar el avance. */
-  private async preparar(p: Partida | null, avance?: Avance, f: Forma = 'cosido', estreno = false): Promise<void> {
+  private async preparar(p: Partida | null, avance?: Avance, f: Forma = 'tapiz', estreno = false): Promise<void> {
     const lugar: Lugar = p?.archipielago ?? [0, 0], origen = p?.semilla ?? Math.floor(Math.random() * 1e9);
     if (capaDe(lugar)) return this.cargar(p, estreno);
     this.armando = true;
@@ -285,7 +285,7 @@ export class Juego {
   cargar(p: Partida | null, estreno = false, hecho?: { origen: number; forma: Forma } & ReturnType<typeof generar>): void {
     this.partidaNueva = !p || estreno;
     this.origen = hecho?.origen ?? p?.semilla ?? Math.floor(Math.random() * 1e9);
-    this.forma = hecho?.forma ?? (p ? p.forma ?? 'archipielago' : 'cosido');
+    this.forma = hecho?.forma ?? (p ? p.forma ?? 'archipielago' : 'tapiz');
     this.archipielago = p?.archipielago ?? [0, 0];
     this.semilla = semillaDe(this.origen, this.archipielago);
     this.dimension = this.dimensionDe(this.archipielago);
@@ -347,7 +347,7 @@ export class Juego {
     for (const s of this.registro.sistemas) if (s.guardar && !this.duerme(s.id)) sistemas[s.id] = s.guardar(this);
     Object.assign(sistemas, this.guardado);
     return {
-      version: VERSION, semilla: this.origen, ...(this.forma === 'cosido' ? { forma: this.forma } : {}), ...(this.distancia ? { archipielago: this.archipielago } : {}), ...empacar(this.registro, this.mundo, this.inventario),
+      version: VERSION, semilla: this.origen, ...(esCosido(this.forma) ? { forma: this.forma } : {}), ...(this.distancia ? { archipielago: this.archipielago } : {}), ...empacar(this.registro, this.mundo, this.inventario),
       jugador: { pos: j.pos, yaw: j.yaw, pitch: j.pitch, nacer: j.nacer }, hora: this.hora, vida: this.salud.vida, vidaMax: this.salud.max, sistemas,
       caidos: [...this.caidos.lista].map((c) => (c.gasto ? [this.registro.def(c.num).id, c.cantidad, c.pos, c.gasto] : [this.registro.def(c.num).id, c.cantidad, c.pos])),
     };
@@ -580,7 +580,7 @@ export class Juego {
     const bloque = this.registro.def(num);
     if (!bloque.colocable) return;
     const pos = r.pos.map((v, i) => v + r.normal[i]!) as Vec3;
-    if (!this.mundo.dentro(...pos)) return this.avisar(this.forma === 'cosido' ? 'Ahí se termina la tela.' : 'Ahí termina el archipiélago.', 1500);
+    if (!this.mundo.dentro(...pos)) return this.avisar(esCosido(this.forma) ? 'Ahí se termina la tela.' : 'Ahí termina el archipiélago.', 1500);
     if ((this.mundo.get(...pos) && !this.mundo.soloLiquido(...pos)) || this.jugador.ocupa(pos)) return;
     if (!this.inventario.gastar(num)) return;
     const puesto = bloque.alColocar?.(this, r) ?? num;

@@ -1,5 +1,5 @@
 import { CASILLAS, LUGARES, type Casilla, type Inventario } from './inventario';
-import { ALTO, CENTRO, COSIDO, enNucleo, type Forma, forma, NUCLEO, type Mundo } from './mundo';
+import { ALTO, ANCHO, CENTRO, enNucleo, esCosido, type Forma, forma, FORMAS, NUCLEO, TAPIZ, type Mundo } from './mundo';
 import type { Registro } from './registro';
 import { CUERPO, type Vec3 } from './tipos';
 
@@ -52,15 +52,17 @@ export const alIrse = (p: Partida): Archipielago => ({ paleta: p.paleta, cambios
  * Afuera va una grilla aparte, que no depende de cuánto mida el borde.
  */
 const CELDAS = NUCLEO * NUCLEO * ALTO, LADO = 1024;
-/** Cuánto se corre esa grilla para que no haya negativos. El Mundo Cosido la llena entera, así que va justo. */
-const corrida = (): number => (forma === 'cosido' ? COSIDO / 2 - CENTRO : LADO / 2);
+/** Lo que mide esa grilla: el Mundo Cosido de trece dominios no entra en la de siempre. */
+const ladoDe = (): number => (forma === 'tapiz' ? TAPIZ : LADO);
+/** Cuánto se corre para que no haya negativos. El Mundo Cosido la llena entera, así que va justo. */
+const corrida = (): number => (esCosido(forma) ? ANCHO / 2 - CENTRO : LADO / 2);
 export function codigo(m: Mundo, i: number): number {
-  const [x, y, z] = m.posicion(i), k = corrida();
-  return enNucleo(x, z) ? x + NUCLEO * (z + NUCLEO * y) : CELDAS + x + k + LADO * (z + k + LADO * y);
+  const [x, y, z] = m.posicion(i), k = corrida(), lado = ladoDe();
+  return enNucleo(x, z) ? x + NUCLEO * (z + NUCLEO * y) : CELDAS + x + k + lado * (z + k + lado * y);
 }
 /** La celda de un código, o -1 si queda fuera del mundo. */
 export function celda(m: Mundo, c: number): number {
-  const lado = c < CELDAS ? NUCLEO : LADO, k = c < CELDAS ? c : c - CELDAS, corre = c < CELDAS ? 0 : corrida();
+  const lado = c < CELDAS ? NUCLEO : ladoDe(), k = c < CELDAS ? c : c - CELDAS, corre = c < CELDAS ? 0 : corrida();
   const x = (k % lado) - corre, z = (Math.floor(k / lado) % lado) - corre, y = Math.floor(k / (lado * lado));
   return m.dentro(x, y, z) ? m.indice(x, y, z) : -1;
 }
@@ -129,7 +131,7 @@ const esGrilla = (v: unknown): v is Lugar => Array.isArray(v) && v.length === 2 
 const esMundo = (p: Suelto): boolean => {
   const { paleta } = p;
   return Array.isArray(paleta) && paleta.every((v) => typeof v === 'string') && esObjeto(p.sistemas)
-    && esLista(p.cambios, (c) => c.length === 2 && esEntero(c[0], CELDAS + LADO * LADO * ALTO) && esEntero(c[1], paleta.length))
+    && esLista(p.cambios, (c) => c.length === 2 && esEntero(c[0], CELDAS + TAPIZ * TAPIZ * ALTO) && esEntero(c[1], paleta.length))
     && falta(p.caidos, (v) => esLista(v, (c) => typeof c[0] === 'string' && esEntero(c[1]) && esLugar(c[2]) && falta(c[3], (g) => esEntero(g))));
 };
 const esOtro = ([k, v]: [string, unknown]): boolean => /^-?\d+,-?\d+$/.test(k) && esObjeto(v) && esMundo(v) && esLugar(v.nacer) && Array.isArray(v.caidos);
@@ -145,7 +147,7 @@ export function deArchivo(texto: string): Partida {
   if (p.version !== VERSION) throw Error('Esa partida es de otra versión del juego.');
   const bien =
     esNumero(p.semilla) && esNumero(p.hora) && esMundo(p)
-    && falta(p.forma, (v) => v === 'archipielago' || v === 'cosido') && falta(p.archipielago, esGrilla) && falta(p.otros, (v) => esObjeto(v) && Object.entries(v).every(esOtro))
+    && falta(p.forma, (v) => FORMAS.includes(v as Forma)) && falta(p.archipielago, esGrilla) && falta(p.otros, (v) => esObjeto(v) && Object.entries(v).every(esOtro))
     && esObjeto(p.inventario) && Object.values(p.inventario).every((k) => esEntero(k))
     && falta(p.casillas, (v) => Array.isArray(v) && v.length <= CASILLAS && v.every((c) => c === null || esGuardada(c))) && falta(p.aparte, (v) => esObjeto(v) && Object.values(v).every((l) => Array.isArray(l) && l.every((k) => esEntero(k)))) && falta(p.espera, (v) => Array.isArray(v) && v.every(esGuardada))
     && falta(p.equipo, (v) => Array.isArray(v) && v.length <= CUERPO.length && v.every((x) => x === null || typeof x === 'string'))

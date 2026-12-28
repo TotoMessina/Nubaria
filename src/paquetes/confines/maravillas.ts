@@ -202,6 +202,8 @@ export const MARAVILLAS: readonly DefMaravilla[] = [
 
 /** Metros libres alrededor de una maravilla: se despeja hasta dos más allá del radio, y una ruina mide cinco de lado. */
 const MARGEN = 6;
+/** Radio de lo que se guarda para una ciudad. */
+const SOLAR = 36;
 const ruinasDe = (datos: Record<string, unknown>) => (datos.ruinas as Ruina[] | undefined) ?? [], cuevasDe = (datos: Record<string, unknown>) => (datos.cuevas as Cueva[] | undefined) ?? [];
 
 /** Una por cada tierra enorme de los confines, en su lugar más parejo. */
@@ -260,6 +262,8 @@ function buscar({ mundo: m, datos }: ContextoGeneracion, I: Isla, d: DefMaravill
   const ruinas = ruinasDe(datos).map((r) => r.cofre);
   // De una cueva importan la boca y el tramo que va cerca de la superficie: más abajo no se toca nada.
   const tramos = cuevasDe(datos).flatMap((c) => [c.boca, ...c.ruta.filter((p, k) => k % 2 === 0 && p[1] > piso(p[0], p[2]) - 6)]);
+  // Con trece dominios, tampoco se pisa el lugar que se guarda para una ciudad. Con nueve sí: cambiarlo movería mundos ya empezados.
+  const c = datos.cosido as { tela: { trece: boolean }; solares: { x: number; z: number }[] } | undefined, guardados = c?.tela.trece ? c.solares : [];
   let mejor: Vec3 | null = null, menos = Infinity;
   const L = Math.floor(I.r * 0.62);
   const pisa = (p: Vec3, x: number, z: number, R = d.radio + MARGEN) => Math.hypot(p[0] - x, p[2] - z) < R, tapa = Math.max(d.radio + MARGEN, d.copa ?? 0);
@@ -276,7 +280,7 @@ function buscar({ mundo: m, datos }: ContextoGeneracion, I: Isla, d: DefMaravill
     // Si no entra de alto, queda más hundida: pasa sólo donde la tierra es toda montaña.
     const medio = hs[hs.length >> 1]!, y = Math.min(medio, ALTO - 2 - d.alto);
     malo += (medio - y) * 8;
-    malo += hs.reduce((s, h) => s + Math.abs(h - y), 0) / hs.length * 6 + ruinas.filter((p) => pisa(p, x, z)).length * 40 + (tramos.some((p) => pisa(p, x, z, tapa)) ? 1000 : 0);
+    malo += hs.reduce((s, h) => s + Math.abs(h - y), 0) / hs.length * 6 + ruinas.filter((p) => pisa(p, x, z)).length * 40 + (tramos.some((p) => pisa(p, x, z, tapa)) ? 1000 : 0) + (guardados.some((s) => Math.hypot(s.x - x, s.z - z) < d.radio + SOLAR) ? 3000 : 0);
     if (malo < menos) { menos = malo; mejor = [x, y, z]; }
   }
   return mejor;

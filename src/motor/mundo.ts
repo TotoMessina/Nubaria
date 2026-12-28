@@ -14,15 +14,21 @@ export const NUCLEO = 160, BORDE = 96, ANILLO = 96, CONFIN = 128, CENTRO = NUCLE
 export let ANCHO = NUCLEO + 2 * (BORDE + ANILLO + CONFIN), DESDE = -BORDE - ANILLO - CONFIN, HASTA = DESDE + ANCHO;
 export const ALTO = 64, TROZO = 16;
 export let TROZOS = ANCHO / TROZO;
-/** Cómo es el mundo de una partida: las islas de siempre, o el Mundo Cosido. No cambia nunca, y vale también para sus dimensiones. */
-export type Forma = 'archipielago' | 'cosido';
-/** Lado del Mundo Cosido. */
-export const COSIDO = 1024;
+/**
+ * Cómo es el mundo de una partida: las islas de siempre, o el Mundo Cosido, que tuvo primero nueve dominios (`cosido`) y ahora
+ * trece (`tapiz`). No cambia nunca, y vale también para sus dimensiones.
+ */
+export type Forma = 'archipielago' | 'cosido' | 'tapiz';
+export const FORMAS: readonly Forma[] = ['archipielago', 'cosido', 'tapiz'];
+/** Lado del Mundo Cosido de nueve dominios, y del de trece. */
+export const COSIDO = 1024, TAPIZ = 1152;
+/** Si está hecho de dominios, sean nueve o trece. */
+export const esCosido = (f: Forma): boolean => f !== 'archipielago';
 export let forma: Forma = 'archipielago';
 /** Prepara las medidas antes de hacer un mundo de esa forma. Los `Mundo` que ya había dejan de servir. */
 export function medir(f: Forma): void {
   forma = f;
-  ANCHO = f === 'cosido' ? COSIDO : NUCLEO + 2 * (BORDE + ANILLO + CONFIN);
+  ANCHO = f === 'tapiz' ? TAPIZ : f === 'cosido' ? COSIDO : NUCLEO + 2 * (BORDE + ANILLO + CONFIN);
   DESDE = CENTRO - ANCHO / 2;
   HASTA = DESDE + ANCHO;
   TROZOS = ANCHO / TROZO;
@@ -35,8 +41,8 @@ export const ZONA_CENTRO: Zona = { desde: 0, hasta: NUCLEO }, ZONA_BORDE: Zona =
 export const ZONA_VIEJA: Zona = { desde: -BORDE, hasta: NUCLEO + BORDE }, ZONA_ANILLO: Zona = { desde: -BORDE - ANILLO, hasta: NUCLEO + BORDE + ANILLO, hueco: ZONA_VIEJA };
 /** Lo que medía el mundo antes de los confines, y los confines. */
 export const ZONA_INTERIOR: Zona = { desde: ZONA_ANILLO.desde, hasta: ZONA_ANILLO.hasta }, ZONA_CONFIN: Zona = { desde: DESDE, hasta: HASTA, hueco: ZONA_INTERIOR };
-/** El Mundo Cosido se hace de una sola vez. */
-export const ZONA_COSIDA: Zona = { desde: CENTRO - COSIDO / 2, hasta: CENTRO + COSIDO / 2 };
+/** El Mundo Cosido se hace de una sola vez: ésta es la zona del de nueve dominios, y la del de trece. */
+export const ZONA_COSIDA: Zona = { desde: CENTRO - COSIDO / 2, hasta: CENTRO + COSIDO / 2 }, ZONA_TAPIZ: Zona = { desde: CENTRO - TAPIZ / 2, hasta: CENTRO + TAPIZ / 2 };
 export const enZona = (o: Zona, x: number, z: number): boolean => x >= o.desde && z >= o.desde && x < o.hasta && z < o.hasta && !(o.hueco && enZona(o.hueco, x, z));
 export const enAnillo = (x: number, z: number): boolean => enZona(ZONA_ANILLO, x, z);
 export const enConfin = (x: number, z: number): boolean => !enZona(ZONA_INTERIOR, x, z);

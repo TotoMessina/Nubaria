@@ -150,12 +150,14 @@ En `motor/mundo.ts`: `NUCLEO` es el archipiélago de siempre, con los faros y lo
 
 ## El Mundo Cosido
 
-Las partidas nuevas empiezan acá: 1024 × 64 × 1024, con nueve dominios de universos distintos. Las de antes siguen en las islas. Cuál es está en `Partida.forma` y no cambia nunca.
+Las partidas nuevas empiezan acá: 1152 × 64 × 1152, con trece dominios de universos distintos (`forma: 'tapiz'`). Las que empezaron con nueve siguen en su mundo de 1024 (`'cosido'`), y las de antes, en las islas (`'archipielago'`). Cuál es está en `Partida.forma` y no cambia nunca. Para saber si hay dominios, sean nueve o trece, está `esCosido(forma)`.
 
 - `medir(forma)` (`motor/mundo.ts`) cambia `ANCHO`, `DESDE`, `HASTA` y `TROZOS` antes de generar. Leelos cada vez: una cuenta hecha con ellos al cargar el módulo queda vieja.
 - `hacer` (`motor/generador.ts`) genera de a una etapa por vez, para mostrar el avance; `generar` lo hace de corrido. El Mundo Cosido se hace en una sola vuelta: corren todas las etapas menos las que dicen `cosido: 'no'`, y las de `cosido: 'solo'` corren nada más que ahí. `ctx.cosido` avisa en cuál se está.
 - `paquetes/cosido/dominios.ts` tiene un renglón por dominio: lugar, biomas, relieve y si tiene faro. `tela.ts` dice de quién es cada punto y cuánto falta hasta la costura. `tejido.ts` levanta el suelo y da las puntadas.
 - Cada dominio es una isla `vasta` dividida en `comarcas`; las dos llevan `hecha`, porque su tierra no la hace la etapa `terreno`. Un bioma con `cosido: true` sale sólo en este mundo.
+- Los dominios que hay en un mundo son `tela.dominios`, no `DOMINIOS`: los que no tienen `antes` faltan en los de nueve. Las listas por dominio (voces, trajes, hebras) los tienen a todos, y quien está de verdad se pregunta con `sitio(d)`. En la tela de trece, La Costura ocupa los cuatro paños del medio.
+- **Un mundo de nueve no puede cambiar**: el guardado sólo anota las diferencias. Lo que mueva bloques al generar tiene que mirar `tela.trece`. `tests/cosido.test.ts` compara uno con su huella.
 - Los rasgones, donde se juntan las telas, son aire a propósito: ahí entran la mina, el templo, la mazmorra y el Gran Faro.
 - Un dominio con `ciudad` guarda su medio (`Cosido.solares`): suelo parejo, sin comarcas ni ríos. La cultura vive en `paquetes/ciudades/` y se ata a su dominio con `enSuDominio` (`ciudades/dominio.ts`), así que en las islas no aparece.
 - Un dominio con `suelta` no guarda lugar: `enTierra` busca los tres sitios más parejos en el terreno ya hecho, lejos de faros y pueblos. Esas ciudades van últimas en `CULTURAS`, para que las partidas empezadas no cambien en otro lado. También es el respaldo de `enSuDominio` si algo tapa el lugar guardado.

@@ -283,7 +283,7 @@ export class Interfaz {
     if (this.juego.inventario.retirar(todo)) sonar({ tono: 520, dura: 0.12, onda: 'triangle' });
   }
 
-  listo(habiaPartida: boolean): void { $('historia').textContent = this.juego.forma === 'cosido' ? HISTORIA.cosido : HISTORIA.archipielago; $('jugar').textContent = habiaPartida ? 'Continuar' : 'Jugar'; }
+  listo(habiaPartida: boolean): void { $('historia').textContent = this.juego.forma !== 'archipielago' ? HISTORIA.cosido : HISTORIA.archipielago; $('jugar').textContent = habiaPartida ? 'Continuar' : 'Jugar'; }
 
   /** Lo que dice el cartel de arriba, para tocarlo sólo cuando cambia. */
   private mirado = '';
@@ -384,7 +384,7 @@ export class Interfaz {
     try { otros = await juego.otrosMundos(); } catch { lista.replaceChildren(); return this.decirMundos('Este navegador no deja ver los mundos guardados.'); }
     if (!otros.length) return lista.replaceChildren(nodo('li', '', 'Todavía no tenés otros mundos.'));
     lista.replaceChildren(...otros.map(({ partida: p, fecha }) => {
-      const nombre = p.forma === 'cosido' ? 'Mundo Cosido' : 'Archipiélago', cuando = new Date(fecha).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+      const nombre = (p.forma ?? 'archipielago') !== 'archipielago' ? 'Mundo Cosido' : 'Archipiélago', cuando = new Date(fecha).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
       const ir = nodo('button', '', 'Abrir'), borrar = nodo('button', 'borrar', 'Borrar');
       ir.setAttribute('aria-label', `Abrir ${nombre}, jugado el ${cuando}`);
       borrar.setAttribute('aria-label', `Borrar ${nombre}, jugado el ${cuando}`);

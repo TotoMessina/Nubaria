@@ -1,5 +1,5 @@
 import { crearAzar, hashTexto } from './azar';
-import { type Forma, medir, Mundo, ZONA_ANILLO, ZONA_BORDE, ZONA_CENTRO, ZONA_CONFIN, ZONA_COSIDA, ZONA_INTERIOR, ZONA_VIEJA, type Zona } from './mundo';
+import { esCosido, type Forma, medir, Mundo, ZONA_ANILLO, ZONA_BORDE, ZONA_CENTRO, ZONA_CONFIN, ZONA_COSIDA, ZONA_INTERIOR, ZONA_TAPIZ, ZONA_VIEJA, type Zona } from './mundo';
 import type { Registro } from './registro';
 import type { DefDimension, EtapaGeneracion, Isla } from './tipos';
 
@@ -26,7 +26,7 @@ class Obra {
   *vuelta(zona: Zona, semilla: number, toca: (e: EtapaGeneracion) => unknown): Generator<Paso, void, void> {
     const { registro, mundo, lejos, cosido } = this, islas: Isla[] = [], datos: Record<string, unknown> = {}, vecinas = [...this.islas], previos = { ...this.datos };
     const confin = zona === ZONA_CONFIN, biomas = cosido ? registro.tierras : confin ? registro.confines : lejos ? registro.tierras.filter((b) => !b.confin && !b.cosido && (b.desde ?? 0) <= lejos) : registro.biomas;
-    mundo.limitar(cosido ? ZONA_COSIDA : confin ? ZONA_CONFIN : ZONA_INTERIOR);
+    mundo.limitar(cosido ? zona : confin ? ZONA_CONFIN : ZONA_INTERIOR);
     for (const e of registro.etapas) if (toca(e)) {
       yield { etapa: e.id, parte: this.va / this.total };
       this.va += cuesta(e);
@@ -60,9 +60,9 @@ const sumar = (r: Registro, ...vueltas: ((e: EtapaGeneracion) => unknown)[]): nu
 export function* hacer(registro: Registro, semilla: number, f: Forma = 'archipielago', lejos = 0): Pasos {
   medir(f);
   const afuera = [(e: EtapaGeneracion) => e.anillo, (e: EtapaGeneracion) => e.confin];
-  if (f === 'cosido') {
+  if (esCosido(f)) {
     const o = new Obra(registro, 0, sumar(registro, EN_COSIDO), true);
-    yield* o.vuelta(ZONA_COSIDA, semilla, EN_COSIDO);
+    yield* o.vuelta(f === 'tapiz' ? ZONA_TAPIZ : ZONA_COSIDA, semilla, EN_COSIDO);
     return { mundo: o.mundo, islas: o.islas, datos: o.datos };
   }
   if (lejos) {

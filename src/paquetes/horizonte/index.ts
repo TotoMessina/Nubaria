@@ -62,7 +62,7 @@ export default {
     /** Se sale por un lado y se entra por el opuesto. */
     const entrada = ([dx, dz]: [number, number], [x, y, z]: Vec3): Vec3 => [dx ? (dx > 0 ? DESDE - AFUERA + ENTRA : HASTA + AFUERA - ENTRA) : x, y, dz ? (dz > 0 ? DESDE - AFUERA + ENTRA : HASTA + AFUERA - ENTRA) : z];
     const preguntar = (j: Juego, hacia: [number, number]) => {
-      if (j.forma === 'cosido') return j.avisar('Acá se termina la tela. Del otro lado sólo hay bruma.', 4000);
+      if (j.forma !== 'archipielago') return j.avisar('Acá se termina la tela. Del otro lado sólo hay bruma.', 4000);
       const [x, z] = j.archipielago, a: Lugar = [x + hacia[0], z + hacia[1]], d = distancia(a), conocido = visitados.has(a.join());
       j.hablar({
         nombre: 'El final del archipiélago', color: AZUL,

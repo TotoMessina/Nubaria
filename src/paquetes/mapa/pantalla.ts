@@ -301,7 +301,7 @@ export class Pantalla {
       nodo('div', 'acciones', seguir, boton('Borrar', () => { b.borrar(m); this.sel = null; this.refrescar(); })));
   }
   private pintarLista(): void {
-    const cosido = this.j.forma === 'cosido', islas = this.j.islas.filter((I) => (cosido ? I.tipo === 'comarca' : I.tipo !== 'comarca')), vistas = islas.filter((I) => this.d.bitacora.conoce(I.x, I.z)).length;
+    const cosido = this.j.forma !== 'archipielago', islas = this.j.islas.filter((I) => (cosido ? I.tipo === 'comarca' : I.tipo !== 'comarca')), vistas = islas.filter((I) => this.d.bitacora.conoce(I.x, I.z)).length;
     this.avance.hidden = !islas.length;
     this.avance.textContent = cosido ? `Conocés ${vistas} de ${islas.length} comarcas del Mundo Cosido.` : `Conocés ${vistas} de ${islas.length} islas de este archipiélago.`;
     const { pos } = this.j.jugador, { detalles } = this, texto = this.busca.value, orden = [...this.d.lugares].sort((a, b) => metros(pos, a.pos) - metros(pos, b.pos));
