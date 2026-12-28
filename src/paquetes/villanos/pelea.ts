@@ -17,6 +17,8 @@ export type Estado = 'espera' | 'entra' | 'mide' | 'avisa' | 'ataca' | 'cansado'
 const AVISO: Readonly<Record<Ataque, number>> = { abanico: 0.75, embiste: 0.8, onda: 0.85, sombra: 0.5, charco: 0.6, tiron: 0.7 };
 /** Cada cuántos ataques se queda sin aire, y por cuánto. Si falla una embestida, más. */
 const SEGUIDOS = 2, DESCANSA = 2.4, MAREO = 3.4;
+/** Segundos que se lo puede tener atado. */
+const ZAFA = 1.2;
 const EMBISTE = 12.5, TIRA = 9, DRENA = 25;
 const COMO = { abanico: 'a tiros', embiste: 'de una embestida', onda: 'con una onda', sombra: 'por la espalda', charco: 'en un charco', tiron: 'de un tirón' } as const;
 
@@ -40,7 +42,7 @@ export class Villano {
     this.vida = vidaMax;
     this.cuerpo = new Cuerpo(j, sitio, 311 + r.nombre.length * 17, PINTAS[quien], PIELES[quien], r.escala);
     const yo = this;
-    this.blanco = { radio: 0.7 * (r.escala ?? 1), hostil: true, get nombre() { return yo.estado === 'cansado' ? `${r.nombre}, sin aire` : r.nombre; }, centro: () => this.cuerpo.centro, alGolpear: (_, d, g) => this.recibir(g.dano, d, g.congela), atrapar: (s) => { this.quieto = Math.max(this.quieto, Math.min(1.2, s)); } };
+    this.blanco = { radio: 0.7 * (r.escala ?? 1), hostil: true, get nombre() { return yo.estado === 'cansado' ? `${r.nombre}, sin aire` : r.nombre; }, centro: () => this.cuerpo.centro, alGolpear: (_, d, g) => this.recibir(g.dano, d, g.congela), atrapar: (s) => { this.quieto = Math.max(this.quieto, Math.min(ZAFA, s)); }, zafa: ZAFA };
   }
   get enPie(): boolean { return this.estado !== 'rinde' && this.estado !== 'fin'; }
   get brava(): boolean { return this.vida < this.vidaMax / 2; }

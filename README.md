@@ -784,7 +784,7 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 
 - `reglas.ts`: fichas de los roles, energía, niveles, prueba, máximo y lo que se guarda. Viaja con quien juega. Lee también lo guardado cuando había un solo rol.
 - `rol.ts`: lo que cumple cada rol (`Poder`) y lo que puede pedir (`Ayuda`). Para sumar uno: su ficha, su origen, su traje y su clase.
-- `hilandera.ts` y `hilo.ts`: el balanceo. `coloso.ts`: salto cargado, golpe contra el piso y furia. `centella.ts`: rayo en cadena, vuelo y tormenta. `armazon.ts`: haz, propulsores, placas y cohetes. `baluarte.ts`: escudo que rebota y vuelve, guardia de frente y embestida. `iman.ts`: esquirlas, tirón y remolino.
+- `hilandera.ts` y `hilo.ts`: el balanceo. `red.ts` y `dibujo-red.ts`: atar y la red gigante, que sigue el terreno; `Golpeable.zafa` limita cuánto dura atado alguien. `coloso.ts`: salto cargado, golpe contra el piso y furia. `centella.ts`: rayo en cadena, vuelo y tormenta. `armazon.ts`: haz, propulsores, placas y cohetes. `baluarte.ts`: escudo que rebota y vuelve, guardia de frente y embestida. `iman.ts`: esquirlas, tirón y remolino.
 - `Juego.guardia` deja que el rol pare parte de un golpe (`Poder.guardia`), después de la armadura y del escudo de luz.
 - `Jugador.suelto` dice si va colgado (`'hilo'`), vuela (`'vuelo'`) o viene de soltarse (`'aire'`), y `Jugador.poder` multiplica lo que pega, el daño que recibe y el de caer.
 - `trajes.ts`: tapan la ropa por `ropaDe(j).traje`, sin tocar las prendas. `efectos.ts`, `dibujo.ts` y `objetos.ts`: aros, rayos, hilo, y lo que se tira o da vueltas.

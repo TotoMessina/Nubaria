@@ -409,6 +409,10 @@ export interface Golpeable {
   alGolpear(juego: Juego, direccion: Vec3, golpe: Golpe): void;
   /** Lo deja clavado en el lugar esos segundos: no camina, pero puede atacar. Sólo lo tienen los que van por el piso. */
   atrapar?(segundos: number): void;
+  /** Lo corre esos metros por el piso aunque esté atrapado. */
+  arrastrar?(x: number, z: number): void;
+  /** Quien se suelta rápido: segundos que dura atado, como mucho. */
+  readonly zafa?: number;
   /** Lo duerme esos segundos, o hasta que le peguen. Sin esto, no duerme. */
   dormir?(segundos: number): void;
   readonly dormido?: boolean;

@@ -4,6 +4,7 @@ import { Mundo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import type { Juego } from '../src/motor/juego';
 import type { Golpeable, Vec3 } from '../src/motor/tipos';
+import { Andante } from '../src/paquetes/criaturas/andante';
 import { CULTURAS } from '../src/paquetes/ciudades';
 import { dominiosDe } from '../src/paquetes/cosido/dominios';
 import { paquetes } from '../src/paquetes';
@@ -13,6 +14,8 @@ import { Baluarte, BASTION, deFrente } from '../src/paquetes/poderes/baluarte';
 import { DURAN, Iman, TORMENTA } from '../src/paquetes/poderes/iman';
 import { blanco, cadena, Centella } from '../src/paquetes/poderes/centella';
 import { Coloso, FURIA } from '../src/paquetes/poderes/coloso';
+import { ATA, Hilandera } from '../src/paquetes/poderes/hilandera';
+import { apoyo, ATADO, RED, TIRONEA } from '../src/paquetes/poderes/red';
 import { ORIGENES } from '../src/paquetes/poderes/origen';
 import { cargar, descansar, FICHAS, gastar, type Guardado, leer, LLENO, nivel, nuevo, pasar, puede, type Rol, ROLES, tope, usar } from '../src/paquetes/poderes/reglas';
 import type { Ayuda, Poder } from '../src/paquetes/poderes/rol';
@@ -116,7 +119,7 @@ describe('la energía y los roles', () => {
   });
 });
 
-const bicho = (centro: Vec3, mas: Partial<Golpeable> = {}): Golpeable & { golpes: { dano: number; dir: Vec3 }[] } => { const golpes: { dano: number; dir: Vec3 }[] = []; return { golpes, radio: 0.6, hostil: true, centro: () => centro, alGolpear: (_, dir, g) => { golpes.push({ dano: g.dano, dir }); }, ...mas }; };
+const bicho = (centro: Vec3, mas: Partial<Golpeable> = {}): Golpeable & { golpes: { dano: number; dir: Vec3; congela: number }[] } => { const golpes: { dano: number; dir: Vec3; congela: number }[] = []; return { golpes, radio: 0.6, hostil: true, centro: () => centro, alGolpear: (_, dir, g) => { golpes.push({ dano: g.dano, dir, congela: g.congela }); }, ...mas }; };
 /** Un juego de mentira con lo justo para usar un poder, con los pies en el piso. */
 const jugar = (hacer: (a: Ayuda) => Poder, vivos: Golpeable[] = [], energia = 1e9) => {
   const { m, j: yo } = armar(false), g = { energia, usado: 0, cargado: 0 };
@@ -127,6 +130,38 @@ const jugar = (hacer: (a: Ayuda) => Poder, vivos: Golpeable[] = [], energia = 1e
   correr(0.3, false);
   return { m, yo, j, p, g, correr };
 };
+
+describe('Hilandera: atar y la red', () => {
+  /** Alguien que se puede atar, adelante de quien juega. */
+  const presa = (pos: Vec3, mas: Partial<Golpeable> = {}) => { const quieto: number[] = []; return Object.assign(bicho(pos, { atrapar: (s: number) => { quieto.push(s); }, ...mas }), { quieto }); };
+  const nueva = (l: Golpeable[], energia?: number) => { const x = jugar((a) => new Hilandera(a, () => null), l, energia); x.yo.pitch = 0; return x; };
+  it('un toque ata a lo que se apunta, sin moverse del lugar, y otro lo tironea', () => {
+    const a = presa([20.5, 12.6, 75.5]), x = nueva([a]), de = [...x.yo.pos]; x.correr(0.05, true); x.correr(0.4, false);
+    expect(a.quieto).toEqual([ATADO[0]]); expect(a.golpes[0]!.congela).toBe(ATADO[0]); expect(x.g.cargado).toBe(8); expect(x.yo.pos[0]).toBeCloseTo(de[0]!); expect(x.p.ocupado).toBe(false);
+    x.correr(0.05, true); expect(a.golpes.length).toBe(2); expect(a.golpes[1]!.dano).toBe(TIRONEA); expect(a.golpes[1]!.dir[0]).toBeLessThan(-0.9);
+    x.correr(ATADO[0], false); x.correr(0.05, true); expect(a.quieto.length).toBe(2);
+  });
+  it('no toca a quien no ataca, ni ata sin energía, y quien zafa dura menos', () => {
+    const o = presa([20.5, 12.6, 75.5], { hostil: false }), x = nueva([o]); x.correr(0.05, true); expect(o.golpes.length).toBe(0);
+    const p = presa([20.5, 12.6, 75.5]), y = nueva([p], ATA - 1); y.correr(0.05, true); expect(p.golpes.length).toBe(0);
+    const z = presa([20.5, 12.6, 75.5], { zafa: 1.2 }), w = nueva([z]); w.correr(0.05, true); expect(z.quieto).toEqual([1.2]);
+  });
+  it('la red ata a todos los de cerca y a quien entra después, una vez a cada uno, y se deshace', () => {
+    const l = [presa([18, 12, 75.5]), presa([12, 12, 66])], lejos = presa([60, 12, 75.5]), x = nueva([...l, lejos]); expect(x.p.maximo!(x.j)).toBe(true); expect(x.p.furia).toBeCloseTo(RED.cae + RED.dura);
+    x.correr(RED.cae - 0.1, false); expect(l[0]!.golpes.length).toBe(0); x.correr(1, false); expect(l.map((q) => q.golpes.length)).toEqual([1, 1]); expect(l[0]!.quieto[0]).toBeGreaterThan(RED.dura - 0.2); expect(lejos.golpes.length).toBe(0);
+    const tarde = presa([14, 12, 80]); x.j.golpeables.add(tarde); x.correr(3, false); expect(tarde.golpes.length).toBe(1); expect(tarde.quieto[0]).toBeLessThan(RED.dura); x.correr(RED.dura, false); expect(x.p.furia).toBe(0); expect(l[0]!.golpes.length).toBe(1);
+    x.j.golpeables.clear(); expect(x.p.maximo!(x.j)).toBe(false);
+  });
+  it('el tirón trae a un monstruo atado sin soltarlo, y no se lo lleva por delante', () => {
+    const { m } = armar(false), c = new Andante([20.5, 11, 75.5], 0.3, 1.8), a = presa([0, 0, 0], { centro: () => [c.pos[0], c.pos[1] + 1, c.pos[2]], atrapar: (s) => { c.preso = Math.max(c.preso, s); }, arrastrar: (x, z) => c.arrastrar(x, z) }), x = nueva([a]);
+    const anda = (seg: number) => { for (let k = 0; k < seg * 60; k++) c.andar(m, 0, 0, 0, 1 / 60, true); };
+    x.correr(0.05, true); x.correr(0.4, false); anda(0.4); expect(c.pos[0]).toBeCloseTo(20.5); x.correr(0.05, true); anda(1.2);
+    expect(c.pos[0]).toBeLessThan(17); expect(c.pos[0]).toBeGreaterThan(14); expect(c.preso).toBeGreaterThan(1);
+  });
+  it('la red se apoya en el terreno y no se cae al vacío', () => {
+    const { m } = armar(false); expect(apoyo(m, 12.5, 11, 75.5)).toBe(11); m.poner(20, 11, 75, 1); expect(apoyo(m, 20.5, 11, 75.5)).toBe(12); expect(apoyo(m, 12.5, 11, 20.5)).toBe(11);
+  });
+});
 
 describe('Coloso', () => {
   const alto = (seg: number): number => { const x = jugar((a) => new Coloso(a, () => null)); let y = 0; x.correr(seg, true); x.correr(1.6, false, () => { y = Math.max(y, x.yo.pos[1] - 11); }); return y; };

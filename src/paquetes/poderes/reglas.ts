@@ -14,7 +14,7 @@ export interface Ficha {
   furia?: string;
 }
 export const FICHAS: Readonly<Record<Rol, Ficha>> = {
-  hilo: { signo: '🧵', color: '#74e0cc', titulos: ['Hilandera', 'Hilandero', 'Hilván'], prueba: 120, unidad: 'm', niveles: [1500, 6000], golpe: 1, aguante: 1, caida: 1 },
+  hilo: { signo: '🧵', color: '#74e0cc', titulos: ['Hilandera', 'Hilandero', 'Hilván'], prueba: 120, unidad: 'm', niveles: [1500, 6000], golpe: 1, aguante: 1, caida: 1, furia: 'Red' },
   coloso: { signo: '🪨', color: '#ff9d4d', titulos: ['Coloso', 'Colosa', 'Mole'], prueba: 8, unidad: 'golpes', niveles: [60, 240], golpe: 1.6, aguante: 0.7, caida: 0.25, furia: 'Furia' },
   centella: { signo: '⚡', color: '#ffe066', titulos: ['Centella'], prueba: 200, unidad: 'm', niveles: [2000, 8000], golpe: 1, aguante: 1, caida: 0.35 },
   armazon: { signo: '⚙️', color: '#8ff0ea', titulos: ['Armazón'], prueba: 150, unidad: 'm', niveles: [1800, 7000], golpe: 1.2, aguante: 1, caida: 0.35 },

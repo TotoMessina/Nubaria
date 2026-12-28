@@ -5,6 +5,9 @@ import type { Vec3 } from '../../motor/tipos';
 
 const GRAVEDAD = 24, CAIDA_MAX = 24;
 
+/** Qué tan rápido se frena lo que se arrastra. */
+const ROCE = 6;
+
 /** Un cuerpo que camina: cae, sube escalones de un bloque y, si quiere, no pisa el vacío. */
 export class Andante {
   vel: Vec3 = [0, 0, 0];
@@ -13,6 +16,8 @@ export class Andante {
   rumbo = 0;
   /** Segundos que le quedan agarrado del piso: no avanza ni salta. */
   preso = 0;
+  /** Lo que lo arrastra estando preso, en m/s: se gasta solo. */
+  private arrastre: [number, number] = [0, 0];
   /** Segundos de sueño que le quedan. */
   dormido = 0;
   constructor(readonly pos: Vec3, readonly medio: number, public alto: number) {}
@@ -30,9 +35,17 @@ export class Andante {
     return [-e, e].some((a) => [-e, e].some((c) => m.cerca(Math.floor(x + a), b, Math.floor(z + c))));
   }
 
+  /** Lo corre esos metros, aunque esté preso. Contra una pared se queda ahí. */
+  arrastrar(x: number, z: number): void { this.arrastre = [x * ROCE, z * ROCE]; }
+
   /** Avanza hacia (dx, dz), de largo 1, a `rapidez`. Devuelve true si algo le cortó el paso. */
   andar(m: Mundo, dx: number, dz: number, rapidez: number, dt: number, cuidaBorde: boolean): boolean {
-    if (this.preso > 0) { this.preso -= dt; rapidez = this.vel[0] = this.vel[2] = 0; this.vel[1] = Math.min(0, this.vel[1]); }
+    if (this.preso > 0) {
+      const a = this.arrastre, f = Math.exp(-dt * ROCE);
+      this.preso -= dt; rapidez = 0;
+      this.vel[0] = a[0]; this.vel[2] = a[1]; this.vel[1] = Math.min(0, this.vel[1]);
+      a[0] *= f; a[1] *= f;
+    }
     const { pos, vel } = this, k = 1 - Math.exp(-dt * (this.enSuelo ? 9 : 1.5));
     vel[0] += (dx * rapidez - vel[0]) * k;
     vel[2] += (dz * rapidez - vel[2]) * k;

@@ -9,6 +9,7 @@ import { Baluarte, TIRA } from './baluarte';
 import { Centella, RAYO } from './centella';
 import { CAE, Coloso } from './coloso';
 import { DibujoHilo } from './dibujo';
+import { DibujoRed } from './dibujo-red';
 import { Efectos } from './efectos';
 import { Hilandera, LANZA } from './hilandera';
 import { Iman, JUNTA } from './iman';
@@ -31,7 +32,7 @@ export default {
   id: 'poderes',
   requiere: ['base'],
   instalar(r) {
-    let g = nuevo(), cargado = false, panel: Panel | null = null, dibujo: DibujoHilo | null = null, efectos: Efectos | null = null, objetos: Objetos | null = null, juego: Juego | null = null;
+    let g = nuevo(), cargado = false, panel: Panel | null = null, dibujo: DibujoHilo | null = null, red: DibujoRed | null = null, efectos: Efectos | null = null, objetos: Objetos | null = null, juego: Juego | null = null;
     let apretada = false, saltaba = false, callado = 0, oyendo: Juego | null = null;
     const avisar = (texto: string): void => { if (callado <= 0) { callado = CALLA; juego?.avisar(texto, 4000); } };
     const tecla = (j: Juego): string => j.entrada.mapa.nombre('poder');
@@ -58,7 +59,7 @@ export default {
       get nivel() { return nivel(g); },
       get probando() { return probando(g); },
     };
-    const poderes: Record<Rol, Poder> = { hilo: new Hilandera(ayuda, () => dibujo), coloso: new Coloso(ayuda, () => efectos), centella: new Centella(ayuda, () => efectos), armazon: new Armazon(ayuda, () => efectos, () => objetos), baluarte: new Baluarte(ayuda, () => efectos, () => objetos), iman: new Iman(ayuda, () => efectos, () => objetos) };
+    const poderes: Record<Rol, Poder> = { hilo: new Hilandera(ayuda, () => dibujo, () => red), coloso: new Coloso(ayuda, () => efectos), centella: new Centella(ayuda, () => efectos), armazon: new Armazon(ayuda, () => efectos, () => objetos), baluarte: new Baluarte(ayuda, () => efectos, () => objetos), iman: new Iman(ayuda, () => efectos, () => objetos) };
 
     /* ---- Los trajes ---- */
     const cortar = (j: Juego): void => { for (const rol of ROLES) poderes[rol].cortar(j); };
@@ -115,7 +116,7 @@ export default {
     pueblosVecinos.charla = (j, v) => [...(otras?.(j, v) ?? []), ...(j.datos.cosido ? [] : de(j, (rol) => ORIGENES[rol].bioma === v.t.bioma, v.t.nombre))];
 
     r.ficha(
-      { id: 'poderes', capitulo: 'Viajes', nombre: 'El ovillo inquieto', objeto: 'base:nubita', detalle: 'Un hilo que elige a quien lo lleva. Con él te balanceás de árbol en árbol y de techo en techo. Gasta energía, que vuelve al pisar, y cuanto más viajás colgando, más energía tenés.', pista: 'Dicen que se mueve solo. En el Mundo Cosido lo cuida quien manda en La Costura; en las islas, la gente del bosque.' },
+      { id: 'poderes', capitulo: 'Viajes', nombre: 'El ovillo inquieto', objeto: 'base:nubita', detalle: 'Un hilo que elige a quien lo lleva. Con él te balanceás de árbol en árbol y de techo en techo, y atás a lo que te ataque. Gasta energía, que vuelve al pisar, y cuanto más viajás colgando, más energía tenés.', pista: 'Dicen que se mueve solo. En el Mundo Cosido lo cuida quien manda en La Costura; en las islas, la gente del bosque.' },
       { id: 'poderes-coloso', capitulo: 'Viajes', nombre: 'La piedra que late', objeto: 'base:pizarra', detalle: 'Quien la lleva pega más fuerte, aguanta más, salta como tres casas y hace temblar el piso al caer. No rompe nada de lo construido.', pista: 'Late desde antes que nadie. En el Mundo Cosido la cuida quien manda en la Selva Honda; en las islas, la gente de los volcanes.' },
       { id: 'poderes-centella', capitulo: 'Viajes', nombre: 'La vara que zumba', objeto: 'base:esquirla', detalle: 'Un pararrayos que no soltó ninguno. Un toque tira un rayo que salta de un enemigo a otro; con la tecla apretada, se vuela.', pista: 'Le cayeron cien rayos. En el Mundo Cosido la guarda quien manda en Escarcha; en las islas, la gente de la nieve.' },
       { id: 'poderes-armazon', capitulo: 'Viajes', nombre: 'La armadura que pasea', objeto: 'base:lampara', detalle: 'Sube con propulsores, tira un haz que atraviesa a varios y tiene placas que paran los primeros golpes. Se arreglan solas si nadie te pega por un rato.', pista: 'Se prende sola de noche. En el Mundo Cosido la cuida quien manda en Voltaje; en las islas, la gente de los cristales.' },
@@ -143,10 +144,11 @@ export default {
         if (typeof document === 'undefined') return;
         panel ??= new Panel();
         dibujo ??= new DibujoHilo();
+        red ??= new DibujoRed();
         efectos ??= new Efectos();
         objetos ??= new Objetos();
         dibujo.ocultar(); efectos.vaciar(); objetos.vaciar();
-        j.render.objetos.add(dibujo.objeto, efectos.objeto, objetos.objeto);
+        j.render.objetos.add(dibujo.objeto, red.objeto, efectos.objeto, objetos.objeto);
       },
       actualizar(j, dt) {
         const yo = j.jugador, ropa = ropaDe(j), pide = j.entrada.poder, salta = j.entrada.salta, libre = !yo.montura && !yo.volando && !yo.nadando;
