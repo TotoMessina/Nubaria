@@ -6,6 +6,7 @@ import { pieza, torno, unir, vuelta } from '../../render/piezas';
 import { barba, rollo } from '../ciudades/escarcha/ropa';
 import { boton, bufanda, CABEZA, falda, frente, mechado, oscurecer, pantalon, pecho, pelo, Persona, prenda, type Ropa } from '../habitantes/persona';
 import type { Personaje } from '../habitantes/personajes';
+import type { Traje } from './viva';
 import { OJOS, PELOS, PIELES, type Aspecto, type Atuendo } from './prendas';
 
 type G = THREE.BufferGeometry;
@@ -131,15 +132,15 @@ function abajo(id: string, c: Color, tez: Color, pie: { color: Color; alta: numb
 const calzado = (id: string, c: Color): { color: Color; alta: number } => (id === 'zapatillas' ? { color: c, alta: 0.075 } : id === 'zapatos' ? { color: c, alta: 0.06 } : id === 'altas' ? { color: c, alta: 0.42 } : { color: c, alta: 0.2 });
 
 /** Quien juega, de pie y con lo que lleva puesto. */
-export function vestir(t: Atuendo, a: Aspecto): Persona {
-  const p: Omit<Personaje, 'pinta'> = { id: 'yo', nombre: '', bioma: '', ropa: t.torso.color, piel: PIELES[a.piel]!, pelo: PELOS[a.pelo]!, ojos: OJOS[a.ojos]!.color, cejas: { finas: 0.6, normales: 1, gruesas: 1.55 }[a.cejas], ...(a.marca === 'ninguna' ? {} : { marca: a.marca }), llama: '#ffd9a0', voz: 300, techo: '', misiones: [], despedida: [] };
-  const yo = new Persona({ ...p, pinta: (): Ropa => {
+export function vestir(t: Atuendo, a: Aspecto, traje?: Pick<Traje, 'armar' | 'tela' | 'ancho'>): Persona {
+  const p: Omit<Personaje, 'pinta'> = { id: 'yo', nombre: '', bioma: '', ropa: t.torso.color, piel: traje?.tela().piel ?? PIELES[a.piel]!, pelo: PELOS[a.pelo]!, ojos: OJOS[a.ojos]!.color, cejas: { finas: 0.6, normales: 1, gruesas: 1.55 }[a.cejas], ...(a.marca === 'ninguna' ? {} : { marca: a.marca }), llama: '#ffd9a0', voz: 300, techo: '', misiones: [], despedida: [] };
+  const yo = new Persona({ ...p, pinta: traje?.armar ?? ((): Ropa => {
     const s = arriba(corta(t.torso.id), t.torso.color), pie = calzado(corta(t.pies.id), t.pies.color), gorro = corta(t.cabeza.id), d = corta(t.detalle.id), tapa = !['sin-gorro', 'corona'].includes(gorro);
     const ropa = [...s.ropa, ...(d === 'bufanda' ? bufanda(t.detalle.color) : d === 'corbata' ? corbata(t.detalle.color, s.afuera) : [])], piernas = [...(s.piernas ?? []), ...abajo(corta(t.piernas.id), t.piernas.color, p.piel, pie)];
     if (corta(t.pies.id) === 'zapatillas') ropa.push(...par(pieza(new THREE.BoxGeometry(0.094, 0.02, 0.22), SUELA, [0.094, 0.011, 0.035])));
     return { cabeza: [...cabellera(a, tapa), ...sombrero(gorro, t.cabeza.color), ...(d.startsWith('anteojos') ? lentes(t.detalle.color, d === 'anteojos-sol') : [])], ropa, piernas, manga: s.manga, puno: s.puno, ...(s.corta ? { corta: p.piel } : {}) };
-  } });
-  yo.ensanchar({ fina: 0.92, media: 1, ancha: 1.12 }[a.cuerpo]);
+  }) });
+  yo.ensanchar({ fina: 0.92, media: 1, ancha: 1.12 }[a.cuerpo] * (traje?.ancho ?? 1));
   return yo;
 }
 /** Lo que se ve en los brazos al jugar. */

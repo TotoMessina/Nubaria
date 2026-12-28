@@ -4,7 +4,7 @@ import { personajeDe } from '../personaje/rasgos';
 import { senoresDe } from '../senores/reglas';
 
 /** Por qué se conoce a alguien: decide qué le dicen por la calle. */
-export type Por = 'reparto' | 'viaje' | 'caza' | 'propiedad' | 'jefe' | 'faro' | 'casa' | 'musica' | 'aventura' | 'vehiculo' | 'gente' | 'magia' | 'torneo' | 'asedio' | 'banquete' | 'caravana';
+export type Por = 'reparto' | 'viaje' | 'caza' | 'propiedad' | 'jefe' | 'faro' | 'casa' | 'musica' | 'aventura' | 'vehiculo' | 'gente' | 'magia' | 'torneo' | 'asedio' | 'banquete' | 'caravana' | 'heroe';
 export const NIVELES = [
   { desde: 0, nombre: 'Cara nueva', trae: '' },
   { desde: 30, nombre: 'Cara conocida', trae: 'Te saludan por la calle' },
@@ -61,6 +61,7 @@ const POR: Readonly<Record<Por, readonly string[]>> = {
   caravana: ['¿Viajaste en una caravana? ¿Y no te mareaste?', 'Mi pedido llegó entero gracias a vos. Era un florero.'],
   banquete: ['Me contaron lo del banquete. ¿Quedó algo? Pregunto por un amigo.', 'Dicen que en tu mesa se come bien y se discute mejor.'],
   asedio: ['¿Es cierto que les tiraste la escalera con ellos arriba?', 'Mi primo estaba en la hueste. Dice que pegás fuerte, y que igual volvería.'],
+  heroe: ['¡Y pensar que con el traje no te reconocí!', '¿Hoy no hay traje? ¿Está en el lavadero?'],
   gente: ['¡Siempre con un saludo! Así da gusto.', 'Todos te quieren por acá.'],
 };
 const LEYENDA = ['¡No lo puedo creer! ¡Sos vos!', 'Hoy se lo cuento a todo el mundo: ¡te vi en persona!', '¡Miren quién vino! ¡Miren!'];

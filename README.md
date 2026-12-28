@@ -778,6 +778,38 @@ Dentro de `decorar`, `lugar(ctx, isla, 4, 0.75)` busca un punto libre del suelo,
 - `mago.ts` y `circulo.ts`: el jefe mago, sin dibujo, y lo que pasa en el Círculo de Piedras (la maravilla `piedras` de los confines). Se lo llama con Luz, de noche, con los cinco faros y `PIDE` hechizos de ciudades. Sólo lo lastiman los golpes con `magia: true`; el resto rebota. Haberle ganado viaja con quien juega.
 - La Sexta Llama se prende en el Círculo, después de ganarle al mago y con las llaves de Serena encima, que no se gastan. Da el hechizo `llama` y `SEXTA` de fulgor una vez en la vida; la llama queda en ese archipiélago (sistema `magia-circulo`) y recarga como un faro.
 
+## Poderes
+
+`src/paquetes/poderes/`. Un rol activo por vez, con su traje: Hilandera, Coloso, Centella, Armazón, Baluarte e Imán. Cada uno se gana con una prueba corta que da quien manda en un dominio o, en las islas, la gente de un pueblo (`origen.ts`).
+
+- `reglas.ts`: fichas de los roles, energía, niveles, prueba, máximo y lo que se guarda. Viaja con quien juega. Lee también lo guardado cuando había un solo rol.
+- `rol.ts`: lo que cumple cada rol (`Poder`) y lo que puede pedir (`Ayuda`). Para sumar uno: su ficha, su origen, su traje y su clase.
+- `hilandera.ts` y `hilo.ts`: el balanceo. `coloso.ts`: salto cargado, golpe contra el piso y furia. `centella.ts`: rayo en cadena, vuelo y tormenta. `armazon.ts`: haz, propulsores, placas y cohetes. `baluarte.ts`: escudo que rebota y vuelve, guardia de frente y embestida. `iman.ts`: esquirlas, tirón y remolino.
+- `Juego.guardia` deja que el rol pare parte de un golpe (`Poder.guardia`), después de la armadura y del escudo de luz.
+- `Jugador.suelto` dice si va colgado (`'hilo'`), vuela (`'vuelo'`) o viene de soltarse (`'aire'`), y `Jugador.poder` multiplica lo que pega, el daño que recibe y el de caer.
+- `trajes.ts`: tapan la ropa por `ropaDe(j).traje`, sin tocar las prendas. `efectos.ts`, `dibujo.ts` y `objetos.ts`: aros, rayos, hilo, y lo que se tira o da vueltas.
+- La acción `poder` (V) se toca o se mantiene; con agacharse, usa el máximo. En modo creativo se elige el rol en el menú y no gasta.
+- Sólo alcanzan a lo `hostil`, y no rompen bloques.
+
+## Vida de héroe
+
+`src/paquetes/heroe/`. Lo que pasa por andar con un traje de `poderes`.
+
+- `reglas.ts`: renombre (aparte de la fama), sospecha, a quiénes se les contó y lo que se guarda. Viaja con quien juega. `heroeDe(j).oculto` dice si va de traje y no se sabe quién es.
+- `auxilios.ts`: los cuatro pedidos (`Auxilio`) y `armar`, que elige uno que el rol pueda resolver (`SUBE`: hasta qué techo llega cada uno). Para sumar otro: su clase, sus frases y su lugar en `armar`.
+- `lugares.ts`: calles al aire libre y techos de una ciudad. Es caro, y se guarda por visita.
+- El ladrón y los fuegos son `hostil` para que los poderes los alcancen; no se lastima a nadie.
+- En secreto rinde más renombre; si se sabe, cada auxilio suma además fama, propina y puntos con la Corona.
+
+## Villanos
+
+`src/paquetes/villanos/`. Un rival por rol y una fuga en la que vuelven todos.
+
+- `reglas.ts`: quiénes son (`RIVALES`, `NADIE`), cuándo retan, premios, tandas de la fuga (`PAREJAS`) y lo que se guarda.
+- `pelea.ts`: `Villano` (mide, avisa, ataca y cada tanto se queda sin aire), `Aliado` (uno de los otros trajes) y `Pelea`, que los junta y reparte turnos: con equipo, sólo uno va por quien juega. Para sumar un ataque: su nombre en `Ataque`, su aviso en `AVISO` y lo que hace en `lanzar` o `seguir`.
+- `peligros.ts`: lo que hay que esquivar (tiros, ondas y charcos). Todo se ve venir.
+- `cuerpo.ts` y `trajes.ts`: cómo caminan y cómo se visten. No rompen bloques ni sacan nada al ganar.
+
 ## Museo
 
 - `paquetes/museo`: las colecciones están en `colecciones.ts`. Hay un solo museo, que viaja, y todas las vitrinas lo muestran. Cada premio se da una vez, aunque después se saquen las piezas.

@@ -16,6 +16,7 @@ export class Entrada {
   /** Mover el mouse hacia arriba mira hacia abajo. */
   readonly invertir = new Ajuste('nubaria-invertir', 0, 0, 1);
   /** Con un toque se activa y con otro se apaga, en vez de mantener la tecla. */
+  private toquePoder = false;
   readonly toqueAgacha = new Ajuste('nubaria-toque-agacharse', 0, 0, 1);
   readonly toqueCorre = new Ajuste('nubaria-toque-correr', 0, 0, 1);
   readonly mapa = new Teclas();
@@ -104,6 +105,7 @@ export class Entrada {
     const n = /^Digit([1-9])$/.exec(e.code);
     if (n) j.inventario.elegir(Number(n[1]) - 1);
     if (accion === 'magia') { e.preventDefault(); if (!e.repeat) j.hechizar?.(); return; }
+    if (accion === 'poder' && !e.repeat) this.toquePoder = true;
     if (accion === 'tirar') { if (!e.repeat) this.tirar(j.inventario.elegido); return; }
     if (/^(Space|Arrow|Alt)/.test(e.code)) e.preventDefault();
     if (accion === 'avanzar' && !e.repeat) {
@@ -128,7 +130,7 @@ export class Entrada {
   }
   /** Apaga lo que se activó con un toque. */
   desfijar(): void { this.fijoAgacha = this.fijoCorre = false; }
-  private soltar(): void { clearTimeout(this.relojTirar); this.teclas.clear(); this.botones.clear(); this.carrera = false; }
+  private soltar(): void { this.toquePoder = false; clearTimeout(this.relojTirar); this.teclas.clear(); this.botones.clear(); this.carrera = false; }
   private capturar(): void {
     // Sin captura se puede jugar igual: el mouse gira mientras esté sobre la ventana.
     try { (this.lienzo.requestPointerLock() as Promise<void> | undefined)?.catch(() => {}); } catch { /* no disponible */ }
@@ -145,6 +147,8 @@ export class Entrada {
   get agacha() { return this.toqueAgacha.activo ? this.fijoAgacha : this.hace('agacharse'); }
   private get ctrl() { return this.teclas.has('ControlLeft'); }
   private get ctrlCorre() { return !this.toqueCorre.activo && this.ctrl && this.mapa.accion('ControlLeft') === 'correr'; }
+  /** La tecla del poder, mientras se la mantiene. Un toque más corto que un cuadro cuenta en la próxima lectura. */
+  get poder() { const toco = this.toquePoder; this.toquePoder = false; return toco || this.hace('poder'); }
   get corre() { return this.carrera || (this.toqueCorre.activo ? this.fijoCorre : this.hace('correr')); }
   get pica() { return this.botones.has(0); }
   get coloca() { return this.botones.has(2); }

@@ -57,7 +57,7 @@ export class Cuerpo {
     }
     this.vertical = Math.abs(Math.sin(fase)) * SUBE * this.fuerza + this.hundido;
 
-    const giro = j.planeando ? limitar(-doblando * 0.07 - deCostado * 0.012, INCLINA_PLANEO) : -limitar(deCostado / 4, 1) * INCLINA;
+    const giro = j.planeando || j.suelto === 'hilo' || j.suelto === 'vuelo' ? limitar(-doblando * 0.07 - deCostado * 0.012, INCLINA_PLANEO) : -limitar(deCostado / 4, 1) * INCLINA;
     this.giro += (giro - this.giro) * suave(j.planeando ? 3 : 8);
     this.apertura += (limitar(Math.max(0, vel - 5) / 2.2, 1) * APERTURA - this.apertura) * suave(5);
   }

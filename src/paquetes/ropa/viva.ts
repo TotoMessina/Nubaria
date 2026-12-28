@@ -1,4 +1,10 @@
 import type { Juego } from '../../motor/juego';
+import type { Color } from '../../motor/tipos';
+import type { Tela } from '../../render/brazo';
+import type { Ropa } from '../habitantes/persona';
+
+/** Un traje que tapa la ropa, de otro paquete. No es una prenda: ni se compra ni suma estilo. */
+export interface Traje { /** De quién es: «Hilandera». */ readonly nombre: string; readonly puesto: boolean; /** Cuánto más ancho se ve. */ readonly ancho?: number; armar(): Ropa; tela(): Tela & { piel: Color }; cambiar(): void }
 
 /** Lo que comparte la ropa con otros paquetes, en `juego.datos.ropa`. */
 export interface RopaViva {
@@ -8,6 +14,12 @@ export interface RopaViva {
   lindo(): string | null;
   /** Los ids de lo puesto, para saber cuánto abriga. */
   puestas(): string[];
+  /** El traje del rol que está usando quien juega, si se ganó uno. */
+  traje: Traje | null;
+  /** Los que se puede poner ahora: en casa, cualquiera de los que ganó. */
+  trajes: ((casa: boolean) => Traje[]) | null;
+  /** Vuelve a pintar los brazos con lo que se ve puesto. */
+  abrigar(): void;
   /** El probador en la tienda, o el ropero en casa. */
   abrir(tienda: boolean): void;
   /** La presentación, al empezar un mundo. */

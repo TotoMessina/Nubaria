@@ -48,7 +48,7 @@ h1{font-size:clamp(38px,6vw,56px);line-height:1;color:var(--ambar);text-shadow:0
 .acc button,#mandos button{padding:10px 14px;font-size:16px;border:2px solid var(--oscura);border-radius:9px;background:var(--boton);color:var(--tinta);box-shadow:var(--alza)}
 .acc button:hover,#mandos button:hover{background:var(--boton-h)}
 #mandos{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}#mandos[hidden]{display:none}
-#mandos div{display:flex;align-items:center;gap:6px}
+#mandos div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #mandos b{margin-right:2px;font-size:14px}
 #mandos button{padding:7px 12px;font-size:14px}
 #mandos button[aria-pressed=true]{background:var(--musgo)}

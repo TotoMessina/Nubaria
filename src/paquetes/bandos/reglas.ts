@@ -54,6 +54,7 @@ export const HECHOS = {
   jefe: { da: { corona: 6, magos: 3 }, dice: 'bajaste a buscar a un jefe, y volviste' },
   dragon: { da: { corona: 12, magos: 4 }, dice: 'espantaste al dragón' },
   caza: { da: { corona: 3 }, dice: 'cobraste una recompensa' },
+  auxilio: { da: { corona: 3 }, dice: 'ayudaste a alguien en un apuro' },
   barrer: { da: { corona: 3 }, dice: 'barriste la plaza sin que te lo repitieran' },
   multa: { da: { corona: 1 }, dice: 'pagaste la multa sin chistar' },
   lio: { da: { corona: -5, bandada: 1 }, dice: 'hubo que llamar a la guardia por vos' },

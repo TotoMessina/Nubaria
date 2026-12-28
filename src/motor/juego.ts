@@ -36,6 +36,8 @@ const PIERDE = 50;
 const A_MANO = 0.45, PICOS = ['', 'madera', 'piedra', 'hierro', 'diamante u obsidiana'];
 /** Qué tan de frente tiene que venir un golpe para que lo pare el escudo: 1 es justo adelante. */
 const DE_FRENTE = 0.25;
+/** Lo que lastima una caída a quien viene de soltarse de un hilo. */
+const CAE_RODANDO = 0.3;
 const ALCANCE = 5.5, DURACION_DIA = 480, FONDO = -14;
 
 /** Se entera de cómo va el mundo que se está haciendo. */
@@ -120,6 +122,8 @@ export class Juego {
   hechizar: (() => void) | null = null;
   /** Algo que recibe un golpe antes que quien juega, después de la armadura. Devuelve el daño que pasa. */
   amparo: ((dano: number) => number) | null = null;
+  /** Lo que para el poder de quien juega. `empuje` dice de dónde vino. */
+  guardia: ((dano: number, empuje?: Vec3) => number) | null = null;
   /** Segundos que faltan para poder resistir otro golpe final. */
   sinAire = 0;
   /** Con quienes se puede hablar. Se vacía al cambiar de mundo. */
@@ -146,7 +150,7 @@ export class Juego {
     this.jugador.alPisar = (bloque, caida) => {
       pisar(bloque?.pisada ?? 'blanda', caida ? 0.8 + caida / 12 : 0.6);
       if (caida) this.render.cuerpo.golpear(caida);
-      const dano = Math.round(danoPorCaida(caida, bloque?.amortigua) * this.dotes.caida * this.jugador.efectos.caida);
+      const dano = Math.round(danoPorCaida(caida, bloque?.amortigua) * (this.jugador.suelto ? CAE_RODANDO : 1) * this.dotes.caida * this.jugador.efectos.caida * this.jugador.poder.caida);
       if (dano) this.herir(dano, 'Caíste de muy alto.', { siempre: true });
       if (caida > 11 && bloque) {
         const [x, y, z] = this.jugador.pos;
@@ -405,7 +409,7 @@ export class Juego {
     const j = this.jugador;
     if (this.estado !== 'juego' || this.creativo) return false;
     if (!siempre) {
-      dano = Math.ceil(dano * j.aguante * j.efectos.aguante);
+      dano = Math.ceil(dano * j.aguante * j.efectos.aguante * j.poder.aguante);
       if (dano <= 0 || this.salud.aSalvo) return false;
       if (sale(this.dotes.esquiva)) {
         this.salud.proteger();
@@ -417,6 +421,7 @@ export class Juego {
       if (this.frena(empuje)) { dano = 0; this.desgastar(inv.escudo, entero); }
       else if (inv.defensa) { dano = inv.amortiguar(dano); inv.puesto.forEach((n) => { if (n && n !== inv.escudo) this.desgastar(n); }); }
       if (dano && this.amparo) dano = this.amparo(dano);
+      if (dano && this.guardia) dano = this.guardia(dano, empuje);
       if (!dano) {
         // No lastimó, pero se siente.
         this.salud.proteger();
@@ -644,7 +649,8 @@ export class Juego {
     sonar({ tono: 520, hasta: 160, dura: 0.1, onda: 'triangle', volumen: 0.13 });
     const golpe: Golpe = { dano: 1, empuje: 1, congela: 0, ...h?.golpe }, centro = this.enMira.centro();
     if (h?.galope && this.jugador.montura && Math.hypot(this.jugador.vel[0], this.jugador.vel[2]) > AL_GALOPE) golpe.dano += h.galope;
-    if (this.jugador.efectos.golpe !== 1) golpe.dano = Math.ceil(golpe.dano * this.jugador.efectos.golpe);
+    const fuerza = this.jugador.efectos.golpe * this.jugador.poder.golpe;
+    if (fuerza !== 1) golpe.dano = Math.ceil(golpe.dano * fuerza);
     if (sale(this.dotes.certero)) {
       golpe.dano *= 2;
       this.render.particulas.estallar([centro[0] - 0.5, centro[1] - 0.5, centro[2] - 0.5], { arriba: '#ffe08a', lado: '#ff9d5c' }, 14);

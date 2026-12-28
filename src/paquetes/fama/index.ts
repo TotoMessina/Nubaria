@@ -4,6 +4,7 @@ import type { Interactuable, Paquete } from '../../motor/tipos';
 import type { PropiedadesVivas } from '../propiedades/catalogo';
 import { llamar } from '../personaje/rasgos';
 import { ropaDe } from '../ropa/viva';
+import { heroeDe } from '../heroe/reglas';
 import { tratoDe, type TratoVivo } from '../trato/index';
 import { CAE_BIEN, extraCon, NIVELES, nivelDe, nuevo, precioCon, resumen, saludo, SALUDAN, sumar, type FamaViva, type Guardado, type Por } from './reglas';
 
@@ -42,7 +43,8 @@ export default {
     /** Quien pasa cerca, si te conoce, te dice algo. Cada persona, una vez por día. */
     const pasear = (j: Juego): void => {
       const n = nivel(), [x, y, z] = j.jugador.pos;
-      if (!n || espera > 0 || j.jugador.montura) return;
+      // De traje y sin que se sepa quién es, nadie saluda a la persona de siempre.
+      if (!n || espera > 0 || j.jugador.montura || heroeDe(j)?.oculto) return;
       for (const q of j.interactuables) {
         const p = q.persona;
         if (!p || p.ocupado || !q.nombre) continue;

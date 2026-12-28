@@ -87,9 +87,10 @@ export default {
         } }]),
       ], [trato]);
     };
+    const otras = pueblosVecinos.charla;
     pueblosVecinos.charla = (j, v) => {
       const k = claveDe(v.t), listas = g.curso.filter((m) => (m.clase === 'paquete' ? m.a === k : m.vuelta && m.de === k));
-      return [...listas.map((m) => ({ texto: TEXTOS[m.clase].opcion(quien(m)), accion: () => cobrar(j, v, m) })), { texto: '¿Hay alguna misión?', accion: () => ofrecer(j, v) }];
+      return [...listas.map((m) => ({ texto: TEXTOS[m.clase].opcion(quien(m)), accion: () => cobrar(j, v, m) })), { texto: '¿Hay alguna misión?', accion: () => ofrecer(j, v) }, ...(otras?.(j, v) ?? [])];
     };
 
     /* ---- Lo que se busca ---- */

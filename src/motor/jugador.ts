@@ -32,7 +32,7 @@ const DE_COSTADO = 0.85, HACIA_ATRAS = 0.65;
 /** Qué tan rápido una corriente de aire frena la caída (por segundo). */
 const SUSTENTO = 3.5;
 /** Qué tan rápido se llega a la velocidad buscada (por segundo). */
-const ARRANQUE = 8, FRENADO = 11, EN_AIRE = 2.5, INERCIA_AIRE = 0.8;
+const ARRANQUE = 8, FRENADO = 11, EN_AIRE = 2.5, INERCIA_AIRE = 0.8, CON_ENVION = 0.4;
 /** Margen para saltar recién salido del borde, y para apretar salto un poco antes de tocar el piso. */
 const GRACIA = 0.1, ANTICIPO = 0.12;
 /** Volar, en modo creativo: velocidad, corriendo, al subir o bajar, y segundos entre los dos toques de salto. */
@@ -85,6 +85,10 @@ export class Jugador {
   readonly efectos = new Efectos();
   planeo = 1;
   aguante = 1;
+  /** Va colgado de un hilo o volando por su cuenta, o viene de soltarse y conserva el envión hasta tocar el piso: así cae sin lastimarse casi. */
+  suelto: '' | 'hilo' | 'vuelo' | 'aire' = '';
+  /** Lo que da un traje con poderes mientras se lo lleva. Multiplican lo que pega, el daño que recibe y el de caer. */
+  readonly poder = { golpe: 1, aguante: 1, caida: 1 };
   /** Metros por segundo que empuja el aire: entero al planear, un poco al saltar, nada en el piso. */
   viento: Vec3 = [0, 0, 0];
   /** Metros por segundo que levanta el aire a quien planea; 0 si no hay corriente. */
@@ -116,6 +120,7 @@ export class Jugador {
   }
   reaparecer(m: Mundo): void {
     this.montura = null;
+    this.suelto = '';
     this.pos = [...this.nacer];
     this.liberar(m);
     this.vel = [0, 0, 0];
@@ -134,6 +139,7 @@ export class Jugador {
     this.mojado = inmerso(m, this.pos);
     if (this.montura) {
       this.volando = false;
+      this.suelto = '';
       this.planeando = this.agachado = this.subiendo = this.enSuelo = false;
       this.bajada = 0;
       // Al bajarse con la tecla apretada no salta.
@@ -194,9 +200,11 @@ export class Jugador {
       if (this.dobleSalto > 0) { this.volando = !this.volando; this.dobleSalto = 0; this.vel[1] = 0; } else this.dobleSalto = DOBLE_SALTO;
     }
     if (this.volando) { this.apretaba = i.salta; return this.volar(m, i, dt); }
+    if (this.enSuelo && this.suelto === 'aire') this.suelto = '';
     const { vel } = this, l = Math.hypot(i.lateral, i.avance) || 1, camina = !!(i.lateral || i.avance);
     const moja = (this.mojado = inmerso(m, this.pos)), nada = !!moja && moja.hondo > NADA;
-    this.planeando = !this.enSuelo && !moja && i.salta && (vel[1] < 0 || this.ascenso > 0);
+    if (nada) this.suelto = '';
+    this.planeando = !this.enSuelo && !moja && this.suelto !== 'hilo' && this.suelto !== 'vuelo' && i.salta && (vel[1] < 0 || this.ascenso > 0);
     this.agachado = !!i.agacha && !this.planeando && !nada;
     this.bajada += ((this.agachado ? BAJA_VISTA : 0) - this.bajada) * (1 - Math.exp(-dt * RAPIDEZ_AGACHE));
     const corre = i.corre && i.avance > 0 && !this.agachado;
@@ -205,7 +213,7 @@ export class Jugador {
     const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * this.temple * this.animo * this.dotes.paso * (this.pesadez ? 0.45 : 1) * (!moja ? 1 : nada ? moja.def.suelto * this.dotes.nado * this.efectos.nado * this.buceo.aletas : (1 + moja.def.suelto) / 2);
     const mx = (i.lateral / l) * DE_COSTADO * v, mz = (i.avance / l) * (i.avance < 0 ? HACIA_ATRAS : 1) * v;
     const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
-    const ritmo = nada ? 4 : this.enSuelo ? (camina ? ARRANQUE : FRENADO) * (this.piso(m, r)?.agarre ?? 1) : camina ? EN_AIRE : INERCIA_AIRE;
+    const ritmo = nada ? 4 : this.suelto === 'vuelo' ? 0 : this.enSuelo ? (camina ? ARRANQUE : FRENADO) * (this.piso(m, r)?.agarre ?? 1) : this.suelto === 'hilo' ? 0 : this.suelto && !this.planeando ? (camina ? CON_ENVION : 0.05) : camina ? EN_AIRE : INERCIA_AIRE;
     const k = 1 - Math.exp(-dt * ritmo);
     const sopla = this.enSuelo ? 0 : this.planeando ? 1 : 0.35;
     vel[0] += (mx * cs + mz * sn + this.viento[0] * sopla - vel[0]) * k;
@@ -237,7 +245,7 @@ export class Jugador {
       const guia = (this.sumergido || (i.avance > 0 && this.pitch < -0.7)) && !i.agacha && !i.salta ? (i.avance > 0 && Math.abs(this.pitch) > 0.15 ? Math.sin(this.pitch) * v : this.buceo.lastre && moja.hondo > OJOS + 0.6 ? 0 : null) : null;
       vel[1] += ((guia ?? quiere * (i.agacha || i.salta ? this.buceo.aletas : 1)) * Math.min(1, moja.def.suelto * 1.6) - vel[1]) * (1 - Math.exp(-dt * 6));
     } else if (this.planeando && this.ascenso > 0) vel[1] += (this.ascenso - vel[1]) * (1 - Math.exp(-dt * SUSTENTO));
-    else vel[1] = Math.max(vel[1] - GRAVEDAD * peso * dt, this.planeando ? -this.caidaPlaneo * this.planeo * this.dotes.planeo : -38);
+    else if (this.suelto !== 'vuelo') vel[1] = Math.max(vel[1] - GRAVEDAD * peso * dt, this.planeando ? -this.caidaPlaneo * this.planeo * this.dotes.planeo : -38);
 
     const antes: Vec3 = [...this.pos], apoyado = this.enSuelo;
     let orilla = false;
@@ -280,7 +288,7 @@ export class Jugador {
     vel[1] = 0;
     this.enSuelo = true;
     if (apoyado || caida < 1.5 || (moja && moja.hondo > 0.5)) return;
-    if (caida > GOLPE) {
+    if (caida > GOLPE && !this.suelto) {
       this.pesadez = Math.min(0.6, (caida - GOLPE) * 0.04 + 0.12);
       vel[0] *= 0.6; vel[2] *= 0.6;
     }

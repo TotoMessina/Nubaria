@@ -171,6 +171,25 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Aprovechar a los amigos.** La Corona baja los precios de ropa y muebles, paga más en el tablero y te perdona faltas chicas. Los Candiles abaratan los hechizos. La Bandada baja los precios de los vehículos y te ayuda a perder a la guardia. Los tres venden cosas.
 - **Arreglarte con un bando.** Si te llevás muy mal, te persiguen: la guardia, un ratero o alguien con un hechizo de hipo. Al ratero lo podés alcanzar y devuelve todo. Se arregla con favores o pagando por hacer las paces, y el enojo se pasa solo, de a poco.
 
+## Los poderes
+
+- **Conseguir un poder.** Hay seis, y cada uno se gana con una prueba corta. Preguntale a quien manda en cada dominio. Hilandera: por el ovillo, en La Costura. Coloso: por la piedra que late, en la Selva Honda. Centella: por la vara que zumba, en Escarcha. Armazón: por la armadura, en Voltaje. Baluarte: por el escudo, en La Corona. Imán: por la herradura, en el Cañón Rojo. En las islas los tiene la gente del bosque, de los volcanes, de la nieve, de los cristales, de los cerezos y de los hongos.
+- **Hilandera: balancearte.** Mantené V cerca de árboles o edificios altos y el hilo se agarra solo; la marca muestra de dónde. Seguí caminando para tomar envión y soltá la tecla al subir. Espacio te suelta más alto. Contra una pared, trepás; apuntando a algo bajo y lejano, te tira hacia ahí.
+- **Coloso: saltar y golpear el piso.** En el piso, mantené V y soltala: cuanto más esperás, más alto salís. En el aire, V te tira contra el piso y el golpe lastima y aleja a lo que te ataque. Con el traje pegás más fuerte y aguantás más.
+- **Centella: rayos y vuelo.** Un toque de V tira un rayo a lo que apuntes, si te ataca, y salta a los que estén cerca. Con V apretada volás hacia donde mirás, mientras dure la energía.
+- **Armazón: haz y propulsores.** Un toque de V tira un haz que atraviesa a todo lo que te ataque en línea. Con V apretada subís; caminando elegís para dónde, y con Shift te quedás a esa altura. Los puntos del panel son placas: paran golpes y vuelven si no te pegan por un rato.
+- **Baluarte: el escudo.** Un toque de V tira el escudo, que rebota entre los que te atacan y vuelve. Con V apretada para lo que venga de adelante, y si además corrés, embestís.
+- **Imán: esquirlas.** Mantené V para juntar esquirlas: giran alrededor y cada una para un golpe chico. Un toque las lanza. Sin esquirlas, un toque atrae lo que esté tirado y a quien te ataque.
+- **Usar el poder máximo.** Se junta usando tus poderes contra lo que ataca. Cuando el panel brilla, Shift y V. Coloso: furia, sin gastar energía. Centella: una tormenta de rayos. Armazón: una andanada de cohetes. Baluarte: un rato en que ningún golpe te lastima. Imán: un remolino de hierro. La Hilandera todavía no tiene.
+- **Patrullar y ayudar.** Con un traje puesto, en las ciudades te piden auxilio: monstruos sueltos, ladrones, incendios o alguien atrapado en un techo. Una columna de luz marca dónde, y la tarjeta, cuánto falta. A quien está en un techo, cargalo y bajá a la calle. También podés preguntarle a cualquiera si está todo tranquilo. Si no llegás, no perdés nada.
+- **Cuidar tu secreto.** Lo que hacés con el traje le da renombre a tu otro nombre, no a tu fama. Si alguien te ve cambiarte, sospecha de vos: hacelo donde no te vean. La sospecha baja con los días. A quien te quiera mucho (cuatro corazones) le podés contar tu secreto, y te cubre.
+- **Sacarte la máscara.** Con algo de renombre, hablá con cualquiera de la ciudad con el traje puesto. Desde entonces los auxilios también suman a tu fama y dejan propina, pero el renombre crece más despacio, y no se puede volver atrás. Si la sospecha llega a cien, se sabe igual.
+- **Encontrar a tu rival.** Cada traje tiene uno, y aparece en las ciudades cuando ya sos la novedad del barrio y patrullás con ese traje. Preguntá «¿Alguien me anda buscando?». Si perdés, se va y no te saca nada.
+- **Pelear con un rival.** Levanta los brazos antes de atacar: ahí hay que moverse. Las ondas del piso se saltan, de los charcos se sale caminando y a quien embiste se lo esquiva de costado. Cada tanto se queda sin aire, y entonces tus golpes valen más del doble.
+- **Frenar la fuga.** Con los seis rivales presos, esperá un día y patrullá una ciudad. Los otros cinco trajes pelean a tu lado. Vienen de a dos, y al final sale Nadie, que los copia a todos. Si caés, seguís desde la tanda a la que llegaste.
+- **Cuidar la energía.** Vuelve sola y mucho más rápido en el piso. Cuanto más usás un poder, más energía tenés. Los poderes no rompen construcciones ni lastiman animales o gente.
+- **Cambiar de traje.** Se usa uno por vez. Con C te sacás o te ponés el que llevás; para elegir otro, usá tu ropero o un espejo. No cambia tu ropa, y al usar un poder se pone solo.
+
 ## Máquinas y colecciones
 
 - **Dar fuerza.** Un molino de viento (4 × tabla de madera + 4 × lana + 1 × engranaje) o una rueda de agua (8 × tabla de madera + 1 × engranaje). La fuerza se lleva con ejes y engranajes.

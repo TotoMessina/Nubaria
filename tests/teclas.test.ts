@@ -6,9 +6,9 @@ beforeEach(() => { datos = {}; vi.stubGlobal('localStorage', { getItem: (k: stri
 afterEach(() => vi.unstubAllGlobals());
 
 it('cambia una tecla, la recuerda y se puede volver atrás', () => {
-  new Teclas().asignar('saltar', 'KeyV');
+  new Teclas().asignar('saltar', 'KeyB');
   const t = new Teclas();
-  expect([t.accion('KeyV'), t.accion('Space'), t.nombre('saltar')]).toEqual(['saltar', undefined, 'V']);
+  expect([t.accion('KeyB'), t.accion('Space'), t.nombre('saltar')]).toEqual(['saltar', undefined, 'B']);
   t.restablecer();
   expect(new Teclas().accion('Space')).toBe('saltar');
 });

@@ -3,6 +3,7 @@ import type { Juego } from '../../motor/juego';
 import type { Persona } from '../habitantes/persona';
 import { CUANTOS, LARGO, personajeDe, poner, rasgo, RASGOS } from '../personaje/rasgos';
 import { vestir } from './figura';
+import { ropaDe, type Traje } from './viva';
 import { alAzar, atuendoDe, BARBAS, CEJAS, COLORES, CORTES, CUERPOS, estiloDe, LUGARES, MARCAS, OJOS, PELOS, PIELES, prenda, PRENDAS, TENIR, type Aspecto, type Guardado, type Lugar, type Prenda } from './prendas';
 
 export interface Vista { g: Guardado; monedas: number; nivel: number; fama: string; niveles: readonly string[]; precio(n: number): number; gratis: boolean }
@@ -58,7 +59,7 @@ export class Pantalla {
       if (!abierta && !this.raiz.classList.contains('on')) return;
       this.raiz.classList.toggle('on', abierta);
       if (!abierta) { this.soltar(); if (this.modo === 'nuevo') { const yo = personajeDe(this.j); if (this.elegidos) yo?.ser(this.elegidos); yo?.presentar(); } this.elegidos = null; this.modo = 'yo'; return; }
-      if (this.modo === 'yo' || this.modo === 'nuevo') { this.prueba = null; this.giro = 0.35; if (this.pestana !== 'forma') this.pestana = 'aspecto'; }
+      if (this.modo === 'yo' || this.modo === 'nuevo') { this.prueba = null; this.giro = 0.35; if (this.pestana !== 'forma' || (this.modo === 'yo' && ropaDe(this.j)?.traje)) this.pestana = 'aspecto'; this.entera = !!ropaDe(this.j)?.traje?.puesto; }
       this.pintar();
       (this.modo === 'nuevo' ? this.raiz.querySelector<HTMLElement>('.nombre') ?? cerrar : cerrar).focus();
     });
@@ -68,13 +69,15 @@ export class Pantalla {
 
   /** Lo que lleva, con la prenda que se está probando encima. */
   private conjunto(g: Guardado): Guardado { const p = this.prueba; return p ? { ...g, tiene: { ...g.tiene, [p.x.id]: p.color }, puesto: { ...g.puesto, [p.x.lugar]: p.x.id } } : g; }
+  /** El traje, si se lo lleva puesto. Al elegir la cara o en la tienda, se ve a la persona. */
+  private get traje(): Traje | null { const t = ropaDe(this.j)?.traje; return t?.puesto && !this.tienda && !this.prueba && (this.pestana !== 'aspecto' || this.entera) ? t : null; }
   private soltar(): void {
     this.figura?.persona.objeto.traverse((o) => { const m = o as unknown as { geometry?: { dispose(): void }; material?: { dispose(): void } }; m.geometry?.dispose(); m.material?.dispose(); });
     this.figura = null;
   }
   private retratar(): void {
-    const g = this.conjunto(this.a.leer().g), t = atuendoDe(g), clave = JSON.stringify([t, g.aspecto]);
-    if (this.figura?.clave !== clave) { this.soltar(); this.figura = { clave, persona: vestir(t, g.aspecto) }; this.figura.persona.animar(0, 0, 0, true); }
+    const g = this.conjunto(this.a.leer().g), t = atuendoDe(g), traje = this.traje, clave = JSON.stringify([t, g.aspecto, traje?.nombre]);
+    if (this.figura?.clave !== clave) { this.soltar(); this.figura = { clave, persona: vestir(t, g.aspecto, traje ?? undefined) }; this.figura.persona.animar(0, 0, 0, true); }
     const lienzo = this.j.render.retrato(this.figura!.persona.objeto, this.giro, ANCHO, ALTO, this.pestana === 'aspecto' && !this.entera);
     lienzo.setAttribute('role', 'img');
     lienzo.setAttribute('aria-label', `Vos, con ${Object.values(g.puesto).map((id) => prenda(id)!).filter((x) => x.ese).map((x) => x.nombre.toLowerCase()).join(', ')}`);
@@ -91,6 +94,9 @@ export class Pantalla {
     this.cerrar.hidden = this.oro.hidden = this.modo === 'nuevo';
     this.oro.textContent = `● ${v.monedas}`;
     if (solo) this.pie.replaceChildren(nodo('b', '', yo?.nombre || 'Sin nombre todavía'), nodo('small', '', yo?.rasgos.map((id) => rasgo(id)!.nombre).join(' y ') ?? '')); else this.pie.replaceChildren(nodo('b', '', `Estilo ${e.puntos}`), e.combina ? ' · El conjunto combina' : ' · Con tres prendas y sólo dos colores, combina', nodo('small', '', v.fama));
+    const trajes = this.modo === 'nuevo' || this.tienda ? [] : ropaDe(this.j)?.trajes?.(this.modo === 'casa') ?? [];
+    // Con uno solo se dice qué hace; con varios, en una fila, queda marcado el que se lleva.
+    if (trajes.length) this.pie.append(nodo('span', 'trajes', ...(trajes.length > 1 ? ['Trajes'] : []), ...trajes.map((t, i) => { const k = `cuerpo:traje-${i}`, varios = trajes.length > 1; return this.con(boton(varios ? t.nombre : t.puesto ? 'Sacarte el traje' : `Ponerte el traje de ${t.nombre}`, () => this.hacer(() => { this.prueba = null; t.cambiar(); }, k), 'traje'), k, varios ? t.puesto : undefined); })));
     this.raiz.classList.toggle('en-forma', this.pestana === 'forma');
     if (this.pestana !== 'forma') this.retratar();
     const pestanas = nodo('div', 'pestanas', ...([...(solo ? [] : Object.entries(LUGARES)), ['aspecto', 'Tu cara'], ...(yo ? [['forma', 'Forma de ser']] : [])] as [Pestana, string][]).map(([id, n]) => this.con(boton(n, () => this.hacer(() => { this.pestana = id; this.prueba = null; }, `p:${id}`)), `p:${id}`, id === this.pestana)));

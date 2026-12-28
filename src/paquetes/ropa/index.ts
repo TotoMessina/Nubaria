@@ -7,7 +7,7 @@ import { Tienda } from '../propiedades/locales';
 import { telaDe } from './figura';
 import { Pantalla } from './pantalla';
 import { alDia, atuendoDe, estiloDe, lindo, nuevo, TENIR, type Guardado } from './prendas';
-import type { RopaViva } from './viva';
+import { ropaDe, type RopaViva } from './viva';
 
 const MONEDA = 'base:moneda';
 
@@ -17,7 +17,7 @@ export default {
   requiere: ['base'],
   instalar(r) {
     let g: Guardado = nuevo(), cargado = false, pantalla: Pantalla | null = null;
-    const abrigar = (j: Juego): void => { const { piel, ...t } = telaDe(atuendoDe(g), g.aspecto); j.render.abrigar(t, piel); };
+    const abrigar = (j: Juego): void => { const s = ropaDe(j)?.traje, { piel, ...t } = s?.puesto ? s.tela() : telaDe(atuendoDe(g), g.aspecto); j.render.abrigar(t, piel); };
     const probador = (j: Juego): Pantalla => {
       const { eventos } = j, listo = (): void => { abrigar(j); eventos.emitir('contadores', undefined); j.guardar(); };
       const pagar = (n: number): boolean => { if (!j.creativo && !j.inventario.gastar(r.num(MONEDA), n)) { j.avisar('No te alcanzan las monedas.', 2000); return false; } [988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.18, volumen: 0.07, demora: i * 0.07 })); return true; };
@@ -44,7 +44,7 @@ export default {
         if (!cargado) g = nuevo();
         cargado = false;
         tienda.iniciar(j);
-        j.datos.ropa = { get estilo() { return estiloDe(g).puntos; }, lindo: () => lindo(g), puestas: () => Object.values(g.puesto), abrir: (t) => abrir(j, t), crear: () => probador(j).abrir('nuevo') } satisfies RopaViva;
+        j.datos.ropa = { get estilo() { return estiloDe(g).puntos; }, lindo: () => lindo(g), puestas: () => Object.values(g.puesto), traje: null, trajes: null, abrigar: () => { if (typeof document !== 'undefined') abrigar(j); }, abrir: (t) => abrir(j, t), crear: () => probador(j).abrir('nuevo') } satisfies RopaViva;
         if (typeof document !== 'undefined') { abrigar(j); probador(j); j.conEspejo = true; }
       },
       actualizar(j, dt) { tienda.actualizar(j, dt); },
