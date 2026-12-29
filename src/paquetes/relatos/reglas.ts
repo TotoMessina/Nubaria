@@ -3,8 +3,8 @@ import type { Juego } from '../../motor/juego';
 import type { Vec3 } from '../../motor/tipos';
 import type { Cual } from '../cosido/dominios';
 
-/** Los dominios que tienen una historia propia. Los demás dan su hebra con confianza. */
-export const CON_HISTORIA = ['corona', 'canon', 'tinta'] as const;
+/** Los dominios que tienen una historia propia, en el orden en que las ofrece Retal. Los demás dan su hebra con confianza. */
+export const CON_HISTORIA = ['corona', 'canon', 'tinta', 'voltaje', 'selva', 'noche'] as const;
 export type Con = (typeof CON_HISTORIA)[number];
 export const tieneHistoria = (d: Cual): d is Con => (CON_HISTORIA as readonly Cual[]).includes(d);
 
@@ -29,8 +29,11 @@ export interface Guardado {
   vuelta: Vec3 | null; hoja: Vec3 | null;
   /** Cómo siguió el cuento. */
   final: number | null;
+  /** Rastros de la tejedora que ya se encontraron, y faroles por los que ya pasó el novio. */
+  rastro: number; farol: number;
 }
-export const nuevo = (): Guardado => ({ sigue: null, pasos: { corona: 0, canon: 0, tinta: 0 }, gente: { corona: [], canon: [], tinta: [] }, panos: [], piezas: [], halladas: [], presion: false, vuelta: null, hoja: null, final: null });
+const cada = <T>(f: () => T): Record<Con, T> => Object.fromEntries(CON_HISTORIA.map((d) => [d, f()])) as Record<Con, T>;
+export const nuevo = (): Guardado => ({ sigue: null, pasos: cada(() => 0), gente: cada(() => []), panos: [], piezas: [], halladas: [], presion: false, vuelta: null, hoja: null, final: null, rastro: 0, farol: 0 });
 
 const punto = (v: unknown): Vec3 | null => (Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n)) ? [v[0], v[1], v[2]] as Vec3 : null);
 const indices = (v: unknown, n: number): number[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is number => Number.isInteger(x) && x >= 0 && x < n))] : []);
@@ -50,6 +53,7 @@ export function leer(d: unknown): Guardado {
   g.presion = x.presion === true;
   g.vuelta = punto(x.vuelta); g.hoja = punto(x.hoja);
   g.final = Number.isInteger(x.final) && (x.final as number) >= 0 && (x.final as number) < 3 ? (x.final as number) : null;
+  for (const k of ['rastro', 'farol'] as const) g[k] = Number.isInteger(x[k]) ? Math.max(0, Math.min(20, x[k] as number)) : 0;
   return g;
 }
 /** Está empezada y no terminó. */
@@ -126,6 +130,94 @@ export class Caldera {
     if (this.presion >= REVIENTA) { this.presion = 35; this.brasa = 0; this.bien = Math.max(0, this.bien - 4); return 'salta'; }
     if (this.estado === 'justa') this.bien += dt;
     return pasa;
+  }
+}
+
+/* ---- Voltaje ---- */
+/** Cuántas luces tiene cada vuelta del sueño. */
+export const VUELTAS = [3, 4, 5, 6] as const;
+const PRENDE = 0.42, APAGA = 0.2, RESPIRA = 0.9;
+/** El Núcleo muestra una seguidilla de luces, y hay que repetirla. Cada vuelta es la misma con una más. */
+export class Sueno {
+  readonly orden: number[] = [];
+  vuelta = 0;
+  estado: 'quieto' | 'muestra' | 'repite' = 'quieto';
+  private t = 0;
+  private van = 0;
+  constructor(semilla: number) {
+    const azar = crearAzar(semilla ^ 0x7e11);
+    // Nunca la misma dos veces seguidas: no se distinguiría.
+    while (this.orden.length < VUELTAS[VUELTAS.length - 1]!) { const n = Math.floor(azar() * 4); if (n !== this.orden.at(-1)) this.orden.push(n); }
+  }
+  get largo(): number { return VUELTAS[this.vuelta] ?? 0; }
+  get lista(): boolean { return this.vuelta >= VUELTAS.length; }
+  /** Cuántas lleva bien en esta vuelta. */
+  get bien(): number { return this.van; }
+  mostrar(): void { if (this.lista) return; this.estado = 'muestra'; this.t = -RESPIRA; this.van = 0; }
+  /** La luz que está prendida, si está soñando. */
+  get prendida(): number | null { if (this.estado !== 'muestra' || this.t < 0) return null; const paso = PRENDE + APAGA, i = Math.floor(this.t / paso); return this.t - i * paso < PRENDE ? this.orden[i] ?? null : null; }
+  pasar(dt: number): void { if (this.estado !== 'muestra') return; this.t += dt; if (this.t >= this.largo * (PRENDE + APAGA)) { this.estado = 'repite'; this.van = 0; } }
+  tocar(i: number): 'bien' | 'vuelta' | 'lista' | 'mal' | null {
+    if (this.estado !== 'repite') return null;
+    if (this.orden[this.van] !== i) { this.mostrar(); return 'mal'; }
+    if (++this.van < this.largo) return 'bien';
+    this.vuelta++; this.estado = 'quieto'; this.van = 0;
+    if (this.lista) return 'lista';
+    this.mostrar();
+    return 'vuelta';
+  }
+}
+/** Segundos que dura la carga al salir, los que suma cada poste, y los que entran como mucho. */
+export const CARGA = { sale: 12, suma: 6, tope: 14 } as const;
+
+/* ---- Selva Honda ---- */
+/** Desde cuántos metros la tejedora se da cuenta, a cuántos se le puede hablar, y desde cuántos oye correr. */
+export const VE = 20, HABLA = 3, OYE = 12;
+const TEJE = [1.9, 2.6, 1.5, 2.2] as const, FRENA = 1, SALTO = 0.35, MIRA = 2.1;
+/** Teje de espaldas, se frena, y se da vuelta a mirar. Con quien no se mueve no pasa nada. */
+export class Acecho {
+  estado: 'teje' | 'frena' | 'mira' = 'teje';
+  private falta: number = TEJE[0];
+  private n = 0;
+  /** `lejos`: metros hasta ella. `rapidez`: metros por segundo. Dice si te vio. */
+  pasar(dt: number, lejos: number, rapidez: number): 'visto' | 'frena' | null {
+    this.falta -= dt;
+    const antes = this.estado;
+    // A quien corre lo oye, y se da vuelta casi sin avisar.
+    const oye = lejos < OYE && rapidez > 5.2;
+    if (this.estado === 'teje' && (this.falta <= 0 || oye)) { this.estado = 'frena'; this.falta = oye ? SALTO : FRENA; }
+    else if (this.estado === 'frena' && this.falta <= 0) { this.estado = 'mira'; this.falta = MIRA; }
+    else if (this.estado === 'mira' && this.falta <= 0) { this.estado = 'teje'; this.falta = TEJE[++this.n % TEJE.length]!; }
+    // Un momento para terminar de frenar.
+    if (this.estado === 'mira' && this.falta < MIRA - 0.3 && lejos < VE && rapidez > 0.35) return 'visto';
+    return antes !== this.estado && this.estado === 'frena' ? 'frena' : null;
+  }
+}
+
+/* ---- Noche Larga ---- */
+/** Metros a los que se pierde el novio, y segundos que aguanta que lo miren. */
+export const PIERDE = 13, AGUANTA = 0.4;
+/** ¿Lo tiene adelante quien mira para `yaw`? */
+export function leMira(yaw: number, de: Readonly<Vec3>, a: Readonly<Vec3>): boolean {
+  const x = a[0] - de[0], z = a[2] - de[2], d = Math.hypot(x, z);
+  return d > 0.01 && (Math.sin(yaw) * x - Math.cos(yaw) * z) / d > 0.55;
+}
+/** El vals: cuántos pasos tiene, cuántos hay que acertar, y segundos entre uno y otro. */
+export const PASOS_VALS = 14, ACIERTA = 10, COMPAS = 1.9, PISA = 1.05;
+export class Vals {
+  /** Paso que toca ahora, y los que salieron bien. */
+  va = 0; bien = 0;
+  private t = -1.4;
+  get termino(): boolean { return this.va >= PASOS_VALS; }
+  /** De 0 a 1, cuánto falta para que caiga el compás. */
+  get parte(): number { return Math.max(0, Math.min(1, this.t / COMPAS)); }
+  /** `encima`: quien baila está donde toca. */
+  pasar(dt: number, encima: boolean): 'bien' | 'mal' | null {
+    if (this.termino) return null;
+    if ((this.t += dt) < COMPAS) return null;
+    this.t -= COMPAS; this.va++;
+    if (encima) this.bien++;
+    return encima ? 'bien' : 'mal';
   }
 }
 
