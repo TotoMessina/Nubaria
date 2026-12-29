@@ -10,6 +10,7 @@ import { ademas, rehacer } from '../habilidades/ramas';
 import type { PuenteMapa } from '../mapa';
 import { alcanzar } from '../pueblo/caminos';
 import { Arco } from '../senores/dibujo';
+import { relatosDe } from '../relatos/reglas';
 import { aDe, charlas, colorDe, conDe, enFrase, nombreDe, senoresDe } from '../senores/reglas';
 import { genteDe, vestida } from '../senores/ropa';
 import { VOCES } from '../senores/textos';
@@ -201,8 +202,10 @@ export default {
       if (d !== 'costura') {
         if (g.eleccion === 'descoser') return [{ texto: 'Volver a la aguja', accion: () => volverAca(j) }];
         if (g.fase !== 1 || g.hebras.includes(d)) return [];
-        return [{ texto: 'Pedir una hebra para la Costurera', ...(s.nivel(d) < 1 ? { apagada: `Primero te tiene que abrir la puerta: ${s.puntos(d)} de 20 de confianza` } : {}), accion: () => {
-          if (s.nivel(d) < 1 || g.hebras.includes(d) || g.fase !== 1) return;
+        // Donde hay una historia, la hebra es por haber ayudado; en los demás, por confianza.
+        const historia = relatosDe(j)?.traba(d), traba = historia !== undefined ? historia : s.nivel(d) < 1 ? `Primero te tiene que abrir la puerta: ${s.puntos(d)} de 20 de confianza` : null;
+        return [{ texto: 'Pedir una hebra para la Costurera', ...(traba ? { apagada: traba } : {}), accion: () => {
+          if (traba || g.hebras.includes(d) || g.fase !== 1) return;
           g.hebras.push(d);
           acorde(523, 659, 988); j.eventos.emitir('experiencia', { puntos: 15 }); j.guardar();
           const n = faltan(j).length;
@@ -210,8 +213,8 @@ export default {
         } }];
       }
       const juntas = (): void => {
-        const f = faltan(j), [abiertos, total] = s.pasos();
-        decir('el primer retazo', [f.length ? `Falta la hebra ${juntar(f.map(conDe))}. La da quien te abre la puerta: 20 de confianza.` : 'Están todas las hebras.', abiertos < total ? `Hay ${abiertos} de ${total} faros encendidos.` : 'Los faros están encendidos.', 'Una hebra dada no se pierde, aunque después se enojen. Podés juntar primero las de un lado y después las del otro, o sentar a los rivales a cenar.'], [{ texto: 'Sigo con eso', accion: volver }, { texto: 'Llamar a la Costurera', ...(f.length ? { apagada: `Faltan ${f.length} hebras`.replace('Faltan 1 hebras', 'Falta 1 hebra') } : abiertos < total ? { apagada: `Faltan ${total - abiertos} faros`.replace('Faltan 1 faros', 'Falta 1 faro') } : {}), accion: () => {
+        const f = faltan(j), [abiertos, total] = s.pasos(), conHistoria = f.filter((d) => relatosDe(j)?.traba(d));
+        decir('el primer retazo', [f.length ? `Falta la hebra ${juntar(f.map(conDe))}. ${conHistoria.length ? `${juntar(conHistoria.map(enFrase)).replace(/^./, (c) => c.toUpperCase())} ${conHistoria.length === 1 ? 'la da' : 'la dan'} por una mano con su historia.${conHistoria.length < f.length ? ' El resto, quien te abre la puerta: 20 de confianza.' : ''}` : 'La da quien te abre la puerta: 20 de confianza.'}` : 'Están todas las hebras.', abiertos < total ? `Hay ${abiertos} de ${total} faros encendidos.` : 'Los faros están encendidos.', 'Una hebra dada no se pierde, aunque después se enojen. Podés juntar primero las de un lado y después las del otro, o sentar a los rivales a cenar.'], [{ texto: 'Sigo con eso', accion: volver }, { texto: 'Llamar a la Costurera', ...(f.length ? { apagada: `Faltan ${f.length} hebras`.replace('Faltan 1 hebras', 'Falta 1 hebra') } : abiertos < total ? { apagada: `Faltan ${total - abiertos} faros`.replace('Faltan 1 faros', 'Falta 1 faro') } : {}), accion: () => {
           if (g.fase !== 1 || faltan(j).length || s.pasos()[0] < s.pasos()[1]) return;
           const c = claroPara(j);
           if (!c) return decir('el primer retazo', ['«Las anudé y tiré. Se movió algo, pero no encuentra dónde clavarse: está todo construido. Dejale un claro grande y parejo en La Costura.»'], [{ texto: 'Voy a hacer lugar' }]);
@@ -292,7 +295,11 @@ export default {
         tarjeta ??= new Tarjeta();
         tarjeta.pintar(null);
         if (!cosido(j)) { delete j.datos.costurera; arcos = []; return; }
-        j.datos.costurera = { get eleccion() { return j.creativo ? null : g.eleccion; } } satisfies CostureraViva;
+        j.datos.costurera = {
+          get eleccion() { return j.creativo ? null : g.eleccion; }, get fase() { return g.fase; },
+          empezar() { g.fase ||= 1; },
+          dar(d) { if (g.fase === 2 || g.hebras.includes(d) || !SENORES.includes(d)) return false; g.hebras.push(d); return true; },
+        } satisfies CostureraViva;
         arcos = propios(j.mundo, (j.datos.arcos as number[] | undefined) ?? [], r.num(HILO));
         if (g.eleccion) vestir(j.mundo, arcos, pideArco(g.eleccion, r.num(HILO), r.num(ORO)));
         rehacer(j.dotes);

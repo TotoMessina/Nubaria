@@ -70,5 +70,14 @@ export function pleitoDe(g: Guardado, hay: readonly Cual[]): Pleito & { de: Cual
 }
 
 /** Lo que comparte con otros paquetes, en `juego.datos.costurera`. */
-export interface CostureraViva { readonly eleccion: Final | null }
-export const eleccionDe = (j: Juego): Final | null => (j.datos.costurera as CostureraViva | undefined)?.eleccion ?? null;
+export interface CostureraViva {
+  readonly eleccion: Final | null;
+  /** 0: nadie contó nada; 1: se juntan las hebras; 2: la Costurera ya vino. */
+  readonly fase: 0 | 1 | 2;
+  /** Se sale a juntar hebras. */
+  empezar(): void;
+  /** Suma la hebra de ese dominio. False si ya estaba, o si ya no hace falta. */
+  dar(d: Cual): boolean;
+}
+export const costureraDe = (j: Juego): CostureraViva | undefined => j.datos.costurera as CostureraViva | undefined;
+export const eleccionDe = (j: Juego): Final | null => costureraDe(j)?.eleccion ?? null;

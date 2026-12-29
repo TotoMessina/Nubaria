@@ -4,7 +4,7 @@ import type { Poblado } from './trazado';
 import type { Vecino } from './vecino';
 
 /** Quien maneja a la gente de un pueblo en lugar de los cuatro de siempre. */
-export interface Vida { actualizar(j: Juego, dt: number, v: Vecino): void; readonly caminan: Vec3[]; /** Segundos que le quedan a una fiesta en la plaza. */ fiesta?: number; /** Hay mercado: buena parte de la gente va a mirar. */ mercado?: boolean }
+export interface Vida { /** Quien tiene ese oficio, si vive ahí. */ quien?(rol: string): unknown; actualizar(j: Juego, dt: number, v: Vecino): void; readonly caminan: Vec3[]; /** Segundos que le quedan a una fiesta en la plaza. */ fiesta?: number; /** Hay mercado: buena parte de la gente va a mirar. */ mercado?: boolean }
 /** Lo que alguien en particular dice y ofrece. */
 export interface Propio { dice: string; opciones: Dialogo['opciones']; oficio: string }
 

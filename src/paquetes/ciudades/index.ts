@@ -1,6 +1,6 @@
 import type { Juego } from '../../motor/juego';
 import type { Mundo } from '../../motor/mundo';
-import type { Paquete, Vec3 } from '../../motor/tipos';
+import type { Dialogo, Paquete, Vec3 } from '../../motor/tipos';
 import { pueblosVecinos } from '../vecindad/extension';
 import { claveDe, type Poblado } from '../vecindad/trazado';
 import type { Vecino } from '../vecindad/vecino';
@@ -42,6 +42,8 @@ export const CULTURAS: Record<string, Cultura> = { escarcha: ESCARCHA, bosque: B
 export const contadas: { lista: () => readonly string[] } = { lista: () => [] };
 /** Lo que otro paquete le hace decir a la gente de una ciudad sin historia propia. */
 export const habla: { de: ((j: Juego, cultura: string, h: Habitante) => ReturnType<Propio>) | null } = { de: null };
+/** Opciones que otros paquetes suman a la charla con la gente de una ciudad. */
+export const suman = new Set<(j: Juego, cultura: string, h: Habitante) => Dialogo['opciones']>();
 /** Metros a la plaza para que lo que se toca sea de esa ciudad. */
 const DE_ACA = 40;
 /** En cuántas islas se prueba fundar una ciudad donde no había pueblo. */
@@ -67,7 +69,7 @@ export default {
       const k = claveDe(t), c = ciudades.find((x) => x.clave === k);
       if (!c || !juego) return undefined;
       let v = vidas.get(k);
-      if (!v) { const vecino = vecinoDe(c); if (!vecino) return undefined; vidas.set(k, (v = new Vida(juego, c, CULTURAS[c.cultura]!, ciudades.indexOf(c), (j, h) => vispera.comenta(c.cultura, h, cuentan[c.cultura]?.propio(vecino, vidas.get(k)!)(j, h) ?? habla.de?.(j, c.cultura, h) ?? {})))); }
+      if (!v) { const vecino = vecinoDe(c); if (!vecino) return undefined; vidas.set(k, (v = new Vida(juego, c, CULTURAS[c.cultura]!, ciudades.indexOf(c), (j, h) => { const q = vispera.comenta(c.cultura, h, cuentan[c.cultura]?.propio(vecino, vidas.get(k)!)(j, h) ?? habla.de?.(j, c.cultura, h) ?? {}), mas = [...suman].flatMap((f) => f(j, c.cultura, h)); return mas.length ? { ...q, opciones: [...mas, ...(q.opciones ?? [])] } : q; }))); }
       return v;
     };
     /** Dónde pasa cada historia: en la ciudad más grande de esa cultura. */

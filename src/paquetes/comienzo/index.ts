@@ -3,8 +3,9 @@ import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Lugar, Paquete, Vec3 } from '../../motor/tipos';
 import { Cartel } from './cartel';
+import { senoresDe } from '../senores/reglas';
 import { Libro } from './libro';
-import { actual, avanzar, ENCARGO, ESTANDARTE, hayTregua, leer, nuevo, posibles, terminado, velado, type Guardado, type Paso, type Vista } from './reglas';
+import { actual, avanzar, ENCARGO, ESTANDARTE, hayTregua, leer, nuevo, posibles, RETAL, terminado, velado, type Guardado, type Paso, type Vista } from './reglas';
 
 /** Segundos entre las veces que se mira cómo va, y monedas al terminar: justo lo que pide el primer faro. */
 const CADA = 0.4, MONEDAS = 20;
@@ -38,7 +39,7 @@ export default {
         tiene, puso: (id) => g.puestos.includes(id), pico: picos().some((id) => tiene(id) > 0),
         encargo: e?.hecho(ENCARGO) ? 'hecho' : e?.aceptado(ENCARGO) ? 'aceptado' : 'nuevo',
         casa: !!reino?.miCama, vecinos: reino?.pueblos.reduce((s, p) => s + p.gente.length, 0) ?? 0,
-        ala: j.jugador.alas, cruzo: enOtraIsla(j), destino: destino(j)?.nombre ?? '', tecla: (a) => j.entrada.mapa.nombre(a),
+        ala: j.jugador.alas, cruzo: enOtraIsla(j), destino: destino(j)?.nombre ?? '', retal: !senoresDe(j)?.sitio('costura') || senoresDe(j)!.conoce('costura'), tecla: (a) => j.entrada.mapa.nombre(a),
       };
     };
     const vigente = (j: Juego): Paso | undefined => (j.creativo ? undefined : actual(g, pasos));
@@ -50,7 +51,7 @@ export default {
     const marcar = (j: Juego, p: Paso | undefined): void => {
       if (!p || marcado === p.id) return;
       marcado = p.id;
-      const l = p.id === 'encargo' ? lugares(j).find((x) => x.id === DUENIA) : p.id === 'viaje' ? destino(j) : undefined;
+      const l = p.id === 'encargo' ? lugares(j).find((x) => x.id === DUENIA) : p.id === 'viaje' ? destino(j) : p.id === RETAL ? r.lugares.find((x) => x.id === 'senores')?.lista(j).find((x) => x.id === 'senor:costura') : undefined;
       if (l) (j.datos.mapa as { revelar(l: Lugar, seguir?: boolean): void } | undefined)?.revelar(l, true);
     };
     const cerrar = (j: Juego): void => {
@@ -80,7 +81,7 @@ export default {
         if (!cargado) g = j.partidaNueva && !j.distancia ? nuevo() : terminado();
         cargado = false;
         juego = j;
-        pasos = posibles((que) => r.existe(que) || r.sistemas.some((s) => s.id === que));
+        pasos = posibles((que) => r.existe(que) || r.sistemas.some((s) => s.id === que)).filter((p) => p.id !== RETAL || !!j.datos.cosido);
         espera = 0;
         eraNoche = j.esNoche;
         marcado = '';

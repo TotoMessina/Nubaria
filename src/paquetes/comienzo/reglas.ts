@@ -18,6 +18,8 @@ export interface Vista {
   cruzo: boolean;
   /** Quién vive en la isla a la que conviene ir. */
   destino: string;
+  /** Ya habló con Retal, o en este mundo no está. */
+  retal?: boolean;
   tecla(a: Accion): string;
 }
 export interface Paso {
@@ -36,6 +38,8 @@ export const TRONCO = 'base:tronco', TABLA = 'base:tabla', LANA = 'base:nubita',
 export const MESA = 'mesa:trabajo', PICO = 'herramientas:pico-madera', PUERTA = 'pueblo:puerta', CAMA = 'pueblo:cama', ESTANDARTE = 'pueblo:estandarte', ALA = 'ala:ala';
 /** El primer encargo de la vecina de al lado, y lo que pide. */
 export const ENCARGO = 'tila-lena', LENA = 6;
+/** El último paso, que está sólo en el Mundo Cosido. */
+export const RETAL = 'retal';
 const TRONCOS = 3;
 
 const hay = (v: Vista, id: string) => v.tiene(id) > 0 || v.puso(id);
@@ -98,6 +102,11 @@ export const PASOS: readonly Paso[] = [
     como: (v) => `Cruzá a otra isla${v.destino ? `: la brújula te marca la de ${v.destino}` : ''}. Podés hacer un puente de tablas (con ${v.tecla('agacharse')} no te caés), o planear con ${v.tecla('saltar')} apretado. Las columnas de aire te suben.`,
     hecho: (v) => v.cruzo,
   },
+  {
+    id: RETAL, titulo: 'Alguien remienda el mundo', pide: ['relatos'],
+    como: () => 'La brújula te marca a Retal, en La Costura, bajo un toldo de retazos. Cruzá la puntada roja y hablale: sabe por qué el mundo está hecho de pedazos, y por dónde empezar.',
+    hecho: (v) => v.retal !== false,
+  },
 ];
 
 /** `fin`: ya terminó, o la partida es de antes. `puestos`: lo que ya se puso, de lo que miran los pasos. */
@@ -124,7 +133,7 @@ export const hayTregua = (g: Guardado): boolean => !g.fin && !g.hechos.includes(
 
 /** Lo que aparece recién cuando hace falta, y después de qué paso. */
 const HASTA: Readonly<Record<string, string>> = {
-  'nota:deseos': 'casa', necesidades: 'casa',
+  'nota:deseos': 'casa', necesidades: 'casa', 'nota:relatos': RETAL,
   'contador:biomas': 'vecino', 'contador:faros': 'vecino', 'contador:estacion': 'vecino',
 };
 /** Estos esperan a que haya algo que contar. */
