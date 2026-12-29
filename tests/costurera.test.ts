@@ -13,6 +13,7 @@ import { buscar, type Claro, medir } from '../src/paquetes/costurera/claro';
 import { amanecer, elegir, type Final, FINALES, type Guardado, leer, nuevo, pleitoDe, QUIERE, retazoDe, SENORES, votos } from '../src/paquetes/costurera/reglas';
 import { CUENTA, HEBRA, OPINA, PLEITOS } from '../src/paquetes/costurera/textos';
 import { aplicar } from '../src/paquetes/habilidades/ramas';
+import { buscarSitio, cruces } from '../src/paquetes/nadie/reglas';
 import { alcanzar, celdaDe } from '../src/paquetes/pueblo/caminos';
 import { charlas, nuevo as deSenores, RIVALIDADES, senoresDe, TODOS } from '../src/paquetes/senores/reglas';
 import type { Guardado as Confianza } from '../src/paquetes/senores/reglas';
@@ -84,6 +85,10 @@ describe('los arcos', () => {
 });
 
 describe('el claro', () => {
+  it('en un mundo de nueve también hay lugar para el agujero de Nadie, y la aguja entra igual', () => {
+    const c = datos.cosido as Cosido, sede = (datos.senores as Trazado).sedes.costura!, q = buscarSitio(m, sede, (x, z) => c.dominioEn(x, z)?.id === 'costura')!; expect(q.ruta.length).toBeGreaterThan(90); expect(cruces(q.ruta).length).toBeGreaterThan(2);
+    expect(buscar(m, c, sede, (x, z) => Math.hypot(q.sitio[0] - x, q.sitio[2] - z) < 16)).toBeTruthy();
+  });
   it('queda en La Costura, cerca de Retal, con lugar para los ocho', () => {
     const { centro, puestos, suya } = claro, c = datos.cosido as Cosido;
     expect(c.dominioEn(centro[0], centro[2])?.id).toBe('costura'); expect(plano(centro, (datos.senores as Trazado).sedes.costura!)).toBeLessThan(136);

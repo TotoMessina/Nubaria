@@ -10,14 +10,20 @@ import { charlas, colorDe, conDe, nombreDe, senoresDe } from '../senores/reglas'
 import { Tarjeta } from '../trabajos/dibujo';
 import { pueblosVecinos } from '../vecindad/extension';
 import { claveDe, type Poblado } from '../vecindad/trazado';
+import { Brasa } from './brasa';
 import { Canon } from './canon';
+import { Cerezo } from './cerezo';
 import { Corona } from './corona';
+import { Escarcha } from './escarcha';
 import { acorde, type Historia, type Mesa } from './historia';
 import { type Con, CON_HISTORIA, CONFIA, enCurso, HECHA, hechas, leer, LISTA, nuevo, PAGA, PAGA_BIENVENIDO, type RelatosVivos, tieneHistoria } from './reglas';
-import { FINALES, GUIA, HILO_NEGRO, RELATOS } from './textos';
+import { FINALES, GUIA, RELATOS } from './textos';
 import { Noche } from './noche';
+import { Palmares } from './palmares';
+import { Prisma } from './prisma';
 import { Selva } from './selva';
 import { Tinta } from './tinta';
+import { Umbria } from './umbria';
 import { Voltaje } from './voltaje';
 
 const MONEDA = 'base:moneda';
@@ -29,6 +35,13 @@ const AYUDAN: Readonly<Record<Con, readonly [cuantos: number, ...oficios: string
   voltaje: [1, 'mecanica'],
   selva: [1, 'botica'],
   noche: [1, 'jardinero'],
+  palmares: [1, 'tabernera'],
+  // Sin ciudad propia, ayuda quien manda.
+  escarcha: [0],
+  brasa: [0],
+  umbria: [0],
+  prisma: [0],
+  cerezo: [0],
 };
 /** Cuántas historias ofrece Retal a la vez: al terminar una aparece otra. */
 const JUNTAS = 3;
@@ -43,9 +56,10 @@ export default {
   instalar(r) {
     let g = nuevo(), cargado = false, juego: Juego | null = null, tarjeta: Tarjeta | null = null, oyendo = false, espera = 0, marcada = '';
     const activo = (j: Juego): boolean => !!j.datos.cosido && !j.dimension && !j.creativo && !!senoresDe(j);
-    const ciudad = (j: Juego, d: Con): Ciudad | undefined => { const id = DOMINIOS.find((x) => x.id === d)!.ciudad; const c = (j.datos.ciudades as Ciudad[] | undefined)?.find((x) => x.cultura === id); return c && (j.datos.vecindad as Poblado[] | undefined)?.some((t) => claveDe(t) === c.clave) ? c : undefined; };
-    /** Si en este mundo la ciudad no está en pie, no hay historia y la hebra se da como antes. */
-    const hay = (j: Juego, d: Con): boolean => !!ciudad(j, d) && !!senoresDe(j)?.sitio(d);
+    const culturaDe = (d: Con) => DOMINIOS.find((x) => x.id === d)!.ciudad;
+    const ciudad = (j: Juego, d: Con): Ciudad | undefined => { const id = culturaDe(d); if (!id) return undefined; const c = (j.datos.ciudades as Ciudad[] | undefined)?.find((x) => x.cultura === id); return c && (j.datos.vecindad as Poblado[] | undefined)?.some((t) => claveDe(t) === c.clave) ? c : undefined; };
+    /** Si en este mundo su ciudad no está en pie, o no hay sede, no hay historia y la hebra se da como antes. */
+    const hay = (j: Juego, d: Con): boolean => (!culturaDe(d) || !!ciudad(j, d)) && !!senoresDe(j)?.sitio(d);
     const quedan = (j: Juego): Con[] => CON_HISTORIA.filter((d) => hay(j, d) && g.pasos[d] < HECHA);
     /** Las que se ofrecen ahora: las empezadas, y después las que siguen en orden. */
     const ofrece = (j: Juego): Con[] => { const l = quedan(j), van = l.filter((d) => enCurso(g, d)); return [...van, ...l.filter((d) => !van.includes(d))].slice(0, Math.max(JUNTAS, van.length)); };
@@ -67,12 +81,13 @@ export default {
 
     const mesa: Mesa = {
       g: () => g, ciudad,
+      centro: (j, d) => { const c = ciudad(j, d); return c ? c.lugares.corazon?.[0] ?? c.centro : senoresDe(j)?.sitio(d) ?? null; },
       decir: (j, d, nombre, oficio, parrafos, opciones) => j.hablar({ nombre, oficio, color: colorDe(d), parrafos: parrafos.filter(Boolean), opciones }),
       avanza(j, d, paso) { g.pasos[d] = paso; g.sigue = d; acorde(523, 659, 784); j.eventos.emitir('experiencia', { puntos: 8 }); mesa.anota(j, d); },
       anota(j, d) { g.sigue = d; seguir(j); j.eventos.emitir('contadores', undefined); j.guardar(); },
       tarjeta: (v) => tarjeta?.pintar(v),
     };
-    const tinta = new Tinta(mesa), historias: Record<Con, Historia> = { corona: new Corona(mesa), canon: new Canon(mesa), tinta, voltaje: new Voltaje(mesa), selva: new Selva(mesa), noche: new Noche(mesa) };
+    const tinta = new Tinta(mesa), historias: Record<Con, Historia> = { corona: new Corona(mesa), canon: new Canon(mesa), tinta, voltaje: new Voltaje(mesa), selva: new Selva(mesa), noche: new Noche(mesa), palmares: new Palmares(mesa), escarcha: new Escarcha(mesa), brasa: new Brasa(mesa), umbria: new Umbria(mesa), prisma: new Prisma(mesa), cerezo: new Cerezo(mesa) };
 
     /* ---- Con quien manda ---- */
     const empezar = (j: Juego, d: Con): void => {
@@ -108,13 +123,14 @@ export default {
     const conRetal = (j: Juego, nombre: string, volver: () => void): Dialogo['opciones'] => {
       const l = ofrece(j), listas = hechas(g), c = costureraDe(j), decir = (parrafos: readonly string[], opciones: Dialogo['opciones']) => j.hablar({ nombre, oficio: 'por dónde seguir', color: colorDe('costura'), parrafos: parrafos.filter(Boolean), opciones });
       const elegir = (d: Con): void => { c?.empezar(); g.sigue = enCurso(g, d) ? d : null; marcada = ''; if (g.sigue) seguir(j); else senalar(j, d); acorde(392, 523, 659); j.guardar(); j.avisar(`${nombreDe(d)} quedó en la brújula. Hablá con quien manda ahí.`, 5000); };
-      if (!l.length) return listas.length ? [{ texto: 'Contarle del hilo negro', accion: () => decir([HILO_NEGRO, c && c.fase < 2 ? '«Mientras tanto, las otras hebras las dan con confianza: hacé encargos, o sentalos a tu mesa.»' : ''], [{ texto: 'Voy a tener cuidado', accion: volver }]) }] : [];
+      // Lo que sigue, con todos los hilos negros en la mano, lo lleva el paquete `nadie`.
+      if (!l.length) return [];
       const empezadas = listas.length > 0 || CON_HISTORIA.some((d) => enCurso(g, d));
       const lista = (): void => decir([listas.length ? `«Vas bien: ${listas.length === 1 ? 'una historia' : `${listas.length} historias`}, y ${quedan(j).length === 1 ? 'queda una' : `quedan ${quedan(j).length}`}.»` : '', ...l.map((d) => RELATOS[d].retal)], [...l.map((d) => ({ texto: `${enCurso(g, d) ? 'Seguir en' : 'Ir a'} ${nombreDe(d)}`, accion: () => elegir(d) })), { texto: 'Lo pienso', accion: volver }]);
       return [{ texto: empezadas ? '¿Y ahora, por dónde sigo?' : '¿Por dónde empiezo?', accion: () => (empezadas ? lista() : decir(GUIA, [{ texto: '¿Qué lugares son?', accion: lista }, { texto: 'Después vuelvo', accion: volver }])) }];
     };
     charlas.add((j, d, nombre, volver) => (!activo(j) ? [] : d === 'costura' ? conRetal(j, nombre, volver) : tieneHistoria(d) ? conSenor(j, d, nombre, volver) : []));
-    suman.add((j, cultura, h) => { const d = activo(j) && CON_HISTORIA.find((x) => DOMINIOS.find((q) => q.id === x)!.ciudad === cultura); return d && enCurso(g, d) ? historias[d].persona(j, h) : []; });
+    suman.add((j, cultura, h) => { const d = activo(j) && CON_HISTORIA.find((x) => culturaDe(x) === cultura); return d && enCurso(g, d) ? historias[d].persona(j, h) : []; });
 
     /* ---- Las notas y el mapa ---- */
     r.nota({ id: 'relatos', renglones: (j) => {
@@ -128,7 +144,7 @@ export default {
       return [{ titulo: hechas(g).length ? 'La próxima historia' : 'Historias para empezar', detalle: `${l.map(nombreDe).join(', ').replace(/, ([^,]*)$/, ' o $1')}. Retal te orienta`, listo: false }];
     } });
     r.lugar({ id: 'relatos', lista: (j) => (activo(j) ? CON_HISTORIA.flatMap((d) => meta(j, d) ?? []) : []) });
-    r.ficha({ id: 'relatos', cosido: true, capitulo: 'Pueblos', nombre: 'Las historias de los dominios', objeto: 'corona:estandarte', detalle: 'La Corona tiene un estandarte en pedazos y tres versiones; Cañón Rojo espera un tren desde siempre; en Tinta se escapó el principio de un cuento; Voltaje sueña siempre lo mismo; en la Selva Honda dejó de bajar la tejedora; y en Noche Larga quedó un vals por la mitad. Con cada historia se gana la hebra de ese dominio. En todas apareció lo mismo: un hilo negro que nadie sabe de quién es.', pista: 'En La Costura, Retal sabe por dónde empezar' });
+    r.ficha({ id: 'relatos', cosido: true, capitulo: 'Pueblos', nombre: 'Las historias de los dominios', objeto: 'corona:estandarte', detalle: 'La Corona tiene un estandarte en pedazos y tres versiones; Cañón Rojo espera un tren desde siempre; en Tinta se escapó el principio de un cuento; Voltaje sueña siempre lo mismo; en la Selva Honda dejó de bajar la tejedora; en Noche Larga quedó un vals por la mitad; en los Palmares renunció un loro; en Escarcha hay un barco trabado en el hielo; en Tierra Brasa, un martillo que no para; en Umbría, un hongo que no se puede dormir; en Prisma, estrellas que se caen; y en Valle Cerezo, una taza que sobra. Con cada historia se gana la hebra de ese dominio. En todas apareció lo mismo: un hilo negro que nadie sabe de quién es.', pista: 'En La Costura, Retal sabe por dónde empezar' });
 
     r.sistema({
       id: 'relatos',
@@ -141,7 +157,7 @@ export default {
         tarjeta ??= new Tarjeta();
         tarjeta.pintar(null);
         if (!j.datos.cosido || j.dimension) { delete j.datos.relatos; return; }
-        j.datos.relatos = { traba: (d) => (!tieneHistoria(d) || !hay(j, d) ? undefined : g.pasos[d] === HECHA ? null : `Antes, dale una mano con «${RELATOS[d].titulo}»`) } satisfies RelatosVivos;
+        j.datos.relatos = { traba: (d) => (!tieneHistoria(d) || !hay(j, d) ? undefined : g.pasos[d] === HECHA ? null : `Antes, dale una mano con «${RELATOS[d].titulo}»`), hechas: () => hechas(g), quedan: () => quedan(j).length } satisfies RelatosVivos;
         tinta.volverDe(j);
         if (oyendo) return;
         oyendo = true;

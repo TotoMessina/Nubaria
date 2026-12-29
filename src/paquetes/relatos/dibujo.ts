@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Color, Vec3 } from '../../motor/tipos';
 import { paño, piel } from '../../render/animales';
 import { materialModelo } from '../../render/materiales';
-import { bola, pieza, tubo, unir, vuelta, type Tres } from '../../render/piezas';
+import { bola, pieza, torno, tubo, unir, vuelta, type Tres } from '../../render/piezas';
 import { TIRONES } from './reglas';
 
 type G = THREE.BufferGeometry;
@@ -320,3 +320,322 @@ export class Baldosa {
   }
   en(p: Readonly<Vec3>, parte: number, luego?: Readonly<Vec3>): void { this.sigue.visible = !!luego; if (luego) { this.sigue.position.x = luego[0] - p[0]; this.sigue.position.z = luego[2] - p[2]; } this.objeto.position.set(p[0] + 0.5, p[1], p[2] + 0.5); this.aro.scale.setScalar(2.4 - parte * 1.5); }
 }
+
+/* ---- Mar de los Palmares ---- */
+/** Un loro con opiniones. Vuela hasta donde se le dice y se queda en su percha. */
+export class Loro {
+  readonly objeto = new THREE.Group();
+  private readonly cuerpo = new THREE.Group();
+  private readonly alas: THREE.Mesh[] = [];
+  private readonly percha: THREE.Mesh;
+  private t = 0;
+  private va: Vec3 | null = null;
+  constructor(pos: Readonly<Vec3>) {
+    const V: Color = '#2fa84f', R: Color = '#e0483a', A: Color = '#f4c542', Z: Color = '#2f6fd0', N: Color = '#26221f';
+    this.percha = new THREE.Mesh(una('percha', () => unir(pieza(rollo(0.05, 1.5), '#7a5a3a', [0, 0.75, 0]), pieza(rollo(0.04, 0.7), '#7a5a3a', [0, 1.48, 0], [1, 1, 1], [0, 0, Math.PI / 2]), pieza(rollo(0.2, 0.08, 10, 0.26), '#5a4028', [0, 0.04, 0]))), comun);
+    this.cuerpo.add(new THREE.Mesh(una('loro', () => unir(pieza(bola(0.17, 16), V, [0, 0.2, 0], [0.9, 1.35, 0.9]), pieza(bola(0.12, 14), R, [0, 0.24, 0.07], [0.85, 1.2, 0.75]), pieza(bola(0.135, 16), V, [0, 0.5, 0.04]), pieza(bola(0.075, 12), A, [0, 0.5, 0.15], [0.8, 0.75, 1]), pieza(new THREE.ConeGeometry(0.05, 0.13, 8), N, [0, 0.45, 0.21], [1, 1, 1], [Math.PI * 0.86, 0, 0]),
+      ...[-1, 1].flatMap((s) => [pieza(bola(0.036, 10), '#ffffff', [s * 0.095, 0.54, 0.11]), pieza(bola(0.02, 8), N, [s * 0.112, 0.54, 0.135]), pieza(rollo(0.018, 0.08, 6), '#8a8178', [s * 0.06, 0, 0.02])]), ...[-0.05, 0, 0.05].map((x, i) => pieza(new THREE.ConeGeometry(0.045, 0.42, 6), [R, Z, A][i]!, [x, -0.08, -0.17], [1, 1, 0.5], [-Math.PI * 0.86, 0, 0])), ...[-1, 0, 1].map((k) => pieza(new THREE.ConeGeometry(0.025, 0.15, 6), R, [k * 0.035, 0.66, -0.01], [1, 1, 1], [-0.5, 0, -k * 0.35])))), comun));
+    for (const s of [-1, 1]) { const a = new THREE.Mesh(una(`ala-loro${s}`, () => unir(pieza(bola(0.16, 12), V, [s * 0.09, 0, 0], [1, 0.22, 0.75]), pieza(bola(0.13, 12), Z, [s * 0.25, 0, -0.02], [1.2, 0.18, 0.7]))), comun); a.position.set(s * 0.13, 0.32, 0); this.alas.push(a); this.cuerpo.add(a); }
+    this.objeto.add(this.percha, this.cuerpo);
+    this.poner(pos);
+  }
+  private poner(p: Readonly<Vec3>): void { this.objeto.position.set(p[0] + 0.5, p[1], p[2] + 0.5); this.cuerpo.position.set(0, 1.52, 0); }
+  get centro(): Vec3 { const o = this.objeto.position, c = this.cuerpo.position; return [o.x + c.x, o.y + c.y + 0.3, o.z + c.z]; }
+  get vuela(): boolean { return !!this.va; }
+  /** Se muda, con percha y todo. */
+  irA(p: Readonly<Vec3>): void { const o = this.objeto.position, antes: Vec3 = [o.x, o.y, o.z]; this.poner(p); this.cuerpo.position.set(antes[0] - o.x, 1.52 + antes[1] - o.y, antes[2] - o.z); this.va = [0, 1.52, 0]; }
+  actualizar(dt: number, mira: Readonly<Vec3>): void {
+    this.t += dt;
+    const c = this.cuerpo.position, o = this.objeto.position;
+    if (this.va) {
+      const x = -c.x, y = 1.52 - c.y, z = -c.z, d = Math.hypot(x, z), k = d ? Math.min(1, (9 * dt) / d) : 1;
+      c.x += x * k; c.z += z * k; c.y += (y + Math.min(3, d * 0.4)) * Math.min(1, dt * 3);
+      this.cuerpo.rotation.y = Math.atan2(x, z);
+      if (d < 0.1) { this.va = null; c.set(0, 1.52, 0); }
+    } else this.cuerpo.rotation.y = Math.atan2(mira[0] - o.x, mira[2] - o.z);
+    this.alas.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * (this.va ? Math.sin(this.t * 22) * 0.9 : -1.25 + Math.max(0, Math.sin(this.t * 0.9) - 0.93) * 9); });
+    this.cuerpo.rotation.z = this.va ? 0 : Math.sin(this.t * 1.7) * 0.07;
+  }
+}
+/** Un pozo recién cavado, con lo que había adentro. */
+export const pozo = (pos: Readonly<Vec3>, i: number): THREE.Object3D => {
+  const o = new THREE.Mesh(una(`pozo${i}`, () => unir(pieza(new THREE.CircleGeometry(0.55, 18), '#4a3a26', [0, 0.03, 0], [1, 1, 1], [-Math.PI / 2, 0, 0]), ...vuelta(9, (c, s, _, k) => pieza(bola(0.17, 8), '#d8c08a', [c * 0.66, 0.04, s * 0.66], [1.2, 0.6 + (k % 3) * 0.2, 1.1])),
+    ...(i === 0 ? [pieza(rollo(0.1, 0.34, 12), '#6b4630', [0, 0.24, -0.05]), pieza(bola(0.11, 12), '#6b4630', [0, 0.1, 0.08], [1, 0.8, 1.6]), pieza(rollo(0.12, 0.05, 12), '#4a2f20', [0, 0.41, -0.05])]
+      : i === 1 ? [pieza(rollo(0.1, 0.3, 14), '#4f9a78', [0, 0.16, 0], [1, 1, 1], [0, 0, 1.1]), pieza(rollo(0.04, 0.16, 10), '#4f9a78', [-0.2, 0.26, 0], [1, 1, 1], [0, 0, 1.1]), pieza(rollo(0.045, 0.05, 8), '#b98a52', [-0.29, 0.305, 0], [1, 1, 1], [0, 0, 1.1])]
+      : [pieza(caja(0.7, 0.32, 0.46), '#7a5230', [0, 0.18, 0]), pieza(rollo(0.23, 0.7, 14), '#8a6038', [0, 0.34, 0], [1, 1, 1], [0, 0, Math.PI / 2]), ...[-0.26, 0.26].map((x) => pieza(rollo(0.24, 0.06, 14), ORO, [x, 0.34, 0], [1, 1, 1], [0, 0, Math.PI / 2])), pieza(caja(0.12, 0.14, 0.05), ORO, [0, 0.3, 0.24]), pieza(new THREE.TorusGeometry(0.34, 0.014, 5, 20), '#17141a', [0.08, 0.3, 0], [1, 1, 1], [0, Math.PI / 2, 0])]))), comun);
+  o.position.set(pos[0] + 0.5, pos[1], pos[2] + 0.5);
+  return o;
+};
+
+/* ---- Escarcha ---- */
+const CASILLA = 0.27;
+/** Lo que se ve de cualquier barco de la abuela, chico o grande. */
+const casco = (): G => {
+  const M: Color = '#7a5233', O: Color = '#4f3522', C: Color = '#efe3c8';
+  // Un casco de verdad: panzón en el medio y en punta en las dos puntas, con tablas.
+  const forma = (u: number, v: number): Tres => { const t = u * 2 - 1, k = v * 2 - 1, w = 0.8 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.6)), 0.7) + 0.03, piso = 0.12 + 0.5 * t ** 4, borde = 0.74 + 0.5 * t ** 4; return [w * Math.sign(k) * Math.pow(Math.abs(k), 0.6), piso + (borde - piso) * Math.abs(k) ** 2.4, t * 2.35]; };
+  return unir(piel(paño(26, 20, forma), (_, y) => (Math.floor(y * 9) % 2 ? M : O), 0.05), pieza(caja(1.2, 0.05, 2.5), O, [0, 0.26, 0]), ...[-1, 1].flatMap((s) => [pieza(tubo([[0, 0.6, s * 2.25], [0, 1.1, s * 2.6], [0, 1.6, s * 2.5], [0, 1.5, s * 2.32]] as Tres[], 0.085, 0.6), O, [0, 0, 0]), pieza(caja(0.1, 0.1, 4.4), O, [s * 0.42, 0.06, 0])]),
+    ...[-1.1, -0.4, 0.4, 1.1].flatMap((z, i) => [-1, 1].map((s) => pieza(rollo(0.25, 0.05, 16), i % 2 ? '#a32a34' : '#2f4a7c', [s * 0.82, 0.62, z], [1, 1, 1], [0, 0, Math.PI / 2 - s * 0.24]))), pieza(rollo(0.06, 3.3), O, [0, 1.8, 0.35]), pieza(rollo(0.045, 2.2), O, [0, 3.2, 0.35], [1, 1, 1], [0, 0, Math.PI / 2]), pieza(bola(0.09), C, [0, 3.48, 0.35]));
+};
+const velamen = (): G => piel(paño(12, 14, (u, v) => [(v - 0.5) * 2, 3.15 - u * 1.55, 0.42 + Math.sin(u * Math.PI) * 0.32]), (x) => (Math.floor((x + 1) * 3) % 2 ? '#a32a34' : '#efe3c8'), 0.02);
+/** La nave, con la proa hacia +z. */
+export class Nave {
+  readonly objeto = new THREE.Group();
+  private readonly vela = new THREE.Mesh(una('vela', velamen), tela);
+  private t = 0;
+  constructor() { this.objeto.rotation.order = 'YXZ'; this.objeto.add(new THREE.Mesh(una('casco', casco), comun), this.vela); this.vela.scale.y = 0.2; this.vela.position.y = 2.5; }
+  actualizar(dt: number, abre: boolean, ladea = 0): void {
+    this.t += dt;
+    const k = this.vela.scale.y + ((abre ? 1 : 0.2) - this.vela.scale.y) * Math.min(1, dt * 3);
+    this.vela.scale.y = k; this.vela.position.y = 3.15 * (1 - k); this.vela.scale.z = abre ? 1 + Math.sin(this.t * 7) * 0.12 : 0.3;
+    this.objeto.rotation.z += (ladea * 0.16 - this.objeto.rotation.z) * Math.min(1, dt * 6);
+  }
+}
+const hielo = new THREE.MeshLambertMaterial({ color: '#bfe6f7', emissive: '#2f5a75', transparent: true, opacity: 0.88 });
+/** Un pedazo de hielo en punta. */
+export const tempano = (alto: number, i: number): THREE.Mesh => { const o = new THREE.Mesh(una(`tempano${i % 3}`, () => { const g = new THREE.ConeGeometry(0.62, 1, 5 + (i % 3)); return g.translate(0, 0.5, 0); }), hielo); o.scale.set(1, alto, 1); o.rotation.y = i * 1.7; return o; };
+/** Una mesa con el mar tallado, sus piedras y el barquito. */
+export class Mesada {
+  readonly objeto = new THREE.Group();
+  private readonly piedras = new THREE.Group();
+  private readonly barco = new THREE.Group();
+  private readonly puerto: THREE.Mesh;
+  private meta: [number, number] = [0, 0];
+  private rumbo = 0;
+  constructor(readonly pos: Readonly<Vec3>) {
+    const L = CASILLA * 7;
+    const hoja = new THREE.Mesh(una('mar', () => new THREE.BoxGeometry(L, 0.04, L)), hielo), rayas = new THREE.Mesh(una('rayas', () => unir(...Array.from({ length: 8 }, (_, i) => (i - 3.5) * CASILLA).flatMap((k) => [pieza(caja(0.008, 0.006, L), '#e9f7ff', [k, 0, 0]), pieza(caja(L, 0.006, 0.008), '#e9f7ff', [0, 0, k])]))), comun);
+    hoja.position.y = 0.86; rayas.position.y = 0.884;
+    this.puerto = new THREE.Mesh(una('puerto', () => new THREE.TorusGeometry(0.1, 0.022, 8, 22).rotateX(Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#ffb347' }));
+    this.barco.add(new THREE.Mesh(una('casco', casco), comun), new THREE.Mesh(una('vela', velamen), tela)); this.barco.scale.setScalar(0.052);
+    this.objeto.add(new THREE.Mesh(una('mesada', () => unir(pieza(caja(L + 0.24, 0.12, L + 0.24), '#6b4a30', [0, 0.78, 0]), ...[-1, 1].flatMap((a) => [pieza(caja(0.12, 0.14, L + 0.24), '#8a6238', [a * (L / 2 + 0.06), 0.88, 0]), pieza(caja(L + 0.24, 0.14, 0.12), '#8a6238', [0, 0.88, a * (L / 2 + 0.06)]), ...[-1, 1].map((b) => pieza(caja(0.16, 0.74, 0.16), '#5a3f2b', [a * L * 0.42, 0.37, b * L * 0.42]))]),
+      // Un cuerno de cada lado, para soplar.
+      ...[0, 1, 2, 3].map((i) => { const c = Math.sin(i * Math.PI / 2), s = -Math.cos(i * Math.PI / 2), r = L / 2 + 0.3; return pieza(new THREE.ConeGeometry(0.1, 0.32, 10), ORO, [c * r, 0.98, s * r], [1, 1, 1], [-s * Math.PI / 2 * -1, 0, c * Math.PI / 2 * -1]); }))), comun), hoja, rayas, this.piedras, this.puerto, this.barco);
+    this.objeto.position.set(pos[0] + 0.5, pos[1], pos[2] + 0.5);
+  }
+  private en([x, y]: readonly [number, number]): Tres { return [(x - 3) * CASILLA, 0.89, (y - 3) * CASILLA]; }
+  /** Pone otro mar. */
+  armar(piedras: readonly (readonly [number, number])[], barco: readonly [number, number], puerto: readonly [number, number]): void {
+    this.piedras.clear();
+    piedras.forEach((p, i) => { const o = new THREE.Mesh(una('piedra-mar', () => new THREE.DodecahedronGeometry(0.115)), piedraGris); o.position.set(...this.en(p)); o.rotation.set(i, i * 2, 0); this.piedras.add(o); });
+    this.puerto.position.set(...this.en(puerto)); this.barco.position.set(...this.en(barco)); this.meta = [...barco] as [number, number];
+  }
+  ir(a: readonly [number, number]): void { this.rumbo = Math.atan2(a[0] - this.meta[0], a[1] - this.meta[1]); this.meta = [...a] as [number, number]; }
+  /** Dice si el barquito ya paró. */
+  actualizar(dt: number): boolean {
+    const [x, , z] = this.en(this.meta), p = this.barco.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), k = d ? Math.min(1, (1.7 * dt) / d) : 1;
+    p.x += dx * k; p.z += dz * k; this.barco.rotation.y = this.rumbo;
+    return d < 0.01;
+  }
+}
+const piedraGris = new THREE.MeshLambertMaterial({ color: '#66707c' });
+
+/* ---- Tierra Brasa ---- */
+const apagada = new THREE.MeshLambertMaterial({ color: '#5a2a1c' }), viva = new THREE.MeshBasicMaterial({ color: '#ffb03a' });
+export const yunque = (pos: Readonly<Vec3>): THREE.Object3D => { const o = new THREE.Mesh(una('yunque', () => unir(pieza(rollo(0.42, 0.5, 10, 0.5), '#5a4028', [0, 0.25, 0]), pieza(caja(0.42, 0.22, 0.3), '#3a3f47', [0, 0.6, 0]), pieza(caja(0.95, 0.24, 0.4), '#4a505a', [0, 0.82, 0]), pieza(new THREE.ConeGeometry(0.17, 0.42, 10), '#4a505a', [0.66, 0.84, 0], [1, 1, 1], [0, 0, -Math.PI / 2]))), metal); o.position.set(pos[0] + 0.5, pos[1], pos[2] + 0.5); return o; };
+/** Una máquina de forjar del alto de una casa: un brazo es un martillo y en el pecho tiene la boca del horno. */
+export class Forjador {
+  readonly objeto = new THREE.Group();
+  private readonly tronco = new THREE.Group();
+  private readonly brazo = new THREE.Group();
+  private readonly pecho: THREE.Mesh;
+  private readonly tapa: THREE.Mesh;
+  private readonly piernas: THREE.Mesh[] = [];
+  private readonly marca = new THREE.Mesh(una('marca-golpe', () => new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, opacity: 0.85, depthWrite: false }));
+  private readonly sombra = new THREE.Mesh(una('sombra-golpe', () => new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, opacity: 0.3, depthWrite: false }));
+  /** Lo que se dibuja en el piso va suelto: no gira con él. */
+  readonly piso = new THREE.Group();
+  private t = 0;
+  private giro = 0;
+  constructor() {
+    const H: Color = '#5b6069', O: Color = '#3b3f46', C: Color = '#b06a35';
+    for (const s of [-1, 1]) { const p = new THREE.Mesh(una('pierna', () => unir(pieza(rollo(0.2, 1.05, 12), O, [0, -0.5, 0]), pieza(bola(0.25, 12), C, [0, 0, 0]), pieza(caja(0.5, 0.24, 0.72), H, [0, -1.03, 0.1]))), metal); p.position.set(s * 0.45, 1.15, 0); this.piernas.push(p); this.objeto.add(p); }
+    this.tronco.add(new THREE.Mesh(una('forjador', () => unir(pieza(rollo(0.86, 1.45, 14, 0.62), H, [0, 1.95, 0], [1, 1, 0.85]), ...[1.4, 2.6].map((y) => pieza(new THREE.TorusGeometry(y > 2 ? 0.85 : 0.68, 0.07, 8, 26), C, [0, y, 0], [1, 0.85, 1], [Math.PI / 2, 0, 0])), pieza(new THREE.TorusGeometry(0.36, 0.09, 8, 22), C, [0, 1.98, 0.66]), pieza(bola(0.4, 14), O, [0, 2.95, 0.1], [1, 0.85, 1]), pieza(caja(0.62, 0.12, 0.12), '#ffb03a', [0, 2.98, 0.44]), pieza(new THREE.TorusGeometry(0.42, 0.045, 6, 20), '#17141a', [0, 2.72, 0.08], [1, 1, 1], [Math.PI / 2, 0.1, 0]),
+      pieza(rollo(0.13, 0.75, 10, 0.17), O, [-0.4, 2.95, -0.45]), pieza(rollo(0.17, 0.1, 10), C, [-0.4, 3.32, -0.45]), pieza(bola(0.36, 12), C, [0.98, 2.4, 0]), pieza(bola(0.36, 12), C, [-0.98, 2.4, 0]), pieza(tubo([[-1, 2.35, 0], [-1.22, 1.75, 0.1], [-1.05, 1.2, 0.35]] as Tres[], 0.17, 0.9, 10, 10), O, [0, 0, 0]), pieza(bola(0.24, 12), H, [-1.03, 1.1, 0.4]))), metal));
+    this.brazo.add(new THREE.Mesh(una('brazo-martillo', () => unir(pieza(rollo(0.17, 1.5, 12), O, [0, -0.7, 0]), pieza(rollo(0.24, 0.16, 12), C, [0, -1.2, 0]), pieza(rollo(0.42, 1.15, 12), H, [0, -1.72, 0], [1, 1, 1], [Math.PI / 2, 0, 0]), ...[-0.56, 0.56].map((z) => pieza(rollo(0.47, 0.12, 12), C, [0, -1.72, z], [1, 1, 1], [Math.PI / 2, 0, 0])))), metal));
+    this.brazo.position.set(0.98, 2.4, 0.1);
+    this.pecho = new THREE.Mesh(una('boca', () => new THREE.CircleGeometry(0.34, 22)), apagada); this.pecho.position.set(0, 1.98, 0.72);
+    this.tapa = new THREE.Mesh(una('tapa', () => unir(...[-0.18, 0, 0.18].map((x) => pieza(caja(0.08, 0.66, 0.05), O, [x, 0, 0])))), metal); this.tapa.position.set(0, 1.98, 0.77);
+    this.tronco.add(this.brazo, this.pecho, this.tapa); this.objeto.add(this.tronco);
+    this.piso.add(this.marca, this.sombra); this.piso.visible = false;
+  }
+  apuntar(p: Readonly<Vec3>, radio: number): void { this.piso.position.set(p[0], p[1] + 0.06, p[2]); this.marca.scale.setScalar(radio); }
+  /** `alza`: de 0 a 1, cuánto lleva levantado el brazo. */
+  actualizar(dt: number, pos: Readonly<Vec3>, rumbo: number, estado: 'camina' | 'levanta' | 'clavado' | 'saca' | 'templa' | 'vencido' | 'trabaja', alza: number, anda: boolean): void {
+    this.t += dt;
+    this.objeto.position.set(...(pos as Vec3)); this.objeto.rotation.y = rumbo;
+    const abierto = estado === 'clavado' || estado === 'vencido', golpe = estado === 'trabaja' ? Math.max(0, Math.sin(this.t * 2.2)) : 0, quiere = estado === 'levanta' ? -2.7 * Math.min(1, alza * 1.5) : estado === 'clavado' ? -0.55 : estado === 'trabaja' ? -0.5 - golpe * 1.6 : estado === 'vencido' ? 0.1 : -0.15;
+    this.giro += (quiere - this.giro) * Math.min(1, dt * (estado === 'clavado' ? 30 : 9)); this.brazo.rotation.x = this.giro;
+    const baja = estado === 'vencido' ? 0.6 : estado === 'clavado' ? 0.34 : 0, y = this.tronco.position.y;
+    this.tronco.position.y = y + (-baja - y) * Math.min(1, dt * 10); this.tronco.rotation.x = estado === 'clavado' ? 0.24 : estado === 'vencido' ? 0.16 : 0;
+    this.pecho.material = abierto || estado === 'trabaja' ? viva : apagada; this.tapa.visible = !abierto;
+    this.tronco.position.x = estado === 'templa' ? Math.sin(this.t * 45) * 0.05 : 0;
+    this.piernas.forEach((p, i) => { p.rotation.x = anda ? Math.sin(this.t * 6 + i * Math.PI) * 0.45 : estado === 'vencido' ? (i ? -1.1 : 0.7) : 0; });
+    this.piso.visible = estado === 'levanta'; this.sombra.scale.setScalar(Math.max(0.01, alza) * this.marca.scale.x);
+  }
+}
+
+/* ---- Umbría ---- */
+const brasaSuave = (color: string, opacity = 0.9) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+/** Una cara de ojos cerrados o abiertos, para cualquier hongo. */
+const cara = (abiertos: boolean, r: number, z: number, y: number): G[] => [-1, 1].flatMap((s) => (abiertos ? [pieza(bola(r, 12), '#ffffff', [s * r * 1.5, y, z]), pieza(bola(r * 0.55, 10), '#2a2130', [s * r * 1.4, y, z + r * 0.7])] : [pieza(new THREE.TorusGeometry(r * 0.8, r * 0.17, 6, 14, Math.PI), '#2a2130', [s * r * 1.5, y, z + r * 0.35], [1, 1, 1], [0, 0, Math.PI])]));
+/** Un hongo chico que se esconde bajo tierra y asoma cuando alguien llega despacio. */
+export class Brote {
+  readonly objeto = new THREE.Group();
+  /** De 0 a 1, cuánto salió. */
+  asomado = 0;
+  private readonly cuerpo: THREE.Mesh;
+  private t = 0;
+  constructor(pos: Readonly<Vec3>) {
+    this.cuerpo = new THREE.Mesh(una('brote', () => unir(pieza(rollo(0.15, 0.42, 14, 0.2), '#efe3cf', [0, 0.21, 0]), pieza(torno([[0.02, 0.02], [0.36, 0], [0.4, 0.07], [0.3, 0.24], [0.12, 0.34], [0, 0.36]], 20), '#9a6fb0', [0, 0.38, 0]), ...vuelta(5, (c, s, _, i) => pieza(bola(0.05, 8), '#f3e6ff', [c * 0.24, 0.6 + (i % 2) * 0.06, s * 0.24], [1, 0.6, 1])), ...cara(true, 0.055, 0.15, 0.27))), comun);
+    this.objeto.add(this.cuerpo); this.objeto.position.set(pos[0] + 0.5, pos[1], pos[2] + 0.5);
+    this.cuerpo.position.y = -0.9; this.cuerpo.visible = false;
+  }
+  actualizar(dt: number, asoma: boolean, mira: Readonly<Vec3>): void {
+    this.t += dt; this.asomado += ((asoma ? 1 : 0) - this.asomado) * Math.min(1, dt * 5);
+    this.cuerpo.visible = this.asomado > 0.04; this.cuerpo.position.y = (this.asomado - 1) * 0.9;
+    const k = 1 + Math.max(0, Math.sin(this.t * 9)) * 0.06; this.cuerpo.scale.set(k, 2 - k, k);
+    this.objeto.rotation.y = Math.atan2(mira[0] - this.objeto.position.x, mira[2] - this.objeto.position.z);
+  }
+}
+/** El hongo grande: late, se le cierran los ojos y tiene un hilo negro enroscado. */
+export class Dormilon {
+  readonly objeto = new THREE.Group();
+  private readonly cuerpo = new THREE.Group();
+  private readonly abiertos: THREE.Mesh;
+  private readonly cerrados: THREE.Mesh;
+  private readonly rollos: THREE.Mesh[] = [];
+  private readonly anillo = new THREE.Mesh(una('anillo-latido', () => new THREE.RingGeometry(0.94, 1, 48).rotateX(-Math.PI / 2)), brasaSuave('#e6b8ff'));
+  private readonly borde = new THREE.Mesh(una('anillo-latido', () => new THREE.RingGeometry(0.94, 1, 48).rotateX(-Math.PI / 2)), brasaSuave('#ffffff', 0.45));
+  private readonly cabo = new THREE.Mesh(una('cabo', () => rollo(0.022, 1, 6).translate(0, 0.5, 0)), new THREE.MeshLambertMaterial({ color: '#17141a' }));
+  private pulso = 0;
+  private t = 0;
+  constructor(pos: Readonly<Vec3>) {
+    this.cuerpo.add(new THREE.Mesh(una('dormilon', () => unir(pieza(torno([[0.95, 0], [0.78, 0.5], [0.66, 1.4], [0.7, 2.6], [0, 2.7]], 26), '#efe3cf', [0, 0, 0]), pieza(torno([[0.5, 0.1], [2.2, -0.1], [2.45, 0.12], [2.2, 0.75], [1.5, 1.35], [0.7, 1.65], [0, 1.72]], 34), '#7d5596', [0, 2.5, 0]), pieza(torno([[0.6, 0.02], [2.1, -0.08], [2.1, -0.13], [0.6, -0.04]], 30), '#e8dcc0', [0, 2.52, 0]),
+      ...vuelta(9, (c, s, _, i) => { const r = i % 2 ? 1.75 : 1.05; return pieza(bola(i % 3 ? 0.2 : 0.28, 12), '#f3e6ff', [c * r, 2.5 + (i % 2 ? 1.16 : 1.54), s * r], [1, 0.4, 1]); }), ...[-1, 1].map((s) => pieza(bola(0.13, 10), '#e79bb0', [s * 0.42, 1.28, 0.6], [1, 0.6, 0.4])), pieza(new THREE.TorusGeometry(0.1, 0.022, 6, 14, Math.PI), '#2a2130', [0, 1.22, 0.7], [1, 1, 1], [0, 0, Math.PI]))), comun));
+    this.abiertos = new THREE.Mesh(una('ojos-abiertos', () => unir(...cara(true, 0.15, 0.62, 1.58))), comun); this.cerrados = new THREE.Mesh(una('ojos-cerrados', () => unir(...cara(false, 0.17, 0.64, 1.6))), comun);
+    this.cuerpo.add(this.abiertos, this.cerrados);
+    // El hilo, vuelta sobre vuelta, bien pegado al tronco.
+    for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(una('rollo-hilo', () => new THREE.TorusGeometry(0.76, 0.035, 6, 30).rotateX(Math.PI / 2)), this.cabo.material); o.position.y = 0.45 + i * 0.075; o.rotation.set(0.05 * (i % 2 ? 1 : -1), 0, 0.04); o.scale.setScalar(1.06 - i * 0.012); this.rollos.push(o); this.cuerpo.add(o); }
+    this.anillo.position.y = this.borde.position.y = 0.08; this.borde.scale.setScalar(1.35);
+    this.objeto.add(this.cuerpo, this.anillo, this.borde, this.cabo);
+    this.objeto.position.set(pos[0] + 0.5, pos[1], pos[2] + 0.5);
+  }
+  latir(): void { this.pulso = 1; }
+  /** `sueno` e `hilo`: de 0 a 1. `anillo`: cuánto falta para el latido. `tira`: quién tiene la punta del hilo. */
+  actualizar(dt: number, { sueno, anillo, hilo, tira }: { sueno: number; anillo: number | null; hilo: number; tira: Readonly<Vec3> | null }): void {
+    this.t += dt; this.pulso = Math.max(0, this.pulso - dt * 3);
+    const k = 1 + this.pulso * 0.07 * (1 - sueno * 0.5) + (sueno >= 1 ? Math.sin(this.t * 1.3) * 0.02 : 0);
+    this.cuerpo.scale.set(k, 2 - k, k);
+    this.abiertos.visible = sueno < 1; this.cerrados.visible = sueno >= 1; this.abiertos.scale.y = Math.max(0.12, 1 - sueno); this.abiertos.position.y = 1.58 * (1 - this.abiertos.scale.y);
+    this.anillo.visible = this.borde.visible = anillo !== null;
+    if (anillo !== null) this.anillo.scale.setScalar(1.35 + (1 - anillo) * 2.6);
+    this.rollos.forEach((o, i) => { o.visible = hilo > 0 && i < Math.ceil(hilo * this.rollos.length); });
+    this.cabo.visible = !!tira && hilo > 0;
+    if (tira) { const o = this.objeto.position, a = Math.atan2(tira[2] - o.z, tira[0] - o.x), de = new THREE.Vector3(Math.cos(a) * 0.78, 0.45 + hilo * 0.6, Math.sin(a) * 0.78), al = new THREE.Vector3(tira[0] - o.x, tira[1] - o.y + 0.95, tira[2] - o.z).sub(de); this.cabo.position.copy(de); this.cabo.scale.y = Math.max(0.01, al.length() - 0.35); this.cabo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), al.normalize()); }
+  }
+}
+
+/* ---- Prisma ---- */
+export const astrolabio = (pos: Readonly<Vec3>): THREE.Object3D => {
+  const o = new THREE.Mesh(una('astrolabio', () => unir(pieza(torno([[0.34, 0], [0.3, 0.08], [0.1, 0.16], [0.08, 0.62], [0.18, 0.72], [0, 0.74]], 18), '#e9d9c6', [0, 0, 0]), ...[[0, 0], [Math.PI / 2, 0], [0.6, 0.5], [-0.5, 1.2]].map(([x, y], i) => pieza(new THREE.TorusGeometry(0.36 - i * 0.025, 0.022, 8, 34), i % 2 ? '#c98f3a' : ORO, [0, 1.1, 0], [1, 1, 1], [x!, y!, 0])), pieza(bola(0.1, 16), '#e58fc8', [0, 1.1, 0]), pieza(rollo(0.035, 0.62, 10, 0.055), '#2f3f78', [0.1, 1.32, -0.24], [1, 1, 1], [-1.05, 0, 0]))), metal);
+  o.position.set(pos[0] + 0.5, pos[1], pos[2] + 0.5);
+  return o;
+};
+/** A cuántos grados del horizonte queda el medio, a cuántos metros se dibuja, y cuántos grados de noche hay alrededor. */
+const SUBE_CIELO = 38, LEJOS_CIELO = 20, NOCHE = 25, RAD = Math.PI / 180;
+const arribaDeTodo = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
+/** Un pedazo de noche con una figura, siempre a la misma distancia de quien mira. */
+export class Cielo {
+  readonly objeto = new THREE.Group();
+  private readonly dirs: THREE.Vector3[];
+  private readonly estrellas: THREE.Mesh[];
+  private readonly rayas: THREE.Mesh[];
+  private readonly cuantas: number;
+  private readonly m = { noche: arribaDeTodo('#141a3c', 0.86), borde: arribaDeTodo('#e0b24a', 0.9), tenue: arribaDeTodo('#5d6aa8', 0.8), oro: arribaDeTodo('#ffd76a', 1), blanca: arribaDeTodo('#ffffff', 1), hueco: arribaDeTodo('#8f9bd6', 0.75) };
+  private t = 0;
+  constructor(rumbo: number, figura: { puntos: readonly (readonly [number, number])[]; lineas: readonly (readonly [number, number])[] }, huecos: readonly (readonly [number, number])[]) {
+    const mira = (x: number, y: number) => { const e = (SUBE_CIELO + y) * RAD, a = rumbo + (x * RAD) / Math.cos(SUBE_CIELO * RAD); return new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a)); };
+    this.cuantas = figura.puntos.length;
+    this.dirs = [...figura.puntos, ...huecos].map(([x, y]) => mira(x, y));
+    const medio = mira(0, 0), poner = (o: THREE.Mesh, d: THREE.Vector3, r: number, orden: number) => { o.position.copy(d).multiplyScalar(r); o.lookAt(0, 0, 0); o.renderOrder = orden; this.objeto.add(o); return o; };
+    poner(new THREE.Mesh(una('noche', () => new THREE.CircleGeometry(LEJOS_CIELO * Math.tan(NOCHE * RAD), 64)), this.m.noche), medio, LEJOS_CIELO + 1, 50);
+    poner(new THREE.Mesh(una('borde-noche', () => { const r = LEJOS_CIELO * Math.tan(NOCHE * RAD); return new THREE.RingGeometry(r, r + 0.16, 64); }), this.m.borde), medio, LEJOS_CIELO + 1, 51);
+    this.rayas = figura.lineas.map(([a, b]) => { const p = this.dirs[a]!.clone().multiplyScalar(LEJOS_CIELO), q = this.dirs[b]!.clone().multiplyScalar(LEJOS_CIELO), o = new THREE.Mesh(una('raya', () => new THREE.CylinderGeometry(1, 1, 1, 6)), this.m.tenue), v = q.clone().sub(p); o.position.copy(p).add(q).multiplyScalar(0.5); o.scale.set(0.05, v.length() - 0.9, 0.05); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); o.renderOrder = 52; this.objeto.add(o); return o; });
+    this.estrellas = this.dirs.map((d, i) => poner(new THREE.Mesh(i < this.cuantas ? una('estrella', () => { const f = new THREE.Shape(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.17 : 0.42, a = (k / 10) * Math.PI * 2 + Math.PI / 2; if (k) f.lineTo(Math.cos(a) * r, Math.sin(a) * r); else f.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return new THREE.ShapeGeometry(f); }) : una('hueco', () => new THREE.RingGeometry(0.3, 0.38, 26)), i < this.cuantas ? this.m.blanca : this.m.hueco), d, LEJOS_CIELO - 0.2, 53));
+  }
+  mover(ojos: Readonly<Vec3>): void { this.objeto.position.set(...(ojos as Vec3)); }
+  /** La estrella que se está mirando, o −1. Los huecos van después de las estrellas. */
+  cual(mirada: Readonly<Vec3>, grados: number): number { let k = -1, mejor = Math.cos(grados * RAD); this.dirs.forEach((d, i) => { const c = d.x * mirada[0] + d.y * mirada[1] + d.z * mirada[2]; if (c > mejor) { mejor = c; k = i; } }); return k; }
+  actualizar(dt: number, hechas: ReadonlySet<number> | null, actual: number | null, mira: number): void {
+    this.t += dt;
+    this.rayas.forEach((o, i) => { const va = !hechas || hechas.has(i); o.material = va ? this.m.oro : this.m.tenue; o.scale.x = o.scale.z = va ? 0.085 : 0.05; });
+    this.estrellas.forEach((o, i) => { o.scale.setScalar((i === actual ? 1.5 + Math.sin(this.t * 6) * 0.15 : 1) * (i === mira ? 1.3 : 1)); if (i < this.cuantas) o.material = i === actual || !hechas ? this.m.oro : this.m.blanca; else o.material = i === mira ? this.m.oro : this.m.hueco; });
+  }
+}
+/** Una estrella que cae, con la luz de dónde. Las negras son ovillos. */
+export class Fugaz {
+  readonly objeto = new THREE.Group();
+  private readonly cae: THREE.Mesh;
+  private readonly marca: THREE.Mesh;
+  private readonly aro: THREE.Mesh;
+  constructor(en: Readonly<Vec3>, negra: boolean) {
+    this.cae = new THREE.Mesh(negra ? una('ovillo', () => unir(pieza(bola(0.32, 14), '#17141a', [0, 0, 0]), ...[0, 1, 2, 3].map((i) => pieza(new THREE.TorusGeometry(0.33, 0.03, 6, 22), '#3a3344', [0, 0, 0], [1, 1, 1], [i * 0.8, i * 1.1, 0])))) : una('caida', () => unir(...[0, 1, 2].map((i) => pieza(new THREE.OctahedronGeometry(0.42), '#ffd76a', [0, 0, 0], [0.45, 1.15, 0.45], [i === 1 ? Math.PI / 2 : 0, 0, i === 2 ? Math.PI / 2 : 0])), pieza(bola(0.2, 12), '#fff3b8', [0, 0, 0]))), negra ? comun : new THREE.MeshBasicMaterial({ vertexColors: true }));
+    const color = negra ? '#1d1826' : '#ffc93a';
+    this.marca = new THREE.Mesh(una('marca-cae', () => new THREE.CircleGeometry(1, 34).rotateX(-Math.PI / 2)), brasaSuave(color, negra ? 0.6 : 0.4)); this.aro = new THREE.Mesh(una('aro-cae', () => new THREE.RingGeometry(1.38, 1.5, 40).rotateX(-Math.PI / 2)), brasaSuave(color));
+    this.marca.position.y = this.aro.position.y = 0.07;
+    this.objeto.add(this.cae, this.marca, this.aro); this.objeto.position.set(en[0] + 0.5, en[1], en[2] + 0.5);
+    this.actualizar(0, 1);
+  }
+  /** `falta`: de 1 a 0. */
+  actualizar(dt: number, falta: number): void { const f = Math.max(0, falta); this.cae.position.set(f * 5, 0.6 + f * 17, f * -3); this.cae.rotation.y += dt * 5; this.cae.rotation.x += dt * 3; this.marca.scale.setScalar(0.05 + (1 - f) * 1.33); }
+}
+
+/* ---- Valle Cerezo ---- */
+const taza = (i: number): G => una(`taza${i}`, () => {
+  const c: Color = (['#f4f1ea', '#e08a3c', '#e8604c', '#7fae5a'] as const)[i]!, base = [pieza(torno([[0.05, 0], [0.09, 0.02], [0.12, 0.09], [0.125, 0.17], [0.105, 0.17], [0.09, 0.06], [0, 0.05]], 18), c, [0, 0, 0]), pieza(new THREE.CircleGeometry(0.1, 16), '#b7c26a', [0, 0.14, 0], [1, 1, 1], [-Math.PI / 2, 0, 0])];
+  const N: Color = '#2a2430', bicho: G[] = [
+    // Pico y corona de grulla, orejas de zorro, aletas de carpa, ojos de sapo.
+    [pieza(new THREE.ConeGeometry(0.022, 0.13, 8), '#d9a441', [0, 0.1, 0.17], [1, 1, 1], [Math.PI / 2, 0, 0]), pieza(bola(0.035, 8), '#c9343a', [0, 0.18, 0.11], [1, 0.6, 1]), ...[-1, 1].map((s) => pieza(bola(0.014, 6), N, [s * 0.045, 0.13, 0.115]))],
+    [...[-1, 1].flatMap((s) => [pieza(new THREE.ConeGeometry(0.035, 0.09, 4), c, [s * 0.08, 0.21, 0.06]), pieza(bola(0.014, 6), N, [s * 0.045, 0.12, 0.115])]), pieza(bola(0.05, 8), '#fff4e4', [0, 0.075, 0.105], [1, 0.7, 0.8]), pieza(bola(0.018, 6), N, [0, 0.09, 0.145])],
+    [...[-1, 1].flatMap((s) => [pieza(new THREE.ConeGeometry(0.06, 0.12, 4), '#fff4e4', [s * 0.16, 0.08, 0], [1, 1, 0.3], [0, 0, s * 1.2]), pieza(bola(0.016, 6), N, [s * 0.05, 0.12, 0.115])]), pieza(new THREE.ConeGeometry(0.07, 0.13, 4), '#fff4e4', [0, 0.1, -0.17], [0.4, 1, 1], [-1.2, 0, 0]), pieza(new THREE.TorusGeometry(0.022, 0.01, 6, 12), '#fff4e4', [0, 0.07, 0.125])],
+    [...[-1, 1].flatMap((s) => [pieza(bola(0.038, 10), c, [s * 0.065, 0.19, 0.07]), pieza(bola(0.022, 8), N, [s * 0.065, 0.195, 0.095])]), pieza(caja(0.11, 0.012, 0.02), N, [0, 0.08, 0.115])],
+  ][i]!;
+  return unir(...base, ...bicho);
+});
+/** Una mesa baja con cuatro almohadones, cuatro tazas de invitados y una quinta en el medio. */
+export class MesaTe {
+  readonly objeto = new THREE.Group();
+  private readonly tazas = [0, 1, 2, 3].map((i) => new THREE.Mesh(taza(i), comun));
+  constructor(pos: Readonly<Vec3>) {
+    this.objeto.add(new THREE.Mesh(una('mesa-te', () => unir(pieza(rollo(0.88, 0.07, 34), '#8c2f2b', [0, 0.56, 0]), pieza(rollo(0.8, 0.02, 34), '#a8433a', [0, 0.605, 0]), pieza(rollo(0.3, 0.5, 16, 0.42), '#5a2a26', [0, 0.28, 0]), ...vuelta(4, (c, s, _, i) => pieza(bola(0.4, 18), i % 2 ? '#5f7a96' : '#e9b7c4', [c * 1.32, 0.08, s * 1.32], [1, 0.24, 1])),
+      // La que sobra, y la tarjeta apoyada en ella.
+      pieza(torno([[0.05, 0], [0.09, 0.02], [0.12, 0.09], [0.125, 0.17], [0.105, 0.17], [0.09, 0.06], [0, 0.05]], 18), '#f0c4cf', [0, 0.615, -0.08]), pieza(caja(0.3, 0.2, 0.012), '#fbf3e2', [0, 0.72, 0.1], [1, 1, 1], [-0.35, 0, 0]), ...[0, 1, 2].map((i) => pieza(caja(0.2 - i * 0.04, 0.012, 0.012), '#4a3a40', [-0.02 * i, 0.77 - i * 0.045, 0.092 + i * 0.016], [1, 1, 1], [-0.35, 0, 0])))), comun), ...this.tazas);
+    this.objeto.position.set(pos[0] + 0.5, pos[1], pos[2] + 0.5);
+  }
+  /** Una taza por lugar, de cara a la mesa. La levantada queda en el aire. */
+  acomodar(tazas: readonly number[], levanta: number | null): void { tazas.forEach((t, i) => { const a = (i * Math.PI) / 2, o = this.tazas[t]!, x = Math.sin(a), z = -Math.cos(a); o.position.set(x * 0.62, 0.615 + (levanta === i ? 0.22 : 0), z * 0.62); o.rotation.y = Math.atan2(x, z); }); }
+}
+export const tetera = (): THREE.Object3D => new THREE.Mesh(una('tetera', () => unir(pieza(torno([[0.1, 0], [0.19, 0.04], [0.23, 0.14], [0.18, 0.24], [0.1, 0.28], [0, 0.29]], 22), '#3f4a5c', [0, 0, 0]), pieza(bola(0.035, 10), '#f0a3b8', [0, 0.31, 0]), pieza(tubo([[0.2, 0.1, 0], [0.31, 0.16, 0], [0.36, 0.27, 0]] as Tres[], 0.045, 0.6), '#3f4a5c', [0, 0, 0]), pieza(new THREE.TorusGeometry(0.18, 0.018, 8, 24, Math.PI), '#b98a52', [0, 0.22, 0]), ...vuelta(5, (c, s) => pieza(bola(0.03, 8), '#f0a3b8', [-0.06 + c * 0.05, 0.15 + s * 0.05, 0.205], [1, 1, 0.4])))), comun);
+/** Un caño de bambú que llena un cuenco de piedra. */
+export const fuente = (pos: Readonly<Vec3>): THREE.Object3D => { const o = new THREE.Mesh(una('fuente', () => unir(pieza(torno([[0.4, 0], [0.56, 0.16], [0.6, 0.46], [0.48, 0.48], [0.42, 0.34], [0, 0.32]], 22), '#8b8f8a', [0, 0, 0]), pieza(new THREE.CircleGeometry(0.48, 24), '#8fc7d6', [0, 0.42, 0], [1, 1, 1], [-Math.PI / 2, 0, 0]), ...[-1, 1].map((s) => pieza(rollo(0.05, 1.3, 10), '#7f9a4c', [s * 0.12, 0.65, -0.62])), pieza(rollo(0.065, 0.95, 12), '#93ad57', [0, 1.05, -0.32], [1, 1, 1], [Math.PI / 2 + 0.18, 0, 0]), pieza(rollo(0.022, 0.55, 8), '#c4e6ef', [0, 0.7, 0.1]))), comun); o.position.set(pos[0] + 0.5, pos[1], pos[2] + 0.5); return o; };
+const papelVivo = new THREE.MeshBasicMaterial({ vertexColors: true });
+/** El farol que se sopla, y los farolitos de tierra que marcan por dónde. */
+export class FarolPapel {
+  readonly objeto = new THREE.Group();
+  readonly guia = new THREE.Group();
+  private readonly llamas: THREE.Mesh[];
+  private readonly rayo: THREE.Mesh;
+  private t = 0;
+  constructor(camino: readonly Vec3[]) {
+    this.objeto.add(new THREE.Mesh(una('farol-papel', () => unir(pieza(torno([[0.14, -0.3], [0.3, -0.2], [0.36, 0], [0.3, 0.2], [0.14, 0.3]], 18), '#ffd9a0', [0, 0, 0]), ...[-0.2, 0, 0.2].map((y) => pieza(new THREE.TorusGeometry(y ? 0.3 : 0.36, 0.012, 6, 24), '#d9925a', [0, y, 0], [1, 1, 1], [Math.PI / 2, 0, 0])), pieza(rollo(0.15, 0.04, 16), '#8c2f2b', [0, -0.31, 0]), pieza(rollo(0.15, 0.04, 16), '#8c2f2b', [0, 0.31, 0]), pieza(caja(0.02, 0.3, 0.02), '#b8324a', [0, -0.48, 0]))), papelVivo));
+    this.llamas = camino.map((p) => { const base = new THREE.Mesh(una('farolito', () => unir(pieza(caja(0.42, 0.1, 0.42), '#7b7f7c', [0, 0.05, 0]), pieza(rollo(0.09, 0.5, 10), '#8b8f8a', [0, 0.35, 0]), pieza(new THREE.ConeGeometry(0.42, 0.26, 4), '#6a6f6d', [0, 1.02, 0], [1, 1, 1], [0, Math.PI / 4, 0]))), comun), luz = new THREE.Mesh(una('farolito-luz', () => new THREE.BoxGeometry(0.3, 0.28, 0.3)), apagadito); base.position.set(p[0] + 0.5, p[1], p[2] + 0.5); luz.position.y = 0.74; base.add(luz); this.guia.add(base); return luz; });
+    this.rayo = new THREE.Mesh(una('rayo-farol', () => rollo(0.12, 7, 10).translate(0, 4.4, 0)), brasaSuave('#ffc46a', 0.35)); this.guia.add(this.rayo);
+  }
+  actualizar(dt: number, pos: Readonly<Vec3>, parada: number): void {
+    this.t += dt; this.objeto.position.set(...(pos as Vec3)); this.objeto.rotation.set(Math.sin(this.t * 1.6) * 0.08, this.t * 0.4, Math.cos(this.t * 1.3) * 0.08);
+    this.llamas.forEach((o, i) => { o.material = i <= parada ? prendido : apagadito; });
+    const q = this.llamas[Math.min(this.llamas.length - 1, parada + 1)]!.parent!.position; this.rayo.position.copy(q);
+  }
+}
+const apagadito = new THREE.MeshLambertMaterial({ color: '#cfc4ae' }), prendido = new THREE.MeshBasicMaterial({ color: '#ffc46a' });

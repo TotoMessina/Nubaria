@@ -84,7 +84,7 @@ describe('su gente', () => {
   });
   it('en los archipiélagos no se las nombra, ni a los señores', () => {
     const de = (cosido: boolean) => fichasDe(registro, cosido).filter((f) => f.cosido).length;
-    expect([de(false), de(true)]).toEqual([0, 11]);
+    expect([de(false), de(true)]).toEqual([0, 12]);
   });
 });
 

@@ -17,6 +17,9 @@ import { VOCES } from '../senores/textos';
 import { Tarjeta } from '../trabajos/dibujo';
 import type { Poblado } from '../vecindad/trazado';
 import { pideArco, propios, vestir } from './arcos';
+import { CON_LUGAR } from '../nadie/ropa';
+import { nadieDe } from '../nadie/reglas';
+import { ANTE_ELLA, ELLA_DICE } from '../nadie/textos';
 import { buscar, type Claro, medir, pieCerca } from './claro';
 import { Aguja, alfiletero, alfileteroChico, tonoDe } from './dibujo';
 import { AGRADECE, amanecer, type CostureraViva, DONES, elegir, FALLO, type Final, FINALES, leer, nuevo, PARTIR, pleitoDe, QUIERE, RETAZO, retazoDe, SENORES, TRIBUTO, votos } from './reglas';
@@ -40,7 +43,7 @@ export default {
   requiere: ['base', 'cosido'],
   instalar(r) {
     let g = nuevo(), cargado = false, antes = 0, mide = 0, juego: Juego | null = null, tarjeta: Tarjeta | null = null, arcos: number[] = [], pisa = false, reunidos = false, llega = false;
-    let escena: { claro: Claro; aguja: Aguja; ella: Guardia; senores: { d: Cual; cuerpo: Guardia }[]; puertas: { d: Cual; arco: Arco }[]; charlas: Interactuable[] } | null = null;
+    let escena: { claro: Claro; aguja: Aguja; ella: Guardia; senores: { d: Cual; cuerpo: Guardia }[]; puertas: { d: Cual; arco: Arco }[]; /** El retazo que faltaba, si se lo cosió. */ invitado: Guardia | null; charlas: Interactuable[] } | null = null;
     /** Lo que se está haciendo: las hebras que ya se tocaron y, con todas, los segundos que faltan para el final. */
     let rito: { cual: Final; hechas: Set<number>; cierra: number; chispa: number } | null = null;
 
@@ -59,15 +62,15 @@ export default {
 
     /* ---- El claro ---- */
     const claroPara = (j: Juego): Claro | null => {
-      const c = cosido(j), casa = senoresDe(j)?.sitio('costura');
+      const c = cosido(j), casa = senoresDe(j)?.sitio('costura'), agujero = nadieDe(j)?.sitio;
       if (!c) return null;
       const ciudades = (j.datos.ciudades as Ciudad[] | undefined) ?? [], pueblos = (j.datos.vecindad as Poblado[] | undefined) ?? [], hechos: Vec3[] = [];
       for (const [i, b] of j.mundo.cambios) if (b) hechos.push(j.mundo.posicion(i));
-      return buscar(j.mundo, c, casa ?? [c.tela.casa.x, 0, c.tela.casa.z], (x, z) => ciudades.some((q) => Math.hypot(q.centro[0] - x, q.centro[2] - z) < 52) || pueblos.some((q) => Math.hypot(q.centro[0] - x, q.centro[2] - z) < 34) || hechos.some((p) => Math.hypot(p[0] - x, p[2] - z) < 12), todos(j).length);
+      return buscar(j.mundo, c, casa ?? [c.tela.casa.x, 0, c.tela.casa.z], (x, z) => (!!agujero && Math.hypot(agujero[0] - x, agujero[2] - z) < 16) || ciudades.some((q) => Math.hypot(q.centro[0] - x, q.centro[2] - z) < 52) || pueblos.some((q) => Math.hypot(q.centro[0] - x, q.centro[2] - z) < 34) || hechos.some((p) => Math.hypot(p[0] - x, p[2] - z) < 12), todos(j).length);
     };
     const desarmar = (j: Juego): void => {
       if (!escena) return;
-      escena.aguja.liberar(); escena.ella.liberar();
+      escena.aguja.liberar(); escena.ella.liberar(); escena.invitado?.liberar();
       for (const s of escena.senores) s.cuerpo.liberar();
       for (const p of escena.puertas) p.arco.liberar();
       for (const c of escena.charlas) j.interactuables.delete(c);
@@ -90,9 +93,15 @@ export default {
       llega = false;
       j.render.objetos.add(aguja.objeto);
       ella.soltarFarol(); ella.mirar([centro[0] + 0.5, 0, centro[2] + 12]);
-      escena = { claro, aguja, ella, senores: [], puertas: [], charlas: [] };
+      escena = { claro, aguja, ella, senores: [], puertas: [], invitado: null, charlas: [] };
       const oir = (quien: Guardia, nombre: string, hace: (q: Juego) => void): void => { const c: Interactuable = { radio: 0.75, nombre, rotulo: `Hablar con ${nombre}`, centro: () => [quien.pos[0], quien.pos[1] + 1, quien.pos[2]], alUsar: (q) => { quien.mirar(q.jugador.pos); if (!q.creativo) hace(q); } }; j.interactuables.add(c); escena!.charlas.push(c); };
       oir(ella, ELLA, hablar);
+      const retazo = nadieDe(j)?.nombre, al = !g.eleccion && retazo ? pieCerca(j.mundo, [pie[0] + 2, pie[1], pie[2]]) : null;
+      if (retazo && al) {
+        const q = (escena.invitado = new Guardia(j, { cultura: '' }, 611, medio(al), CON_LUGAR.roles[0], CON_LUGAR));
+        q.soltarFarol(); q.mirar(medio(pie));
+        oir(q, retazo, (x) => x.hablar({ nombre: retazo, oficio: 'al lado de quien cosió el mundo', color: LILA, parrafos: ANTE_ELLA(retazo), opciones: [{ texto: 'Me alegro' }] }));
+      }
       if (asamblea) {
         l.forEach((d, i) => {
           const ciudad = DOMINIOS.find((x) => x.id === d)!.ciudad, gente = genteDe(d), rol = ciudad ? CULTURAS[ciudad]?.roles.find((x) => x.id === 'custodia') : undefined, cuerpo = gente ? new Guardia(j, { cultura: '' }, 300 + SENORES.indexOf(d), medio(puestos[i]!), gente.roles[0], gente) : new Guardia(j, { cultura: ciudad! }, 300 + SENORES.indexOf(d), medio(puestos[i]!), rol);
@@ -174,7 +183,7 @@ export default {
       if (!f) {
         const primera = !g.conocida;
         if (primera) { g.conocida = true; j.eventos.emitir('experiencia', { puntos: 30 }); j.guardar(); }
-        return pinta(j, 'quien cosió el mundo', primera ? LLEGA : ['«Están todos acá, y cada cual tiene una opinión. Escuchalos, si querés. Después decidís vos.»'], [{ texto: 'Primero los escucho' }, ...caminos]);
+        return pinta(j, 'quien cosió el mundo', primera ? (nadieDe(j)?.destino ? [...LLEGA.slice(0, 2), ELLA_DICE[nadieDe(j)!.destino!], ...LLEGA.slice(2)] : LLEGA) : ['«Están todos acá, y cada cual tiene una opinión. Escuchalos, si querés. Después decidís vos.»'], [{ texto: 'Primero los escucho' }, ...caminos]);
       }
       const l = hay(j).filter((d) => s.nivel(d) >= 1), don = DONES[f], ya = g.cobrado ? { apagada: 'Ya lo recibiste. Mañana hay más' } : {}, d = retazoDe(g, todos(j));
       pinta(j, CUENTA[f].nombre.toLowerCase(), [`«${CUENTA[f].saluda}»`, `Tenés el don ${don.nombre}: ${don.que}.`], [
@@ -296,7 +305,7 @@ export default {
         tarjeta.pintar(null);
         if (!cosido(j)) { delete j.datos.costurera; arcos = []; return; }
         j.datos.costurera = {
-          get eleccion() { return j.creativo ? null : g.eleccion; }, get fase() { return g.fase; },
+          get eleccion() { return j.creativo ? null : g.eleccion; }, get fase() { return g.fase; }, get sitio() { return g.sitio; },
           empezar() { g.fase ||= 1; },
           dar(d) { if (g.fase === 2 || g.hebras.includes(d) || !SENORES.includes(d)) return false; g.hebras.push(d); return true; },
         } satisfies CostureraViva;
@@ -316,7 +325,7 @@ export default {
           for (let i = 0; i < 3; i++) j.render.particulas.estallar([x, y + i * 0.4, z], { arriba: '#8a6a48', lado: '#6f5338' }, 40);
           sonar({ tono: 90, hasta: 40, dura: 0.7, onda: 'sine', volumen: 0.16 }); acorde(784, 1175);
         }
-        e.ella.actualizar(dt, 0, true);
+        e.ella.actualizar(dt, 0, true); e.invitado?.actualizar(dt, 0, true);
         for (const s of e.senores) s.cuerpo.actualizar(dt, 0, true);
         for (const { arco } of e.puertas) arco.actualizar(dt);
         if (rito) { oficiar(j, dt); return; }

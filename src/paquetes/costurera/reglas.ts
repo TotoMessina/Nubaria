@@ -74,6 +74,8 @@ export interface CostureraViva {
   readonly eleccion: Final | null;
   /** 0: nadie contó nada; 1: se juntan las hebras; 2: la Costurera ya vino. */
   readonly fase: 0 | 1 | 2;
+  /** Dónde está la aguja, si ya cayó. */
+  readonly sitio: Readonly<Vec3> | null;
   /** Se sale a juntar hebras. */
   empezar(): void;
   /** Suma la hebra de ese dominio. False si ya estaba, o si ya no hace falta. */
