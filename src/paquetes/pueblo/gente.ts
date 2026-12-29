@@ -78,5 +78,5 @@ export function otroNombreDe(desde: string, usados: readonly string[]): string {
 /** Cómo se ve: siempre igual para la misma semilla. */
 export function aspecto(d: Datos): Personaje {
   const s = d.semilla, de = <T>(l: readonly T[], k: number) => l[Math.floor(s / k) % l.length]!;
-  return { id: `pueblo-${d.id}`, nombre: d.nombre, bioma: '', ropa: de(ROPA, 1), piel: de(PIEL, 8), pelo: de(PELO, 48), ojos: de(OJOS, 336), pinta: PINTAS[(d.id + s) % (d.hijo ? 2 : 4)]!, llama: '#ffd9a0', voz: 280 + (s % 13) * 24, techo: '', misiones: [], despedida: [] };
+  return { id: `pueblo-${d.id}`, nombre: d.nombre, semilla: s, nino: d.edad !== undefined, bioma: '', ropa: de(ROPA, 1), piel: de(PIEL, 8), pelo: de(PELO, 48), ojos: de(OJOS, 336), pinta: PINTAS[(d.id + s) % (d.hijo ? 2 : 4)]!, llama: '#ffd9a0', voz: 280 + (s % 13) * 24, techo: '', misiones: [], despedida: [] };
 }

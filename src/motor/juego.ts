@@ -601,6 +601,7 @@ export class Juego {
     if (this.armando) return;
     if (this.estado === 'juego') this.actualizar(dt);
     else if (this.ventana) { if (this.ventana.vive()) this.ventana.actualizar(dt); else this.ir('juego'); }
+    else if (this.estado === 'dialogo') this.dialogo?.vive?.(dt);
     this.render.dibujar(this, dt);
   }
   actualizar(dt: number): void {

@@ -4,7 +4,7 @@ import type { Persona } from '../habitantes/persona';
 import { CUANTOS, LARGO, personajeDe, poner, rasgo, RASGOS } from '../personaje/rasgos';
 import { vestir } from './figura';
 import { ropaDe, type Traje } from './viva';
-import { alAzar, atuendoDe, BARBAS, CEJAS, COLORES, CORTES, CUERPOS, estiloDe, LUGARES, MARCAS, OJOS, PELOS, PIELES, prenda, PRENDAS, TENIR, type Aspecto, type Guardado, type Lugar, type Prenda } from './prendas';
+import { alAzar, atuendoDe, BARBAS, CEJAS, COLORES, CORTES, CUERPOS, estiloDe, LUGARES, MARCAS, OJOS, PELOS, PIELES, prenda, PRENDAS, ROSTROS, TENIR, type Aspecto, type Guardado, type Lugar, type Prenda } from './prendas';
 
 export interface Vista { g: Guardado; monedas: number; nivel: number; fama: string; niveles: readonly string[]; precio(n: number): number; gratis: boolean }
 interface Acciones { leer(): Vista; comprar(x: Prenda, color: number): void; poner(x: Prenda): void; tenir(x: Prenda, color: number): void; aspecto(a: Aspecto): void }
@@ -163,11 +163,11 @@ export class Pantalla {
     nombre.onchange = () => { yo?.llamarse(nombre.value); nombre.value = yo?.nombre ?? ''; this.pie.firstElementChild!.textContent = yo?.nombre || 'Sin nombre todavía'; };
     nombre.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') nombre.blur(); };
     const dado = this.con(boton('🎲 Al azar', () => this.hacer(() => this.a.aspecto(alAzar()), 'azar')), 'azar');
-    const textos = <K extends 'corte' | 'barba' | 'cejas' | 'marca' | 'cuerpo'>(que: K, l: Readonly<Record<Aspecto[K], string>>) => nodo('div', 'pestanas', ...(Object.entries(l) as [Aspecto[K], string][]).map(([id, n]) => this.con(boton(n, cambia(`${que}:${id}`, { [que]: id })), `${que}:${id}`, a[que] === id)));
+    const textos = <K extends 'corte' | 'barba' | 'cejas' | 'marca' | 'cuerpo' | 'rostro'>(que: K, l: Readonly<Record<Aspecto[K], string>>) => nodo('div', 'pestanas', ...(Object.entries(l) as [Aspecto[K], string][]).map(([id, n]) => this.con(boton(n, cambia(`${que}:${id}`, { [que]: id })), `${que}:${id}`, a[que] === id)));
     const grupo = (t: string, ...l: Node[]) => nodo('div', 'grupo', nodo('h3', '', t), ...l);
     return [
       nodo('div', 'fila', ...(yo ? [nombre] : []), dado),
-      nodo('div', 'grupos', grupo('Piel', tonos('piel', PIELES, 'Piel')), grupo('Ojos', tonos('ojos', OJOS.map((o) => o.color), 'Ojos')), grupo('Pelo', tonos('pelo', PELOS, 'Pelo'), textos('corte', CORTES)), grupo('Cejas', textos('cejas', CEJAS)), grupo('Barba', textos('barba', BARBAS)), grupo('En la cara', textos('marca', MARCAS)), grupo('Contextura', textos('cuerpo', CUERPOS))),
+      nodo('div', 'grupos', grupo('Piel', tonos('piel', PIELES, 'Piel')), grupo('Ojos', tonos('ojos', OJOS.map((o) => o.color), 'Ojos')), grupo('Pelo', tonos('pelo', PELOS, 'Pelo'), textos('corte', CORTES)), grupo('Forma de la cara', textos('rostro', ROSTROS)), grupo('Cejas', textos('cejas', CEJAS)), grupo('Barba', textos('barba', BARBAS)), grupo('En la cara', textos('marca', MARCAS)), grupo('Contextura', textos('cuerpo', CUERPOS))),
       ...(this.modo === 'nuevo' ? [] : [nodo('p', 'nota', 'Esto es gratis: cambialo cuando quieras.')]),
     ];
   }

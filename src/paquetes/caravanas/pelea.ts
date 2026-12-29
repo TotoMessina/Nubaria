@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { melena } from '../habitantes/cabellera';
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Color, Golpeable, Vec3 } from '../../motor/tipos';
 import { en, piel } from '../../render/animales';
 import { pieza } from '../../render/piezas';
-import { falda, frente, mechado, oscurecer, pantalon, pelo, prenda, type Ropa } from '../habitantes/persona';
+import { falda, frente, oscurecer, pantalon, prenda, type Ropa } from '../habitantes/persona';
 import { Andador } from '../propiedades/escena';
 import { caminoA, celdaDe } from '../pueblo/caminos';
 import { FiguraPoblador, type Visible } from '../pueblo/figura';
@@ -17,7 +18,7 @@ const plano = (a: Readonly<Vec3>, b: Readonly<Vec3>) => Math.hypot(a[0] - b[0], 
 /** Chaleco y pañuelo del color de cada lado. */
 const uniforme = (color: Color, tela: Color) => (p: { pelo: string }): Ropa => ({
   manga: '#e2d6bd', puno: color,
-  cabeza: [piel(pelo(frente(0.17, 0.09, 0.035), 0.01), mechado(p.pelo), 0.12), pieza(new THREE.TorusGeometry(0.108, 0.02, 8, 26), tela, [0, 0.165, -0.005], [1, 1.14, 1.5], [Math.PI / 2 - 0.12, 0, 0])],
+  cabeza: [melena(p.pelo, frente(0.17, 0.09, 0.035), 0.01), pieza(new THREE.TorusGeometry(0.108, 0.02, 8, 26), tela, [0, 0.165, -0.005], [1, 1.14, 1.5], [Math.PI / 2 - 0.12, 0, 0])],
   ropa: [prenda((x, y, z) => (Math.abs(Math.atan2(x, z)) < 0.22 ? '#e2d6bd' : Math.sin(y * 70) > 0.93 ? oscurecer(color, 0.75) : color), 0.017), pieza(new THREE.TorusGeometry(0.155, 0.018, 8, 30), tela, [0, 0.97, 0], [1.05, 0.8, 1.6], [Math.PI / 2, 0, 0])],
   piernas: [piel(en(falda(0.162, 0.19, 0.16, 8), [0, 0.96, 0]), oscurecer(color, 0.8), 0.06), ...pantalon('#4a4038', '#2a2422', 0.34)],
 });

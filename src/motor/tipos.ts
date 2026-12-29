@@ -336,6 +336,8 @@ export interface Dialogo {
   nombre: string;
   color: Color;
   parrafos: string[];
+  /** El mundo queda quieto durante la charla: con esto, quien habla sigue moviéndose. */
+  vive?(dt: number): void;
   /** Si la acción no abre otro diálogo, se vuelve al juego. */
   opciones: {
     texto: string;

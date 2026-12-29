@@ -28,11 +28,13 @@ export class FiguraPoblador {
   private sentado = false;
   private visto: Visto;
   private bebe: boolean;
+  private nino: boolean;
 
   /** `visto` es cómo se ve, si no sale de su semilla. */
   constructor(p: Visible, visto: Visto = aspecto(p.datos)) {
     this.visto = visto;
     this.bebe = bebe(p.datos);
+    this.nino = esNino(p.datos);
     this.persona = this.armar();
     this.sombrilla.position.set(0.2, 1, 0.12);
     this.frazada.visible = false;
@@ -40,7 +42,7 @@ export class FiguraPoblador {
     this.objeto.position.set(...p.cuerpo.pos);
   }
   /** Un bebé va de enterito, sea del pueblo que sea. */
-  private armar(): Persona { return new Persona(this.bebe ? { ...this.visto, pinta: deBebe } : this.visto); }
+  private armar(): Persona { return new Persona(this.bebe ? { ...this.visto, nino: true, pinta: deBebe } : this.visto); }
   /** Le da algo para la mano libre. */
   empunar(o: THREE.Object3D): void { this.persona.empunar(o); }
   /** Se cambia de ropa. */
@@ -56,6 +58,8 @@ export class FiguraPoblador {
   /** `ojos` es a quién mira si está cerca. */
   actualizar(p: Visible, ojos: readonly [number, number, number], noche: boolean, dt: number, fiesta = false): void {
     if (this.bebe !== bebe(p.datos)) { this.bebe = !this.bebe; this.vestir(this.visto); }
+    // Al crecer le cambia la cara.
+    if (this.nino && !esNino(p.datos)) { this.nino = false; this.vestir({ ...this.visto, nino: false }); }
     const o = this.objeto, [x, y, z] = p.cuerpo.pos, duerme = p.animo === 'duerme', cuerpo = this.persona.objeto, k = talla(p.datos);
     this.persona.crecer(k, this.bebe ? 1.35 : 1);
     this.persona.llevarFarol(!p.libre && !esNino(p.datos));
@@ -75,7 +79,7 @@ export class FiguraPoblador {
     o.rotation.y += vuelta((mira ? Math.atan2(dx, dz) : p.cuerpo.rumbo) - o.rotation.y) * (1 - Math.exp(-dt * (mira ? 2.5 : 7)));
     this.persona.animar(dt, lejos < 7 ? vuelta(Math.atan2(dx, dz) - o.rotation.y) : 0, lejos < 7 ? Math.atan2(y + 1.55 * k - ojos[1], lejos) : 0, noche);
     this.persona.caminar(dt, v);
-    if (p.animo === 'sentado' || this.sentado) { this.sentado = p.animo === 'sentado'; this.persona.sentar(this.sentado); cuerpo.position.y = this.sentado ? (p.asiento ?? 0) - BAJA * k : 0; }
+    if (p.animo === 'sentado' || this.sentado) { this.sentado = p.animo === 'sentado'; this.persona.sentar(this.sentado, p.asiento !== undefined); cuerpo.position.y = this.sentado ? (p.asiento ?? 0) - BAJA * k : 0; }
     if (p.animo === 'trabaja' && !mira) this.persona.trabajar();
     if (fiesta && p.animo === 'quieto') this.persona.bailar();
     this.persona.sentir(dt);

@@ -3,36 +3,32 @@ import type { Color, Reaccion } from '../../motor/tipos';
 import { corteEn, en, esfera, lomo, miembro, paño, par, piel, torso, type Corte } from '../../render/animales';
 import { materialModelo } from '../../render/materiales';
 import { lamina, pieza, torno, tubo, unir, vuelta } from '../../render/piezas';
+import { canoso, esPelo, melena, rizos, rodete } from './cabellera';
+import { acomodar, CABEZA, esculpir, senas } from './cara';
 import type { Personaje } from './personajes';
+import { deTexto, rasgosDe } from './rasgos';
+import { Semblante, type Expresion } from './semblante';
+import { ANTEBRAZO, CODO, mangas, mano, Molde, partir, queAbre, talleDe } from './talle';
 
 type G = THREE.BufferGeometry;
 
-/** Cabeza de abajo hacia arriba, con el cuello en y = 0: [alto, adelante, medio ancho, medio fondo]. */
-export const CABEZA: Corte[] = [[-0.012, 0.05, 0.02, 0.018], [0.008, 0.038, 0.044, 0.05], [0.045, 0.022, 0.059, 0.07], [0.09, 0.012, 0.07, 0.083], [0.14, 0.004, 0.076, 0.093], [0.19, -0.004, 0.074, 0.092], [0.232, -0.01, 0.05, 0.064], [0.252, -0.012, 0.004, 0.005]];
+export { CABEZA };
 /** Dónde está la piel de la cara a esa altura y ese costado. */
 export const cara = (x: number, y: number) => { const [, z, an, fo] = corteEn(CABEZA, y); return z + fo * Math.sqrt(Math.max(0, 1 - (x / an) ** 2)); };
 
 /** Pelo que nace en la coronilla y baja hasta `borde(ángulo)`, con 0 adelante y π en la nuca. */
 export const pelo = (borde: (a: number) => number, grueso: number, mechas = 17) => paño(16, 64, (u, v) => {
   const a = (v - 0.5) * Math.PI * 2, baja = 0.252 - (0.252 - borde(Math.abs(a))) * u ** 1.7, [, z, an, fo] = corteEn(CABEZA, Math.max(0.09, baja));
-  const cae = Math.max(0, 0.09 - baja), g = (grueso + cae * 0.12) * (1 + 0.2 * Math.sin(a * mechas) * u + 0.12 * Math.sin(a * 41 + 1) * u) * Math.min(1, u * 4);
-  return [Math.sin(a) * (an + g), baja + grueso * Math.max(0, Math.min(1, (baja - 0.13) / 0.1)), z + Math.cos(a) * (fo + g)];
+  // Las orejas quedan debajo.
+  const cae = Math.max(0, 0.09 - baja), oreja = 0.007 * Math.exp(-(((Math.abs(a) - 1.68) / 0.3) ** 2) - ((baja - 0.108) / 0.035) ** 2), g = oreja + (grueso + cae * 0.12) * (1 + 0.2 * Math.sin(a * mechas) * u + 0.12 * Math.sin(a * 41 + 1) * u) * Math.min(1, u * 4);
+  return u ? [Math.sin(a) * (an + g), baja + grueso * Math.max(0, Math.min(1, (baja - 0.13) / 0.1)), z + Math.cos(a) * (fo + g)] : [0, baja + grueso, z];
 });
-/** Mechas más claras y más oscuras del mismo pelo. */
-export const mechado = (c: string) => { const claro = new THREE.Color(c).multiplyScalar(1.55).getStyle(), oscuro = new THREE.Color(c).multiplyScalar(0.7).getStyle(); return (x: number, _y: number, z: number) => { const k = Math.sin(Math.atan2(x, z) * 37 + z * 60) + Math.sin(Math.atan2(x, z) * 13); return k > 1 ? claro : k < -0.9 ? oscuro : c; }; };
 export const frente = (alto: number, sien: number, nuca: number) => (a: number) => {
   const t = Math.min(1, a / 1.15), s = Math.min(1, Math.max(0, (a - 1.15) / 0.75));
   return alto + (sien - alto) * t ** 3 + (nuca - sien) * s * s * (3 - 2 * s);
 };
 
-/** Pecas en las mejillas y la nariz, un lunar o una cicatriz vieja. */
-function marcas(p: Personaje): G[] {
-  const tono = (k: string, t: number): Color => `#${new THREE.Color(p.piel).lerp(new THREE.Color(k), t).getHexString()}`, punto = (x: number, y: number, r: number, c: Color) => piel(en(esfera(r, 6), [x, y, cara(x, y)], [1, 1, 0.35]), c, 0);
-  if (p.marca === 'pecas') return Array.from({ length: 22 }, (_, i) => { const lado = i % 2 ? 1 : -1, x = lado * (0.013 + ((i * 0.618) % 1) * 0.036), y = 0.078 + ((i * 0.381) % 1) * 0.024; return punto(x, y, 0.0011 + (i % 3) * 0.0003, tono('#7a3a1c', 0.5)); });
-  if (p.marca === 'lunar') return [punto(0.029, 0.054, 0.0024, tono('#1d0f0a', 0.75))];
-  if (p.marca === 'cicatriz') return [piel(miembro([[-0.044, 0.158, cara(0.044, 0.158), 0.0008], [-0.038, 0.136, cara(0.038, 0.136) + 0.0025, 0.0017], [-0.043, 0.098, cara(0.043, 0.098) + 0.0008, 0.0018], [-0.04, 0.078, cara(0.04, 0.078), 0.0007]], 6), tono('#f6c9bd', 0.55), 0)];
-  return [];
-}
+const marcas = (p: Personaje): G[] => senas(p, cara).map(({ g, tono }) => piel(g, tono, 0));
 function rostro(p: Personaje): G {
   const ceja = p.cejas ?? 1, c = p.piel, labio = new THREE.Color(c).lerp(new THREE.Color('#a3453f'), 0.45).getStyle(), sombra = new THREE.Color(c).multiplyScalar(0.72).getStyle(), mejilla = new THREE.Color(c).lerp(new THREE.Color('#c9604f'), 0.18).getStyle(), ojo = (x: number, y: number) => cara(x, y);
   return unir(
@@ -61,16 +57,24 @@ function rostro(p: Personaje): G {
   );
 }
 
-/** Mano con la palma hacia adentro. `cierra` va de 0, abierta, a 1, en puño. */
-function mano(color: string, cierra: number): G {
-  return unir(
-    piel(en(esfera(0.036, 12), [0, -0.035, 0], [0.55, 1.15, 0.95]), color, 0.03),
-    ...[-1.5, -0.5, 0.5, 1.5].map((d) => {
-      const z = d * 0.0155, l = 0.055 - Math.abs(d + 0.4) * 0.008, k = -cierra;
-      return piel(miembro([[0, -0.06, z, 0.0092], [k * 0.02, -0.06 - l * (0.55 - cierra * 0.25), z * 1.05, 0.0086], [k * 0.05 - 0.004, -0.06 - l * (1 - cierra * 0.85), z, 0.007]], 7), color, 0.03);
-    }),
-    piel(miembro([[0, -0.02, 0.028, 0.012], [-0.008, -0.045, 0.045, 0.0105], [-0.016, -0.068, 0.046, 0.008]], 7), color, 0.03),
-  );
+/** Dónde va un brazo: hombro (adelante y atrás, hacia afuera) y codo (lo mismo). */
+type Pose = readonly [hombroX: number, hombroZ: number, codoX: number, codoZ: number];
+const POSES = {
+  suelta: [0.03, 0.07, -0.2, 0], cadera: [0.2, 0.72, -0.1, -1.5], atras: [0.5, 0.12, -0.12, -0.85], cinto: [-0.05, 0.24, -1.1, -0.78],
+  farol: [0.08, 0.06, -1.5, 0], falda: [-0.28, 0.12, -0.75, -0.15],
+} as const satisfies Record<string, Pose>;
+/** Cómo se para cada uno: el brazo libre y, si no lleva el farol, también el otro. */
+const PARADOS: readonly (readonly [Pose, Pose])[] = [[POSES.suelta, POSES.suelta], [POSES.cadera, POSES.suelta], [POSES.cinto, POSES.cinto], [POSES.atras, POSES.atras], [POSES.suelta, POSES.cadera]];
+const mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
+class Brazo {
+  readonly hombro = new THREE.Group();
+  readonly codo = new THREE.Group();
+  constructor(private lado: 1 | -1) { this.hombro.add(this.codo); this.codo.position.set(CODO[0] * lado, CODO[1], CODO[2]); }
+  /** Lo lleva hacia esa pose: con `k` en 1, del todo. */
+  a([x, z, cx, cz]: Pose, k = 1): void {
+    const h = this.hombro.rotation, c = this.codo.rotation, l = this.lado;
+    h.set(mezcla(h.x, x, k), 0, mezcla(h.z, z * l, k)); c.set(mezcla(c.x, cx, k), 0, mezcla(c.z, cz * l, k));
+  }
 }
 
 /** Una persona de pie, de 1,7 m. Mira hacia +z y se apoya en y = 0. */
@@ -78,17 +82,33 @@ export class Persona {
   readonly objeto = new THREE.Group();
   private tronco = new THREE.Group();
   private cabeza = new THREE.Group();
-  private brazo = new THREE.Group();
-  private brazoLibre = new THREE.Group();
+  /** El del farol y el otro. */
+  private brazo = new Brazo(-1);
+  private libre = new Brazo(1);
   private farol = new THREE.Group();
   private parpados: THREE.Mesh;
+  /** Sólo quien tiene la cara esculpida: mueve cejas, boca, párpados y mirada. */
+  private semblante: Semblante | null = null;
   private fuego: THREE.Mesh;
   private seg = Math.random() * 9;
   private pestaneo = 2;
   private piernas: THREE.Mesh[];
+  /** La pollera, o la caída del delantal. */
   private pollera: THREE.Mesh | null = null;
-  private largoPaso: number;
+  /** Lleva pollera, que tapa los muslos. */
+  private tapada = false;
+  private largoPaso = 0.5;
   private paso = 0;
+  /** Cuánto se corrió la cadera hacia un costado. */
+  private corre = 0;
+  private molde: Molde;
+  /** Cómo le gusta pararse, y hasta cuándo se queda así. */
+  private gustos: readonly [number, number];
+  private parado = 0;
+  private cambia = 4 + Math.random() * 9;
+  private pose: [Pose, Pose];
+  /** Lleva algo en la mano libre. */
+  private ocupada = false;
   /** Lo que le pasa ahora y lo que le queda, en segundos. */
   private reaccion: Reaccion | null = null;
   private queda = 0;
@@ -96,31 +116,62 @@ export class Persona {
   constructor(p: Omit<Personaje, 'pinta'> & { pinta: Personaje['pinta'] | ((p: Personaje) => Ropa) }) {
     const suave = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62 }, 0.12), tela = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.92 }, 0.6);
     const poner = (a: THREE.Object3D, m: THREE.Material, ...g: G[]) => { const x = new THREE.Mesh(unir(...g), m); a.add(x); return x; };
-    const { cabeza, ropa, piernas, manga, puno, corta } = (typeof p.pinta === 'function' ? p.pinta : PINTAS[p.pinta])(p as Personaje);
+    const { cabeza, cabello, ropa, piernas, manga, puno, corta } = (typeof p.pinta === 'function' ? p.pinta : PINTAS[p.pinta])(p as Personaje);
+    const molde = (this.molde = new Molde(talleDe(p))), t = molde.t, quien = deTexto(`${p.id}${p.nombre}${p.semilla ?? p.pelo}`);
+    this.gustos = [quien % PARADOS.length, (quien >>> 5) % PARADOS.length];
+    this.pose = [PARADOS[this.gustos[0]]![0], PARADOS[this.gustos[0]]![1]];
+    // Lo que cambia de forma va con su propio material: compartirlo obliga a la placa a cambiar de programa a cada rato.
+    const viva = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.92 }, 0.6), dobla = (x: THREE.Mesh) => { x.userData.dobla = true; x.customDepthMaterial = SOMBRA; return x; };
     // Las dos últimas piezas son las piernas, que giran desde la cadera; el resto es la pollera.
-    if (piernas.length > 2) this.pollera = poner(this.objeto, tela, ...piernas.slice(0, -2));
-    this.largoPaso = piernas.length > 2 ? 0.3 : 0.5;
-    this.piernas = piernas.slice(-2).map((g) => { const x = poner(this.objeto, tela, g.translate(0, -CADERA, 0)); x.position.y = CADERA; return x; });
+    const falda = piernas.length > 2, sueltas = ropa.map((g) => (g.userData.cuelga ? partir(g) : null)), abajo = sueltas.flatMap((x) => (x ? [x[1]] : []));
+    this.tapada = falda;
+    if (falda || abajo.length) {
+      // Cuanto más larga la pollera, más corto el paso.
+      let paso = 0.44;
+      const telas = falda ? [queAbre(molde.vestir(unir(...piernas.slice(0, -2))), molde.cadera, true, (largo) => (largo > 0.42 ? 0.3 : 0.44))] : [];
+      if (telas[0]) this.largoPaso = paso = telas[0].angulo;
+      for (const x of abajo) telas.push(queAbre(molde.vestir(x), molde.cadera, false, () => paso));
+      this.pollera = dobla(poner(this.objeto, viva, ...telas.map((x) => x.g)));
+    }
+    this.piernas = piernas.slice(-2).map((g, i) => { const lado = Math.sign(centro(g)) || (i ? -1 : 1), x = dobla(poner(this.objeto, viva, molde.pierna(g, lado, this.tapada))); x.position.set(lado * molde.separa(this.tapada), molde.cadera, 0); x.userData.lado = lado; return x; });
     this.objeto.add(this.tronco);
-    poner(this.tronco, tela, ...ropa);
+    poner(this.tronco, tela, ...ropa.map((g, i) => molde.vestir(sueltas[i]?.[0] ?? g)));
 
-    this.cabeza.position.set(0, 1.44, 0);
+    this.cabeza.position.set(...molde.cuello);
+    this.cabeza.scale.setScalar(t.cabeza);
     this.tronco.add(this.cabeza);
-    poner(this.cabeza, suave, rostro(p as Personaje));
-    poner(this.cabeza, tela, ...cabeza);
-    this.parpados = poner(this.cabeza, suave, ...par(piel(en(esfera(0.0148, 12), [0.03, 0.118, cara(0.03, 0.118) - 0.0065], [1.1, 0.8, 1]), p.piel, 0.03)));
+    const rasgos = p.cara === undefined ? rasgosDe(p) : p.cara, nuevo = rasgos ? esculpir(p as Personaje, rasgos, !!p.cara) : null;
+    poner(this.cabeza, suave, nuevo ? unir(nuevo.fija, nuevo.brillos) : rostro(p as Personaje));
+    const puesto = rasgos ? cabeza.map((g) => acomodar(g, rasgos)) : cabeza, telas = puesto.filter((g) => !esPelo(g)), mechas = [...puesto.filter(esPelo), ...(cabello ?? [])];
+    if (telas.length) poner(this.cabeza, tela, ...telas);
+    if (mechas.length) poner(this.cabeza, materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.5 }, 0.22), ...mechas);
+    if (nuevo) {
+      const [ox, oy, oz] = nuevo.eje, humedo = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.16 }, 0);
+      // Sin `unir`: perdería los gestos.
+      const cara = new THREE.Mesh(nuevo.cara, materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62 }, 0.12)), ojos = nuevo.ojos.map((g, i) => { const o = poner(this.cabeza, humedo, g); o.position.set(i ? ox : -ox, oy, oz); return o; });
+      cara.userData.gestos = true;
+      cara.customDepthMaterial = SOMBRA_DE_CARA;
+      this.cabeza.add(cara);
+      this.parpados = poner(this.cabeza, suave, nuevo.parpados);
+      const bajos = poner(this.cabeza, suave, nuevo.bajos);
+      for (const x of [this.parpados, bajos]) x.position.set(0, oy, oz);
+      this.semblante = new Semblante(nuevo, cara, ojos, this.parpados, bajos);
+    } else this.parpados = poner(this.cabeza, suave, ...par(piel(en(esfera(0.0148, 12), [0.03, 0.118, cara(0.03, 0.118) - 0.0065], [1.1, 0.8, 1]), p.piel, 0.03)));
 
-    // Brazo suelto a un lado; el otro, doblado, lleva la lámpara.
-    this.brazoLibre.position.set(0.16, 1.32, 0);
-    poner(this.brazoLibre, tela, piel(miembro([[-0.05, 0.03, 0, 0.026], [-0.012, 0.008, 0, 0.047], [0.014, -0.06, 0, 0.05], [0.035, -0.26, -0.008, 0.045], [0.045, -0.46, 0.035, 0.036], [0.046, -0.5, 0.045, 0.036]], 12, corta ? 60 : undefined), (_x, y) => (corta ? (y < -0.2 ? corta : manga) : y < -0.47 ? puno : manga), 0.08));
-    poner(this.brazoLibre, suave, en(mano(p.piel, 0.25), [0.047, -0.495, 0.047], [1, 1, 1], [-0.15, 0, 0]));
-    this.brazo.position.set(-0.16, 1.32, 0);
-    poner(this.brazo, tela, piel(miembro([[0.05, 0.03, 0, 0.026], [0.012, 0.008, 0, 0.047], [-0.014, -0.06, 0, 0.05], [-0.04, -0.24, -0.01, 0.046], [-0.035, -0.285, 0.05, 0.043], [-0.02, -0.25, 0.2, 0.037], [-0.018, -0.24, 0.235, 0.037]], 12, corta ? 60 : 20), (_x, y, z) => (corta ? (y < -0.2 ? corta : manga) : z > 0.21 ? puno : manga), 0.08));
-    poner(this.brazo, suave, en(par(mano(p.piel, 1))[1]!, [-0.016, -0.238, 0.225], [1, 1, 1], [-Math.PI / 2, 0, 0]));
-    this.tronco.add(this.brazo, this.brazoLibre);
+    // Cada brazo, en dos partes que se doblan en el codo.
+    const [hx, hy, hz] = molde.hombro;
+    [this.libre, this.brazo].forEach((b, i) => {
+      const lado = i ? -1 : 1, espejo = (g: G) => (i ? par(g)[1]! : g), [sube, baja] = mangas(t, manga, puno, corta);
+      b.hombro.position.set(hx * lado, hy, hz);
+      poner(b.hombro, tela, espejo(sube));
+      poner(b.codo, tela, espejo(baja));
+      const m = poner(b.codo, suave, espejo(mano(p.piel, i ? 1 : 0.22, t.manos)));
+      m.position.set(0, -ANTEBRAZO, 0.004);
+      this.tronco.add(b.hombro);
+    });
 
-    this.farol.position.set(-0.016, -0.262, 0.3);
-    this.brazo.add(this.farol);
+    this.farol.position.set(-0.006, -ANTEBRAZO - 0.068 * t.manos, -0.02);
+    this.brazo.codo.add(this.farol);
     const metal: Color = '#3b3a3c';
     poner(this.farol, tela,
       piel(miembro([[-0.05, -0.115, 0, 0.004], [-0.05, -0.04, 0, 0.004], [0, 0, 0, 0.005], [0.05, -0.04, 0, 0.004], [0.05, -0.115, 0, 0.004]], 6, 16), metal, 0.1),
@@ -135,91 +186,168 @@ export class Persona {
     this.farol.add(this.fuego, vidrio);
   }
 
-  /** Mueve piernas y brazo según lo rápido que camina. Va después de `animar`. */
+  private rodilla(i: number, k: number): void { this.piernas[i]!.morphTargetInfluences![0] = k; }
+  /** Sube o baja todo el cuerpo, con las piernas. */
+  private subir(y: number): void { this.tronco.position.y += y; for (const p of this.piernas) p.position.y += y; if (this.pollera) this.pollera.position.y += y; }
+  /** El farol cuelga derecho, esté como esté el brazo. */
+  private colgar(): void {
+    // El tronco se inclina desde la cadera, no desde los pies.
+    const { rotation: r, position: q } = this.tronco, alto = this.molde.cadera;
+    q.x = this.corre + alto * Math.sin(r.z); q.z = -alto * Math.sin(r.x);
+    GIRO.setFromEuler(this.brazo.hombro.rotation).multiply(OTRO.setFromEuler(this.brazo.codo.rotation)).invert(); this.farol.quaternion.copy(GIRO).multiply(OTRO.setFromEuler(VAIVEN.set(Math.sin(this.seg * 1.6) * 0.05, 0, Math.sin(this.seg * 1.3) * 0.06)));
+  }
+  /** Mueve piernas y brazos según lo rápido que camina. Va después de `animar`. */
   caminar(dt: number, rapidez: number): void {
-    this.paso += dt * rapidez * 4.2;
-    const k = Math.min(1, rapidez / 1.4), s = Math.sin(this.paso);
-    this.piernas.forEach((x, i) => { x.rotation.x = (i ? -s : s) * this.largoPaso * k; });
-    this.tronco.position.y += Math.abs(Math.cos(this.paso)) * 0.025 * k;
-    this.brazoLibre.rotation.x += s * 0.45 * k;
+    const k = Math.min(1, rapidez / 1.4);
+    if (k < 0.01) return;
+    const a = this.largoPaso * k, alto = this.molde.cadera;
+    // Los pies avanzan lo mismo que el cuerpo: no patinan.
+    this.paso += (dt * rapidez * Math.PI) / (2 * alto * Math.sin(a));
+    const s = Math.sin(this.paso), c = Math.cos(this.paso);
+    this.piernas.forEach((x, i) => {
+      const l = i ? -1 : 1;
+      // La que viene de atrás se dobla para no arrastrar el pie, y las dos se abren al cambiar.
+      x.rotation.x = l * s * a - Math.max(0, -l * c) * 0.32 * k;
+      x.rotation.z *= 1 - k;
+      this.rodilla(i, mezcla(this.piernas[i]!.morphTargetInfluences![0]!, 0.05 + Math.max(0, -l * c) ** 1.3 * 0.55 + Math.max(0, l * s) * 0.1, k));
+    });
+    this.subir(-alto * (1 - Math.cos(s * a)) * 0.75);
+    if (this.pollera) this.pollera.morphTargetInfluences![0] = k * (0.45 + Math.abs(s) * 0.55);
+    this.tronco.rotation.x = 0.045 * k;
+    this.tronco.rotation.y = s * 0.09 * k * (this.piernas[0]!.userData.lado as number);
+    this.corre *= 1 - k;
+    this.tronco.rotation.z = mezcla(this.tronco.rotation.z, c * 0.018, k);
+    // Cada brazo va con la pierna del otro lado.
+    const de = this.piernas[0]!.userData.lado === 1 ? -s : s, bajo = this.ocupada ? 0 : -0.28;
+    this.libre.a([de * 0.42, 0.07, bajo - Math.max(0, -de) * 0.3, 0], k);
+    if (!this.farol.visible) this.brazo.a([-de * 0.42, 0.07, -0.28 - Math.max(0, de) * 0.3, 0], k); else this.brazo.hombro.rotation.x -= de * 0.1 * k;
+    this.colgar();
   }
   /** Golpea o amasa con la mano libre. Va después de `animar`. */
-  trabajar(): void { this.brazoLibre.rotation.x = -0.95 + Math.sin(this.seg * 5.5) * 0.45; this.cabeza.rotation.x = 0.3; }
-  /** En el piso, con las piernas estiradas. La pollera, de pie, atravesaría el suelo. Va después de `animar`. */
-  sentar(si: boolean): void {
+  trabajar(): void { const s = Math.sin(this.seg * 5.5); this.libre.a([-0.55 + s * 0.3, 0.1, this.ocupada ? -0.5 + s * 0.3 : -0.85 + s * 0.35, -0.15]); this.cabeza.rotation.x = 0.3; this.tronco.rotation.x = 0.1 + s * 0.02; this.colgar(); }
+  /** En el piso, con las rodillas levantadas, o en una silla. La pollera, de pie, atravesaría el suelo. Va después de `animar`. */
+  sentar(si: boolean, silla = false): void {
     if (this.pollera) this.pollera.visible = !si;
-    if (si) for (const p of this.piernas) p.rotation.x = -1.45;
+    if (!si) return;
+    this.corre = 0; this.tronco.rotation.z = 0;
+    this.piernas.forEach((p, i) => { p.rotation.set(silla ? -1.52 : -2.02 + i * 0.12, 0, 0); p.position.x = (p.userData.lado as number) * this.molde.separa(this.tapada); this.rodilla(i, silla ? 1 : 0.92 - i * 0.05); });
+    if (!this.ocupada) this.libre.a(POSES.falda);
+    if (!this.farol.visible) this.brazo.a(POSES.falda);
+    this.colgar();
   }
   /** Levanta los brazos y salta en el lugar. Va después de `animar`. */
   bailar(): void {
-    const s = this.seg * 6;
-    this.brazoLibre.rotation.x = -2.5 + Math.sin(s) * 0.35;
-    this.tronco.rotation.z = Math.sin(s / 2) * 0.09;
-    this.tronco.position.y += Math.abs(Math.sin(s / 2)) * 0.05;
-    this.piernas.forEach((x, i) => { x.rotation.x = Math.max(0, i ? Math.sin(s / 2) : -Math.sin(s / 2)) * -0.35; });
+    const s = this.seg * 6, m = Math.sin(s / 2);
+    this.libre.a([-2.35 + Math.sin(s) * 0.3, 0.25, -0.5 + Math.sin(s + 1) * 0.35, 0]);
+    if (!this.farol.visible) this.brazo.a([-2.35 - Math.sin(s) * 0.3, 0.25, -0.5 - Math.sin(s + 1) * 0.35, 0]);
+    this.tronco.rotation.z = m * 0.09;
+    this.tronco.rotation.y = m * 0.15;
+    this.piernas.forEach((x, i) => { const k = Math.max(0, i ? m : -m); x.rotation.set(k * -0.5, 0, 0); this.rodilla(i, k * 0.6); });
+    this.subir(Math.abs(m) * 0.05);
+    this.colgar();
   }
   /** Muestra con el cuerpo lo que le pareció algo. */
-  reaccionar(r: Reaccion): void { this.reaccion = r; this.queda = DURA[r]; }
+  reaccionar(r: Reaccion): void { this.reaccion = r; this.queda = DURA[r]; this.semblante?.poner(r, DURA[r]); }
+  /** Sólo con la cara, sin mover el cuerpo. Las caras de siempre no cambian. */
+  poner(e: Expresion | null, segundos?: number): void { this.semblante?.poner(e, segundos); }
+  /** Mueve la boca con lo que dice, hasta terminar o hasta `callar`. */
+  decir(texto: string): void { this.semblante?.decir(texto); }
+  callar(): void { this.semblante?.callar(); }
   /** Va al final, después de `animar` y de lo que esté haciendo. */
   sentir(dt: number): void {
     const r = this.reaccion;
     if (!r) return;
-    if ((this.queda -= dt) <= 0) { this.reaccion = null; this.brazo.rotation.set(0, 0, 0); this.brazoLibre.rotation.z = 0; this.tronco.rotation.x = 0; this.cabeza.rotation.z = 0; return; }
+    if ((this.queda -= dt) <= 0) { this.reaccion = null; this.cabeza.rotation.z = 0; return; }
     // Entra y sale de a poco.
-    const s = this.seg, k = Math.min(1, (DURA[r] - this.queda) * 4, this.queda * 4), { brazo, brazoLibre: libre, cabeza, tronco } = this;
-    if (r === 'rie') { cabeza.rotation.x = -0.28 * k; tronco.rotation.x = Math.sin(s * 17) * 0.035 * k; tronco.position.y += Math.abs(Math.sin(s * 17)) * 0.012 * k; libre.rotation.x = -0.7 * k; libre.rotation.z = -0.35 * k; }
-    else if (r === 'abraza') { libre.rotation.x = -1.35 * k; libre.rotation.z = -0.4 * k; brazo.rotation.x = -0.55 * k; brazo.rotation.z = 0.3 * k; tronco.rotation.x = 0.14 * k; }
-    else if (r === 'asiente') { cabeza.rotation.x = Math.sin(s * 9) * 0.16 * k; libre.rotation.x = -0.35 * k; }
-    else if (r === 'niega') { cabeza.rotation.y += Math.sin(s * 11) * 0.12 * k; tronco.rotation.x = -0.05 * k; }
-    else if (r === 'enoja') { cabeza.rotation.x = 0.16 * k; cabeza.rotation.z = Math.sin(s * 14) * 0.05 * k; libre.rotation.x = (-1.1 + Math.sin(s * 15) * 0.35) * k; tronco.rotation.x = 0.07 * k; }
+    const s = this.seg, k = Math.min(1, (DURA[r] - this.queda) * 4, this.queda * 4), { brazo, libre, cabeza, tronco } = this, solo = !this.farol.visible, codo = this.ocupada ? 0.3 : 1;
+    if (r === 'rie') { cabeza.rotation.x = -0.28 * k; tronco.rotation.x = (-0.05 + Math.sin(s * 17) * 0.035) * k; tronco.position.y += Math.abs(Math.sin(s * 17)) * 0.012 * k; libre.a([-0.1, 0.3, -1.25 * codo, -0.75 * codo], k); if (solo) brazo.a([-0.1, 0.3, -1.25, -0.75], k); }
+    else if (r === 'abraza') { libre.a([-1.2, 0.18, -0.45 * codo, -0.75 * codo], k); if (solo) brazo.a([-1.2, 0.18, -0.45, -0.75], k); else brazo.hombro.rotation.x = mezcla(brazo.hombro.rotation.x, -0.4, k); tronco.rotation.x = 0.14 * k; }
+    else if (r === 'asiente') { cabeza.rotation.x = Math.sin(s * 9) * 0.16 * k; libre.a([-0.3, 0.2, -1.1 * codo, 0.15], k); }
+    else if (r === 'niega') { cabeza.rotation.y += Math.sin(s * 11) * 0.12 * k; tronco.rotation.x = -0.05 * k; libre.a([-0.45, 0.25, -1.5 * codo, Math.sin(s * 11) * 0.35 * codo], k); }
+    else if (r === 'enoja') { cabeza.rotation.x = 0.16 * k; cabeza.rotation.z = Math.sin(s * 14) * 0.05 * k; libre.a([-0.85 + Math.sin(s * 15) * 0.25, 0.15, (-1.2 + Math.sin(s * 15) * 0.25) * codo, 0], k); if (solo) brazo.a(POSES.cadera, k); tronco.rotation.x = 0.07 * k; }
     else this.bailar();
+    this.colgar();
   }
   /** De 0 a 1. Cuanto más chico, más grande es la cabeza respecto del cuerpo. `ancho`: lo rellenito, para los bebés. */
-  crecer(k: number, ancho = 1): void { this.objeto.scale.set(k * ancho, k, k * ancho); const c = 1 + (1 - k) * 0.7; this.cabeza.scale.set(c / Math.sqrt(ancho), c, c / Math.sqrt(ancho)); }
+  crecer(k: number, ancho = 1): void { this.objeto.scale.set(k * ancho, k, k * ancho); const c = (1 + (1 - k) * 0.7) * this.molde.t.cabeza; this.cabeza.scale.set(c / Math.sqrt(ancho), c, c / Math.sqrt(ancho)); }
   /** Pone algo en la mano libre: se mueve con el brazo. */
-  empunar(o: THREE.Object3D): void { o.position.set(0.05, -0.5, 0.07); o.rotation.set(1.25, 0, 0); this.brazoLibre.add(o); }
+  empunar(o: THREE.Object3D): void { this.ocupada = true; o.position.set(0.01, -ANTEBRAZO - 0.03, 0.025); o.rotation.set(1.25, 0, 0); this.libre.codo.add(o); }
   /** Los chicos andan con las manos libres. */
   private conFarol = true;
   llevarFarol(si: boolean): void { if (si !== this.conFarol) { this.conFarol = si; this.farol.visible = si; } }
   /** Más fina o más ancha, con la cabeza del mismo tamaño. */
-  ensanchar(k: number): void { this.objeto.scale.set(k, 1, k); this.cabeza.scale.set(1 / k, 1, 1 / k); }
+  ensanchar(k: number): void { const c = this.molde.t.cabeza; this.objeto.scale.set(k, 1, k); this.cabeza.scale.set(c / k, c, c / k); }
   /** Para dormir se deja la lámpara, se estiran brazos y piernas y se cierran los ojos. */
   dormir(si: boolean): void {
     this.farol.visible = !si && this.conFarol;
     // Queda debajo de la frazada, y la atravesaría.
     if (this.pollera) this.pollera.visible = !si;
     if (!si) return;
-    this.parpados.visible = true;
-    this.brazo.rotation.x = 0.8;
-    this.brazoLibre.rotation.x = 0;
+    if (this.semblante) this.semblante.dormir(); else this.parpados.visible = true;
+    this.brazo.a([0, 0.05, 0, 0]);
+    this.libre.a([0, 0.05, 0, 0]);
+    this.tronco.rotation.set(0, 0, 0);
     this.cabeza.rotation.set(0, 0, 0);
-    for (const p of this.piernas) p.rotation.x = 0;
+    this.pararse(0);
+    for (const p of this.piernas) p.rotation.set(0, 0, 0);
   }
 
+  /** Las piernas de quien está quieto, con el peso cargado hacia un lado: `peso` va de -1 a 1. */
+  private pararse(peso: number): void {
+    const corre = (this.corre = peso * 0.02), { cadera } = this.molde, eje = this.molde.separa(this.tapada);
+    this.tronco.position.set(corre, 0, 0);
+    if (this.pollera) { this.pollera.position.set(corre * 0.6, 0, 0); this.pollera.morphTargetInfluences![0] = 0; }
+    this.piernas.forEach((p, i) => {
+      const lado = p.userData.lado as number, flojo = Math.max(0, -peso * lado);
+      p.position.set(lado * eje + corre, cadera, 0);
+      // El pie se queda donde está; la rodilla sin peso se afloja.
+      p.rotation.set(-flojo * 0.13, lado * (0.13 + flojo * 0.1), -corre / cadera + lado * 0.012);
+      this.rodilla(i, flojo * 0.16);
+    });
+  }
   /** `giro` e `inclina`: hacia dónde mira la cabeza respecto del cuerpo. */
   animar(dt: number, giro: number, inclina: number, llama: boolean): void {
     this.seg += dt;
-    const s = this.seg, k = 1 - Math.exp(-dt * 6), r = this.cabeza.rotation;
+    const s = this.seg, r = this.cabeza.rotation, cara = this.semblante;
+    // Con cara esculpida, primero van los ojos y la cabeza los sigue más despacio.
+    const k = 1 - Math.exp(-dt * (cara ? 3.6 : 6));
     r.y += (Math.max(-0.9, Math.min(0.9, giro)) - r.y) * k;
     r.x += (Math.max(-0.4, Math.min(0.4, inclina)) + Math.sin(s * 0.7) * 0.03 - r.x) * k;
-    // Respira y cambia el peso de una pierna a la otra.
-    this.tronco.position.y = Math.sin(s * 1.7) * 0.004;
-    this.tronco.rotation.z = Math.sin(s * 0.45) * 0.018;
-    this.brazoLibre.rotation.x = Math.sin(s * 0.9) * 0.05;
-    this.brazo.rotation.x = Math.sin(s * 1.1) * 0.03;
-    this.farol.rotation.set(-this.brazo.rotation.x + Math.sin(s * 1.6) * 0.05, 0, Math.sin(s * 1.3) * 0.06);
+    // Cambia el peso de una pierna a la otra, y se queda un rato en cada una.
+    const peso = Math.tanh(Math.sin(s * 0.33) * 2.6);
+    this.pararse(peso);
+    // Respira: suben el pecho y los hombros.
+    const aire = Math.sin(s * 1.7);
+    this.tronco.position.y = aire * 0.004;
+    this.tronco.rotation.set(-aire * 0.006, 0, peso * 0.028);
+    if ((this.cambia -= dt) < 0) { this.cambia = 8 + Math.random() * 10; this.parado = 1 - this.parado; }
+    const quiere = PARADOS[this.gustos[this.parado as 0 | 1]]!, va = 1 - Math.exp(-dt * 2.6), solo = !this.farol.visible;
+    this.pose = this.pose.map((p, i) => { const q: Pose = i ? (solo ? quiere[1] : POSES.farol) : this.ocupada ? OCUPADA : quiere[0]; return p.map((n, e) => n + (q[e]! - n) * va) as unknown as Pose; }) as [Pose, Pose];
+    this.libre.a(this.pose[0]);
+    this.brazo.a(this.pose[1]);
+    this.libre.hombro.rotation.x += Math.sin(s * 0.9) * 0.03;
+    this.libre.hombro.rotation.z += aire * 0.008;
+    this.brazo.hombro.rotation.x += Math.sin(s * 1.1) * 0.03;
+    this.colgar();
     if ((this.pestaneo -= dt) < -0.13) this.pestaneo = 1.5 + Math.random() * 4;
-    this.parpados.visible = this.pestaneo < 0;
+    if (cara) cara.actualizar(dt, giro - r.y, inclina - r.x, this.pestaneo < 0 ? Math.sin(Math.PI * Math.min(1, -this.pestaneo / 0.13)) : 0);
+    else this.parpados.visible = this.pestaneo < 0;
     const t = (llama ? 1.35 : 0.85) + Math.sin(s * 11) * 0.06;
     this.fuego.scale.set(0.014 * t, 0.034 * t, 0.014 * t);
   }
 }
 
+const OCUPADA: Pose = [0, 0.05, 0, 0];
+const GIRO = new THREE.Quaternion(), OTRO = new THREE.Quaternion(), VAIVEN = new THREE.Euler();
+/** Las sombras de lo que cambia de forma. Uno para cada clase, por lo mismo que `viva`. */
+const SOMBRA = new THREE.MeshDepthMaterial(), SOMBRA_DE_CARA = SOMBRA.clone();
+/** De qué lado está una pieza. */
+const centro = (g: G): number => { const p = g.getAttribute('position'); let x = 0; for (let i = 0; i < p.count; i += 7) x += p.getX(i); return x; };
+
 /** Segundos que dura cada gesto. */
 const DURA: Record<Reaccion, number> = { rie: 2.2, abraza: 2, asiente: 1.6, niega: 1.6, enoja: 2, baila: 4 };
-export interface Ropa { cabeza: G[]; ropa: G[]; piernas: G[]; manga: string; puno: string; /** Manga corta: el color de la piel del brazo. */ corta?: Color }
+export interface Ropa { cabeza: G[]; /** Pelo por mechones: brilla más que la tela. */ cabello?: G[]; ropa: G[]; piernas: G[]; manga: string; puno: string; /** Manga corta: el color de la piel del brazo. */ corta?: Color }
 export const oscurecer = (c: string, k: number): Color => `#${new THREE.Color(c).multiplyScalar(k).getHexString()}`;
-const CADERA = 0.9;
 export const TRONCO: Corte[] = [[0.82, 0, 0.13, 0.1], [0.88, 0, 0.158, 0.115], [0.98, 0, 0.145, 0.105], [1.1, 0.004, 0.146, 0.108], [1.22, 0.008, 0.158, 0.114], [1.31, 0, 0.16, 0.1], [1.365, -0.006, 0.125, 0.08], [1.4, -0.006, 0.066, 0.064]];
 export const pecho = (x: number, y: number, afuera: number) => { const [, z, an, fo] = corteEn(TRONCO, y); return z + (fo + afuera) * Math.sqrt(Math.max(0, 1 - (x / (an + afuera)) ** 2)); };
 /** Prenda que sigue el tronco, un poco más afuera. */
@@ -228,6 +356,8 @@ export const pantalon = (color: string | ((alto: number) => string), bota: strin
   piel(miembro([[0.07, 0.93, 0, 0.08], [0.082, 0.84, 0, 0.088], [0.09, 0.5, 0.008, 0.06], [0.092, 0.3, -0.004, 0.056], [0.094, 0.08, -0.01, 0.052]], 14, typeof color === 'string' ? 18 : 80), (_x, y) => (y < alta ? bota : typeof color === 'string' ? color : color(y)), 0.08),
   piel(en(lomo([[-0.075, 0.045, 0.03, 0.035], [-0.05, 0.05, 0.043, 0.05], [0.03, 0.043, 0.045, 0.043], [0.1, 0.032, 0.05, 0.032], [0.155, 0.028, 0.03, 0.022]], 14, 18), [0.094, 0, 0]), (_x, y) => (y < 0.014 ? '#1b1614' : bota), 0.08),
 ));
+/** Las rodilleras van unidas a su pierna: lo que quede suelto se toma por pollera. */
+export const conRodilleras = (piernas: G[], par: G[]): G[] => piernas.map((g, i) => unir(g, par[i]!));
 /** Tela que cae en pliegues: angosta arriba, ancha y despareja abajo. */
 export const falda = (arriba: number, abajo: number, alto: number, pliegues: number) => paño(10, pliegues * 6, (u, v) => {
   const a = v * Math.PI * 2, onda = Math.cos(a * pliegues + Math.sin(a * 2) * 0.8), r = (arriba + (abajo - arriba) * u ** 0.8) * (1 + onda * 0.07 * u);
@@ -240,14 +370,14 @@ export const bufanda = (color: Color) => [
 ];
 export const boton = (y: number, z: number, x = 0) => piel(en(esfera(0.009, 8), [x, y, z], [1, 1, 0.4]), '#e9dcc0', 0);
 
-const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
+export const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
   /** Saco de lana abierto sobre camisa clara, pollera larga y rodete. */
   pollera: (p) => ({
+    ...(p.mechones ? { cabello: rodete(p.pelo) } : {}),
     manga: p.ropa, puno: oscurecer(p.ropa, 0.75),
     cabeza: [
-      piel(pelo(frente(0.185, 0.115, 0.06), 0.013, 23), mechado(p.pelo), 0.18),
-      piel(en(esfera(0.05, 14), [0, 0.272, -0.06], [1.05, 0.85, 1]), mechado(p.pelo), 0.22),
-      ...[0, 1, 2].map((i) => pieza(lamina(0.05, 0.022, 0.006), '#5f8f3f', [0.066, 0.175, -0.05], [1, 1, 1], [0.4, 1.6 + i * 0.7, 1.1])),
+      ...(p.mechones ? [] : rodete(p.pelo, false)),
+      ...[0, 1, 2].map((i) => pieza(lamina(0.05, 0.022, 0.006), '#5f8f3f', [0.079, 0.186, -0.054], [1, 1, 1], [0.4, 1.6 + i * 0.7, 1.1])),
     ],
     ropa: [
       prenda((x, y, z) => (Math.abs(Math.atan2(x, z)) < 0.3 ? '#efe6d4' : y < 0.9 ? oscurecer(p.ropa, 0.75) : p.ropa), 0.006),
@@ -260,15 +390,10 @@ const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
   }),
   /** Buzo de lana gruesa, gorro tejido, bufanda y barba blanca. */
   farero: (p) => ({
+    ...(p.mechones ? { cabello: canoso(p.pelo) } : {}),
     manga: p.ropa, puno: oscurecer(p.ropa, 0.7),
     cabeza: [
-      piel(pelo(frente(0.17, 0.09, 0.035), 0.009), mechado(p.pelo), 0.12),
-      // Barba y bigote.
-      piel(paño(12, 26, (u, v) => {
-        const a = (v - 0.5) * 2.9, y = 0.078 - Math.max(0, 1 - Math.abs(a) * 1.6) * 0.052 - u * (0.075 + 0.06 * Math.cos(a)), [, z, an, fo] = corteEn(CABEZA, Math.max(0.012, y)), g = 0.008 + 0.016 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.12)) + Math.sin(v * 70 + u * 4) * 0.0022;
-        return [Math.sin(a) * (an + g), y, z + Math.cos(a) * (fo + g)];
-      }), p.pelo, 0.12),
-      ...par(piel(miembro([[0.002, 0.056, cara(0, 0.056) + 0.004, 0.008], [0.022, 0.05, cara(0.022, 0.05) + 0.004, 0.0085], [0.042, 0.034, cara(0.042, 0.034) + 0.004, 0.003]], 8), p.pelo, 0.12)),
+      ...(p.mechones ? [] : canoso(p.pelo, false)),
       // Gorro, con el borde doblado.
       piel(pelo(() => 0.168, 0.02, 30), '#8c3029', 0.1),
       piel(paño(5, 48, (u, v) => { const a = v * Math.PI * 2, y = 0.158 + u * 0.045, [, z, an, fo] = corteEn(CABEZA, y), g = 0.02 + Math.sin(u * Math.PI) * 0.012 + Math.sin(a * 30) * 0.0018; return [Math.sin(a) * (an + g), y, z + Math.cos(a) * (fo + g)]; }), '#a23b32', 0.08),
@@ -283,11 +408,7 @@ const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
   mameluco: (p) => ({
     manga: '#e2b13c', puno: '#c99a2e',
     cabeza: [
-      piel(pelo(frente(0.19, 0.13, 0.05), 0.016), mechado(p.pelo), 0.2),
-      ...Array.from({ length: 74 }, (_, i) => {
-        const h = 0.06 + ((i * 0.618) % 1) * 0.2, a = i * 2.4, [, z, an, fo] = corteEn(CABEZA, Math.min(0.225, h)), s = Math.sin(a), c = Math.cos(a), t = h > 0.225 ? 0.5 : 1;
-        return c > 0.35 && h < 0.2 || (Math.abs(s) > 0.8 && h < 0.13) ? null : piel(en(new THREE.TorusGeometry(0.019, 0.0095, 6, 9), [s * (an + 0.02) * t, h + 0.012, z + c * (fo + 0.02) * t], [1, 1, 1], [i, a, i * 0.7]), p.pelo, 0.2);
-      }).filter((g): g is G => !!g),
+      ...rizos(p.pelo, frente(0.19, 0.13, 0.05), 0.012, { fino: !!p.mechones }),
       ...par(unir(
         piel(en(new THREE.TorusGeometry(0.0215, 0.0022, 6, 22), [0.031, 0.117, 0.107], [1.05, 0.95, 1], [0, 0.18, 0]), '#8c2f2a', 0),
         piel(miembro([[0.053, 0.121, 0.102, 0.002], [0.074, 0.12, 0.05, 0.002], [0.08, 0.116, -0.004, 0.002]], 5), '#8c2f2a', 0),
@@ -310,7 +431,7 @@ const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
   tapado: (p) => ({
     manga: p.ropa, puno: oscurecer(p.ropa, 0.7),
     cabeza: [
-      piel(pelo((a) => (a < 0.75 ? 0.18 : a < 1.3 ? 0.18 - ((a - 0.75) / 0.55) * 0.31 : -0.13 - (a - 1.3) * 0.045), 0.013, 27), mechado(p.pelo), 0.16),
+      melena(p.pelo, (a) => (a < 0.75 ? 0.18 : a < 1.3 ? 0.18 - ((a - 0.75) / 0.55) * 0.31 : -0.13 - (a - 1.3) * 0.045), 0.013, !!p.mechones),
       pieza(torno([[0, 0.29], [0.04, 0.297], [0.075, 0.288], [0.09, 0.25], [0.098, 0.19], [0.13, 0.182], [0.172, 0.187], [0.174, 0.18], [0.13, 0.174], [0.09, 0.178]], 32), '#4a3a38', [0, 0.005, -0.004], [1, 1, 1.12], [-0.07, 0, 0]),
       pieza(torno([[0.096, 0.187], [0.1, 0.19], [0.097, 0.213], [0.093, 0.213]], 32), oscurecer(p.ropa, 0.8), [0, 0.005, -0.004], [1.01, 1, 1.13], [-0.07, 0, 0]),
       pieza(lamina(0.17, 0.034, 0.03, 0.15, 10), '#d8d2c6', [0.106, 0.2, 0.03], [1, 1, 1], [0, 1.25, 0.8]),

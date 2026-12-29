@@ -57,5 +57,5 @@ function vestir(p: Personaje, t: Traje): Ropa {
 }
 export const aspecto: Cultura['aspecto'] = (rol: Rol, n: number) => {
   const t = TRAJES[rol.id] ?? TRAJES[rol.ella ? 'vecina' : 'vecino']!, metal = METAL[n % METAL.length]!;
-  return { id: rol.id, nombre: '', bioma: 'voltaje', ropa: t.ropa, piel: metal, pelo: metal, ojos: OSCURO, llama: t.luz, voz: 0, techo: '', misiones: [], despedida: [], pinta: (p) => vestir(p, t) };
+  return { id: rol.id, nombre: '', cara: null, bioma: 'voltaje', ropa: t.ropa, piel: metal, pelo: metal, ojos: OSCURO, llama: t.luz, voz: 0, techo: '', misiones: [], despedida: [], pinta: (p) => vestir(p, t) };
 };

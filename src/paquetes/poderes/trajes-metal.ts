@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
 import { en, miembro, paño, par, piel, torso } from '../../render/animales';
 import { pieza, vuelta } from '../../render/piezas';
-import { CABEZA, cara, pantalon, pecho, prenda, type Ropa } from '../habitantes/persona';
+import { cuelga } from '../habitantes/talle';
+import { CABEZA, conRodilleras, cara, pantalon, pecho, prenda, type Ropa } from '../habitantes/persona';
 
 type G = THREE.BufferGeometry;
 const capucha = (mas: number, tono: Parameters<typeof piel>[1], variacion = 0.05): G => piel(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + mas, f + mas]), 40, 34), tono, variacion);
@@ -39,7 +40,7 @@ export function deChapa(): Ropa {
       ...par(pieza(new THREE.CylinderGeometry(0.03, 0.05, 0.06, 16), HOLLIN, [0.062, 1.0, -0.158])),
       cinto(COBRE),
     ],
-    piernas: [...pantalon((y) => (Math.abs(y - 0.62) < 0.012 ? COBRE : y > 0.62 ? HOLLIN : VERDIN_OSCURO), COBRE, 0.3), ...par(piel(en(new THREE.SphereGeometry(0.056, 16, 12), [0.09, 0.5, 0.034], [1, 1.15, 0.8]), VERDIN, 0.06))],
+    piernas: conRodilleras(pantalon((y) => (Math.abs(y - 0.62) < 0.012 ? COBRE : y > 0.62 ? HOLLIN : VERDIN_OSCURO), COBRE, 0.3), par(piel(en(new THREE.SphereGeometry(0.056, 16, 12), [0.09, 0.5, 0.034], [1, 1.15, 0.8]), VERDIN, 0.06))),
     manga: VERDIN_OSCURO, puno: COBRE,
   };
 }
@@ -69,7 +70,7 @@ export function deGuardia(): Ropa {
       // La correa que lleva el escudo.
       piel(miembro(Array.from({ length: 15 }, (_, i): [number, number, number, number] => { const t = i / 14, x = -0.125 + t * 0.25, y = 1.315 - t * 0.33; return [x, y, pecho(x, y, 0.006), 0.012]; }), 6, 40), CUERO, 0.08),
       cinto(CUERO), pieza(new THREE.CylinderGeometry(0.027, 0.027, 0.014, 8), SOL, [0, 0.95, 0.132], [1, 1, 1], [Math.PI / 2, 0, 0]),
-      ...vuelta(14, (c, s, a) => piel(en(new THREE.BoxGeometry(0.05, 0.19, 0.012), [c * 0.168, 0.845, s * 0.128], [1, 1, 1], [0, Math.PI / 2 - a, 0]), CUERO, 0.12)),
+      ...vuelta(14, (c, s, a) => cuelga(piel(en(new THREE.BoxGeometry(0.05, 0.19, 0.012), [c * 0.168, 0.845, s * 0.128], [1, 1, 1], [0, Math.PI / 2 - a, 0]), CUERO, 0.12))),
     ],
     piernas: pantalon((y) => (y > 0.5 ? VERDE_OSCURO : Math.abs(y - 0.45) < 0.012 ? SOL : MARFIL), CUERO, 0.3),
     manga: VERDE, puno: CUERO,

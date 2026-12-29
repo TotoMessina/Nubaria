@@ -1,4 +1,7 @@
 import type { Color } from '../../motor/tipos';
+import { CARA_ORMO, CARA_TILA, type Rasgos } from './cara';
+import { CARA_LIRIO, CARA_PIPA } from './rasgos';
+import { TALLE_LIRIO, TALLE_ORMO, TALLE_PIPA, TALLE_TILA, type Talle } from './talle';
 
 export type Meta =
   | { tipo: 'traer'; pide: Record<string, number> }
@@ -31,6 +34,17 @@ export interface Personaje {
   /** Grosor de las cejas (1 es lo de siempre) y algo en la cara. */
   cejas?: number;
   marca?: 'pecas' | 'lunar' | 'cicatriz';
+  /** Cara esculpida a mano. Sin esto, sale de su semilla; con `null` lleva una lisa, para quien la tiene tapada. */
+  cara?: Rasgos | null;
+  /** Cuerpo a medida. Sin esto, sale de su semilla. */
+  talle?: Talle;
+  /** El pelo con el detalle fino. El de los demás tiene menos mechones y más anchos. */
+  mechones?: true;
+  /** De qué sale su cara, si no alcanza con el id, el nombre y los colores. */
+  semilla?: number;
+  /** Si no se sabe, también sale de la semilla. */
+  ella?: boolean;
+  nino?: boolean;
   ojos: Color;
   /** Color de su lámpara y de su nombre al hablar. */
   llama: Color;
@@ -47,7 +61,7 @@ export interface Personaje {
 
 export const personajes: Personaje[] = [
   {
-    id: 'tila', nombre: 'Tila', bioma: 'bosque', ropa: '#4f7f5c', piel: '#d6a07c', pelo: '#5b3722', ojos: '#5a7a4a', llama: '#ffd36b', pinta: 'pollera', voz: 520, techo: 'base:fronda',
+    id: 'tila', nombre: 'Tila', bioma: 'bosque', ropa: '#4f7f5c', piel: '#d6a07c', pelo: '#5b3722', ojos: '#5a7a4a', llama: '#ffd36b', pinta: 'pollera', cara: CARA_TILA, talle: TALLE_TILA, mechones: true, voz: 520, techo: 'base:fronda',
     misiones: [
       {
         id: 'tila-lena', meta: { tipo: 'traer', pide: { 'base:tronco': 6 } }, premio: { cosas: { 'base:lampara': 3 } },
@@ -77,7 +91,7 @@ export const personajes: Personaje[] = [
     despedida: ['El dulce quedó riquísimo. Pasá cuando quieras, que siempre hay luz.'],
   },
   {
-    id: 'ormo', nombre: 'Ormo', bioma: 'escarcha', ropa: '#2f4766', piel: '#d8a88c', pelo: '#dcdad4', ojos: '#5f8fae', llama: '#ffe2ad', pinta: 'farero', voz: 230, techo: 'escarcha:hielo',
+    id: 'ormo', nombre: 'Ormo', bioma: 'escarcha', ropa: '#2f4766', piel: '#d8a88c', pelo: '#dcdad4', ojos: '#5f8fae', llama: '#ffe2ad', pinta: 'farero', cara: CARA_ORMO, talle: TALLE_ORMO, mechones: true, voz: 230, techo: 'escarcha:hielo',
     misiones: [
       {
         id: 'ormo-faro', meta: { tipo: 'faros', cuantos: 1 }, premio: { cosas: { 'escarcha:farol': 4 } },
@@ -107,7 +121,7 @@ export const personajes: Personaje[] = [
     despedida: ['Cuando estén los cinco encendidos, quizá suba. No sé si eso es bueno.'],
   },
   {
-    id: 'pipa', nombre: 'Pipa', bioma: 'hongos', ropa: '#43608a', piel: '#7d5136', pelo: '#1d1512', ojos: '#3a2314', llama: '#ffcf7a', pinta: 'mameluco', voz: 700, techo: 'hongos:sombrero',
+    id: 'pipa', nombre: 'Pipa', bioma: 'hongos', ropa: '#43608a', piel: '#7d5136', pelo: '#1d1512', ojos: '#3a2314', llama: '#ffcf7a', pinta: 'mameluco', cara: CARA_PIPA, talle: TALLE_PIPA, mechones: true, voz: 700, techo: 'hongos:sombrero',
     misiones: [
       {
         id: 'pipa-resorte', meta: { tipo: 'traer', pide: { 'hongos:laminilla': 4, 'hongos:tallo': 4 } }, premio: { cosas: { 'base:nubita': 8 } },
@@ -131,7 +145,7 @@ export const personajes: Personaje[] = [
     despedida: ['Estoy diseñando una silla que no necesita piso. No te sientes todavía.'],
   },
   {
-    id: 'lirio', nombre: 'Lirio', bioma: 'prisma', ropa: '#9c4a62', piel: '#bd8560', pelo: '#17120f', ojos: '#4a2d1a', llama: '#ffc9a0', pinta: 'tapado', voz: 390, techo: 'prisma:arenisca',
+    id: 'lirio', nombre: 'Lirio', bioma: 'prisma', ropa: '#9c4a62', piel: '#bd8560', pelo: '#17120f', ojos: '#4a2d1a', llama: '#ffc9a0', pinta: 'tapado', cara: CARA_LIRIO, talle: TALLE_LIRIO, mechones: true, voz: 390, techo: 'prisma:arenisca',
     misiones: [
       {
         id: 'lirio-notas', meta: { tipo: 'traer', pide: { 'prisma:cristal': 5 } }, premio: { cosas: { 'prisma:nucleo': 2 } },

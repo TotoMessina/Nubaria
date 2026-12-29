@@ -1,4 +1,5 @@
 import type { Color } from '../../motor/tipos';
+import { FORMAS, type FormaDeCara } from '../habitantes/rasgos';
 
 export const LUGARES = { cabeza: 'Cabeza', detalle: 'Detalles', torso: 'Arriba', piernas: 'Abajo', pies: 'Calzado' } as const;
 export type Lugar = keyof typeof LUGARES;
@@ -68,8 +69,9 @@ export const CORTES = { corto: 'Corto', largo: 'Largo', rulos: 'Rulos', rodete: 
 export const BARBAS = { sin: 'Sin barba', corta: 'Barba corta', larga: 'Barba larga' } as const;
 export const CEJAS = { finas: 'Finas', normales: 'Normales', gruesas: 'Gruesas' } as const;
 export const MARCAS = { ninguna: 'Nada', pecas: 'Pecas', lunar: 'Lunar', cicatriz: 'Cicatriz' } as const;
+export const ROSTROS: Readonly<Record<FormaDeCara, string>> = { ovalada: 'Ovalada', redonda: 'Redonda', fina: 'Fina', cuadrada: 'Cuadrada', larga: 'Larga', ancha: 'Ancha' };
 export const CUERPOS = { fina: 'Fina', media: 'Media', ancha: 'Ancha' } as const;
-export interface Aspecto { piel: number; pelo: number; ojos: number; corte: keyof typeof CORTES; barba: keyof typeof BARBAS; cejas: keyof typeof CEJAS; marca: keyof typeof MARCAS; cuerpo: keyof typeof CUERPOS }
+export interface Aspecto { piel: number; pelo: number; ojos: number; corte: keyof typeof CORTES; barba: keyof typeof BARBAS; cejas: keyof typeof CEJAS; marca: keyof typeof MARCAS; cuerpo: keyof typeof CUERPOS; rostro: FormaDeCara }
 
 export interface Guardado {
   /** Lo comprado, y de qué color está. */
@@ -81,7 +83,7 @@ const GRATIS = PRENDAS.filter((x) => !x.precio);
 export const nuevo = (): Guardado => ({
   tiene: Object.fromEntries(GRATIS.map((x) => [x.id, x.color])),
   puesto: { cabeza: 'ropa:sin-gorro', detalle: 'ropa:sin-detalle', torso: 'ropa:camisa', piernas: 'ropa:pantalon', pies: 'ropa:botas' },
-  aspecto: { piel: 2, pelo: 1, ojos: 0, corte: 'corto', barba: 'sin', cejas: 'normales', marca: 'ninguna', cuerpo: 'media' },
+  aspecto: { piel: 2, pelo: 1, ojos: 0, corte: 'corto', barba: 'sin', cejas: 'normales', marca: 'ninguna', cuerpo: 'media', rostro: 'ovalada' },
 });
 const vale = (i: unknown, l: readonly unknown[], si: number): number => (Number.isInteger(i) && l[i as number] !== undefined ? (i as number) : si);
 /** Arregla lo que venga de otra versión: lo que ya no exista se cambia por lo de siempre. */
@@ -90,12 +92,12 @@ export function alDia(d: Partial<Guardado>): Guardado {
   for (const [id, c] of Object.entries(d.tiene ?? {})) { const x = prenda(id); if (x) tiene[id] = vale(c, COLORES, x.color); }
   const puesto = { ...n.puesto };
   for (const l of Object.keys(LUGARES) as Lugar[]) { const id = d.puesto?.[l]; if (id && id in tiene && prenda(id)?.lugar === l) puesto[l] = id; }
-  return { tiene, puesto, aspecto: { piel: vale(a.piel, PIELES, 2), pelo: vale(a.pelo, PELOS, 1), corte: a.corte in CORTES ? a.corte : 'corto', barba: a.barba in BARBAS ? a.barba : 'sin', ojos: vale(a.ojos, OJOS, 0), cejas: a.cejas in CEJAS ? a.cejas : 'normales', marca: a.marca in MARCAS ? a.marca : 'ninguna', cuerpo: a.cuerpo in CUERPOS ? a.cuerpo : 'media' } };
+  return { tiene, puesto, aspecto: { piel: vale(a.piel, PIELES, 2), pelo: vale(a.pelo, PELOS, 1), corte: a.corte in CORTES ? a.corte : 'corto', barba: a.barba in BARBAS ? a.barba : 'sin', ojos: vale(a.ojos, OJOS, 0), cejas: a.cejas in CEJAS ? a.cejas : 'normales', marca: a.marca in MARCAS ? a.marca : 'ninguna', rostro: a.rostro in FORMAS ? a.rostro : 'ovalada', cuerpo: a.cuerpo in CUERPOS ? a.cuerpo : 'media' } };
 }
 /** Una cara al azar, para tener por dónde empezar. */
 export function alAzar(azar: () => number = Math.random): Aspecto {
   const i = (l: readonly unknown[]) => Math.floor(azar() * l.length), k = <T extends object>(o: T) => Object.keys(o)[i(Object.keys(o))] as keyof T;
-  return { piel: i(PIELES), pelo: i(PELOS), ojos: i(OJOS), corte: k(CORTES), barba: azar() < 0.6 ? 'sin' : k(BARBAS), cejas: k(CEJAS), marca: azar() < 0.5 ? 'ninguna' : k(MARCAS), cuerpo: k(CUERPOS) };
+  return { piel: i(PIELES), pelo: i(PELOS), ojos: i(OJOS), corte: k(CORTES), barba: azar() < 0.6 ? 'sin' : k(BARBAS), cejas: k(CEJAS), marca: azar() < 0.5 ? 'ninguna' : k(MARCAS), cuerpo: k(CUERPOS), rostro: k(ROSTROS) };
 }
 /** Un conjunto listo para dibujar: qué va en cada lugar y de qué color. */
 export type Atuendo = Record<Lugar, { id: string; color: Color }>;

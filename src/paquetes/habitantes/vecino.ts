@@ -19,6 +19,8 @@ export class Vecino implements Interactuable {
   private figura: Persona;
   private hilo: THREE.Mesh;
   private seg = Math.random() * 9;
+  private cerca = false;
+  private charla = false;
 
   constructor(readonly p: Personaje, pos: Vec3, private alHablar: (j: Juego) => void) {
     this.rotulo = `Hablar con ${p.nombre}`;
@@ -35,6 +37,8 @@ export class Vecino implements Interactuable {
     const p = this.cuerpo.position;
     while (choca(j.mundo, p.x, p.y, p.z, 0.3, 1.5) && p.y < 63) p.y++;
   }
+  /** Habla en voz alta: mueve la boca mientras dure la charla. */
+  decir(texto: string): void { this.charla = true; this.figura.decir(texto); }
   centro(): Vec3 { const { x, y, z } = this.cuerpo.position; return [x, y + 0.95, z]; }
   alUsar(j: Juego): void { this.alHablar(j); }
 
@@ -42,6 +46,10 @@ export class Vecino implements Interactuable {
     this.seg += dt;
     const [x, y, z] = j.jugador.ojos, p = this.cuerpo.position, lejos = Math.hypot(x - p.x, z - p.z), cerca = lejos < 9;
     const meta = cerca ? Math.atan2(x - p.x, z - p.z) : Math.sin(this.seg * 0.3) * 0.7, giro = this.figura.objeto.rotation;
+    // Cuando alguien se acerca, levanta las cejas y sonríe. Terminada la charla, se calla y despide con un gesto.
+    if (cerca && !this.cerca) this.figura.poner('saluda', 1.8);
+    this.cerca = cerca;
+    if (this.charla && j.estado !== 'dialogo') { this.charla = false; this.figura.callar(); this.figura.poner('asiente', 1.8); }
     const falta = Math.atan2(Math.sin(meta - giro.y), Math.cos(meta - giro.y));
     // Primero gira la cabeza; el cuerpo la sigue más despacio.
     giro.y += falta * (1 - Math.exp(-dt * 2.2));

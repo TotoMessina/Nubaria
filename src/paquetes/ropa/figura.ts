@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
-import { corteEn, en, esfera, miembro, paño, par, piel, type Tono } from '../../render/animales';
+import { en, esfera, miembro, paño, par, piel, type Tono } from '../../render/animales';
 import type { Tela } from '../../render/brazo';
 import { pieza, torno, unir, vuelta } from '../../render/piezas';
-import { barba, rollo } from '../ciudades/escarcha/ropa';
-import { boton, bufanda, CABEZA, falda, frente, mechado, oscurecer, pantalon, pecho, pelo, Persona, prenda, type Ropa } from '../habitantes/persona';
+import { rollo } from '../ciudades/escarcha/ropa';
+import { boton, bufanda, falda, frente, oscurecer, pantalon, pecho, pelo, Persona, prenda, type Ropa } from '../habitantes/persona';
+import { barba, barbita, cola, cresta, melena, moño, rizos, trenzasLargas } from '../habitantes/cabellera';
 import type { Personaje } from '../habitantes/personajes';
+import { rasgosElegidos } from '../habitantes/rasgos';
+import { DE_QUIEN_JUEGA } from '../habitantes/talle';
 import type { Traje } from './viva';
 import { OJOS, PELOS, PIELES, type Aspecto, type Atuendo } from './prendas';
 
@@ -15,38 +18,21 @@ const mas = (c: Color, k: number) => oscurecer(c, k);
 const corta = (p: string) => p.slice(5);
 
 /* ---- La cabeza ---- */
-/** Al ras: sigue la mandíbula y rodea la boca. */
-const barbita = (c: Color): G => piel(paño(14, 40, (u, v) => {
-  const a = (v - 0.5) * 3, arriba = 0.03 + Math.min(1, Math.abs(a) / 0.45) ** 2 * 0.035 + Math.max(0, Math.abs(a) - 0.9) * 0.06, y = arriba + (0.002 - arriba) * u, [, z, an, fo] = corteEn(CABEZA, Math.max(0.004, y)), g = 0.0055 * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.15));
-  return [Math.sin(a) * (an + g), y, z + Math.cos(a) * (fo + g)];
-}), mechado(c), 0.2);
-/** De atrás de la oreja al pecho, por delante del hombro, con su moño. */
-const trenza = (c: Color): G => {
-  const camino = new THREE.CatmullRomCurve3([[0.074, 0.075, -0.035], [0.094, 0.005, -0.012], [0.104, -0.045, 0.04], [0.1, -0.095, 0.1], [0.092, -0.17, 0.142], [0.086, -0.25, 0.15]].map((p) => new THREE.Vector3(...(p as [number, number, number]))));
-  return unir(...Array.from({ length: 19 }, (_, i) => { const p = camino.getPointAt(i / 18), k = i > 16 ? 0.6 : 1; return piel(en(esfera(0.0185 * k, 9), [p.x + (i % 2 ? 0.006 : -0.006) * k, p.y, p.z], [1, 1.05, 0.85], [0, 0, i % 2 ? 0.5 : -0.5]), mechado(c), 0.2); }), pieza(new THREE.TorusGeometry(0.012, 0.006, 8, 14), mas(c, 0.45), [0.087, -0.225, 0.15], [1, 1, 1], [Math.PI / 2, 0, 0]));
-};
 function cabellera(a: Aspecto, tapado: boolean): G[] {
-  const c = PELOS[a.pelo]!, corto = () => piel(pelo(frente(0.183, 0.092, 0.02), 0.012, 21), mechado(c), 0.17);
+  const c = PELOS[a.pelo]!, corto = () => melena(c, frente(0.183, 0.092, 0.02), 0.012, true);
   const l: G[] = a.barba === 'sin' ? [] : [a.barba === 'corta' ? barbita(c) : barba(c, 0.1)];
   if (a.corte === 'rapado') l.push(piel(pelo(frente(0.183, 0.1, 0.03), 0.0025, 5), c, 0.1));
   else if (a.corte === 'corto') l.push(corto());
-  else if (a.corte === 'rodete') l.push(corto(), piel(en(esfera(0.045, 14), tapado ? [0, 0.12, -0.13] : [0, 0.262, -0.07], [1, 0.86, 1]), mechado(c), 0.2));
-  else if (a.corte === 'cola') l.push(corto(), piel(miembro([[0, 0.185, -0.092, 0.014], [0, 0.175, -0.128, 0.024], [0, 0.11, -0.15, 0.027], [0, 0.02, -0.142, 0.022], [0, -0.07, -0.128, 0.006]], 14), mechado(c), 0.2), pieza(new THREE.TorusGeometry(0.016, 0.006, 8, 16), mas(c, 0.45), [0, 0.183, -0.102], [1, 1, 1], [0.35, 0, 0]));
-  else if (a.corte === 'trenzas') l.push(piel(pelo(frente(0.188, 0.11, 0.03), 0.013, 25), mechado(c), 0.16), ...par(trenza(c)));
+  else if (a.corte === 'rodete') l.push(corto(), moño(c, tapado ? [0, 0.12, -0.13] : [0, 0.262, -0.07], 0.045));
+  else if (a.corte === 'cola') l.push(corto(), cola(c), pieza(new THREE.TorusGeometry(0.016, 0.006, 8, 16), mas(c, 0.45), [0, 0.183, -0.102], [1, 1, 1], [0.35, 0, 0]));
+  else if (a.corte === 'trenzas') l.push(melena(c, frente(0.188, 0.11, 0.03), 0.013, true), ...trenzasLargas(c));
   else if (a.corte === 'cresta') l.push(
     piel(pelo(frente(0.183, 0.1, 0.05), 0.002, 5), `#${new THREE.Color(PIELES[a.piel]!).lerp(new THREE.Color(c), 0.4).getHexString()}`, 0.1),
-    // Mechones parados, de la frente a la nuca. Con sombrero, sólo queda lo rapado.
-    ...(tapado ? [] : Array.from({ length: 24 }, (_, i) => { const t = -0.95 + i * 0.13, y = 0.145 + Math.cos(t) * 0.098, z = -0.008 - Math.sin(t) * 0.09, alto = 0.034 * Math.sin(Math.PI * (0.2 + (i / 23) * 0.68)) + 0.016, d = Math.sin(i * 2.4) * 0.004; return piel(en(esfera(0.03, 10), [d, y + Math.cos(t) * alto * 0.6, z - Math.sin(t) * alto * 0.6], [0.55, alto / 0.026, 0.62], [-t, 0, d * 20]), mechado(c), 0.25); })),
+    // Con sombrero, sólo queda lo rapado.
+    ...(tapado ? [] : [cresta(c)]),
   );
-  else if (a.corte === 'largo') l.push(piel(pelo((g) => (g < 0.75 ? 0.182 : g < 1.3 ? 0.182 - ((g - 0.75) / 0.55) * 0.31 : -0.13 - (g - 1.3) * 0.045), 0.013, 27), mechado(c), 0.16));
-  else {
-    const borde = frente(0.187, 0.11, 0.035);
-    l.push(piel(pelo(borde, 0.012), mechado(c), 0.2), ...Array.from({ length: 96 }, (_, i) => {
-      // Repartidos por toda la cabeza. Debajo de un sombrero, sólo asoman por los costados.
-      const g = i * 2.4, de = borde(Math.abs(Math.atan2(Math.sin(g), Math.cos(g)))) + 0.008, h = de + (((i * 0.618) % 1) ** 0.8) * Math.max(0, (tapado ? 0.15 : 0.25) - de), [, z, an, fo] = corteEn(CABEZA, Math.min(0.246, h));
-      return tapado && de > 0.15 ? null : piel(en(esfera(0.021 + (i % 3) * 0.003, 8), [Math.sin(g) * (an + 0.012), h + 0.006, z + Math.cos(g) * (fo + 0.012)], [1, 0.85, 1]), mechado(c), 0.25);
-    }).filter((g): g is G => !!g));
-  }
+  else if (a.corte === 'largo') l.push(melena(c, (g) => (g < 0.75 ? 0.182 : g < 1.3 ? 0.182 - ((g - 0.75) / 0.55) * 0.31 : -0.13 - (g - 1.3) * 0.045), 0.013, true));
+  else l.push(...rizos(c, frente(0.187, 0.11, 0.035), 0.012, { tapado, fino: true }));
   return l;
 }
 /** Una copa con ala, torneada y apenas inclinada. */
@@ -133,14 +119,15 @@ const calzado = (id: string, c: Color): { color: Color; alta: number } => (id ==
 
 /** Quien juega, de pie y con lo que lleva puesto. */
 export function vestir(t: Atuendo, a: Aspecto, traje?: Pick<Traje, 'armar' | 'tela' | 'ancho'>): Persona {
-  const p: Omit<Personaje, 'pinta'> = { id: 'yo', nombre: '', bioma: '', ropa: t.torso.color, piel: traje?.tela().piel ?? PIELES[a.piel]!, pelo: PELOS[a.pelo]!, ojos: OJOS[a.ojos]!.color, cejas: { finas: 0.6, normales: 1, gruesas: 1.55 }[a.cejas], ...(a.marca === 'ninguna' ? {} : { marca: a.marca }), llama: '#ffd9a0', voz: 300, techo: '', misiones: [], despedida: [] };
+  const cejas = { finas: 0.6, normales: 1, gruesas: 1.55 }[a.cejas];
+  const p: Omit<Personaje, 'pinta'> = { id: 'yo', nombre: '', bioma: '', ropa: t.torso.color, piel: traje?.tela().piel ?? PIELES[a.piel]!, pelo: PELOS[a.pelo]!, ojos: OJOS[a.ojos]!.color, cejas, talle: DE_QUIEN_JUEGA[a.cuerpo], cara: traje ? null : rasgosElegidos(a.rostro, cejas), ...(a.marca === 'ninguna' ? {} : { marca: a.marca }), llama: '#ffd9a0', voz: 300, techo: '', misiones: [], despedida: [] };
   const yo = new Persona({ ...p, pinta: traje?.armar ?? ((): Ropa => {
     const s = arriba(corta(t.torso.id), t.torso.color), pie = calzado(corta(t.pies.id), t.pies.color), gorro = corta(t.cabeza.id), d = corta(t.detalle.id), tapa = !['sin-gorro', 'corona'].includes(gorro);
     const ropa = [...s.ropa, ...(d === 'bufanda' ? bufanda(t.detalle.color) : d === 'corbata' ? corbata(t.detalle.color, s.afuera) : [])], piernas = [...(s.piernas ?? []), ...abajo(corta(t.piernas.id), t.piernas.color, p.piel, pie)];
-    if (corta(t.pies.id) === 'zapatillas') ropa.push(...par(pieza(new THREE.BoxGeometry(0.094, 0.02, 0.22), SUELA, [0.094, 0.011, 0.035])));
+    if (corta(t.pies.id) === 'zapatillas') { const suelas = par(pieza(new THREE.BoxGeometry(0.094, 0.02, 0.22), SUELA, [0.094, 0.011, 0.035])), n = piernas.length - 2; suelas.forEach((x, i) => { piernas[n + i] = unir(piernas[n + i]!, x); }); }
     return { cabeza: [...cabellera(a, tapa), ...sombrero(gorro, t.cabeza.color), ...(d.startsWith('anteojos') ? lentes(t.detalle.color, d === 'anteojos-sol') : [])], ropa, piernas, manga: s.manga, puno: s.puno, ...(s.corta ? { corta: p.piel } : {}) };
   }) });
-  yo.ensanchar({ fina: 0.92, media: 1, ancha: 1.12 }[a.cuerpo] * (traje?.ancho ?? 1));
+  if (traje?.ancho) yo.ensanchar(traje.ancho);
   return yo;
 }
 /** Lo que se ve en los brazos al jugar. */

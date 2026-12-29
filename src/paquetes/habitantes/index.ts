@@ -58,10 +58,11 @@ export default {
       };
     };
     const hablar = (j: Juego, p: Personaje) => {
-      const ms = misiones!, m = ms.actual(p), decir = (parrafos: string[], opciones: Dialogo['opciones'], tratos: Trato[] = []) => {
+      const quien = vecinos.find((c) => c.p.id === p.id), ms = misiones!, m = ms.actual(p), decir = (parrafos: string[], opciones: Dialogo['opciones'], tratos: Trato[] = []) => {
         [1, 1.2, 0.9, 1.1].forEach((k, i) => sonar({ tono: p.voz * k * (0.97 + Math.random() * 0.06), dura: 0.07, onda: 'triangle', volumen: 0.05, demora: i * 0.09 }));
         const total = p.misiones.length, hechas = p.misiones.filter((x) => ms.hecha(x.id)).length;
-        j.hablar({ nombre: p.nombre, color: p.llama, oficio: OFICIO[p.pinta], avance: { texto: `Encargos cumplidos: ${hechas} de ${total}`, parte: total ? hechas / total : 1 }, parrafos, opciones, tratos });
+        j.hablar({ nombre: p.nombre, color: p.llama, oficio: OFICIO[p.pinta], avance: { texto: `Encargos cumplidos: ${hechas} de ${total}`, parte: total ? hechas / total : 1 }, parrafos, opciones, tratos, vive: (dt) => quien?.actualizar(j, dt) });
+        quien?.decir(parrafos.join(' '));
       };
       if (!m) return decir(p.despedida, [{ texto: 'Hasta luego' }]);
       if (!ms.aceptada(p)) return decir(m.pedido, [{ texto: 'Contá conmigo', accion: () => { ms.aceptar(p); refrescar(j); } }, { texto: 'Ahora no' }], [cambio(j, p, m)]);

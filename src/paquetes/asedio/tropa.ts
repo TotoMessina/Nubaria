@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { melena } from '../habitantes/cabellera';
 import { sonar } from '../../motor/sonido';
 import type { Golpeable, Vec3 } from '../../motor/tipos';
 import { en, piel } from '../../render/animales';
@@ -7,7 +8,7 @@ import { CULTURAS } from '../ciudades';
 import type { Ciudad } from '../ciudades/tipos';
 import { Guardia } from '../guardias/guardia';
 import { libre } from '../guardias/reglas';
-import { falda, mechado, oscurecer, pantalon, pelo, prenda, frente, type Ropa } from '../habitantes/persona';
+import { falda, oscurecer, pantalon, prenda, frente, type Ropa } from '../habitantes/persona';
 import { Andador } from '../propiedades/escena';
 import { caminoA, celdaDe } from '../pueblo/caminos';
 import { FiguraPoblador, type Visible } from '../pueblo/figura';
@@ -31,7 +32,7 @@ const ROPA = ['#5a4668', '#6b4a86', '#4c4458'] as const;
 /** Casaca acolchada con los colores de Cardo, faja lila y botas. */
 const uniforme = (p: { ropa: string; pelo: string }): Ropa => ({
   manga: p.ropa, puno: '#3a3140',
-  cabeza: [piel(pelo(frente(0.17, 0.09, 0.035), 0.009), mechado(p.pelo), 0.12), casco().scale(0.6, 0.62, 0.7).translate(0, 0.15, 0)],
+  cabeza: [melena(p.pelo, frente(0.17, 0.09, 0.035), 0.009), casco().scale(0.6, 0.62, 0.7).translate(0, 0.15, 0)],
   ropa: [
     prenda((x, y, z) => (Math.abs(Math.atan2(x, z)) < 0.03 ? '#2f2838' : Math.sin(Math.atan2(x, z) * 16) > 0.86 || Math.sin(y * 62) > 0.9 ? oscurecer(p.ropa, 0.72) : p.ropa), 0.018),
     pieza(new THREE.TorusGeometry(0.155, 0.02, 8, 30), '#c9a5dd', [0, 0.97, 0], [1.05, 0.8, 1.6], [Math.PI / 2, 0, 0]),

@@ -57,7 +57,7 @@ describe('el nombre y lo guardado', () => {
     expect(leer(undefined)).toEqual(nuevo());
     expect(leer({ nombre: 3, rasgos: ['fiesta', 'tranquila', 'nada', 4, 'oido', 'cocina'], listo: 1 })).toEqual({ nombre: '', rasgos: ['fiesta', 'oido'], listo: true });
     const { aspecto } = alDia({ aspecto: { piel: 4, pelo: 99, corte: 'largo', barba: 'corta' } as never });
-    expect(aspecto).toEqual({ piel: 4, pelo: 1, ojos: 0, corte: 'largo', barba: 'corta', cejas: 'normales', marca: 'ninguna', cuerpo: 'media' });
+    expect(aspecto).toEqual({ piel: 4, pelo: 1, ojos: 0, corte: 'largo', barba: 'corta', cejas: 'normales', marca: 'ninguna', cuerpo: 'media', rostro: 'ovalada' });
   });
   it('tiene tecla propia', () => { expect(new Set(Object.values(ACCIONES).map((a) => a[1])).size).toBe(Object.keys(ACCIONES).length); });
 });

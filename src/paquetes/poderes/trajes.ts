@@ -3,7 +3,7 @@ import type { Color } from '../../motor/tipos';
 import { en, miembro, paño, par, piel, torso } from '../../render/animales';
 import type { Tela } from '../../render/brazo';
 import { pieza, unir } from '../../render/piezas';
-import { CABEZA, cara, pantalon, pecho, prenda, TRONCO, type Ropa } from '../habitantes/persona';
+import { CABEZA, conRodilleras, cara, pantalon, pecho, prenda, TRONCO, type Ropa } from '../habitantes/persona';
 import type { Traje } from '../ropa/viva';
 import type { Rol } from './reglas';
 import { COBRE, COBRIZO, CUERO as CORREA, deChapa, deGuardia, deImanes, ESTANO, HIERRO, HIERRO_OSCURO, MARFIL, SOL, VAPOR, VERDE, VERDIN, VERDIN_OSCURO } from './trajes-metal';
@@ -75,7 +75,7 @@ function dePiedra(): Ropa {
       grieta(BRASA, 0.0055, [0.02, 1.21], [0.05, 1.25], [0.06, 1.3], [0.095, 1.315]), grieta(BRASA, 0.0055, [-0.02, 1.2], [-0.055, 1.225], [-0.09, 1.215], [-0.11, 1.26]), grieta(BRASA, 0.0055, [0, 1.16], [0.012, 1.1], [-0.014, 1.04], [0.006, 0.97]),
       pieza(new THREE.TorusGeometry(0.16, 0.018, 8, 30), CUERO, [0, 0.95, 0], [1.02, 0.79, 1.6], [Math.PI / 2, 0, 0]),
     ],
-    piernas: [...pantalon((y) => (y > 0.6 ? CUERO : Math.abs(y - 0.5) < 0.012 ? BRASA : PIEDRA_OSCURA), PIEDRA, 0.34), ...par(piel(en(new THREE.IcosahedronGeometry(0.062, 1), [0.09, 0.5, 0.034], [1, 1.1, 0.8]), PIEDRA, 0.18))],
+    piernas: conRodilleras(pantalon((y) => (y > 0.6 ? CUERO : Math.abs(y - 0.5) < 0.012 ? BRASA : PIEDRA_OSCURA), PIEDRA, 0.34), par(piel(en(new THREE.IcosahedronGeometry(0.062, 1), [0.09, 0.5, 0.034], [1, 1.1, 0.8]), PIEDRA, 0.18))),
     manga: PIEDRA_OSCURA, puno: PIEDRA,
   };
 }

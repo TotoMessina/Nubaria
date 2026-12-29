@@ -22,13 +22,13 @@ export const seDistingue = (radio: number, lejos: number, porMetro: number, nieb
   lejos <= radio * 2 || (radio * 2 * porMetro) / lejos * Math.exp(-((lejos / niebla) ** 1.7)) > MINIMO;
 
 type Parte = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
-/** Si se puede unir con otras: opaca, sin dibujo encima, sin luz propia y de forma fija. */
+/** Si se puede unir con otras: opaca, sin dibujo encima, sin luz propia y de forma fija. Una cara con `gestos` y una pierna que `dobla` también: de lejos van serias y derechas. */
 export function seUne(o: THREE.Mesh): o is Parte {
   const m = o.material, p = o.geometry.getAttribute('position');
   return m instanceof THREE.MeshStandardMaterial && !m.transparent && !m.map && !m.alphaTest && m.fog && !m.wireframe
     && Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * m.emissiveIntensity <= 0.06
     && o.frustumCulled && !(o instanceof THREE.InstancedMesh) && !(o instanceof THREE.SkinnedMesh)
-    && !!p && !!o.geometry.getAttribute('normal') && (p as THREE.BufferAttribute).version === 0 && !o.geometry.morphAttributes.position;
+    && !!p && !!o.geometry.getAttribute('normal') && (p as THREE.BufferAttribute).version === 0 && (!o.geometry.morphAttributes.position || !!o.userData.gestos || !!o.userData.dobla);
 }
 
 /** Hacia cuál de los seis lados mira más. */

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { melena } from '../habitantes/cabellera';
 import type { Color } from '../../motor/tipos';
 import { en, piel } from '../../render/animales';
 import { bola, pieza, tallada, torno, unir, vuelta, type Tres } from '../../render/piezas';
-import { falda, frente, mechado, oscurecer, pantalon, pelo, prenda, type Ropa } from '../habitantes/persona';
+import { falda, frente, oscurecer, pantalon, prenda, type Ropa } from '../habitantes/persona';
 import type { Visto } from '../pueblo/figura';
 import type { Invitado, Tocado } from './gente';
 
@@ -18,10 +19,10 @@ const TOCADOS: Readonly<Record<Tocado, (color: Color, ropa: Color) => G[]>> = {
 };
 /** Ropa de fiesta: jubón o vestido largo, con cinto y botones del color de adorno. */
 export const vestir = (i: Invitado): Visto => ({
-  id: `corte-${i.id}`, nombre: i.nombre, bioma: '', ropa: i.ropa, piel: i.piel, pelo: i.pelo, ojos: i.ojos, llama: '#ffd9a0', voz: 420, techo: '', misiones: [],
+  id: `corte-${i.id}`, nombre: i.nombre, ella: !!i.falda, bioma: '', ropa: i.ropa, piel: i.piel, pelo: i.pelo, ojos: i.ojos, llama: '#ffd9a0', voz: 420, techo: '', misiones: [],
   pinta: (): Ropa => ({
     manga: i.ropa, puno: i.adorno,
-    cabeza: [piel(pelo(i.falda ? (a) => (a < 0.75 ? 0.18 : a < 1.3 ? 0.18 - ((a - 0.75) / 0.55) * 0.3 : -0.1) : frente(0.18, 0.1, 0.04), 0.012, 25), mechado(i.pelo), 0.16), ...TOCADOS[i.tocado](i.adorno, i.ropa)],
+    cabeza: [melena(i.pelo, i.falda ? (a) => (a < 0.75 ? 0.18 : a < 1.3 ? 0.18 - ((a - 0.75) / 0.55) * 0.3 : -0.1) : frente(0.18, 0.1, 0.04), 0.012), ...TOCADOS[i.tocado](i.adorno, i.ropa)],
     ropa: [
       prenda((x, y, z) => { const a = Math.abs(Math.atan2(x, z)); return y > 1.33 ? i.adorno : a < 0.05 ? i.adorno : a < 0.42 && i.falda ? oscurecer(i.ropa, 1.2) : Math.sin(y * 48) > 0.93 ? oscurecer(i.ropa, 0.8) : i.ropa; }, 0.014),
       pieza(new THREE.TorusGeometry(0.152, 0.013, 8, 30), i.adorno, [0, 0.98, 0], [1.03, 0.78, 1.4], [Math.PI / 2, 0, 0]),
@@ -38,7 +39,7 @@ const comico = (id: string, nombre: string, a: Color, b: Color, pielColor: Color
   id, nombre, bioma: '', ropa: a, piel: pielColor, pelo: '#5b3722', ojos: '#3a2314', llama: '#ffd9a0', voz: 560, techo: '', misiones: [],
   pinta: (): Ropa => ({
     manga: b, puno: a,
-    cabeza: [piel(pelo(frente(0.17, 0.09, 0.035), 0.01), mechado('#5b3722'), 0.12), ...cabeza],
+    cabeza: [melena('#5b3722', frente(0.17, 0.09, 0.035), 0.01), ...cabeza],
     ropa: [prenda(ROMBOS(a, b), 0.016), ...(collar ? vuelta(9, (c, s, g) => pieza(new THREE.ConeGeometry(0.045, 0.13, 4), g % 1 > 0.5 ? a : '#f0d9a0', [c * 0.13, 1.34, s * 0.12], [1, 1, 0.5], [Math.PI, 0, 0])) : [])],
     piernas: [piel(en(falda(0.16, 0.21, 0.22, 7), [0, 0.98, 0]), a, 0.06), ...pantalon(b, a, 0.2)],
   }),
