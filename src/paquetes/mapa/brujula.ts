@@ -8,6 +8,9 @@ import { signo } from './signos';
 const ABRE = Math.PI * 0.8;
 const LETRAS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 
+/** En un renglón: el primero, y cuántos más. */
+export const resumen = (l: readonly string[]): string => `Al cuaderno: ${l[0]}${l.length > 1 ? ` y ${l.length - 1} más` : ''}`;
+
 /** Tira de arriba de la pantalla: los puntos cardinales, tu casa y el lugar elegido. */
 export class Brujula {
   private tira = document.createElement('div');
@@ -15,6 +18,7 @@ export class Brujula {
   private letras: HTMLElement[];
   private marcas = new Map<string, HTMLElement>();
   private reloj = 0;
+  private nuevos: string[] = [];
 
   constructor(hud: HTMLElement) {
     this.tira.id = 'brujula';
@@ -31,12 +35,13 @@ export class Brujula {
     hud.append(this.tira, this.hallazgo);
   }
 
-  /** Avisa que se sumó algo al cuaderno. */
+  /** Avisa que se sumó algo al cuaderno. Si el cartel sigue puesto, se agrega a lo que ya decía. */
   anotar(nombres: string[]): void {
-    this.hallazgo.textContent = `Anotado en el cuaderno: ${nombres.join(', ')}`;
+    this.nuevos.push(...nombres);
+    this.hallazgo.textContent = resumen(this.nuevos);
     this.hallazgo.classList.add('on');
     clearTimeout(this.reloj);
-    this.reloj = window.setTimeout(() => this.hallazgo.classList.remove('on'), 3500);
+    this.reloj = window.setTimeout(() => { this.nuevos = []; this.hallazgo.classList.remove('on'); }, 3500);
   }
 
   actualizar({ pos, yaw }: Pick<Jugador, 'pos' | 'yaw'>, lugares: readonly Lugar[], meta: string | null): void {

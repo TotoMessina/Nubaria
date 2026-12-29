@@ -10,12 +10,17 @@ export const tieneHistoria = (d: Cual): d is Con => (CON_HISTORIA as readonly Cu
 
 /** Por dónde va una historia: sin empezar, sus tres pasos, falta contarlo, y terminada. */
 export const LISTA = 4, HECHA = 5;
-/** Lo que paga cada historia, lo que se suma con la puerta abierta, y la confianza que da. */
-export const PAGA = 30, PAGA_BIENVENIDO = 15, CONFIA = 12;
+/** La confianza que da cada historia. */
+export const CONFIA = 12;
+/** Lo que paga la primera, lo que suma cada una ya terminada, y lo que se agrega con la puerta abierta. */
+const PAGA = 30, PAGA_MAS = 3, PAGA_BIENVENIDO = 15;
+export const pagaDe = (terminadas: number, bienvenido: boolean): number => PAGA + terminadas * PAGA_MAS + (bienvenido ? PAGA_BIENVENIDO : 0);
 
 export interface Guardado {
   /** La historia que señala la brújula. */
   sigue: Con | null;
+  /** La última que se terminó: desde ahí se cuenta cuál queda más cerca. */
+  ultima: Con | null;
   pasos: Record<Con, number>;
   /** Los oficios de quienes ayudan en cada historia: se eligen al empezar, entre los que viven en la ciudad. */
   gente: Record<Con, string[]>;
@@ -37,7 +42,7 @@ export interface Guardado {
   brote: number; figura: number;
 }
 const cada = <T>(f: () => T): Record<Con, T> => Object.fromEntries(CON_HISTORIA.map((d) => [d, f()])) as Record<Con, T>;
-export const nuevo = (): Guardado => ({ sigue: null, pasos: cada(() => 0), gente: cada(() => []), panos: [], piezas: [], halladas: [], presion: false, vuelta: null, hoja: null, final: null, rastro: 0, farol: 0, pozo: 0, mar: 0, temple: 0, brote: 0, figura: 0 });
+export const nuevo = (): Guardado => ({ sigue: null, ultima: null, pasos: cada(() => 0), gente: cada(() => []), panos: [], piezas: [], halladas: [], presion: false, vuelta: null, hoja: null, final: null, rastro: 0, farol: 0, pozo: 0, mar: 0, temple: 0, brote: 0, figura: 0 });
 
 const punto = (v: unknown): Vec3 | null => (Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n)) ? [v[0], v[1], v[2]] as Vec3 : null);
 const indices = (v: unknown, n: number): number[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is number => Number.isInteger(x) && x >= 0 && x < n))] : []);
@@ -49,6 +54,7 @@ export function leer(d: unknown): Guardado {
     if (Array.isArray(q)) g.gente[c] = q.filter((s): s is string => typeof s === 'string').slice(0, 3);
   }
   if (CON_HISTORIA.includes(x.sigue as Con)) g.sigue = x.sigue as Con;
+  if (CON_HISTORIA.includes(x.ultima as Con) && g.pasos[x.ultima as Con] === HECHA) g.ultima = x.ultima as Con;
   g.panos = indices(x.panos, 3);
   g.piezas = Array.isArray(x.piezas) ? x.piezas.flatMap((p) => { const v = punto(p); return v ? [v] : []; }).slice(0, 3) : [];
   // Con las piezas a medias no se puede seguir: se vuelven a repartir.
@@ -62,6 +68,12 @@ export function leer(d: unknown): Guardado {
 }
 /** Está empezada y no terminó. */
 export const enCurso = (g: Guardado, d: Con): boolean => g.pasos[d] > 0 && g.pasos[d] < HECHA;
+/** De la más cercana a la más lejana, para no cruzar el mundo entero entre una y otra. Las que no se sabe dónde están, al final. */
+export function porCerca(l: readonly Con[], desde: Readonly<Vec3> | null | undefined, sitio: (d: Con) => Readonly<Vec3> | null | undefined): Con[] {
+  if (!desde) return [...l];
+  const lejos = new Map(l.map((d) => { const p = sitio(d); return [d, p ? Math.hypot(p[0] - desde[0], p[2] - desde[2]) : Infinity]; }));
+  return [...l].sort((a, b) => (lejos.get(a) === lejos.get(b) ? 0 : lejos.get(a)! - lejos.get(b)!));
+}
 export const hechas = (g: Guardado): Con[] => CON_HISTORIA.filter((d) => g.pasos[d] === HECHA);
 
 /* ---- La Corona ---- */
@@ -528,5 +540,7 @@ export interface RelatosVivos {
   /** Las que ya se terminaron, y cuántas quedan en este mundo. */
   hechas(): readonly Con[];
   quedan(): number;
+  /** Hay alguna empezada y sin terminar. */
+  enCurso(): boolean;
 }
 export const relatosDe = (j: Juego): RelatosVivos | undefined => j.datos.relatos as RelatosVivos | undefined;

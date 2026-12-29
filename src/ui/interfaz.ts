@@ -7,6 +7,7 @@ import { ACCIONES, type Accion } from '../motor/teclas';
 import { CUERPO, type Dialogo, type Pieza, type Trato } from '../motor/tipos';
 import { clicEn, mandarA, traerDe, type Boton, type Hueco } from '../motor/ventana';
 import { mitad } from '../render/ritmo';
+import { Fila } from './avisos';
 import { $, CLASES, clase, nodo } from './nodos';
 import { Recetas } from './recetas';
 
@@ -32,6 +33,7 @@ const enPalabras = (etapa: string, parte: number): string => (etapa === 'listo' 
 /** Todo lo que es HTML. Escucha eventos del juego y nunca cambia reglas. */
 export class Interfaz {
   private reloj = 0;
+  private avisos = new Fila();
   private pendiente = true;
   /** La casilla bajo el mouse o con el foco, o -1. `enLista` es lo apuntado del buscador o de una receta. */
   private encima = -1;
@@ -398,10 +400,22 @@ export class Interfaz {
     }));
   }
   private avisar(texto: string, ms: number): void {
-    $('aviso').textContent = texto;
-    $('aviso').classList.add('on');
-    clearTimeout(this.reloj);
-    this.reloj = window.setTimeout(() => $('aviso').classList.remove('on'), ms);
+    this.avisos.sumar(texto, ms);
+    this.pintarAviso();
+    if (this.reloj) return;
+    let antes = performance.now();
+    this.reloj = window.setInterval(() => {
+      const ahora = performance.now();
+      this.avisos.pasar(Math.min(1000, ahora - antes), this.juego.estado !== 'juego');
+      antes = ahora;
+      this.pintarAviso();
+      if (this.avisos.vacia) { clearInterval(this.reloj); this.reloj = 0; }
+    }, 100);
+  }
+  private pintarAviso(): void {
+    const { actual } = this.avisos, e = $('aviso');
+    if (actual && e.textContent !== actual.texto) e.textContent = actual.texto;
+    e.classList.toggle('on', !!actual);
   }
 
 

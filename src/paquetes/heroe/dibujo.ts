@@ -48,7 +48,7 @@ export class Tarjeta {
     this.raiz.id = 'auxilio';
     this.raiz.innerHTML = '<span></span><b></b><div><i></i></div><small></small>';
     this.raiz.hidden = true;
-    document.getElementById('hud')?.append(this.raiz);
+    document.getElementById('lado')?.append(this.raiz);
   }
   pintar(v: { titulo: string; que: string; falta: number; tiempo: number } | null): void {
     const k = v ? [v.titulo, v.que, Math.ceil(v.falta)].join() : '';

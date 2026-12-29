@@ -165,6 +165,8 @@ export const puntadasDe = (c: Readonly<Vec3>): Vec3[] => Array.from({ length: PU
 /** Lo que comparte con otros paquetes, en `juego.datos.nadie`. */
 export interface NadieVivo {
   readonly destino: Destino | null;
+  /** Se lo está buscando, o ya se está frente a frente. */
+  readonly enCurso: boolean;
   /** Cómo se llama ahora, si ya tiene nombre. */
   readonly nombre: string | null;
   readonly sitio: Readonly<Vec3> | null;

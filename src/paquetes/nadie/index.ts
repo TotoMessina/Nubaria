@@ -232,7 +232,7 @@ export default {
         tarjeta ??= new Tarjeta();
         tarjeta.pintar(null);
         if (!j.datos.cosido || j.dimension) { delete j.datos.nadie; return; }
-        j.datos.nadie = { get destino() { return g.paso === HECHO ? g.destino : null; }, get nombre() { return g.paso === HECHO && g.destino === 'cosido' ? comoSeLlama() : null; }, get sitio() { return g.sitio; } } satisfies NadieVivo;
+        j.datos.nadie = { get enCurso() { return g.paso >= CORRE && g.paso < HECHO; }, get destino() { return g.paso === HECHO ? g.destino : null; }, get nombre() { return g.paso === HECHO && g.destino === 'cosido' ? comoSeLlama() : null; }, get sitio() { return g.sitio; } } satisfies NadieVivo;
       },
       actualizar(j, dt) {
         if (j.hora < antes - 0.5) g.hoy = false;

@@ -21,6 +21,8 @@ button:focus-visible{outline:3px solid var(--agua);outline-offset:3px}
 #punto{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--papel);box-shadow:0 0 0 1.5px #1d1a3899}
 #metas{position:absolute;top:20px;left:24px;display:flex;gap:22px;font-size:18px;text-shadow:0 2px 3px #1d1a38,0 0 6px #1d1a3899}
 #metas b{font-size:26px;font-variant-numeric:tabular-nums}
+/* En ventanas angostas van en dos renglones chicos, por encima de la brújula. */
+@media (max-width:1250px){#metas{gap:14px;font-size:13px;line-height:1.15}#metas b{font-size:18px}}
 #barra{position:absolute;left:calc(50% - var(--barra)/2);bottom:12px;display:grid;grid-template-columns:repeat(9,var(--casilla));gap:2px;padding:5px;background:var(--tablas),var(--marco);color:var(--tinta);border:4px solid #0000;border-radius:12px;box-shadow:0 0 0 2px var(--oscura),0 6px 18px #150d2466}
 .item{display:grid;border-radius:7px;height:var(--casilla);background:var(--hueco);box-shadow:var(--hundido)}
 .item i{grid-area:1/1;margin:4px;background:center/contain no-repeat}
@@ -101,10 +103,13 @@ dt{font-weight:bold;color:var(--ambar)}
 #caido button{width:100%;margin-top:20px;padding:12px;font-size:18px;font-weight:bold;border:2px solid var(--oscura);border-radius:9px;box-shadow:var(--alza)}
 #caido button:focus-visible{outline:3px solid var(--agua);outline-offset:0}
 @media (prefers-reduced-motion:reduce){.grave #vida{animation:none}}
-#notas{position:absolute;left:24px;top:62px;display:grid;gap:4px;font-size:15px;text-shadow:0 1px 2px #1d1a38,0 0 4px #1d1a38cc}
+#notas{position:absolute;left:24px;top:62px;max-width:max(220px,min(460px,50vw - 250px));display:grid;gap:4px;font-size:15px;text-shadow:0 1px 2px #1d1a38,0 0 4px #1d1a38cc}
 #notas b{color:var(--ambar)}#notas .listo{color:var(--agua)}
 #pista{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);white-space:nowrap;font-size:15px;padding:5px 12px;border-radius:8px;background:var(--cartel);color:var(--tinta)}
 #pista:empty{display:none}
+/* La columna de la derecha: las tarjetas se acomodan una debajo de otra, según las que haya. */
+#lado{position:absolute;right:20px;top:112px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#hud.abierta #lado{display:none}
 /* Qué se está mirando. Va debajo de la brújula, y lo que se anota en el cuaderno, debajo de esto. */
 #mirado{position:absolute;left:50%;top:72px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:34px;padding:4px 12px;border-radius:8px;background:var(--cartel);color:var(--tinta);font-size:16px;white-space:nowrap}
 #mirado:empty,#hud.abierta #mirado{display:none}#mirado i{width:26px;height:26px;background:center/contain no-repeat}

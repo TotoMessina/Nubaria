@@ -7,7 +7,7 @@
 #brujula span{z-index:1}#brujula .signo{width:20px;height:20px}#brujula .signo svg{width:12px;height:12px}
 #brujula .meta{z-index:2}#brujula .meta .signo{width:28px;height:28px;box-shadow:0 0 0 2px #fff}#brujula .meta .signo svg{width:17px;height:17px}
 #brujula small{position:absolute;left:50%;top:32px;transform:translateX(-50%);font-size:14px;white-space:nowrap}
-#hallazgo{position:absolute;left:50%;top:114px;transform:translateX(-50%);padding:5px 12px;border-radius:8px;background:var(--cartel);color:var(--tinta);font-size:15px;opacity:0;transition:opacity .3s}
+#hallazgo{max-width:max(240px,min(440px,100vw - 640px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:absolute;left:50%;top:114px;transform:translateX(-50%);padding:5px 12px;border-radius:8px;background:var(--cartel);color:var(--tinta);font-size:15px;opacity:0;transition:opacity .3s}
 #hallazgo.on{opacity:1}
 #hud.abierta :is(#brujula,#hallazgo){display:none}
 /* Salvo en pantallas muy anchas va un renglón más abajo, para no tapar los contadores; en las angostas, las notas le hacen lugar. */

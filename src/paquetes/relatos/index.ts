@@ -16,7 +16,7 @@ import { Cerezo } from './cerezo';
 import { Corona } from './corona';
 import { Escarcha } from './escarcha';
 import { acorde, type Historia, type Mesa } from './historia';
-import { type Con, CON_HISTORIA, CONFIA, enCurso, HECHA, hechas, leer, LISTA, nuevo, PAGA, PAGA_BIENVENIDO, type RelatosVivos, tieneHistoria } from './reglas';
+import { type Con, CON_HISTORIA, CONFIA, enCurso, HECHA, hechas, leer, LISTA, nuevo, pagaDe, porCerca, type RelatosVivos, tieneHistoria } from './reglas';
 import { FINALES, GUIA, RELATOS } from './textos';
 import { Noche } from './noche';
 import { Palmares } from './palmares';
@@ -61,8 +61,8 @@ export default {
     /** Si en este mundo su ciudad no está en pie, o no hay sede, no hay historia y la hebra se da como antes. */
     const hay = (j: Juego, d: Con): boolean => (!culturaDe(d) || !!ciudad(j, d)) && !!senoresDe(j)?.sitio(d);
     const quedan = (j: Juego): Con[] => CON_HISTORIA.filter((d) => hay(j, d) && g.pasos[d] < HECHA);
-    /** Las que se ofrecen ahora: las empezadas, y después las que siguen en orden. */
-    const ofrece = (j: Juego): Con[] => { const l = quedan(j), van = l.filter((d) => enCurso(g, d)); return [...van, ...l.filter((d) => !van.includes(d))].slice(0, Math.max(JUNTAS, van.length)); };
+    /** Las que se ofrecen ahora: las empezadas, y después las que quedan más cerca de la última que se terminó, o de Retal. */
+    const ofrece = (j: Juego): Con[] => { const l = quedan(j), van = l.filter((d) => enCurso(g, d)); return [...van, ...porCerca(l.filter((d) => !van.includes(d)), senoresDe(j)?.sitio(g.ultima ?? 'costura'), (d) => senoresDe(j)?.sitio(d))].slice(0, Math.max(JUNTAS, van.length)); };
 
     /* ---- La marca del mapa ---- */
     const meta = (j: Juego, d: Con): Lugar | null => {
@@ -100,8 +100,8 @@ export default {
     };
     const cerrar = (j: Juego, d: Con, nombre: string): void => {
       if (g.pasos[d] !== LISTA) return;
-      const s = senoresDe(j)!, paga = PAGA + (s.nivel(d) >= 1 ? PAGA_BIENVENIDO : 0), dada = costureraDe(j)?.dar(d);
-      g.pasos[d] = HECHA;
+      const s = senoresDe(j)!, paga = pagaDe(hechas(g).length, s.nivel(d) >= 1), dada = costureraDe(j)?.dar(d);
+      g.pasos[d] = HECHA; g.ultima = d;
       if (g.sigue === d) g.sigue = null;
       if (r.existe(MONEDA)) j.inventario.sumar(r.num(MONEDA), paga);
       // No le quita nada al rival: fue una mano, no un bando.
@@ -157,7 +157,7 @@ export default {
         tarjeta ??= new Tarjeta();
         tarjeta.pintar(null);
         if (!j.datos.cosido || j.dimension) { delete j.datos.relatos; return; }
-        j.datos.relatos = { traba: (d) => (!tieneHistoria(d) || !hay(j, d) ? undefined : g.pasos[d] === HECHA ? null : `Antes, dale una mano con «${RELATOS[d].titulo}»`), hechas: () => hechas(g), quedan: () => quedan(j).length } satisfies RelatosVivos;
+        j.datos.relatos = { traba: (d) => (!tieneHistoria(d) || !hay(j, d) ? undefined : g.pasos[d] === HECHA ? null : `Antes, dale una mano con «${RELATOS[d].titulo}»`), hechas: () => hechas(g), quedan: () => quedan(j).length, enCurso: () => CON_HISTORIA.some((d) => enCurso(g, d)) } satisfies RelatosVivos;
         tinta.volverDe(j);
         if (oyendo) return;
         oyendo = true;

@@ -15,7 +15,7 @@ import { costureraDe, type Guardado as Costura, nuevo as deCostura } from '../sr
 import { alcanzar } from '../src/paquetes/pueblo/caminos';
 import { lugares, repartir } from '../src/paquetes/relatos/canon';
 import { ALTURA, buscarCielo, CUADROS, ENTRADAS, FONDO, GOMA, Hoja, LARGO, PALABRAS as SUELTAS, pisoEn, trazos } from '../src/paquetes/relatos/hoja';
-import { Acecho, ACIERTA, acertijo, alFrente, ALCANZA_TE, Arrullo, ATAJA, BALANZA, BROTES, comodos, Farol, FIGURAS, HUECOS, latido, Lluvia, mesaDe, Ovillo, pistasDe, SE_DUERME, Tetera, Trazo, VA, Bajada, CASCO, LADO_MAR, MARES, Martillo, NUMEROS, POZOS, Tablero, TEMPLES, Caldera, type Con, CON_HISTORIA, CARGA, HABLA, leMira, PASOS_VALS, Sueno, Vals, VE, VUELTAS, enMorse, golpes, type Guardado, HECHA, Izada, JUSTA, leer, LISTA, MENSAJE, nuevo, ordenDe, PALABRAS, SOSTENER, TIRONES, relatosDe, versiones, HERMANAS } from '../src/paquetes/relatos/reglas';
+import { pagaDe, Acecho, ACIERTA, acertijo, alFrente, ALCANZA_TE, Arrullo, ATAJA, BALANZA, BROTES, comodos, Farol, FIGURAS, HUECOS, latido, Lluvia, mesaDe, Ovillo, pistasDe, SE_DUERME, Tetera, Trazo, VA, Bajada, CASCO, LADO_MAR, MARES, Martillo, NUMEROS, POZOS, Tablero, TEMPLES, Caldera, type Con, CON_HISTORIA, CARGA, HABLA, leMira, PASOS_VALS, Sueno, Vals, VE, VUELTAS, enMorse, golpes, type Guardado, HECHA, Izada, JUSTA, leer, LISTA, MENSAJE, nuevo, ordenDe, PALABRAS, SOSTENER, TIRONES, relatosDe, versiones, HERMANAS } from '../src/paquetes/relatos/reglas';
 import { PIDE, RELATOS } from '../src/paquetes/relatos/textos';
 import { alLado, camino, hueco, paradas } from '../src/paquetes/relatos/historia';
 import { HASTA, suelo } from '../src/paquetes/relatos/cerezo';
@@ -26,7 +26,7 @@ import { ARRIBA, Pista } from '../src/paquetes/relatos/escarcha';
 import { repartirPozos } from '../src/paquetes/relatos/palmares';
 import { LEJOS, telas } from '../src/paquetes/relatos/selva';
 import { ENTRE_POSTES, rueda } from '../src/paquetes/relatos/voltaje';
-import { charlas, nuevo as deSenores, senoresDe, TODOS } from '../src/paquetes/senores/reglas';
+import { charlas, nombreDe, nuevo as deSenores, senoresDe, TODOS } from '../src/paquetes/senores/reglas';
 import { pueblosVecinos } from '../src/paquetes/vecindad/extension';
 import { claveDe, type Poblado } from '../src/paquetes/vecindad/trazado';
 
@@ -73,7 +73,7 @@ describe('las reglas', () => {
   });
   it('lee partidas viejas o rotas', () => {
     for (const d of [undefined, null, 4, {}, { sigue: 'costura', pasos: { corona: 'x', selva: null }, rastro: 'x', farol: 1.5, panos: [9, -1], piezas: [[1, 2]], halladas: [0], vuelta: [1, null, 3], final: 8 }]) expect(leer(d)).toEqual(nuevo());
-    const g: Guardado = { sigue: 'canon', pasos: { ...nuevo().pasos, corona: HECHA, canon: 2, tinta: 1, noche: 2 }, gente: { ...nuevo().gente, corona: ['cronista'], canon: ['telegrafista'] }, rastro: 2, farol: 1, pozo: 1, mar: 2, temple: 1, brote: 2, figura: 1, panos: [0, 2], piezas: [[1, 2, 3], [4, 5, 6], [7, 8, 9]], halladas: [1], presion: false, vuelta: [1, 2, 3], hoja: [4, 5, 6], final: 1 };
+    const g: Guardado = { sigue: 'canon', ultima: null, pasos: { ...nuevo().pasos, corona: HECHA, canon: 2, tinta: 1, noche: 2 }, gente: { ...nuevo().gente, corona: ['cronista'], canon: ['telegrafista'] }, rastro: 2, farol: 1, pozo: 1, mar: 2, temple: 1, brote: 2, figura: 1, panos: [0, 2], piezas: [[1, 2, 3], [4, 5, 6], [7, 8, 9]], halladas: [1], presion: false, vuelta: [1, 2, 3], hoja: [4, 5, 6], final: 1 };
     expect(leer(JSON.parse(JSON.stringify(g)))).toEqual(g);
     // Una guardada cuando eran tres historias: las otras aparecen sin empezar.
     const { rastro: _r, farol: _f, pozo: _p, mar: _m, temple: _t, brote: _b, figura: _g, ...tres } = g; expect(leer({ ...tres, pasos: { corona: HECHA, canon: 2, tinta: 1 }, gente: { corona: ['cronista'] } })).toMatchObject({ pasos: { corona: HECHA, canon: 2, voltaje: 0, selva: 0, noche: 0 }, gente: { noche: [] }, rastro: 0, farol: 0 });
@@ -326,10 +326,27 @@ const partida = (g?: Partial<Guardado>, costura: Partial<Costura> = {}, puntos =
 beforeEach(() => { for (const i of [...m.cambios.keys()]) m.cambios.delete(i); });
 
 describe('en una partida', () => {
+  it('cada historia terminada suma tres monedas a la que sigue', () => {
+    expect([pagaDe(0, false), pagaDe(0, true), pagaDe(11, false), pagaDe(11, true)]).toEqual([30, 45, 63, 78]);
+    for (const n of [0, 1, 4, 11]) {
+      const pasos = { ...nuevo().pasos }; for (const d of CON_HISTORIA.filter((x) => x !== 'corona').slice(0, n)) pasos[d] = HECHA; pasos.corona = LISTA;
+      const p = partida({ pasos }); p.con('corona'); expect(p.elegir('Contar cómo salió')).toBe(true);
+      // Paga una sola vez, y dice lo mismo que da.
+      expect(p.bolsa['base:moneda']).toBe(30 + n * 3); expect(p.d().parrafos.at(-1)).toContain(`${30 + n * 3} monedas`); p.con('corona'); expect(p.elegir('Contar cómo salió')).toBe(false);
+    }
+  });
+  it('desde la última que se terminó, sigue la más cercana, y el camino entero se acorta', () => {
+    const s = senoresDe(partida().juego)!, lejos = (a: Cual, b: Cual) => plano(s.sitio(a)!, s.sitio(b)!), largo = (l: readonly Cual[]) => l.reduce((n, d, i) => n + lejos(i ? l[i - 1]! : 'costura', d), 0), van: Cual[] = [], pasos = { ...nuevo().pasos };
+    while (van.length < CON_HISTORIA.length) { const ultima = (van.at(-1) ?? null) as Con | null, p = partida({ pasos, ultima }), primera = !van.length; p.con('costura'); p.elegir(primera ? '¿Por dónde empiezo?' : '¿Y ahora'); if (primera) p.elegir('¿Qué lugares'); const d = CON_HISTORIA.find((x) => p.d().opciones[0]!.texto === `Ir a ${nombreDe(x)}`)!; expect(d).toBeTruthy(); van.push(d); pasos[d] = HECHA; }
+    expect(new Set(van).size).toBe(CON_HISTORIA.length); expect(largo(van)).toBeLessThan(largo(CON_HISTORIA) * 0.65);
+    expect(leer({ pasos: { corona: 5 }, ultima: 'corona' }).ultima).toBe('corona'); expect(leer({ pasos: { corona: 2 }, ultima: 'corona' }).ultima).toBeNull(); expect(leer({ ultima: 'nada' }).ultima).toBeNull();
+  });
   it('Retal ofrece de a tres, marca la que se elige y arranca la búsqueda de hebras', () => {
     const p = partida(); expect(p.nota()[0]!.titulo).toBe('Retal te espera');
-    p.con('costura'); expect(p.elegir('¿Por dónde empiezo?')).toBe(true); expect(p.elegir('¿Qué lugares')).toBe(true); expect(p.d().opciones.map((o) => o.texto)).toEqual(['Ir a La Corona', 'Ir a Cañón Rojo', 'Ir a Tinta', 'Lo pienso']);
-    expect(p.elegir('Ir a Cañón Rojo')).toBe(true); expect(p.marcas.at(-1)).toBe('senor:canon'); expect(p.cos().fase).toBe(1);
+    p.con('costura'); expect(p.elegir('¿Por dónde empiezo?')).toBe(true); expect(p.elegir('¿Qué lugares')).toBe(true); const dice = p.d().opciones.map((o) => o.texto), s = senoresDe(p.juego)!, lejos = (d: Cual) => plano(s.sitio('costura')!, s.sitio(d)!), tres = [...CON_HISTORIA].sort((a, b) => lejos(a) - lejos(b)).slice(0, 3);
+    // Las tres más cerca de ella, de la más cercana a la más lejana.
+    expect(dice).toEqual([...tres.map((d) => `Ir a ${nombreDe(d)}`), 'Lo pienso']);
+    expect(p.elegir(`Ir a ${nombreDe(tres[1]!)}`)).toBe(true); expect(p.marcas.at(-1)).toBe(`senor:${tres[1]}`); expect(p.cos().fase).toBe(1);
   });
   it('La Corona, entera: las tres versiones, el orden, la torre y la hebra', () => {
     const p = partida(undefined, { fase: 1 }), o = ordenDe(7);
@@ -500,7 +517,7 @@ describe('en una partida', () => {
   });
   it('al terminar las primeras, Retal ofrece las que siguen', () => {
     const p = partida({ pasos: { ...nuevo().pasos, corona: HECHA, canon: HECHA, tinta: HECHA } }, { fase: 1 }); p.con('costura'); expect(p.elegir('¿Y ahora')).toBe(true);
-    expect(p.d().opciones.map((o) => o.texto)).toEqual(['Ir a Voltaje', 'Ir a Selva Honda', 'Ir a Noche Larga', 'Lo pienso']); expect(p.d().parrafos[0]).toContain('3 historias, y quedan 9');
+    expect(p.d().opciones).toHaveLength(4); for (const d of ['La Corona', 'Cañón Rojo', 'Tinta']) expect(p.d().opciones.some((o) => o.texto.endsWith(d))).toBe(false); expect(p.d().parrafos[0]).toContain('3 historias, y quedan 9');
     const q = partida({ pasos: Object.fromEntries(CON_HISTORIA.map((d) => [d, HECHA])) as Guardado['pasos'] }, { fase: 1 }); q.con('costura'); expect(q.d().opciones.some((o) => o.texto.startsWith('¿Y ahora'))).toBe(false); expect(relatosDe(q.juego)!.quedan()).toBe(0); expect(relatosDe(q.juego)!.hechas()).toHaveLength(12);
   });
   it('una partida cerrada adentro del dibujo vuelve a la ciudad, y el cielo queda limpio', () => {

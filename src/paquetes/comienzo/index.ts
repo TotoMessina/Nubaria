@@ -3,6 +3,8 @@ import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Lugar, Paquete, Vec3 } from '../../motor/tipos';
 import { Cartel } from './cartel';
+import { nadieDe } from '../nadie/reglas';
+import { relatosDe } from '../relatos/reglas';
 import { senoresDe } from '../senores/reglas';
 import { Libro } from './libro';
 import { actual, avanzar, ENCARGO, ESTANDARTE, hayTregua, leer, nuevo, posibles, RETAL, terminado, velado, type Guardado, type Paso, type Vista } from './reglas';
@@ -43,9 +45,11 @@ export default {
       };
     };
     const vigente = (j: Juego): Paso | undefined => (j.creativo ? undefined : actual(g, pasos));
+    /** Está con una historia: los primeros pasos no estorban, y sus notas se ven aunque no se haya llegado a Retal. */
+    const conHistoria = (j: Juego): boolean => !!relatosDe(j)?.enCurso() || !!nadieDe(j)?.enCurso;
     const pintar = (j: Juego): void => {
       const p = vigente(j);
-      cartel?.pintar(p ? { paso: p, vista: mirar(j), numero: pasos.indexOf(p) + 1, total: pasos.length } : null);
+      cartel?.pintar(p ? { paso: p, vista: mirar(j), numero: pasos.indexOf(p) + 1, total: pasos.length, aparte: conHistoria(j) } : null);
     };
     /** La brújula señala a quien hay que ver en este paso. */
     const marcar = (j: Juego, p: Paso | undefined): void => {
@@ -87,7 +91,7 @@ export default {
         marcado = '';
         j.guiado = true;
         // Mientras el cartel cuenta los troncos de Tila, no hace falta contarlos dos veces.
-        j.velo = (que) => !j.creativo && ((que === 'nota:misiones' && vigente(j)?.id === 'encargo') || velado(g, que, () => r.contadores.find((c) => `contador:${c.id}` === que)?.valor(j) ?? ''));
+        j.velo = (que) => !j.creativo && ((que === 'nota:misiones' && vigente(j)?.id === 'encargo') || (!(que === 'nota:relatos' && (conHistoria(j) || !!relatosDe(j)?.hechas().length || !!senoresDe(j)?.conoce('costura'))) && velado(g, que, () => r.contadores.find((c) => `contador:${c.id}` === que)?.valor(j) ?? '')));
         j.tregua = !j.creativo && hayTregua(g);
         if (typeof document !== 'undefined') {
           cartel ??= new Cartel();

@@ -38,7 +38,7 @@ export class Tarjeta {
     this.raiz.id = 'trabajo';
     this.raiz.innerHTML = '<span></span><b></b><div><i></i></div>';
     this.raiz.hidden = true;
-    document.getElementById('hud')?.append(this.raiz);
+    document.getElementById('lado')?.append(this.raiz);
   }
   /** `parte` va de 0 a 1. */
   pintar(v: { titulo: string; grande: string; parte: number; apura: boolean } | null): void {

@@ -18,7 +18,7 @@ export function monton([x, y, z]: Vec3): THREE.Mesh { const m = new THREE.Mesh((
 export class Estrellas {
   private readonly raiz = document.createElement('div');
   private antes = '';
-  constructor() { this.raiz.id = 'estrellas'; this.raiz.innerHTML = '<b></b><span></span>'; this.raiz.hidden = true; document.getElementById('hud')?.append(this.raiz); }
+  constructor() { this.raiz.id = 'estrellas'; this.raiz.innerHTML = '<b></b><span></span>'; this.raiz.hidden = true; document.getElementById('lado')?.append(this.raiz); }
   /** `falta` son los segundos para que se vaya una, o null si lo ven o recién salen. */
   pintar(n: number, max: number, falta: number | null): void {
     const k = n ? `${n},${falta === null ? '' : Math.ceil(falta)}` : '';
