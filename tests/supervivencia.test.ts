@@ -15,7 +15,9 @@ import { paquetes } from '../src/paquetes';
 import type { Cueva } from '../src/paquetes/cuevas/trazado';
 import { buscarSitio, HONDO, hondura, quien } from '../src/paquetes/supervivencia/aparicion';
 import { ARCO, ESCUDO, METALES, PIEZAS, USOS } from '../src/paquetes/supervivencia/equipo';
+import { MOLDES, PARTES } from '../src/paquetes/supervivencia/cuerpos';
 import { FiguraMonstruo } from '../src/paquetes/supervivencia/figuras';
+import { JEFES, MOMIA } from '../src/paquetes/estructuras/jefes';
 import { volar, type Vuelo } from '../src/paquetes/supervivencia/flechas';
 import { comun, elegir, MINERALES } from '../src/paquetes/supervivencia/minerales';
 import { apuntarA, Monstruo, RASGOS, type Clase, type Suceso } from '../src/paquetes/supervivencia/monstruo';
@@ -224,6 +226,27 @@ describe('monstruos', () => {
   it('los golpes sacan vida, y al gólem casi no lo mueven', () => {
     const m = plano(), corre = (c: Clase) => { const a = new Monstruo(c, [50.5, 20, 50.5], () => 0.5); a.golpear(3, [0, 0, 1], 1, 0); expect(a.vida).toBe(RASGOS[c].vida - 3); for (let i = 0; i < 12; i++) a.actualizar(m, { pos: [0, 0, 0], aSalvo: false }, DT); return a.cuerpo.pos[2] - 50.5; };
     expect(corre('errante')).toBeGreaterThan(corre('golem') * 3);
+  });
+  it('los jefes tienen cuerpo propio, y cada punto dice de qué material es', () => {
+    for (const [id, m] of Object.entries(MOLDES)) for (const p of PARTES) {
+      const g = m.partes[p](), n = g.getAttribute('position').count;
+      expect(Array.from(g.getAttribute('position').array).every(Number.isFinite), `${id} ${p}`).toBe(true);
+      expect(Array.from(g.getAttribute('normal').array).every(Number.isFinite), `${id} ${p}`).toBe(true);
+      if (p !== 'ojos') { const a = g.getAttribute('materia').array; for (let i = 0; i < n * 4; i += 4) if (!(a[i]! | a[i + 1]! | a[i + 2]! | a[i + 3]!)) throw Error(`${id} ${p} sin material`); }
+    }
+    for (const j of Object.values(JEFES)) expect(Object.keys(MOLDES)).toContain(j.extra.id);
+    expect(MOLDES[MOMIA.id]).toBeDefined();
+  });
+  it('en el juego se arma de a una parte por cuadro, y no se ve hasta estar entero', () => {
+    const f = new FiguraMonstruo('errante', { id: 'faraon' }, true), a = new Monstruo('errante', [0, 0, 0], () => 0.5);
+    a.presencia = 1;
+    const vacias = () => { let n = 0; f.objeto.traverse((o) => { const g = (o as { geometry?: import('three').BufferGeometry }).geometry; if (g && !g.getAttribute('position')) n++; }); return n; };
+    expect(vacias()).toBe(7);
+    for (let k = 6; k >= 0; k--) { f.actualizar(a, 1 / 60); expect(vacias()).toBe(k); expect(f.objeto.visible).toBe(!k); }
+    // El segundo igual ya encuentra todo hecho.
+    const g = new FiguraMonstruo('errante', { id: 'faraon' }, true);
+    g.actualizar(a, 1 / 60);
+    expect(g.objeto.visible).toBe(true);
   });
   it('cada figura está de pie, mide lo que choca y es liviana', () => {
     for (const c of Object.keys(RASGOS) as Clase[]) {

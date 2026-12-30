@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { materialModelo } from './materiales';
+import { materialModelo, materialPersona } from './materiales';
 
 /** Desde cuántos metros una figura se dibuja como una sola pieza, y cuánto más cerca vuelve a la completa. */
-const LEJOS = 26, VUELVE = 23;
+const LEJOS = 26, VUELVE = 23 / 26;
+/** La gente y los animales chicos se simplifican antes: a tantas veces su radio, pero nunca más cerca que `CERCA`. */
+const VECES = 10, CERCA = 10;
 /** Hasta dónde echan sombra las figuras de una sola pieza. */
 const SOMBRA = 34;
 /** Metros entre un punto y otro de la figura simplificada: desde lejos es más o menos un punto de la pantalla. */
@@ -15,6 +17,10 @@ const PIEZAS = 3;
 const GRANDE = 9;
 /** Cada cuántos segundos se mira si cambiaron las figuras. */
 const REPASO = 0.25;
+/** Desde dónde se simplifica una figura de ese radio. */
+export const desdeDonde = (radio: number): number => Math.min(LEJOS, Math.max(CERCA, radio * VECES));
+/** La figura sencilla va con las piernas derechas: con la rodilla más doblada que al caminar (sentada, agachada), se queda completa hasta `LEJOS`. */
+const doblada = (partes: Parte[]): boolean => partes.some((o) => !!o.userData.rodilla && (o.morphTargetInfluences?.[0] ?? 0) > 0.65);
 const NADA = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** Si algo de ese radio se nota a esa distancia. `porMetro`: puntos de pantalla que ocupa un metro a un metro. */
@@ -34,11 +40,14 @@ export function seUne(o: THREE.Mesh): o is Parte {
 /** Hacia cuál de los seis lados mira más. */
 const lado = (a: number, b: number, c: number): number => { const x = Math.abs(a), y = Math.abs(b), z = Math.abs(c); return x > y && x > z ? (a > 0 ? 0 : 1) : y > z ? (b > 0 ? 2 : 3) : c > 0 ? 4 : 5; };
 
+/** Si alguna pieza dice de qué material es cada punto (ver materias.ts): entonces la figura sencilla también lo dice. */
+const deMateria = (partes: Parte[]): boolean => partes.some((o) => !!o.geometry.getAttribute('materia'));
+
 /** Une varias piezas en una, juntando los puntos que están casi pegados. Cada punto recuerda de qué pieza es, así se sigue moviendo con ella. */
 export function simplificar(partes: Parte[], paso = PASO): THREE.BufferGeometry {
-  const pos: number[] = [], nor: number[] = [], col: number[] = [], de: number[] = [], cuantos: number[] = [], idx: number[] = [], tam = new THREE.Vector3();
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], de: number[] = [], cuantos: number[] = [], idx: number[] = [], mat: number[] = [], conMateria = deMateria(partes), tam = new THREE.Vector3();
   partes.forEach((o, parte) => {
-    const g = o.geometry, p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color'), usa = o.material.vertexColors && c, base = o.material.color;
+    const g = o.geometry, p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color'), t = g.getAttribute('materia'), usa = o.material.vertexColors && c, base = o.material.color;
     o.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), tam);
     const k = Math.max(Math.abs(tam.x), Math.abs(tam.y), Math.abs(tam.z)) / paso, celdas = new Map<string, number>(), lugar = new Int32Array(p.count);
     for (let i = 0; i < p.count; i++) {
@@ -51,6 +60,8 @@ export function simplificar(partes: Parte[], paso = PASO): THREE.BufferGeometry 
       pos[v * 3]! += x; pos[v * 3 + 1]! += y; pos[v * 3 + 2]! += z;
       nor[v * 3]! += a; nor[v * 3 + 1]! += b; nor[v * 3 + 2]! += d;
       col[v * 3]! += base.r * (usa ? c.getX(i) : 1); col[v * 3 + 1]! += base.g * (usa ? c.getY(i) : 1); col[v * 3 + 2]! += base.b * (usa ? c.getZ(i) : 1);
+      // La materia es la del primer punto: mezclar metal con tela no da ninguna de las dos. Lo que no la trae, como los ojos, conserva al menos su brillo.
+      if (conMateria && cuantos[v] === 1) { if (t) mat.push(t.getX(i), t.getY(i), t.getZ(i), t.getW(i)); else mat.push(0, 1 - o.material.roughness, 0, 0); }
       lugar[i] = v;
     }
     const total = g.index ? g.index.count : p.count, en = (i: number) => lugar[g.index ? g.index.getX(i) : i]!, alReves = o.matrixWorld.determinant() < 0;
@@ -72,8 +83,10 @@ export function simplificar(partes: Parte[], paso = PASO): THREE.BufferGeometry 
   });
   const hueso = new Uint16Array(cuantos.length * 4), peso = new Uint8Array(cuantos.length * 4);
   de.forEach((parte, v) => { hueso[v * 4] = parte; peso[v * 4] = 255; });
-  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  const junta = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
     .setAttribute('color', new THREE.Float32BufferAttribute(col, 3)).setAttribute('skinIndex', new THREE.BufferAttribute(hueso, 4)).setAttribute('skinWeight', new THREE.BufferAttribute(peso, 4, true)).setIndex(idx);
+  if (conMateria) junta.setAttribute('materia', new THREE.BufferAttribute(new Uint8Array(mat.map((x) => Math.round(x * 255))), 4, true));
+  return junta;
 }
 
 interface Figura {
@@ -84,8 +97,12 @@ interface Figura {
   firma: string;
   /** Radio alrededor del origen de `raiz`. */
   radio: number;
+  /** Lo mismo, pero sólo del cuerpo: sin la frazada ni la sombrilla que lleva guardadas. */
+  talla: number;
   lejos: boolean;
-  unida: { malla: THREE.SkinnedMesh; huesos: { matrixWorld: THREE.Matrix4 }[] } | null;
+  /** Si es gente o un animal, que traen su material punto por punto. */
+  viva: boolean;
+  unida: { clave: string; malla: THREE.SkinnedMesh; huesos: { matrixWorld: THREE.Matrix4 }[] } | null;
 }
 
 /** Dibuja las figuras lejanas (gente, animales, carros) con una sola llamada cada una, y saltea lo que no se distingue. No toca `visible`: eso es de cada paquete. */
@@ -94,6 +111,9 @@ export class Lejos {
   private figuras = new Map<THREE.Object3D, Figura>();
   private espera = 0;
   private material = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }, 0.35);
+  private persona = materialPersona();
+  /** Las formas ya simplificadas: todas las gallinas del mismo color usan la misma. */
+  private hechas = new Map<string, { forma: THREE.BufferGeometry; usos: number }>();
   private centro = new THREE.Vector3();
 
   constructor(private objetos: THREE.Object3D) {
@@ -103,8 +123,13 @@ export class Lejos {
 
   vaciar(): void { for (const f of this.figuras.values()) this.soltar(f); this.figuras.clear(); this.espera = 0; }
   private soltar(f: Figura): void {
-    if (f.unida) { this.objeto.remove(f.unida.malla); f.unida.malla.geometry.dispose(); f.unida.malla.skeleton.dispose(); f.unida = null; }
+    if (f.unida) { this.objeto.remove(f.unida.malla); this.devolver(f.unida.clave); f.unida.malla.skeleton.dispose(); f.unida = null; }
     for (const m of f.todas) m.layers.enable(0);
+  }
+
+  private devolver(clave: string): void {
+    const h = this.hechas.get(clave);
+    if (h && !--h.usos) { h.forma.dispose(); this.hechas.delete(clave); }
   }
 
   /** `porMetro`: puntos de pantalla que ocupa un metro a un metro. `ojo`: desde dónde se mira. */
@@ -113,7 +138,10 @@ export class Lejos {
     let unir = 1;
     for (const f of this.figuras.values()) {
       const seVe = this.alaVista(f.raiz), d = this.donde(f).distanceTo(ojo);
-      if (seVe) f.lejos = d - f.radio > (f.lejos ? VUELVE : LEJOS);
+      if (seVe) {
+        const antes = f.viva && !doblada(f.partes);
+        f.lejos = d - (antes ? f.talla : f.radio) > (antes ? desdeDonde(f.talla) : LEJOS) * (f.lejos ? VUELVE : 1);
+      }
       // Unir una figura lleva unos milisegundos: una sola por cuadro.
       if (seVe && f.lejos && !f.unida && f.partes.length >= PIEZAS && unir-- > 0) this.unirla(f);
       if (!f.unida) continue;
@@ -134,14 +162,21 @@ export class Lejos {
   }
 
   private unirla(f: Figura): void {
-    const huesos = f.partes.map((p) => ({ matrixWorld: p.matrixWorld })), malla = new THREE.SkinnedMesh(simplificar(f.partes), this.material);
+    const huesos = f.partes.map((p) => ({ matrixWorld: p.matrixWorld })), paso = f.viva ? (PASO * desdeDonde(f.talla)) / LEJOS : PASO, clave = f.partes.map((p) => {
+      const m = p.matrixWorld;
+      return `${p.geometry.id},${p.material.color.getHex()},${m.getMaxScaleOnAxis().toFixed(2)},${m.determinant() < 0 ? 1 : 0},${p.material.vertexColors ? 1 : 0}`;
+    }).join(';') + `|${paso.toFixed(3)}`;
+    let h = this.hechas.get(clave);
+    if (!h) this.hechas.set(clave, (h = { forma: simplificar(f.partes, paso), usos: 0 }));
+    h.usos++;
+    const malla = new THREE.SkinnedMesh(h.forma, f.viva ? this.persona : this.material);
     // Los puntos de cada pieza están en su propio lugar: alcanza con la matriz de la pieza.
     malla.bindMode = THREE.DetachedBindMode;
     malla.bind(new THREE.Skeleton(huesos as unknown as THREE.Bone[], huesos.map(() => new THREE.Matrix4())), new THREE.Matrix4());
     malla.boundingSphere = new THREE.Sphere(new THREE.Vector3(), f.radio + 1);
     malla.receiveShadow = true;
     this.objeto.add(malla);
-    f.unida = { malla, huesos };
+    f.unida = { clave, malla, huesos };
   }
 
   /** Busca figuras nuevas, suelta las que ya no están y rehace las que cambiaron. */
@@ -166,12 +201,14 @@ export class Lejos {
     const todas: THREE.Mesh[] = [], p = new THREE.Vector3(), centro = new THREE.Vector3();
     raiz.updateWorldMatrix(true, true);
     centro.setFromMatrixPosition(raiz.matrixWorld);
-    let radio = 0, firma = '';
+    let radio = 0, talla = 0, firma = '';
     raiz.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const s = o.geometry.boundingSphere!, m = o.material as THREE.MeshStandardMaterial;
-      radio = Math.max(radio, p.copy(s.center).applyMatrix4(o.matrixWorld).distanceTo(centro) + s.radius * o.matrixWorld.getMaxScaleOnAxis());
+      const llega = p.copy(s.center).applyMatrix4(o.matrixWorld).distanceTo(centro) + s.radius * o.matrixWorld.getMaxScaleOnAxis();
+      radio = Math.max(radio, llega);
+      if (o.geometry.getAttribute('materia') && this.alaVista(o, raiz)) talla = Math.max(talla, llega);
       firma += `${o.id}:${o.geometry.id}:${m.id}:${m.color?.getHex() ?? ''}:${m.transparent ? 1 : 0};`;
       todas.push(o);
     });
@@ -180,8 +217,9 @@ export class Lejos {
     if (radio > GRANDE && !(raiz instanceof THREE.Mesh) && raiz.children.length > 1) { for (const o of raiz.children) if (o.visible) this.mirar(o, hay); return; }
     hay.add(raiz);
     const vieja = this.figuras.get(raiz);
-    if (vieja?.firma === firma) { vieja.radio = Math.max(vieja.radio, radio); return; }
+    if (vieja?.firma === firma) { vieja.radio = Math.max(vieja.radio, radio); vieja.talla = Math.max(vieja.talla, talla); return; }
     if (vieja) this.soltar(vieja);
-    this.figuras.set(raiz, { raiz, todas, partes: todas.filter(seUne), firma, radio, lejos: vieja?.lejos ?? false, unida: null });
+    const partes = todas.filter(seUne);
+    this.figuras.set(raiz, { raiz, todas, partes, viva: deMateria(partes), firma, radio, talla, lejos: vieja?.lejos ?? false, unida: null });
   }
 }

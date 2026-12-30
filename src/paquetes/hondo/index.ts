@@ -30,7 +30,7 @@ export default {
       j.nocheEnCalma = est.sinJirones || !!encuentro;
       if (!est.calmo) return;
       j.visibilidad = Math.max(j.visibilidad, VISTA_FINAL);
-      if (!nadador) { nadador = new Cuerpo(); j.render.objetos.add(nadador.objeto); }
+      if (!nadador) { nadador = new Cuerpo(true); j.render.objetos.add(nadador.objeto); }
     };
     /** Los faros responden al clic derecho cuando están los cinco y no hay un encuentro en curso. */
     const revisar = (j: Juego) => {

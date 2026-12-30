@@ -172,7 +172,7 @@ export class Persona {
       for (const x of abajo) telas.push(queAbre(molde.vestir(x), molde.cadera, false, () => paso));
       this.pollera = dobla(poner(this.objeto, viva, hecho(tela, ...telas.map((x) => x.g))));
     }
-    this.piernas = piernas.slice(-2).map((g, i) => { const lado = Math.sign(centro(g)) || (i ? -1 : 1), x = dobla(poner(this.objeto, viva, completar(molde.pierna(g, lado, this.tapada), deAbajo))); x.position.set(lado * molde.separa(this.tapada), molde.cadera, 0); x.userData.lado = lado; return x; });
+    this.piernas = piernas.slice(-2).map((g, i) => { const lado = Math.sign(centro(g)) || (i ? -1 : 1), x = dobla(poner(this.objeto, viva, completar(molde.pierna(g, lado, this.tapada), deAbajo))); x.userData.rodilla = true; x.position.set(lado * molde.separa(this.tapada), molde.cadera, 0); x.userData.lado = lado; return x; });
     this.objeto.add(this.tronco);
     poner(this.tronco, comun, hecho(tela, ...ropa.map((g, i) => molde.vestir(sueltas[i]?.[0] ?? g))));
 

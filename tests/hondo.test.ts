@@ -45,6 +45,15 @@ it('se posa dejando el nudo justo donde se lo puede alcanzar', () => {
   }
 });
 
+it('en el juego se arma de a una pieza por cuadro', () => {
+  const c = new Cuerpo(true), vacias = () => { let n = 0; c.objeto.traverse((o) => { const g = (o as { geometry?: import('three').BufferGeometry }).geometry; if (g && !g.getAttribute('position')) n++; }); return n; }, todas = vacias();
+  expect(todas).toBeGreaterThan(10);
+  c.animar(1 / 60, 0, false, false);
+  expect(vacias()).toBe(todas - 1);
+  for (let k = 0; k < todas; k++) c.animar(1 / 60, 0, false, false);
+  expect(vacias()).toBe(0);
+});
+
 it('se puede sacar sin romper el resto', () => {
   const r = crearRegistro(paquetes.filter((p) => p.id !== 'hondo'));
   expect(r.existe('hondo:sueno')).toBe(false);

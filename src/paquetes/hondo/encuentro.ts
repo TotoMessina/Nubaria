@@ -15,7 +15,7 @@ const PULSO = [110, 110, 131, 110, 98, 110, 147, 131];
 /** Una visita del Hondo a la isla de un faro. */
 export class Encuentro {
   readonly combate: Combate;
-  readonly cuerpo = new Cuerpo();
+  readonly cuerpo = new Cuerpo(true);
   private marca = anillo(GOLPE_RADIO, '#ffd36b');
   private lagrimas: Lagrima[] = [];
   private rumbo: number;

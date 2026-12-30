@@ -91,7 +91,7 @@ export default {
       else { al('maquinas:hierro', 1 + hasta(3)); al('base:moneda', 4 + hasta(6)); al('base:esquirla', 1, 0.05); }
     };
     const nacer = (j: Juego, clase: Clase, pos: Vec3, abajo: boolean, extra?: Extra): Monstruo => {
-      const a = new Monstruo(clase, pos, undefined, extra?.rasgos), figura = new FiguraMonstruo(clase, extra), grande = extra?.escala ?? 1;
+      const a = new Monstruo(clase, pos, undefined, extra?.rasgos), figura = new FiguraMonstruo(clase, extra, true), grande = extra?.escala ?? 1;
       const v: Vivo = { logica: a, figura, abajo, blanco: {
         nombre: a.r.nombre, radio: (clase === 'golem' ? 0.85 : 0.62) * grande, hostil: true, centro: () => a.centro, atrapar: (s) => { a.cuerpo.preso = Math.max(a.cuerpo.preso, s); }, arrastrar: (x, z) => a.cuerpo.arrastrar(x, z), dormir: (s) => a.dormir(s), get dormido() { return a.cuerpo.dormido > 0; },
         alGolpear(juego, d, g) {

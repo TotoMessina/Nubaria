@@ -95,7 +95,7 @@ export function ojazo({ pos, dir, r, iris, pupila = 0.6, lados = 18 }: Ojo): G[]
     return t < p + 0.01 ? negro : t < IRIS + 0.01 ? L(entreTonos(entreTonos(iris, '#000000', 0.35), entreTonos(iris, '#ffffff', 0.35), 0.45 - (q.y - d.y * 0.8) * 0.9)) : borde;
   }, 0);
   const alto = new THREE.Vector3(0, 1, 0).addScaledVector(d, -d.y).normalize(), lado = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).addScaledVector(alto, -alto.z).normalize();
-  const brillo = (a: number, b: number, t: number) => { const q = d.clone().addScaledVector(alto, a).addScaledVector(lado, b).normalize(); return piel(orientar(en(casco(r * t, [0.001, 0.8, 1.57], 9), [0, 0, 0], [1, 0.12, 1]), [pos[0] + q.x * r * 0.985, pos[1] + q.y * r * 0.985, pos[2] + q.z * r * 0.985], [q.x, q.y, q.z]), '#ffffff', 0); };
+  const brillo = (a: number, b: number, t: number) => { const q = d.clone().addScaledVector(alto, a).addScaledVector(lado, b).normalize(); return piel(orientar(en(casco(r * t, [0.001, 0.8, 1.57], Math.max(9, lados >> 1)), [0, 0, 0], [1, 0.12, 1]), [pos[0] + q.x * r * 0.985, pos[1] + q.y * r * 0.985, pos[2] + q.z * r * 0.985], [q.x, q.y, q.z]), '#ffffff', 0); };
   return [bola, brillo(0.42, 0.3, 0.27), brillo(-0.36, -0.28, 0.12)];
 }
 /** Sólo el iris, apenas por encima del ojo: para los que brillan de noche, con su propio material. */

@@ -7,7 +7,7 @@ import { Llama } from '../estructuras/llamas';
 import { ARMADURAS } from '../supervivencia/modelos';
 import { criar, HUEVO } from './crianza';
 import { Dragon, OYE, PATAS } from './dragon';
-import { FiguraDragon, retrato } from './figura';
+import { alistar, FiguraDragon, retrato } from './figura';
 import * as M from './modelos';
 import { asedioDe } from '../asedio/reglas';
 import { AGUANTA, ATAQUES, botin, CADA, DESDE, elegir, ESCAMA, ESCUDO, HASTA, nuevo, PETO, rumboA, vencer, vidaDe, vive, VUELVE, type Guardado } from './reglas';
@@ -227,7 +227,7 @@ export default {
           vigilar(j);
           // Con la cumbre vacía, a quien no tiene uno siempre le queda un huevo.
           if (lecho && !vive(g) && g.veces && metros(lecho, j.jugador.pos) < 9 && crianza.falta(j)) { j.caidos.soltar(r.num(HUEVO), 1, [lecho[0] + 0.5, lecho[1] + 0.6, lecho[2] + 0.5]); j.avisar('Entre las cenizas del nido quedó un huevo. Al lado de un fuego puede nacer.', 6000); }
-          if (!vivo && lecho && vive(g) && metros(lecho, j.jugador.pos) < VE) poner(j);
+          if (!vivo && lecho && vive(g) && metros(lecho, j.jugador.pos) < VE && alistar()) poner(j);
         }
         if (vivo) andar(j, dt);
       },

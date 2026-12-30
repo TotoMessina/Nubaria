@@ -4,7 +4,9 @@ import { crearRegistro } from '../src/motor/registro';
 import { paquetes } from '../src/paquetes';
 import { Persona } from '../src/paquetes/habitantes/persona';
 import { personajes } from '../src/paquetes/habitantes/personajes';
-import { Lejos, seDistingue, seUne, simplificar } from '../src/render/lejos';
+import { FiguraGallina } from '../src/paquetes/fauna/dibujo';
+import { FiguraRes } from '../src/paquetes/granja/figuras';
+import { desdeDonde, Lejos, seDistingue, seUne, simplificar } from '../src/render/lejos';
 import { Compas, Resolucion } from '../src/render/ritmo';
 
 crearRegistro(paquetes);
@@ -76,6 +78,57 @@ describe('figuras lejanas', () => {
     a(-40);
     expect(l.objeto.children).toHaveLength(0);
     expect(mallas(p.objeto).every(seDibuja)).toBe(true);
+  });
+
+  it('un animal chico se simplifica antes que uno grande, y conserva su material', () => {
+    const objetos = new THREE.Group(), l = new Lejos(objetos), g = new FiguraGallina(0).objeto, v = new FiguraRes('vacas', 0).objeto, ojo = new THREE.Vector3();
+    g.position.z = v.position.z = -16; v.position.x = 3;
+    objetos.add(g, v); objetos.updateMatrixWorld(true);
+    for (let i = 0; i < 3; i++) l.actualizar(0.3, ojo, 640, 73);
+    expect(mallas(g).filter(seUne).some(seDibuja)).toBe(false);
+    expect(mallas(v).filter(seUne).every(seDibuja)).toBe(true);
+    const f = unida(l)!.geometry, m = f.getAttribute('materia');
+    expect(l.objeto.children).toHaveLength(1);
+    expect(m.count).toBe(f.getAttribute('position').count);
+    expect(caras(f)).toBeLessThan(mallas(g).filter(seUne).reduce((n, x) => n + caras(x.geometry), 0) * 0.6);
+    expect([0.05, 0.5, 1.5, 5].map(desdeDonde)).toEqual([10, 10, 15, 26]);
+    // La gente también, aunque los ojos no digan de qué son.
+    const partes = mallas(persona().objeto).filter(seUne), q = simplificar(partes, 0.03);
+    expect(partes.some((x) => !x.geometry.getAttribute('materia'))).toBe(true);
+    expect(q.getAttribute('materia').count).toBe(q.getAttribute('position').count);
+  });
+
+  it('quien está sentado sigue completo a la distancia en que uno parado ya es sencillo', () => {
+    const { l, p, a } = armar();
+    a(-22);
+    expect(unida(l)!.visible).toBe(true);
+    p.sentar(true, true);
+    a(-22);
+    expect(mallas(p.objeto).filter(seUne).every(seDibuja)).toBe(true);
+  });
+
+  it('lo que alguien lleva escondido no lo hace más grande', () => {
+    const { l, p, a } = armar(), manta = new THREE.Mesh(new THREE.BoxGeometry(6, 1, 1), new THREE.MeshStandardMaterial());
+    manta.visible = false;
+    p.objeto.add(manta);
+    a(-22);
+    expect(unida(l)!.visible).toBe(true);
+  });
+
+  it('dos animales iguales comparten la forma sencilla, y se suelta con el último', () => {
+    const objetos = new THREE.Group(), l = new Lejos(objetos), [a, b] = [new FiguraGallina(1).objeto, new FiguraGallina(1).objeto], ojo = new THREE.Vector3();
+    a!.position.z = b!.position.z = -20;
+    objetos.add(a!, b!); objetos.updateMatrixWorld(true);
+    const pasar = () => { for (let i = 0; i < 3; i++) l.actualizar(0.3, ojo, 640, 73); };
+    pasar();
+    const [x, y] = l.objeto.children as THREE.SkinnedMesh[];
+    expect(x!.geometry).toBe(y!.geometry);
+    expect(x!.skeleton).not.toBe(y!.skeleton);
+    let sueltas = 0; x!.geometry.addEventListener('dispose', () => sueltas++);
+    objetos.remove(a!); pasar();
+    expect(sueltas).toBe(0);
+    objetos.remove(b!); pasar();
+    expect(sueltas).toBe(1);
   });
 
   it('una pieza espejada conserva el derecho de sus caras', () => {

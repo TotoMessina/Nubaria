@@ -53,6 +53,12 @@ export function miembro(puntos: [x: number, y: number, z: number, r: number][], 
   return g;
 }
 
+/** El centro, la dirección y el grosor de ese punto del largo (0 a 1), sobre la misma curva que dibuja `miembro`. */
+export function puntoDe(puntos: [x: number, y: number, z: number, r: number][]): (u: number) => { c: THREE.Vector3; t: THREE.Vector3; r: number } {
+  const curva = new THREE.CatmullRomCurve3(puntos.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  return (u) => ({ c: curva.getPoint(u), t: curva.getTangent(u), r: entre(puntos, u)[3]! });
+}
+
 /** Superficie a partir de una grilla de puntos: alas, membranas, orejas y aletas. */
 export function paño(filas: number, columnas: number, punto: (u: number, v: number) => Tres): THREE.BufferGeometry {
   const pos: number[] = [], idx: number[] = [];

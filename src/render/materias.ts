@@ -9,6 +9,8 @@ const MATERIAS = {
   algodon: [0, 0.05, 0.16, 0.32], lino: [0, 0.04, 0.1, 0.5], lana: [0, 0, 0.62, 1], pelaje: [0, 0.02, 0.9, 0.1], terciopelo: [0, 0.16, 1, 0.05], seda: [0, 0.66, 0.5, 0.02],
   /** Piedra, barro, madera: sin brillo ni trama. */
   mate: [0, 0.08, 0, 0.12], cuero: [0, 0.5, 0, 0.07], metal: [1, 0.76, 0, 0.012], hierro: [1, 0.5, 0, 0.06], loza: [0, 0.8, 0, 0], piel: [0, 0.42, 0.12, 0], pelo: [0, 0.56, 0, 0.025],
+  /** Da luz propia. Metal con pelusa no hay: por esa seña lo reconoce el material. */
+  fuego: [1, 0, 1, 0],
 } as const;
 export type Materia = keyof typeof MATERIAS;
 

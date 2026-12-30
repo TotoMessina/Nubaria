@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { crearAzar } from '../src/motor/azar';
 import { generar } from '../src/motor/generador';
@@ -6,7 +7,7 @@ import type { Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
 import type { Montana } from '../src/paquetes/altura/lugares';
 import { Dragon, OYE, PATAS, VIDA, type Modo, type Suceso } from '../src/paquetes/dragon/dragon';
-import { FiguraDragon } from '../src/paquetes/dragon/figura';
+import { alistar, FiguraDragon, PIELES } from '../src/paquetes/dragon/figura';
 import { botin, elegir, ESCAMA, ESCUDO, nuevo, PETO, rumboA, vencer, vidaDe, vive, VUELVE } from '../src/paquetes/dragon/reglas';
 
 const registro = crearRegistro(paquetes), llano = () => 10;
@@ -105,6 +106,25 @@ describe('las reglas', () => {
   });
 });
 
+it('se arma de a una pieza por vez, y después aparece sin armar nada', () => {
+  let n = 0;
+  while (!alistar(PIELES[3], true)) expect(++n).toBeLessThan(40);
+  expect(n).toBeGreaterThan(15);
+  const t = performance.now(), f = new FiguraDragon(PIELES[3], true);
+  expect(performance.now() - t).toBeLessThan(40);
+  f.liberar();
+  expect(alistar(PIELES[3], true)).toBe(true);
+});
+it('posado cierra las alas, y volando las abre; las dos son un espejo', () => {
+  const f = new FiguraDragon(), d = new Dragon([0, 10, 0], llano), alto = () => { f.objeto.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(f.objeto, true); return c.getSize(new THREE.Vector3()).x; };
+  const pasar = (modo: typeof d.modo) => { d.modo = modo; for (let i = 0; i < 60; i++) f.actualizar(d, 0.05); return alto(); };
+  const abierto = pasar('ronda'), cerrado = pasar('cansado');
+  expect(abierto).toBeGreaterThan(8);
+  expect(cerrado).toBeLessThan(4);
+  const caja = new THREE.Box3().setFromObject(f.objeto, true);
+  expect(Math.abs(caja.max.x + caja.min.x)).toBeLessThan(0.5);
+  f.liberar();
+});
 it('la figura sigue al dragón en todo lo que hace', () => {
   const f = new FiguraDragon(), d = new Dragon([0, 10, 0], llano);
   for (const modo of ['duerme', 'ronda', 'avisa', 'sopla', 'embiste', 'baja', 'cansado', 'seVa', 'muere'] as const) {

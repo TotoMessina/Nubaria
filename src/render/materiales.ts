@@ -111,7 +111,7 @@ export function materialPersona(alLargo = false): THREE.MeshStandardMaterial {
   ], [
     ['common', `@\nvarying vec4 vMateria;varying vec3 vProp,vCara,vLugar;uniform mat3 normalMatrix;uniform bool uAlLargo;uniform vec3 uHor,uCen;${RUIDO}${LAMPARAS}`],
     ['color_fragment', `@
-      float trama=vMateria.w,uGrano=.12+min(trama*4.,.48);
+      float trama=vMateria.w,uGrano=.12+min(trama*4.,.48),arde=step(.9,vMateria.x)*step(.9,vMateria.z);
       float grano=vn(vProp*11.+50.)*.5+vn(vProp*27.+90.)*.3+vn(vProp*71.+200.)*.2;diffuseColor.rgb*=mix(1.,.66+.68*grano,uGrano);
       // La trama se mide sobre el lado al que mira la tela, y se borra antes de que los hilos sean más finos que un punto de la pantalla.
       vec3 ca=abs(vCara);bool deLado=ca.x>ca.z&&ca.x>ca.y,deArriba=ca.y>ca.x&&ca.y>ca.z;
@@ -124,6 +124,7 @@ export function materialPersona(alLargo = false): THREE.MeshStandardMaterial {
       vec2 h=hilos*(6.2832/${HILO});diffuseColor.rgb*=1.+liso*(.27*trama)*sin(h.x)*sin(h.y);`],
     ['roughnessmap_fragment', '@\nroughnessFactor=clamp(.95-.8*vMateria.y+(grano-.5)*.25*vMateria.x,.12,1.);'],
     ['metalnessmap_fragment', '@\nmetalnessFactor=vMateria.x*.88;'],
+    ['emissivemap_fragment', '@\ntotalEmissiveRadiance+=diffuseColor.rgb*arde*.8;diffuseColor.rgb*=1.-.8*arde;'],
     ['normal_fragment_maps', `@
       {vec3 a=vProp*11.+50.,b=vProp*27.+90.;vec2 e=vec2(.35,0);
       vec3 g=vec3(vn(a+e.xyy),vn(a+e.yxy),vn(a+e.yyx))-vn(a)+.6*(vec3(vn(b+e.xyy),vn(b+e.yxy),vn(b+e.yyx))-vn(b));g*=uGrano;
