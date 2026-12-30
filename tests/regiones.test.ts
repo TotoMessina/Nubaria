@@ -5,6 +5,7 @@ import { esquina, medir, trozoEn, TROZOS } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
 import { paquetes } from '../src/paquetes';
 import { BYTES, esferaDe, mallar } from '../src/render/mallador';
+import { Cola } from '../src/render/cola';
 import { compactar, enterrado, Regiones, unir } from '../src/render/regiones';
 
 /** Una cara a esa altura, que mira para ese lado, con o sin cielo. */
@@ -54,6 +55,30 @@ describe('regiones', () => {
     r.vaciar();
     expect(r.objeto.children).toHaveLength(0);
   });
+});
+
+describe('ir lejos y volver', () => {
+  it('caminando, todo lo que se llega a ver está armado y dibujado, también al volver', () => {
+    medir('tapiz');
+    const r = new Regiones(new THREE.MeshBasicMaterial()), cola = new Cola(), sucios = new Set(Array.from({ length: TROZOS * TROZOS }, (_, k) => k)), VE = 172;
+    // Un paso por cuadro, un trozo por cuadro, como en una máquina lenta.
+    const andar = (z: number, cuadros = 1) => { for (let i = 0; i < cuadros; i++) { cola.avanzar(sucios, 80, z, VE, () => false, (k) => trozo(r, k, cara(1, 30, 1, 2, 4))); r.actualizar(new THREE.Vector3(80, 30, z), VE, true, sucios, true); } };
+    const huecos = (z: number, hasta: number): number[] => {
+      const l: number[] = [];
+      // Una cara por trozo: las que se dibujan, contra las que tendría que haber cerca.
+      const hay = new Set(visibles(r).flatMap((m) => { const p = m.geometry.getAttribute('position'); return Array.from({ length: p.count / 4 }, (_, i) => trozoEn(p.getX(i * 4), p.getZ(i * 4))); }));
+      for (let k = 0; k < TROZOS * TROZOS; k++) if (Regiones.lejos(k, 80, z) < hasta && !hay.has(k)) l.push(k);
+      return l;
+    };
+    andar(80, 900);
+    expect(huecos(80, VE)).toEqual([]);
+    for (let z = 80; z > -270; z -= 0.12) andar(z);
+    andar(-270, 200);
+    expect(huecos(-270, VE - 8)).toEqual([]);
+    for (let z = -270; z < 80; z += 0.12) { andar(z); if (Math.abs(z % 40) < 0.12) expect(huecos(z, 120)).toEqual([]); }
+    andar(80, 200);
+    expect(huecos(80, VE - 8)).toEqual([]);
+  }, 120_000);
 });
 
 describe('compactar', () => {

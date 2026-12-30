@@ -3,7 +3,8 @@ import { crearRegistro } from '../src/motor/registro';
 import { ACCIONES, Teclas, type Accion } from '../src/motor/teclas';
 import { paquetes } from '../src/paquetes';
 import { completar, enTexto, GUIA, guiaDe, receta } from '../src/paquetes/comienzo/guia';
-import { AGUJA, buscarSitio, CERRADO, COSER, dondeTila, leerApertura, NADA, PISA, puntos, TRABAR, TRABAS } from '../src/paquetes/comienzo/apertura-reglas';
+import { AGUJA, CERRADO, COSER, desde, dondeAguja, dondeTila, leerApertura, NADA, PISA, puntos, TRABAR, TRABAS } from '../src/paquetes/comienzo/apertura-reglas';
+import { buscarClaro } from '../src/paquetes/comienzo/claro';
 import { dondeNacer } from '../src/motor/arranque';
 import { generar } from '../src/motor/generador';
 import { caminoA, celdaDe, parable } from '../src/paquetes/pueblo/caminos';
@@ -94,19 +95,56 @@ describe('la escena del principio', () => {
     expect(leerApertura(JSON.parse(JSON.stringify(a)))).toEqual(a);
     expect(leer({ ...nuevo(), hechos: ['troncos'] }).apertura).toBeNull();
   });
-  todo.each([1, 7, 4242, 960911870, 424242424])('en el mundo %i hay dónde abrirlo, cerca, y todas las puntadas se pueden pisar', (semilla) => {
-    const { mundo: m, datos } = generar(r, semilla, 'tapiz'), nace = dondeNacer(m, r), tila = (datos.habitantes as Record<string, [number, number, number]>).tila!, s = buscarSitio(m, nace, [tila]);
+  todo.each([1, 7, 22, 44, 4242, 960911870, 424242424, 638034572, 662240403])('en el mundo %i la escena entra, se ve entera desde donde se aparece y todo se pisa', (semilla) => {
+    type P = [number, number, number];
+    const { mundo: m, datos } = generar(r, semilla, 'tapiz'), sale = dondeNacer(m, r), tila = (datos.habitantes as Record<string, P>).tila!, s = buscarClaro(m, sale, tila)!;
     expect(s).not.toBeNull();
-    expect(Math.hypot(s!.sitio[0] - nace[0], s!.sitio[2] - nace[2])).toBeLessThan(16);
+    // Si ahí no había forma, se aparece un poco más allá, en un lugar parejo.
+    const { nace } = s;
+    expect(Math.hypot(nace[0] - sale[0], nace[2] - sale[2])).toBeLessThan(30);
+    expect(celdaDe(m, nace)?.[1]).toBe(nace[1]);
+    expect(Math.hypot(s.sitio[0] - nace[0], s.sitio[2] - nace[2])).toBeLessThan(14);
+    // Sólo se saca lo que creció o es suelo: nada construido.
+    for (const [x, y, z] of s.cambios) { const b = r.bloques[m.get(x, y, z)]; if (b) expect(['tierra', 'roca', 'mineral', 'corteza', 'hojas'].includes(b.texturas[1]!) || b.id.startsWith('jardin:'), b.id).toBe(true); }
+    // Las copas de los árboles de cerca, contadas antes y después: ninguno queda mocho.
+    const corteza = (x: number, y: number, z: number) => r.bloques[m.get(x, y, z)]?.texturas[1] === 'corteza', copas = (): Map<string, number> => {
+      const l = new Map<string, number>(), [nx, ny, nz] = nace.map(Math.floor) as P;
+      for (let x = nx - 18; x <= nx + 18; x++) for (let z = nz - 18; z <= nz + 18; z++) for (let y = ny - 4; y < ny + 22; y++) {
+        if (!corteza(x, y, z) || corteza(x, y + 1, z)) continue;
+        let k = 0;
+        for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let c = -3; c <= 3; c++) if (r.bloques[m.get(x + a, y + b, z + c)]?.follaje === 'hojas') k++;
+        l.set(`${x},${y},${z}`, k);
+      }
+      return l;
+    }, antes = copas();
+    for (const c of s.cambios) m.poner(...c);
+    for (const [p, k] of copas()) expect(k, p).toBeGreaterThanOrEqual((antes.get(p) ?? 0) * 0.6);
     // Tila llega corriendo a un lugar seco, y las puntadas tampoco caen en el agua.
-    const suyo = dondeTila(m, s!)!;
+    const suyo = dondeTila(m, s)!, l = puntos(m, s), pie = dondeAguja(m, s), y0 = s.sitio[1];
     expect(parable(m, Math.floor(suyo[0]), suyo[1], Math.floor(suyo[2]))).toBe(true);
     expect(caminoA(m, celdaDe(m, tila)!, celdaDe(m, suyo)!, 6000)).not.toBeNull();
-    const l = puntos(m, s!);
-    for (const [x, y, z] of [suyo, ...l]) for (const d of [-1, 0, 1]) expect(m.liquido(Math.floor(x) + d, y, Math.floor(z))).toBeFalsy();
-    for (const p of l) expect(celdaDe(m, [p[0], p[1] + 0.1, p[2]])?.[1]).toBe(p[1]);
+    for (const [x, y, z] of [suyo, pie, ...l]) for (const d of [-1, 0, 1]) expect(m.liquido(Math.floor(x) + d, y, Math.floor(z))).toBeFalsy();
+    for (const p of [pie, ...l]) expect(celdaDe(m, [p[0], p[1] + 0.1, p[2]])?.[1]).toBe(y0);
     for (let i = 1; i < l.length; i++) expect(Math.hypot(l[i]![0] - l[i - 1]![0], l[i]![2] - l[i - 1]![2])).toBeGreaterThan(PISA * 2);
-  }, 120_000);
+    // Una línea desde los ojos a cada cosa, sin bloques en el medio ni ramas que asomen.
+    const ojo: P = [nace[0], nace[1] + 1.6, nace[2]], en = (f: number, lado: number, h: number): P => { const [x, z] = desde(s, f, lado); return [x, y0 + h, z]; };
+    const tapa = (q: P): boolean => {
+      const n = Math.ceil(Math.hypot(q[0] - ojo[0], q[1] - ojo[1], q[2] - ojo[2]) / 0.12);
+      for (let i = 1; i <= n; i++) {
+        const [x, y, z] = ojo.map((o, k) => o + ((q[k]! - o) * i) / n) as P;
+        if (m.solido(Math.floor(x), Math.floor(y), Math.floor(z))) return true;
+        for (const [a, b, c] of [[0.6, 0, 0], [-0.6, 0, 0], [0, 0.6, 0], [0, -0.6, 0], [0, 0, 0.6], [0, 0, -0.6]] as const) if (r.bloques[m.get(Math.floor(x + a), Math.floor(y + b), Math.floor(z + c))]?.follaje === 'hojas') return true;
+      }
+      return false;
+    };
+    const mira: Record<string, P[]> = {
+      aguja: [0.3, 0.9, 1.5].map((h) => [pie[0], y0 + h, pie[2]]), agujero: [-1.6, 0, 1.6].flatMap((x) => [0.7, 1.4, 2.2].map((h) => en(0.1, x, h))),
+      mano: [0.3, 1, 1.6].flatMap((x) => [1.5, 2.3].map((h) => en(1, x, h))), miga: [en(0.35, -1.55, 1.2), en(1.9, -2, 0.4)], puntadas: l.map(([x, y, z]) => [x, y + 0.15, z]),
+    };
+    for (const [que, puntas] of Object.entries(mira)) expect(puntas.filter(tapa).length, que).toBe(0);
+    // Ningún tronco cortado por la mitad queda en el aire.
+    for (const [x, y, z, n] of s.cambios) if (!n) expect(r.bloques[m.get(x, y + 1, z)]?.texturas[1] === 'corteza', `${x},${y},${z}`).toBe(false);
+  }, 400_000);
 });
 
 describe('lo que espera', () => {

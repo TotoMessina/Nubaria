@@ -1,7 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import type { Mundo } from '../../motor/mundo';
 import type { Vec3 } from '../../motor/tipos';
-import { alcanzar, celdaDe } from '../pueblo/caminos';
+import { celdaDe } from '../pueblo/caminos';
 
 /** Por dónde va la escena del principio. */
 export const NADA = 0, AGUJA = 1, TRABAR = 2, COSER = 3, CERRADO = 4;
@@ -49,31 +49,12 @@ export function dondeTila(m: Mundo, a: Pick<Apertura, 'sitio' | 'giro'>): Vec3 |
   return null;
 }
 
-/**
- * Dónde se abre: a pocos pasos de donde se aparece, con lugar para caminar de los dos lados y sin nada que lo tape.
- * Null si no hay un lugar así: entonces la partida empieza sin la escena.
- */
-export function buscarSitio(m: Mundo, nace: Readonly<Vec3>, evita: readonly Readonly<Vec3>[]): Pick<Apertura, 'sitio' | 'giro'> | null {
-  const sale = celdaDe(m, [...nace]);
-  if (!sale) return null;
-  const ojo: Vec3 = [nace[0], nace[1] + 1.6, nace[2]];
-  let mejor: Pick<Apertura, 'sitio' | 'giro'> | null = null, nota = Infinity;
-  for (const sitio of alcanzar(m, sale, 900).lugares) {
-    const dx = nace[0] - sitio[0] - 0.5, dz = nace[2] - sitio[2] - 0.5, d = Math.hypot(dx, dz);
-    if (d < 5 || d > 15 || Math.abs(sitio[1] - sale[1]) > 3 || evita.some((p) => Math.hypot(p[0] - sitio[0] - 0.5, p[2] - sitio[2] - 0.5) < 4)) continue;
-    const a = { sitio, giro: Math.atan2(dx, dz) };
-    let desnivel = 0, entra = true;
-    for (let i = 0; entra && i < PUNTADAS; i++) {
-      const [x, z] = desde(a, i % 2 ? -1.35 : 1.35, -1.75 + i * 0.7), y = pisoDe(m, x, sitio[1], z);
-      if (y === null) entra = false; else desnivel += Math.abs(y - sitio[1]);
-    }
-    // El aire que ocupa el agujero, y el que hace falta para verlo.
-    for (let l = -2; entra && l <= 2; l++) for (let h = 0; h < 3; h++) { const [x, z] = desde(a, 0, l); if (m.get(Math.floor(x), sitio[1] + h + Number(h === 0 && Math.abs(l) === 2), Math.floor(z)) && m.solido(Math.floor(x), sitio[1] + h + Number(h === 0), Math.floor(z))) entra = false; }
-    let tapa = 0;
-    if (entra) for (let k = 0.08; k < 0.95; k += 0.06) if (m.cubo(Math.floor(ojo[0] + (sitio[0] + 0.5 - ojo[0]) * k), Math.floor(ojo[1] + (sitio[1] + 1.4 - ojo[1]) * k), Math.floor(ojo[2] + (sitio[2] + 0.5 - ojo[2]) * k))) tapa++;
-    // Mejor a unos ocho pasos, parejo y a la vista.
-    const n = Math.abs(d - 8) + desnivel * 0.8 + tapa * 5 + Math.abs(sitio[1] - sale[1]);
-    if (entra && n < nota) { nota = n; mejor = a; }
+/** Dónde se clava la aguja: del lado de quien mira, y nunca adentro de algo. */
+export function dondeAguja(m: Mundo, a: Pick<Apertura, 'sitio' | 'giro'>): Vec3 {
+  for (const [f, l] of [[2.1, 0.9], [2.1, -0.9], [2.7, 0], [2.6, 1.9], [2.6, -1.9], [3.6, 0.8], [3.6, -0.8]] as const) {
+    const [x, z] = desde(a, f, l), y = pisoDe(m, x, a.sitio[1], z);
+    if (y !== null) return [x, y, z];
   }
-  return mejor;
+  const [x, z] = desde(a, 0.9, 0);
+  return [x, a.sitio[1], z];
 }

@@ -7,7 +7,7 @@ import { Agujero, Cabo, cicatriz, Puntadas } from '../nadie/dibujo';
 import { acorde, Escena } from '../relatos/historia';
 import { senoresDe } from '../senores/reglas';
 import { aguja as dibujarAguja, hiloHasta, Mano, puntada, suave, trabas } from './apertura-dibujo';
-import { AGUJA, type Apertura, CERRADO, COSER, desde, dondeTila, NADA, PISA, pisoDe, PUNTADAS, puntos, TRABAR, TRABAS } from './apertura-reglas';
+import { AGUJA, type Apertura, CERRADO, COSER, desde, dondeAguja, dondeTila, NADA, PISA, pisoDe, PUNTADAS, puntos, TRABAR, TRABAS } from './apertura-reglas';
 import { DICE, GRACIAS, GRITA, REGALO, TOCA, TRABADO, VOZ } from './apertura-textos';
 import { LANA, TRONCO } from './reglas';
 
@@ -45,9 +45,7 @@ export class EscenaInicial {
     this.l = puntos(j.mundo, a);
     this.puesto = dondeTila(j.mundo, a);
     this.retoma = a.paso !== NADA;
-    // La aguja cae del lado de quien mira.
-    const [x, z] = desde(a, 2.1, 0.9);
-    this.pie = [x, pisoDe(j.mundo, x, a.sitio[1], z) ?? a.sitio[1], z];
+    this.pie = dondeAguja(j.mundo, a);
     // Sin esto la mano se vería entera del otro lado antes de salir.
     j.render.recortable = a.paso === NADA;
     if (a.paso === CERRADO) { this.cerrar(false); return; }

@@ -3,8 +3,9 @@ import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Lugar, Paquete, Vec3 } from '../../motor/tipos';
 import { EscenaInicial } from './apertura';
-import { type AperturaViva, buscarSitio, CERRADO, NADA } from './apertura-reglas';
+import { type AperturaViva, CERRADO, NADA } from './apertura-reglas';
 import { CONTAR } from './apertura-textos';
+import { buscarClaro } from './claro';
 import { Cartel } from './cartel';
 import { nadieDe } from '../nadie/reglas';
 import { relatosDe } from '../relatos/reglas';
@@ -85,12 +86,15 @@ export default {
     };
 
     const ordenar = (j: Juego): void => { pasos = pasosDe(posibles((que) => r.existe(que) || r.sistemas.some((s) => s.id === que)).filter((p) => p.id !== RETAL || !!j.datos.cosido), !!g.apertura); };
-    /** Dónde se abre el agujero en una partida nueva, y mirando para ese lado. */
+    /** Dónde se abre el agujero en una partida nueva, con su claro, y mirando para ese lado. */
     const abrir = (j: Juego): void => {
       const tila = (j.datos.habitantes as Record<string, Vec3> | undefined)?.tila;
       if (!tila || !senoresDe(j)?.sitio('costura') || !r.existe(TRONCO) || !r.existe(LANA)) return;
-      const s = buscarSitio(j.mundo, j.jugador.pos, [tila]);
-      if (s) g.apertura = { ...s, paso: NADA, conto: false };
+      const s = buscarClaro(j.mundo, j.jugador.pos, tila);
+      if (!s) return;
+      if (s.nace.join() !== j.jugador.pos.join()) { j.jugador.pos = [...s.nace]; j.jugador.nacer = [...s.nace]; }
+      for (const c of s.cambios) j.mundo.cambiar(...c);
+      g.apertura = { sitio: s.sitio, giro: s.giro, paso: NADA, conto: false };
     };
     charlas.add((j, d, nombre, volver) => {
       const a = g.apertura;

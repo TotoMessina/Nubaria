@@ -3,7 +3,7 @@ import { Ajuste } from '../motor/ajustes';
 import type { Juego } from '../motor/juego';
 import { OJOS } from '../motor/jugador';
 import { encierro } from '../motor/encierro';
-import { esquina, type Luz, TROZO } from '../motor/mundo';
+import { esquina, type Luz } from '../motor/mundo';
 import { enterrado, HONDO, Regiones } from './regiones';
 import type { Registro } from '../motor/registro';
 import type { Gesto, Vec3 } from '../motor/tipos';
@@ -15,6 +15,7 @@ import { ambiente, bajoAgua, tenir, type Tiempo, type Tinte, verEnAgua } from '.
 import type { Tela } from './brazo';
 import { Lejos } from './lejos';
 import { type Haciendo, Mano } from './mano';
+import { Cola } from './cola';
 import { Cuerpo } from './cuerpo';
 import { esferaDe, mallar } from './mallador';
 import { comunes, LUCES } from './materiales';
@@ -92,9 +93,7 @@ export class Render {
   private tapadas = false;
   /** Quedan trozos a la vista por armar. */
   private armando = false;
-  /** Los que faltan armar y se llegan a ver, del más cercano al más lejano, y desde dónde se eligieron. */
-  private cola: number[] = [];
-  private colaDesde: [x: number, z: number, alcance: number, sucios: number] = [Infinity, 0, 0, 0];
+  private cola = new Cola();
   private niebla = 0;
   private esperaLuces = 0;
   /** Luces que se mueven, por ejemplo de una criatura. Se vacía al cambiar de mundo. */
@@ -196,8 +195,7 @@ export class Render {
     this.objetos.clear();
     // Lo lejano se arma de a poco: que mientras tanto no se vea el mundo anterior.
     this.suelo.vaciar();
-    this.cola = [];
-    this.colaDesde = [Infinity, 0, 0, 0];
+    this.cola.vaciar();
     this.vegetacion.vaciar();
     this.liquidos.vaciar();
     this.luces.clear();
@@ -314,26 +312,9 @@ export class Render {
 
   /** Arma los trozos que cambiaron y se llegan a ver, empezando por los más cercanos. Los demás esperan a que uno se acerque. */
   private rehacerSucios(j: Juego, alcance: number): void {
-    const { sucios } = j.mundo, [x, , z] = j.jugador.pos, [vx, vz, va, cuantos] = this.colaDesde;
-    this.armando = false;
-    if (!sucios.size) return;
-    const lejos = (k: number) => { const [a, b] = esquina(k); return Math.hypot(a + TROZO / 2 - x, b + TROZO / 2 - z); };
-    if (cuantos !== sucios.size || Math.abs(alcance - va) > 4 || Math.hypot(x - vx, z - vz) > 4) {
-      const van: [k: number, d: number][] = [];
-      for (const k of sucios) if (Regiones.lejos(k, x, z) < alcance) van.push([k, lejos(k)]);
-      this.cola = van.sort((a, b) => a[1] - b[1]).map(([k]) => k);
-    }
     const desde = performance.now();
-    let n = 0;
-    for (const k of this.cola) {
-      if (n && lejos(k) > DE_UNA && performance.now() - desde > POR_CUADRO) break;
-      this.rehacer(j, k);
-      sucios.delete(k);
-      n++;
-    }
-    this.cola.splice(0, n);
-    this.armando = this.cola.length > 0;
-    this.colaDesde = [x, z, alcance, sucios.size];
+    this.cola.avanzar(j.mundo.sucios, j.jugador.pos[0], j.jugador.pos[2], alcance, (d) => d <= DE_UNA || performance.now() - desde <= POR_CUADRO, (k) => this.rehacer(j, k));
+    this.armando = this.cola.quedan;
   }
 
   private rehacer(j: Juego, k: number): void {
