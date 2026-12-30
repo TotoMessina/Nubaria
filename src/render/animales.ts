@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { hash2 } from '../motor/azar';
+import { anotar, materiaDe, type Materia } from './materias';
 import type { Tres } from './piezas';
 
 /** Corte de un cuerpo: dónde está a lo largo (z), a qué altura, y su medio ancho y medio alto. */
@@ -71,13 +72,15 @@ const colores = new Map<string, THREE.Color>();
 const color = (c: string) => { let x = colores.get(c); if (!x) colores.set(c, (x = new THREE.Color(c))); return x; };
 /** Pinta punto por punto y deja la pieza lista para `unir`. `arriba` va de −1 (panza) a 1 (lomo). Los colores se usan tal cual. */
 export function piel(g: THREE.BufferGeometry, tono: Tono, variacion = 0.1): THREE.BufferGeometry {
-  const s = g.index ? g.toNonIndexed() : g, p = s.getAttribute('position'), n = s.getAttribute('normal'), c = new Float32Array(p.count * 3);
+  const s = g.index ? g.toNonIndexed() : g, p = s.getAttribute('position'), n = s.getAttribute('normal'), c = new Float32Array(p.count * 3), de: (Materia | undefined)[] = [];
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = color(typeof tono === 'string' ? tono : tono(x, y, z, n.getY(i)));
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), cual = typeof tono === 'string' ? tono : tono(x, y, z, n.getY(i)), k = color(cual);
+    de.push(materiaDe(cual));
     const v = 1 + (hash2(Math.round(x * 400), Math.round(z * 400), Math.round(y * 400)) - 0.5) * 2 * variacion;
     c.set([k.r * v, k.g * v, k.b * v], i * 3);
   }
   s.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  anotar(s, p.count, (i) => de[i]);
   s.deleteAttribute('uv');
   return s;
 }

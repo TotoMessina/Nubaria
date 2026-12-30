@@ -3,6 +3,7 @@ import { barba, melena, moño, trenza } from '../habitantes/cabellera';
 import type { Color } from '../../motor/tipos';
 import { cuelga } from '../habitantes/talle';
 import { en, esfera, paño, par, piel } from '../../render/animales';
+import { como } from '../../render/materias';
 import { bola, pieza, torno, tubo, vuelta, type Tres } from '../../render/piezas';
 import { rollo } from '../ciudades/escarcha/ropa';
 import type { Cultura, Rol } from '../ciudades/tipos';
@@ -16,7 +17,7 @@ type Cabeza = 'suelto' | 'trenzas' | 'panuelo' | 'galera' | 'hueso' | 'retazos' 
 export interface Traje { ropa: Color; otra: Color; bajo: Color; filo: Color; cabeza: Cabeza; piel?: Color; pelo?: Color; ojos?: Color; capa?: Color; /** El cuello de la capa, parado detrás de la cabeza. */ cuello?: true; falda?: true; barba?: number; pieles?: Color; /** La tela a cuadros de colores. */ retazos?: true; rayas?: true; delantal?: Color }
 
 const PIEL: Color[] = ['#ecc8ac', '#d8a582', '#b9835c', '#8f5f40', '#6d4732', '#e0b494'], PELO: Color[] = ['#5a3a22', '#a8703a', '#2c1e17', '#c9a05a', '#8a3f22', '#3f2c20'];
-const TINTA: Color = '#18171b', PAPEL: Color = '#f4f1e8', ORO: Color = '#e0b24a', HUESO: Color = '#e8ddc4', COLORES: Color[] = ['#c9463d', '#3f7fa8', '#d8a24a', '#5f8f5a', '#8a5fa0'];
+const TINTA: Color = '#18171b', PAPEL: Color = '#f4f1e8', ORO: Color = como('metal', '#e0b24a'), HUESO: Color = como('loza', '#e8ddc4'), COLORES: Color[] = ['#c9463d', '#3f7fa8', '#d8a24a', '#5f8f5a', '#8a5fa0'];
 /** Un señor y la gente de su patrulla. */
 export const TRAJES: Partial<Record<Cual, { senor: Traje; guardia: Traje }>> = {
   costura: { senor: { ropa: '#d8a24a', otra: '#3f7fa8', bajo: '#5a4632', filo: '#c9463d', cabeza: 'retazos', pelo: '#b9b2a6', barba: 0.07, retazos: true }, guardia: { ropa: '#d8a24a', otra: '#3f7fa8', bajo: '#5a4632', filo: '#c9463d', cabeza: 'capucha', retazos: true } },
@@ -78,7 +79,7 @@ function vestir(p: Personaje, t: Traje): Ropa {
   // Faldón de la túnica, hasta medio muslo.
   if (!t.falda) piernas.unshift(piel(paño(8, 44, (u, v) => { const a = v * Math.PI * 2, r = (0.156 + u * 0.055) * (1 + Math.cos(a * 8) * 0.03 * u); return [Math.cos(a) * r, 0.96 - u * 0.28, Math.sin(a) * r * 0.82]; }), (x, y) => (y < 0.71 ? t.filo : tela(x, y)), 0.06));
   if (t.falda) piernas.unshift(piel(en(paño(12, 72, (u, v) => { const a = v * Math.PI * 2, r = (0.152 + 0.13 * u) * (1 + Math.cos(a * 11) * 0.045 * u); return [Math.cos(a) * r, -u * 0.86, Math.sin(a) * r * 0.86]; }), [0, 0.96, 0]), (x, y) => (y < 0.15 ? t.filo : t.rayas || t.retazos ? tela(x, y) : y < 0.22 ? sombra : t.ropa), 0.07));
-  return { cabeza: [...cabeza(t, p.pelo), ...(t.barba ? [barba(p.pelo, t.barba)] : [])], ropa, piernas, manga: t.ropa, puno: t.filo };
+  return { tela: 'terciopelo', cabeza: [...cabeza(t, p.pelo), ...(t.barba ? [barba(p.pelo, t.barba)] : [])], ropa, piernas, manga: t.ropa, puno: t.filo };
 }
 
 const ROLES: readonly Rol[] = [{ id: 'senor', oficio: '', dice: [] }, { id: 'guardia', oficio: '', vela: true, dice: [] }];

@@ -148,7 +148,7 @@ export function partir(g: G): [G, G] {
   return partes.map((cuales) => {
     const n = new THREE.BufferGeometry();
     for (const [nombre, a] of Object.entries(g.attributes)) {
-      const de = a.array as Float32Array, k = a.itemSize, v = new Float32Array(cuales.length * k);
+      const de = a.array as Float32Array, k = a.itemSize, v = new (de.constructor as Float32ArrayConstructor)(cuales.length * k);
       cuales.forEach((c, i) => { for (let e = 0; e < k; e++) v[i * k + e] = de[c * k + e]!; });
       n.setAttribute(nombre, new THREE.BufferAttribute(v, k, a.normalized));
     }

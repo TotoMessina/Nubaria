@@ -3,6 +3,7 @@ import { barba, melena, trenza } from '../../habitantes/cabellera';
 import type { Color } from '../../../motor/tipos';
 import { cuelga } from '../../habitantes/talle';
 import { en, paño, par, piel } from '../../../render/animales';
+import { como } from '../../../render/materias';
 import { bola, pieza, torno, tubo, type Tres } from '../../../render/piezas';
 import { frente, oscurecer, pantalon, pecho, prenda, type Ropa } from '../../habitantes/persona';
 import type { Personaje } from '../../habitantes/personajes';
@@ -15,7 +16,7 @@ type Cabeza = 'ala' | 'galera' | 'gorra' | 'antiparras' | 'rodete' | 'trenzas';
 interface Traje { ropa: Color; bajo: Color; cabeza: Cabeza; tela?: Color; chaleco?: Color; /** Gabán largo, abierto adelante. */ gaban?: Color; panuelo?: Color; falda?: true; delantal?: Color; estrella?: true; bandolera?: true; barba?: number; pelo?: Color }
 
 const PIEL: Color[] = ['#d8a07a', '#b87a54', '#93603f', '#6f452e', '#e4b793', '#a56c48'], PELO: Color[] = ['#2a1c14', '#5a3a22', '#8a5a34', '#3c2a20', '#a89c8c'], OJOS: Color[] = ['#4a3018', '#6a5a2e', '#3f5a4a', '#2c1e14'];
-const CUERO = '#6b4429', BRONCE = '#d0a052', COBRE = '#b8693f', HIERRO = '#54575e', CREMA = '#eadcc0';
+const CUERO = como('cuero', '#6b4429'), BRONCE = como('metal', '#d0a052'), COBRE = como('metal', '#b8693f'), HIERRO = como('hierro', '#54575e'), CREMA = '#eadcc0';
 /** Cómo se viste cada uno según lo que hace. */
 const TRAJES: Record<string, Traje> = {
   custodia: { ropa: CREMA, bajo: '#33304a', cabeza: 'galera', tela: '#2f2c46', gaban: '#3b3760', chaleco: '#8a3a34', falda: true, pelo: '#6a4028' }, mercader: { ropa: '#d8cba8', bajo: '#5a4430', cabeza: 'ala', tela: '#8a6238', chaleco: '#7a5a2e', barba: 0.05 }, tabernera: { ropa: '#a8433a', bajo: '#4a2c28', cabeza: 'rodete', delantal: CREMA, falda: true },

@@ -10,9 +10,23 @@ import { Vecino } from '../src/paquetes/habitantes/vecino';
 import { aspecto } from '../src/paquetes/pueblo/gente';
 import { alDia, nuevo } from '../src/paquetes/ropa/prendas';
 import { seUne, simplificar } from '../src/render/lejos';
+import { completar, type Materia } from '../src/render/materias';
 
 const esculpidos = personajes.filter((p) => p.cara), cada = esculpidos.map((p) => [p.id, p] as const), caja = (g: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(g.getAttribute('position') as THREE.BufferAttribute);
 const mallas = (o: THREE.Object3D) => { const l: THREE.Mesh[] = []; o.traverse((x) => { if (x instanceof THREE.Mesh) l.push(x); }); return l; };
+/** Va todo en una pieza: separa los triángulos de un material. */
+const soloDe = (m: Materia, de: THREE.Object3D): THREE.Mesh[] => {
+  const es = completar(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)), m).getAttribute('materia').array;
+  return mallas(de).flatMap((x) => {
+    const a = x.geometry.getAttribute('materia'), p = x.geometry.getAttribute('position'), v: number[] = [];
+    for (let i = 0; a && i < p.count; i += 3) if ([0, 1, 2, 3].every((e) => a.array[i * 4 + e] === es[e])) for (let k = i; k < i + 3; k++) v.push(p.getX(k), p.getY(k), p.getZ(k));
+    if (!v.length) return [];
+    const s = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    s.position.copy(x.position);
+    de.add(s);
+    return [s];
+  });
+};
 const conGestos = (p: Persona) => mallas(p.objeto).find((m) => m.userData.gestos)!, influye = (p: Persona) => Object.fromEntries(GESTOS.map((g, i) => [g, conGestos(p).morphTargetInfluences![i]!]));
 const pasar = (p: Persona, seg: number, giro = 0) => { for (let t = 0; t < seg; t += 0.02) p.animar(0.02, giro, 0, false); };
 
@@ -69,7 +83,7 @@ describe('pelo por mechones', () => {
     const rayo = new THREE.Raycaster();
     let conPelo = 0;
     c.roles.forEach((rol, i) => {
-      const f = new Persona(c.aspecto(rol, i * 131 + 7)), pelos = mallas(f['cabeza']).filter((x) => (x.material as THREE.MeshStandardMaterial).roughness === 0.5);
+      const f = new Persona(c.aspecto(rol, i * 131 + 7)), pelos = soloDe('pelo', f['cabeza']);
       if (!pelos.length) return;
       conPelo++;
       expect(pelos.reduce((n, x) => n + x.geometry.getAttribute('position').count / 3, 0), rol).toBeLessThan(5000);
@@ -90,12 +104,12 @@ describe('pelo por mechones', () => {
     const f = new Persona(p), rayo = new THREE.Raycaster(), [x, y] = esculpir(p, p.cara!).eje;
     f.poner('sorpresa');
     pasar(f, 0.5);
+    const cabeza = f['cabeza'], [cabello] = soloDe('pelo', cabeza);
     f.objeto.updateMatrixWorld(true);
-    const cabello = mallas(f.objeto).find((m) => (m.material as THREE.MeshStandardMaterial).roughness === 0.5)!, cabeza = cabello.parent!;
     for (const lado of [-1, 1]) for (const [dx, dy] of [[0, 0], [0.008, 0.003], [-0.008, 0.003]] as const) {
       const de = cabeza.localToWorld(new THREE.Vector3(lado * x + dx, y + dy, 0.5)), a = new THREE.Vector3(0, 0, -1).transformDirection(cabeza.matrixWorld);
       rayo.set(de, a);
-      expect(rayo.intersectObject(cabello).filter((h) => cabeza.worldToLocal(h.point.clone()).z > 0)).toHaveLength(0);
+      expect(rayo.intersectObject(cabello!).filter((h) => cabeza.worldToLocal(h.point.clone()).z > 0)).toHaveLength(0);
     }
   });
 });

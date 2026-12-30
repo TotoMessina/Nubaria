@@ -3,6 +3,7 @@ import { barba, melena, moño, trenza } from '../../habitantes/cabellera';
 import type { Color } from '../../../motor/tipos';
 import { cuelga } from '../../habitantes/talle';
 import { en, paño, par, piel } from '../../../render/animales';
+import { como } from '../../../render/materias';
 import { lamina, pieza, torno, tubo, vuelta } from '../../../render/piezas';
 import { frente, oscurecer, pantalon, pecho, pelo, prenda, type Ropa } from '../../habitantes/persona';
 import type { Personaje } from '../../habitantes/personajes';
@@ -14,7 +15,7 @@ type Cabeza = 'flores' | 'punta' | 'paja' | 'pluma' | 'ramas' | 'rodete' | 'vinc
 interface Traje { ropa: Color; bajo: Color; cabeza: Cabeza; /** Capa hecha de hojas cosidas. */ hojas?: Color; delantal?: Color; arco?: true; falda?: true; barba?: number; pelo?: Color }
 
 const PIEL: Color[] = ['#8a5a3a', '#c08a64', '#6b452e', '#dcaa88', '#a5714a', '#4f3323'], PELO: Color[] = ['#3a251a', '#6b3f22', '#1f1712', '#8f5a2c', '#a8602e', '#54402c'], OJOS: Color[] = ['#5a7a4a', '#3a2314', '#7a5a2a', '#4f6f5a'];
-const CUERO = '#7a5535', ORO = '#d1a24c', HOJA = '#5f8a45', CREMA = '#eadfc2', PASTO = '#d9bd74';
+const CUERO = como('cuero', '#7a5535'), ORO = como('metal', '#d1a24c'), HOJA = '#5f8a45', CREMA = '#eadfc2', PASTO = '#d9bd74';
 /** Cómo se viste cada uno según lo que hace. */
 const TRAJES: Record<string, Traje> = {
   custodia: { ropa: '#c4b47e', bajo: '#6f7f45', cabeza: 'flores', hojas: '#5b7f3d', falda: true, pelo: '#cfc8b8' }, mercader: { ropa: '#b5763a', bajo: '#5d5138', cabeza: 'paja' }, lector: { ropa: '#7c6a94', bajo: '#4f4660', cabeza: 'ramas', hojas: '#8a6a3a', barba: 0.15, pelo: '#d8d2c6' },
@@ -64,7 +65,7 @@ function vestir(p: Personaje, t: Traje): Ropa {
   const piernas = patas.map((g, i) => juntar(g, vendas[i]!));
   // Falda de dos capas, con el borde en puntas.
   if (t.falda) piernas.unshift(piel(en(paño(12, 80, (u, v) => { const a = v * Math.PI * 2, r = (0.158 + 0.095 * u ** 0.8) * (1 + Math.cos(a * 11) * 0.05 * u); return [Math.cos(a) * r, -u * (0.54 + Math.abs(Math.sin(a * 5)) * 0.05), Math.sin(a) * r * 0.8]; }), [0, 0.95, 0]), (_x, y) => (y > 0.72 ? sombra : y > 0.695 ? CREMA : t.bajo), 0.08));
-  return { cabeza: [...cabeza(t.cabeza, p.pelo, t.hojas ?? (t.cabeza === 'vincha' ? '#c8543a' : t.ropa)), ...(t.barba ? [barba(p.pelo, t.barba)] : [])], ropa, piernas, manga: t.ropa, puno: CREMA };
+  return { tela: 'lino', cabeza: [...cabeza(t.cabeza, p.pelo, t.hojas ?? (t.cabeza === 'vincha' ? '#c8543a' : t.ropa)), ...(t.barba ? [barba(p.pelo, t.barba)] : [])], ropa, piernas, manga: t.ropa, puno: CREMA };
 }
 
 export const aspecto: Cultura['aspecto'] = (rol: Rol, n: number) => {

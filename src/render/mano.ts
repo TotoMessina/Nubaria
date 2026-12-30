@@ -3,10 +3,11 @@ import type { Juego } from '../motor/juego';
 import type { Registro } from '../motor/registro';
 import type { Gesto } from '../motor/tipos';
 import { espejo } from './animales';
-import { antebrazo, manga, MUNECA, palma, puno, rueda, TEZ, tieneMango, vacia, type Agarre, type Tela } from './brazo';
-import { materialModelo } from './materiales';
+import { AGARRES, antebrazo, comoSeLleva, estaHecha, manga, manoDe, MUNECA, rueda, TEZ, tieneMango, type Agarre, type Tela } from './brazo';
+import { materialModelo, materialPersona } from './materiales';
 import type { Modelos } from './modelos';
 import { acariciando, comiendo, DURA, guardada, ida, libre, mezclar, ofreciendo, RUEDA, type Modo, type Pose } from './poses';
+import type { Tres } from './piezas';
 import { FOV } from './render';
 
 /** Segundos que duran un golpe y el gesto de usar o colocar, y qué tan rápido baja y sube la mano al cambiar de objeto. */
@@ -15,33 +16,39 @@ const GOLPE = 0.32, USO = 0.26, CAMBIO = 7;
 const PASA = 9;
 /** Dónde queda el codo derecho, que no se ve, respecto de la mano en reposo. */
 const CODO = [0.24, -0.62, -0.18] as const;
+/** Con algo colgando, el brazo llega de costado en vez de asomar por arriba. */
+const CODO_ASA = [0.62, -0.3, 0.12] as const;
 /** Mirando más abajo que esto ya se ve el timón de verdad, y mirando así de costado se lo suelta. */
 const MIRA_ABAJO = -0.45, DE_COSTADO = 0.8;
 
 const tangente = (grados: number) => Math.tan(THREE.MathUtils.degToRad(grados / 2));
 /** Sale rápido y vuelve despacio. */
 const envion = (fase: number) => Math.sin(Math.PI * fase ** 0.7);
-/** Lo que ocupa un bloque en la mano. */
-const CUBO = new THREE.Box3(new THREE.Vector3(-0.15, -0.15, -0.15), new THREE.Vector3(0.15, 0.15, 0.15));
 const ADELANTE = new THREE.Vector3(0, 0, 1), codo = new THREE.Vector3();
 
 /** Una mano con su brazo. */
 class Lado {
   readonly objeto = new THREE.Group();
-  readonly manos: Record<Agarre, THREE.Mesh>;
+  /** Cada forma se hace la primera vez que hace falta. */
+  private manos: Partial<Record<Agarre, THREE.Mesh>> = {};
+  private hacer: (g: THREE.BufferGeometry, de?: THREE.Material) => THREE.Mesh;
   /** El antebrazo, con la manga encima. */
   readonly brazo: THREE.Mesh;
   private manga: THREE.Mesh;
   agarre: Agarre = 'vacia';
 
   constructor(readonly lado: 1 | -1, private material: THREE.Material, private tela: THREE.Material, ancla: THREE.Group) {
-    const hacer = (g: THREE.BufferGeometry, de = material) => { const m = new THREE.Mesh(lado > 0 ? g : espejo(g), de); m.frustumCulled = false; m.receiveShadow = true; return m; };
-    this.manos = { vacia: hacer(vacia()), puno: hacer(puno()), palma: hacer(palma()) };
-    this.brazo = hacer(antebrazo());
-    this.manga = hacer(manga(), tela);
+    this.hacer = (g: THREE.BufferGeometry, de = material) => { const m = new THREE.Mesh(lado > 0 ? g : espejo(g), de); m.frustumCulled = false; m.receiveShadow = true; return m; };
+    this.brazo = this.hacer(antebrazo());
+    this.manga = this.hacer(manga(), tela);
     this.brazo.add(this.manga);
-    this.objeto.add(...Object.values(this.manos));
     ancla.add(this.objeto, this.brazo);
+    this.vestir('vacia');
+  }
+  private de(a: Agarre): THREE.Mesh {
+    let m = this.manos[a];
+    if (!m) { m = this.manos[a] = this.hacer(manoDe(a)); this.objeto.add(m); }
+    return m;
   }
   abrigar(t: Tela): void {
     const g = manga(t);
@@ -50,12 +57,12 @@ class Lado {
     this.manga.material = t.corta ? this.material : this.tela;
   }
   /** Elige la forma de la mano y dónde va respecto de lo que lleva. */
-  vestir(agarre: Agarre, tam = 1, x = 0, y = 0, z = 0, giro = 0): void {
+  vestir(agarre: Agarre, tam = 1, [x, y, z]: Tres = [0, 0, 0], giro: Tres = [0, 0, 0]): void {
     this.agarre = agarre;
-    for (const [id, m] of Object.entries(this.manos)) m.visible = id === agarre;
-    const m = this.manos[agarre];
+    const m = this.de(agarre);
+    for (const o of Object.values(this.manos)) o.visible = o === m;
     m.position.set(x, y, z);
-    m.rotation.y = giro;
+    m.rotation.set(...giro);
     m.scale.setScalar(tam);
   }
   poner({ pos, giro }: Pose, tam: number): void {
@@ -65,12 +72,12 @@ class Lado {
   }
   /** Une la muñeca con el codo, que casi no se mueve. */
   unirBrazo(x: number, y: number): void {
-    const { objeto: o, brazo: b } = this, m = this.manos[this.agarre], [a, c, d] = MUNECA[this.agarre];
+    const { objeto: o, brazo: b } = this, m = this.de(this.agarre), [a, c, d] = MUNECA[this.agarre], e = this.agarre === 'asa' ? CODO_ASA : CODO;
     o.updateMatrix();
     m.updateMatrix();
     b.position.set(a * this.lado, c, d).applyMatrix4(m.matrix).applyMatrix4(o.matrix);
     b.scale.setScalar(o.scale.x * m.scale.x);
-    b.quaternion.setFromUnitVectors(ADELANTE, codo.set((x + CODO[0]) * this.lado, y + CODO[1], CODO[2]).sub(b.position).normalize());
+    b.quaternion.setFromUnitVectors(ADELANTE, codo.set((x + e[0]) * this.lado, y + e[1], e[2]).sub(b.position).normalize());
   }
 }
 
@@ -111,7 +118,7 @@ export class Mano {
   private alza = 0;
 
   constructor(private registro: Registro, private modelos: Modelos, terreno: THREE.Material) {
-    const cuerpo = (this.piel = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.68 }, 0.22)), tela = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.68 }, 0.22);
+    const cuerpo = (this.piel = materialPersona(true)), tela = materialPersona(true);
     this.cubo = new THREE.Mesh(new THREE.BufferGeometry(), terreno);
     this.cubo.scale.setScalar(0.3);
     this.cubo.position.setScalar(-0.15);
@@ -140,6 +147,8 @@ export class Mano {
     if (this.oye !== j) { this.oye = j; j.eventos.on('bloque:poner', () => { this.uso = 0; }); }
     const aspecto = camara.aspect;
     this.ancla.visible = j.estado !== 'menu';
+    // En el menú, donde un cuadro largo no se nota, se arman de a una las formas que van a hacer falta.
+    if (!this.ancla.visible) { const falta = AGARRES.find((a) => !estaHecha(a)); if (falta) manoDe(falta); }
     this.ancla.position.copy(camara.position);
     this.ancla.quaternion.copy(camara.quaternion);
     // La mano ocupa lo mismo en la pantalla con cualquier campo de visión.
@@ -243,10 +252,13 @@ export class Mano {
     (suelto ? this.modelado : this.cubo).geometry = g;
     this.cosa.rotation.y = def!.herramienta ? 0 : 0.48;
     // Con lo que apunta hacia adelante, la muñeca queda al costado.
-    if (def!.herramienta && tieneMango(g)) return d.vestir('puno', 1.15, 0, -0.07, 0, def!.herramienta.gesto === 'estocada' ? 0.9 : 0);
-    if (suelto && !g.boundingBox) g.computeBoundingBox();
-    // Lo chato y ancho, como un plato, se apoya en las puntas de los dedos.
-    const { min, max } = suelto ? g.boundingBox! : CUBO, chato = max.y - min.y < 0.13 && max.x - min.x > 0.26;
-    d.vestir('palma', 1.35, 0.03, min.y - (chato ? 0.05 : 0), 0.05);
+    if (def!.herramienta && tieneMango(g)) return d.vestir('puno', 1.15, [0, -0.07, 0], [0, def!.herramienta.gesto === 'estocada' ? 0.9 : 0, 0]);
+    if (!suelto) return d.vestir('bloque', 1.35, [0.035, -0.153, 0.05]);
+    // La mano va girada como lo que lleva, menos la vuelta que se le da para mostrarlo.
+    const { agarre, en: [x, y, z], chato } = comoSeLleva(g), a = this.cosa.rotation.y, c = Math.cos(a), s = Math.sin(a), en: Tres = [x * c + z * s, y, z * c - x * s];
+    if (agarre === 'puno') return d.vestir('puno', 1.15, en);
+    if (agarre === 'asa') return d.vestir('asa', 1.15, en, [0, 0.75, 0]);
+    if (agarre === 'pinza') return d.vestir('pinza', 1.3, en, [0.25, 0.15, 0.6]);
+    d.vestir('palma', 1.35, [en[0] + 0.02, en[1] - (chato ? 0.045 : 0), en[2] + 0.05]);
   }
 }

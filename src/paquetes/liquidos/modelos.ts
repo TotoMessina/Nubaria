@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seToma } from '../../render/brazo';
 import type { Color } from '../../motor/tipos';
 import { pieza, tallada, torno, tubo, unir, type Tres } from '../../render/piezas';
 
@@ -10,7 +11,7 @@ export function balde(lleno?: Color): THREE.BufferGeometry {
     pieza(tubo([[-0.135, 0.09, 0], [-0.1, 0.2, 0], [0, 0.245, 0], [0.1, 0.2, 0], [0.135, 0.09, 0]], 0.008), '#55585c', [0, 0, 0]),
   ];
   if (lleno) partes.push(pieza(torno([[0, 0.085], [0.118, 0.085]], 16), lleno, [0, 0, 0]));
-  return unir(...partes);
+  return seToma('asa', unir(...partes), 0, 0.245, 0);
 }
 
 const caja = (tam: Tres, color: Color, pos: Tres) => pieza(tallada(new THREE.BoxGeometry(...tam), 0.006), color, pos);

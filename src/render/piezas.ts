@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash2 } from '../motor/azar';
 import type { Color } from '../motor/tipos';
+import { anotar, emparejar, materiaDe } from './materias';
 
 export type Tres = [number, number, number];
 
@@ -54,13 +55,15 @@ export function pieza(g: THREE.BufferGeometry, color: Color, pos: Tres, tam: Tre
   const p = s.getAttribute('position'), tono = s.getAttribute('tono');
   for (let i = 0; i < n; i++) { const k = (0.8 + Math.max(-0.3, Math.min(0.35, p.getY(i) * 0.4))) * (tono ? tono.getX(i) : 1); colores.set([c.r * k, c.g * k, c.b * k], i * 3); }
   s.setAttribute('color', new THREE.BufferAttribute(colores, 3));
+  const materia = materiaDe(color);
+  if (materia) anotar(s, n, () => materia);
   s.deleteAttribute('uv');
   s.deleteAttribute('tono');
   return s;
 }
 export const rombo = () => new THREE.OctahedronGeometry(0.5);
 export const tallo = () => new THREE.CylinderGeometry(0.03, 0.045, 1, 5);
-export const unir = (...piezas: THREE.BufferGeometry[]) => mergeGeometries(piezas);
+export const unir = (...piezas: THREE.BufferGeometry[]) => mergeGeometries(emparejar(piezas));
 
 /** `n` piezas repartidas en círculo. */
 export const vuelta = <T>(n: number, f: (cos: number, sen: number, ang: number, i: number) => T): T[] =>

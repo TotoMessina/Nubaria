@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Color, Equipo } from '../../motor/tipos';
+import { seToma } from '../../render/brazo';
 import { bola, cordon, lamina, pieza, tallada, torno, tubo, unir, type Tres } from '../../render/piezas';
 
 type G = THREE.BufferGeometry;
@@ -19,7 +20,7 @@ export const flecha = (): G => unir(
   pieza(tallada(new THREE.ConeGeometry(0.035, 0.1, 4), 0.003), '#85878b', [0, 0, 0.35], [1, 1, 0.5], [Math.PI / 2, 0, 0]),
   ...[0, 1, 2].map((k) => pieza(lamina(0.16, 0.07, 0, 0.1, 3), '#f1ede4', [0, 0, -0.3], [1, 1, 1], [k * 2.09, -Math.PI / 2 - 0.25, 0])),
 );
-export const flechaChica = (): G => flecha().scale(0.6, 0.6, 0.6).rotateY(0.9).rotateX(-0.5);
+export const flechaChica = (): G => seToma('pinza', flecha().scale(0.6, 0.6, 0.6).rotateY(0.9).rotateX(-0.5), 0, 0, 0);
 
 /** Escudo de tablas con aro de hierro. El frente mira hacia +z. */
 export const escudo = (): G => unir(

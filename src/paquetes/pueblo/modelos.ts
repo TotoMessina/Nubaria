@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
+import { seToma } from '../../render/brazo';
 import { en, paño, piel } from '../../render/animales';
 import { bola, cordon, pieza, tallada, torno, unir, type Tres } from '../../render/piezas';
 
@@ -129,11 +130,11 @@ export const puestoChico = () => chico(puesto(), 0.3, -0.13);
 export const almacenChico = () => chico(almacen(), 0.3, -0.14);
 export const mercadoChico = () => chico(mercado(), 0.19, -0.17);
 /** Aro de oro con un diamante. */
-export const anillo = () => unir(
+export const anillo = () => seToma('pinza', unir(
   pieza(new THREE.TorusGeometry(0.1, 0.018, 10, 32), '#f0c65a', [0, -0.02, 0]),
   pieza(torno([[0.02, 0], [0.045, 0.02], [0.05, 0.035]], 8), '#f0c65a', [0, 0.085, 0]),
   pieza(tallada(torno([[0, -0.05], [0.055, 0.018], [0.036, 0.042], [0, 0.042]], 8), 0.001), '#7ff0e4', [0, 0.14, 0]),
-);
+), 0, -0.12, 0);
 /** Cuaderno de tapas de cuero con una cinta. */
 export const diario = () => unir(
   caja([0.24, 0.32, 0.018], '#8a4a35', [0, 0, 0.032]), caja([0.24, 0.32, 0.018], '#8a4a35', [0, 0, -0.032]), caja([0.02, 0.32, 0.08], '#6d3827', [-0.12, 0, 0]),

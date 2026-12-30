@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Color } from '../../../motor/tipos';
 import { corteEn, en, esfera, paño, par, piel } from '../../../render/animales';
+import { como, otroComo } from '../../../render/materias';
 import { bola, pieza, torno, tubo, type Tres } from '../../../render/piezas';
 import { CABEZA, oscurecer, pantalon, pecho, prenda, type Ropa } from '../../habitantes/persona';
 import type { Personaje } from '../../habitantes/personajes';
@@ -11,7 +12,7 @@ type G = THREE.BufferGeometry;
 type Cabeza = 'domo' | 'pantalla' | 'aleta' | 'antenas' | 'halo';
 interface Traje { ropa: Color; luz: Color; cabeza: Cabeza; /** Hombreras grandes y placas. */ blindaje?: true; /** Un anillo ancho en vez de pollera. */ campana?: true; mochila?: true; hojas?: true }
 
-const METAL: Color[] = ['#a9b6c6', '#8f9db3', '#c3c9d2', '#7f8ea6', '#b5a8a0'], OSCURO = '#262c38', CELESTE = '#7df6ff', ROSA = '#ff7ade', LIMA = '#c8ff7a', AMBAR = '#ffc65a';
+const METAL: Color[] = ['#a9b6c6', '#8f9db3', '#c3c9d2', '#7f8ea6', '#b5a8a0'].map((c) => como('metal', c)), OSCURO = '#262c38', CELESTE = '#7df6ff', ROSA = '#ff7ade', LIMA = '#c8ff7a', AMBAR = '#ffc65a';
 /** Cómo es cada uno según lo que hace. */
 const TRAJES: Record<string, Traje> = {
   custodia: { ropa: '#e6ecf5', luz: CELESTE, cabeza: 'halo', campana: true }, mercader: { ropa: '#c07a3a', luz: AMBAR, cabeza: 'domo', mochila: true }, tabernera: { ropa: '#a83a8a', luz: ROSA, cabeza: 'aleta', campana: true }, centinela: { ropa: '#39465e', luz: '#ff5a5a', cabeza: 'aleta', blindaje: true },
@@ -51,9 +52,9 @@ function vestir(p: Personaje, t: Traje): Ropa {
   if (t.mochila) ropa.push(pieza(new THREE.BoxGeometry(0.24, 0.3, 0.12), sombra, [0, 1.16, -0.18]), ...[-0.06, 0.06].map((x) => pieza(new THREE.CylinderGeometry(0.036, 0.036, 0.26, 14), p.piel, [x, 1.2, -0.25])), pieza(new THREE.BoxGeometry(0.16, 0.02, 0.01), t.luz, [0, 1.04, -0.245]));
   // Una planta que le crece en el hombro.
   if (t.hojas) ropa.push(...[0, 1, 2, 3].map((i) => piel(en(esfera(0.03, 8), [0.17 + Math.cos(i * 1.7) * 0.03, 1.4 + i * 0.022, Math.sin(i * 1.7) * 0.035], [1.5, 0.35, 0.8], [0, i * 1.7, 0.5]), i % 2 ? '#7fc25a' : '#5a9a44', 0.12)));
-  const piernas = pantalon((y) => (Math.abs(y - 0.5) < 0.012 || Math.abs(y - 0.3) < 0.006 ? OSCURO : y > 0.5 ? sombra : p.piel), t.ropa, 0.13).map((g, i) => juntar(g, pieza(new THREE.SphereGeometry(0.05, 14, 10), OSCURO, [i ? -0.09 : 0.09, 0.5, 0.014])));
+  const piernas = pantalon((y) => (Math.abs(y - 0.5) < 0.012 || Math.abs(y - 0.3) < 0.006 ? OSCURO : y > 0.5 ? sombra : p.piel), otroComo('loza', t.ropa), 0.13).map((g, i) => juntar(g, pieza(new THREE.SphereGeometry(0.05, 14, 10), OSCURO, [i ? -0.09 : 0.09, 0.5, 0.014])));
   if (t.campana) piernas.unshift(piel(en(paño(8, 40, (u, v) => { const a = v * Math.PI * 2, r = 0.152 + 0.17 * u ** 1.6; return [Math.cos(a) * r, -u * 0.42, Math.sin(a) * r * 0.9]; }), [0, 0.95, 0]), (_x, y) => (y < 0.55 ? t.luz : Math.abs(y - 0.72) < 0.008 ? OSCURO : t.ropa), 0.04));
-  return { cabeza: cabeza(t.cabeza, p.piel, t), ropa, piernas, manga: t.blindaje ? t.ropa : p.piel, puno: OSCURO };
+  return { tela: 'loza', cabeza: cabeza(t.cabeza, p.piel, t), ropa, piernas, manga: t.blindaje ? t.ropa : p.piel, puno: OSCURO };
 }
 export const aspecto: Cultura['aspecto'] = (rol: Rol, n: number) => {
   const t = TRAJES[rol.id] ?? TRAJES[rol.ella ? 'vecina' : 'vecino']!, metal = METAL[n % METAL.length]!;

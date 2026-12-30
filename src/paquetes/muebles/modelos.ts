@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seToma } from '../../render/brazo';
 import type { Color } from '../../motor/tipos';
 import { en, piel } from '../../render/animales';
 import { bola, lamina, pieza, tallada, torno, tubo, unir, vuelta, type Tres } from '../../render/piezas';
@@ -56,8 +57,8 @@ export const farolPared = () => unir(
 export const brilloPared = () => brilloFarol(EN_PARED[1], EN_PARED[2]);
 /** En la mano y en la mochila el vidrio se ve lleno de luz. */
 const conLuz = (g: G, y: number, z = 0) => unir(g, pieza(new THREE.CylinderGeometry(0.095, 0.095, 0.23, 6), '#ffd27a', [0, y + 0.17, z]));
-export const farolMesaChico = () => chico(conLuz(farolMesa(), 0), 0.65, -0.14);
-export const farolColganteChico = () => chico(conLuz(farolColgante(), COLGADO), 0.45, -0.3);
+export const farolMesaChico = () => seToma('asa', chico(conLuz(farolMesa(), 0), 0.65, -0.14), 0, 0.165, 0);
+export const farolColganteChico = () => seToma('asa', chico(conLuz(farolColgante(), COLGADO), 0.45, -0.3), 0, 0.09, 0);
 export const farolParedChico = () => chico(conLuz(farolPared(), EN_PARED[1], EN_PARED[2]), 0.5, -0.3).translate(0, 0, 0.14);
 
 /* ---------- Mesa y silla ---------- */

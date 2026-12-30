@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { melena } from '../habitantes/cabellera';
 import type { Color } from '../../motor/tipos';
 import { en, piel } from '../../render/animales';
+import { como } from '../../render/materias';
 import { bola, pieza, tallada, torno, unir, vuelta, type Tres } from '../../render/piezas';
 import { falda, frente, oscurecer, pantalon, prenda, type Ropa } from '../habitantes/persona';
 import type { Visto } from '../pueblo/figura';
@@ -21,7 +22,7 @@ const TOCADOS: Readonly<Record<Tocado, (color: Color, ropa: Color) => G[]>> = {
 export const vestir = (i: Invitado): Visto => ({
   id: `corte-${i.id}`, nombre: i.nombre, ella: !!i.falda, bioma: '', ropa: i.ropa, piel: i.piel, pelo: i.pelo, ojos: i.ojos, llama: '#ffd9a0', voz: 420, techo: '', misiones: [],
   pinta: (): Ropa => ({
-    manga: i.ropa, puno: i.adorno,
+    tela: 'terciopelo', manga: i.ropa, puno: i.adorno,
     cabeza: [melena(i.pelo, i.falda ? (a) => (a < 0.75 ? 0.18 : a < 1.3 ? 0.18 - ((a - 0.75) / 0.55) * 0.3 : -0.1) : frente(0.18, 0.1, 0.04), 0.012), ...TOCADOS[i.tocado](i.adorno, i.ropa)],
     ropa: [
       prenda((x, y, z) => { const a = Math.abs(Math.atan2(x, z)); return y > 1.33 ? i.adorno : a < 0.05 ? i.adorno : a < 0.42 && i.falda ? oscurecer(i.ropa, 1.2) : Math.sin(y * 48) > 0.93 ? oscurecer(i.ropa, 0.8) : i.ropa; }, 0.014),
@@ -38,7 +39,7 @@ const ROMBOS = (a: Color, b: Color) => (x: number, y: number, z: number): Color 
 const comico = (id: string, nombre: string, a: Color, b: Color, pielColor: Color, cabeza: G[], collar: boolean): Visto => ({
   id, nombre, bioma: '', ropa: a, piel: pielColor, pelo: '#5b3722', ojos: '#3a2314', llama: '#ffd9a0', voz: 560, techo: '', misiones: [],
   pinta: (): Ropa => ({
-    manga: b, puno: a,
+    tela: 'seda', manga: b, puno: a,
     cabeza: [melena('#5b3722', frente(0.17, 0.09, 0.035), 0.01), ...cabeza],
     ropa: [prenda(ROMBOS(a, b), 0.016), ...(collar ? vuelta(9, (c, s, g) => pieza(new THREE.ConeGeometry(0.045, 0.13, 4), g % 1 > 0.5 ? a : '#f0d9a0', [c * 0.13, 1.34, s * 0.12], [1, 1, 0.5], [Math.PI, 0, 0])) : [])],
     piernas: [piel(en(falda(0.16, 0.21, 0.22, 7), [0, 0.98, 0]), a, 0.06), ...pantalon(b, a, 0.2)],
@@ -52,7 +53,7 @@ export const juglara = (): Visto => comico('corte-juglara', JUGLARA, '#3f6f8c', 
 
 /* ---- Bloques ---- */
 const caja = (tam: Tres, color: Color, pos: Tres, giro: Tres = [0, 0, 0]): G => pieza(tallada(new THREE.BoxGeometry(...tam), 0.004), color, pos, [1, 1, 1], giro);
-const HIERRO: Color = '#4a4644', LATON: Color = '#c79a45';
+const HIERRO: Color = como('hierro', '#4a4644'), LATON: Color = como('metal', '#c79a45');
 const VELAS: readonly Tres[] = [[0, 1.42, 0], [0.24, 1.28, 0], [-0.24, 1.28, 0], [0, 1.28, 0.24], [0, 1.28, -0.24]];
 /** De pie, con cinco velas. */
 export const candelabro = (): G => unir(

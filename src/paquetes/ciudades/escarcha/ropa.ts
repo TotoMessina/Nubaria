@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { barba, melena, trenza } from '../../habitantes/cabellera';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Color } from '../../../motor/tipos';
 import { cuelga } from '../../habitantes/talle';
 import { en, esfera, miembro, paño, par, piel } from '../../../render/animales';
-import { pieza, torno, tubo, vuelta } from '../../../render/piezas';
+import { como } from '../../../render/materias';
+import { pieza, torno, tubo, vuelta, unir } from '../../../render/piezas';
 import { bufanda, frente, oscurecer, pantalon, pecho, pelo, prenda, type Ropa } from '../../habitantes/persona';
 import type { Personaje } from '../../habitantes/personajes';
 import type { Cultura, Rol } from '../tipos';
@@ -14,7 +14,7 @@ type Cabeza = 'trenzas' | 'capucha' | 'gorro' | 'barba' | 'casco' | 'suelto';
 interface Traje { ropa: Color; cabeza: Cabeza; capa?: Color; piel?: Color; delantal?: Color; lanza?: true; falda?: true; pelo?: Color }
 
 const PIEL: Color[] = ['#e8c0a4', '#dcaa88', '#c08a64', '#9a6643', '#7d5136', '#5d3a27'], PELO: Color[] = ['#c79a5c', '#8a5a33', '#7a2f1d', '#d9c9a4', '#3a251a', '#a8602e'], OJOS: Color[] = ['#5f8fae', '#5a7a4a', '#3a2314', '#6f7f8c'];
-const GRIS = '#cfc7ba', PARDO = '#7d6853', CUERO = '#5a3f2b', HIERRO = '#7a818a', ORO = '#c99a45', AZUL = '#2f4f7a';
+const GRIS = como('pelaje', '#cfc7ba'), PARDO = como('pelaje', '#7d6853'), CUERO = como('cuero', '#5a3f2b'), HIERRO = como('hierro', '#7a818a'), ORO = como('metal', '#c99a45'), AZUL = '#2f4f7a';
 /** Cómo se viste cada uno según lo que hace. */
 const TRAJES: Record<string, Traje> = {
   custodia: { ropa: '#e3dccd', cabeza: 'trenzas', capa: AZUL, piel: '#f0ebe0', falda: true, pelo: '#d8d4cc' }, mercader: { ropa: '#7a3f35', cabeza: 'gorro', piel: PARDO }, tabernera: { ropa: '#5f6f4e', cabeza: 'trenzas', delantal: '#e6dcc6', falda: true },
@@ -63,9 +63,9 @@ function vestir(p: Personaje, t: Traje): Ropa {
   const patas = botas.map((g, i) => [g, vueltas[i]!]);
   const piernas = patas.map(([a, b]) => juntar(a!, b!));
   if (t.falda) piernas.unshift(piel(en(paño(10, 78, (u, v) => { const a = v * Math.PI * 2, r = (0.158 + 0.085 * u ** 0.8) * (1 + Math.cos(a * 13 + Math.sin(a * 2) * 0.8) * 0.06 * u); return [Math.cos(a) * r, -u * 0.6, Math.sin(a) * r * 0.8]; }), [0, 0.95, 0]), (x, y, z) => (y < 0.4 ? '#e9dfc8' : y < 0.44 ? (Math.sin(Math.atan2(x, z) * 30) > 0 ? AZUL : ORO) : sombra), 0.07));
-  return { cabeza: cabeza(t.cabeza, p.pelo, abrigo, t.capa ?? t.ropa), ropa, piernas, manga: t.ropa, puno: t.piel ? abrigo : sombra };
+  return { tela: 'lana', cabeza: cabeza(t.cabeza, p.pelo, abrigo, t.capa ?? t.ropa), ropa, piernas, manga: t.ropa, puno: t.piel ? abrigo : sombra };
 }
-export const juntar = (a: G, b: G): G => { const [x, y] = [a, b].map((g) => (g.index ? g.toNonIndexed() : g)); return mergeGeometries([x!, y!]); };
+export const juntar = (a: G, b: G): G => { const [x, y] = [a, b].map((g) => (g.index ? g.toNonIndexed() : g)); return unir(x!, y!); };
 
 export const aspecto: Cultura['aspecto'] = (rol: Rol, n: number) => {
   const t = TRAJES[rol.id] ?? TRAJES.vecino!;

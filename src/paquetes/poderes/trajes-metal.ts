@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
 import { en, miembro, paño, par, piel, torso } from '../../render/animales';
+import { como } from '../../render/materias';
 import { pieza, vuelta } from '../../render/piezas';
 import { cuelga } from '../habitantes/talle';
 import { CABEZA, conRodilleras, cara, pantalon, pecho, prenda, type Ropa } from '../habitantes/persona';
@@ -13,11 +14,12 @@ const remache = (x: number, y: number, afuera: number, color: Color): G => pieza
 const nariz = (color: Color): G => pieza(new THREE.BoxGeometry(0.018, 0.075, 0.03), color, [0, 0.106, cara(0, 0.1) + 0.012], [1, 1, 1], [-0.12, 0, 0]);
 
 /* ---- Armazón ---- */
-export const VERDIN = '#3f8f86', VERDIN_OSCURO = '#2a5f5c', COBRE = '#c07a45', VAPOR = '#8ff0ea', HOLLIN = '#30343a';
+export const VERDIN = como('metal', '#3f8f86'), VERDIN_OSCURO = como('metal', '#2a5f5c'), COBRE = como('metal', '#c07a45'), VAPOR = '#8ff0ea', HOLLIN = como('hierro', '#30343a');
 /** Cobre y verdín: casco de buzo con una ventana redonda, caldera en el pecho y dos tubos en la espalda. */
 export function deChapa(): Ropa {
   const placa = (x: number, y: number, a: number, h: number) => piel(en(new THREE.BoxGeometry(a, h, 0.026, 3, 3, 1), [x, y, pecho(x, y, 0.01)], [1, 1, 1], [0, x * 4, 0]), VERDIN, 0.08);
   return {
+    tela: 'loza',
     cabeza: [
       capucha(0.016, (_x, y) => (y < 0.03 ? COBRE : VERDIN)),
       // La ventana, con su aro y sus tornillos.
@@ -46,11 +48,12 @@ export function deChapa(): Ropa {
 }
 
 /* ---- Baluarte ---- */
-export const VERDE = '#2f6b4f', VERDE_OSCURO = '#214a3a', MARFIL = '#efe4c8', SOL = '#e9b949', CUERO = '#7a4f33';
+export const VERDE = '#2f6b4f', VERDE_OSCURO = '#214a3a', MARFIL = como('loza', '#efe4c8'), SOL = como('metal', '#e9b949'), CUERO = como('cuero', '#7a4f33');
 /** Verde y marfil, con un sol bordado, casco abierto y una falda de tiras de cuero. */
 export function deGuardia(): Ropa {
   const sol = pecho(0, 1.2, 0.012);
   return {
+    tela: 'lino',
     cabeza: [
       // El casco deja la cara libre y baja por los costados.
       capucha(0.013, (x, y, z) => (z > 0.03 && y < 0.15 && Math.abs(x) < 0.056 ? VERDE_OSCURO : VERDE)),
@@ -78,7 +81,7 @@ export function deGuardia(): Ropa {
 }
 
 /* ---- Imán ---- */
-export const HIERRO = '#4a515d', HIERRO_OSCURO = '#2c313b', CARMIN = '#8c4a5e', ESTANO = '#c4cad4', COBRIZO = '#c98a5a';
+export const HIERRO = como('hierro', '#4a515d'), HIERRO_OSCURO = como('hierro', '#2c313b'), CARMIN = '#8c4a5e', ESTANO = como('metal', '#c4cad4'), COBRIZO = como('metal', '#c98a5a');
 /** Hierro y carmín: una herradura imantada en el pecho, máscara de limaduras y un manto corto. */
 export function deImanes(): Ropa {
   const manto = piel(paño(12, 30, (u, v) => {
@@ -87,6 +90,7 @@ export function deImanes(): Ropa {
   }), (_x, y) => (y < 1.055 ? COBRIZO : CARMIN), 0.07);
   const herradura = Array.from({ length: 21 }, (_, i): [number, number, number, number] => { const a = -0.35 + (i / 20) * (Math.PI + 0.7), x = Math.cos(a) * 0.058, y = 1.185 + Math.sin(a) * 0.066; return [x, y, pecho(x, y, 0.016), 0.0135]; });
   return {
+    tela: 'seda',
     cabeza: [
       capucha(0.01, (_x, y, z) => (z > 0.02 && y < 0.085 ? ESTANO : HIERRO_OSCURO)),
       nariz(HIERRO),

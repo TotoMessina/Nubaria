@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
 import { en, esfera, miembro, paño, par, piel, type Tono } from '../../render/animales';
+import { como, completar, type Materia } from '../../render/materias';
 import type { Tela } from '../../render/brazo';
 import { pieza, torno, unir, vuelta } from '../../render/piezas';
 import { rollo } from '../ciudades/escarcha/ropa';
@@ -13,7 +14,7 @@ import type { Traje } from './viva';
 import { OJOS, PELOS, PIELES, type Aspecto, type Atuendo } from './prendas';
 
 type G = THREE.BufferGeometry;
-const ORO = '#e8bf4c', CLARA = '#efe6d4', SUELA = '#efe9dc';
+const CIERRE = como('metal', '#c9ccd2'), ORO = como('metal', '#e8bf4c'), CLARA = '#efe6d4', SUELA = '#efe9dc';
 const mas = (c: Color, k: number) => oscurecer(c, k);
 const corta = (p: string) => p.slice(5);
 
@@ -84,7 +85,7 @@ const corbata = (c: Color, afuera: number): G[] => [
 ];
 
 /* ---- El cuerpo ---- */
-interface Arriba { ropa: G[]; manga: Color; puno: Color; costura?: Color; corta?: boolean; afuera: number; piernas?: G[] }
+interface Arriba { ropa: G[]; manga: Color; puno: Color; costura?: Color; corta?: boolean; tela?: Materia; afuera: number; piernas?: G[] }
 const solapas = (c: Color, afuera: number): G[] => par(piel(paño(8, 3, (u, v) => { const y = 1.17 + u * 0.21, x = 0.006 + u * 0.055 + v * 0.052 * Math.sin(Math.PI * (0.2 + u * 0.6)); return [x, y, pecho(x, y, afuera + 0.006)]; }), mas(c, 0.78), 0.06));
 /** Abierto adelante en V: se ve lo de abajo hasta el primer botón. */
 const abierto = (c: Color, abajo: Color): Tono => (x, y, z) => (z > 0.03 && y > 1.15 && Math.abs(x) < (y - 1.15) * 0.3 + 0.004 ? abajo : z > 0.03 && Math.abs(x) < 0.004 && y < 1.15 ? mas(c, 0.6) : c);
@@ -93,14 +94,14 @@ function arriba(id: string, c: Color): Arriba {
   switch (id) {
     case 'remera': return { ropa: [prenda((_x, y) => (y < 0.855 ? mas(c, 0.86) : c), 0.004), cuello(mas(c, 0.86), 0.007)], manga: c, puno: c, corta: true, afuera: 0.004 };
     case 'rayas': return { ropa: [prenda((_x, y) => ((y * 21) % 1 < 0.5 ? c : CLARA), 0.004), cuello(c, 0.007)], manga: c, puno: c, corta: true, afuera: 0.004 };
-    case 'buzo': return { ropa: [prenda((x, y, z) => (y < 0.89 ? mas(c, 0.7) : Math.sin(Math.atan2(x, z) * 34) > 0.55 ? mas(c, 0.86) : c), 0.017), cuello(mas(c, 0.8), 0.018)], manga: c, puno: mas(c, 0.7), costura: mas(c, 0.86), afuera: 0.017 };
+    case 'buzo': return { tela: 'lana', ropa: [prenda((x, y, z) => (y < 0.89 ? mas(c, 0.7) : Math.sin(Math.atan2(x, z) * 34) > 0.55 ? mas(c, 0.86) : c), 0.017), cuello(mas(c, 0.8), 0.018)], manga: c, puno: mas(c, 0.7), costura: mas(c, 0.86), afuera: 0.017 };
     case 'chaleco': return { ropa: [prenda(abierto(c, CLARA), 0.01), ...[0.94, 1.01, 1.08, 1.14].map((y) => boton(y, pecho(0.014, y, 0.012), 0.014)), cuello(CLARA)], manga: CLARA, puno: '#fbf6ea', afuera: 0.01 };
-    case 'campera': return { ropa: [
-      prenda((x, y, z) => (z > 0.03 && y > 1.24 && Math.abs(x) < (y - 1.24) * 0.32 ? CLARA : z > 0.03 && Math.abs(x) < 0.0045 ? '#c9ccd2' : y < 0.9 ? mas(c, 0.7) : c), 0.018), ...solapas(c, 0.02), cuello(mas(c, 0.8), 0.016),
-      ...par(piel(paño(3, 6, (u, v) => { const x = 0.05 + v * 0.065, y = 1.21 + u * 0.006 + v * 0.012; return [x, y, pecho(x, y, 0.021)]; }), '#c9ccd2', 0)),
-    ], manga: c, puno: mas(c, 0.7), costura: '#c9ccd2', afuera: 0.018 };
-    case 'saco': return { ropa: [prenda(abierto(c, CLARA), 0.016), ...solapas(c, 0.017), cuello(CLARA), ...[1.02, 1.12].map((y) => boton(y, pecho(0.012, y, 0.018), 0.012)), pieza(new THREE.BoxGeometry(0.036, 0.018, 0.004), CLARA, [0.078, 1.235, pecho(0.078, 1.235, 0.019)], [1, 1, 1], [0, 0.45, 0.12])], manga: c, puno: CLARA, costura: ORO, afuera: 0.017 };
-    case 'tapado': return { ropa: [
+    case 'campera': return { tela: 'cuero', ropa: [
+      prenda((x, y, z) => (z > 0.03 && y > 1.24 && Math.abs(x) < (y - 1.24) * 0.32 ? CLARA : z > 0.03 && Math.abs(x) < 0.0045 ? CIERRE : y < 0.9 ? mas(c, 0.7) : c), 0.018), ...solapas(c, 0.02), cuello(mas(c, 0.8), 0.016),
+      ...par(piel(paño(3, 6, (u, v) => { const x = 0.05 + v * 0.065, y = 1.21 + u * 0.006 + v * 0.012; return [x, y, pecho(x, y, 0.021)]; }), CIERRE, 0)),
+    ], manga: c, puno: mas(c, 0.7), costura: CIERRE, afuera: 0.018 };
+    case 'saco': return { tela: 'lino', ropa: [prenda(abierto(c, CLARA), 0.016), ...solapas(c, 0.017), cuello(CLARA), ...[1.02, 1.12].map((y) => boton(y, pecho(0.012, y, 0.018), 0.012)), pieza(new THREE.BoxGeometry(0.036, 0.018, 0.004), CLARA, [0.078, 1.235, pecho(0.078, 1.235, 0.019)], [1, 1, 1], [0, 0.45, 0.12])], manga: c, puno: CLARA, costura: ORO, afuera: 0.017 };
+    case 'tapado': return { tela: 'lana', ropa: [
       prenda(abierto(c, CLARA), 0.02), ...solapas(c, 0.022), rollo(0.078, 0.022, 1.392, -0.006, mas(c, 0.6), 1.2, 1),
       pieza(new THREE.TorusGeometry(0.163, 0.014, 8, 30), mas(c, 0.55), [0, 0.99, 0], [1.02, 0.77, 1.6], [Math.PI / 2, 0, 0]), pieza(new THREE.TorusGeometry(0.018, 0.005, 6, 14), ORO, [0, 0.99, 0.136]),
     ], manga: c, puno: mas(c, 0.6), costura: ORO, afuera: 0.021, piernas: [piel(en(falda(0.168, 0.222, 0.52, 9), [0, 0.99, 0]), c, 0.07)] };
@@ -125,7 +126,9 @@ export function vestir(t: Atuendo, a: Aspecto, traje?: Pick<Traje, 'armar' | 'te
     const s = arriba(corta(t.torso.id), t.torso.color), pie = calzado(corta(t.pies.id), t.pies.color), gorro = corta(t.cabeza.id), d = corta(t.detalle.id), tapa = !['sin-gorro', 'corona'].includes(gorro);
     const ropa = [...s.ropa, ...(d === 'bufanda' ? bufanda(t.detalle.color) : d === 'corbata' ? corbata(t.detalle.color, s.afuera) : [])], piernas = [...(s.piernas ?? []), ...abajo(corta(t.piernas.id), t.piernas.color, p.piel, pie)];
     if (corta(t.pies.id) === 'zapatillas') { const suelas = par(pieza(new THREE.BoxGeometry(0.094, 0.02, 0.22), SUELA, [0.094, 0.011, 0.035])), n = piernas.length - 2; suelas.forEach((x, i) => { piernas[n + i] = unir(piernas[n + i]!, x); }); }
-    return { cabeza: [...cabellera(a, tapa), ...sombrero(gorro, t.cabeza.color), ...(d.startsWith('anteojos') ? lentes(t.detalle.color, d === 'anteojos-sol') : [])], ropa, piernas, manga: s.manga, puno: s.puno, ...(s.corta ? { corta: p.piel } : {}) };
+    // Lo de abajo y el gorro no son de lo mismo que el abrigo.
+    for (const g of [...piernas.slice(-2)]) completar(g, 'algodon');
+    return { tela: s.tela, cabeza: [...cabellera(a, tapa), ...sombrero(gorro, t.cabeza.color), ...(d.startsWith('anteojos') ? lentes(t.detalle.color, d === 'anteojos-sol') : [])], ropa, piernas, manga: s.manga, puno: s.puno, ...(s.corta ? { corta: p.piel } : {}) };
   }) });
   if (traje?.ancho) yo.ensanchar(traje.ancho);
   return yo;
@@ -134,5 +137,5 @@ export function vestir(t: Atuendo, a: Aspecto, traje?: Pick<Traje, 'armar' | 'te
 export function telaDe(t: Atuendo, a: Aspecto): Tela & { piel: Color } {
   const s = arriba(corta(t.torso.id), t.torso.color);
   for (const g of s.ropa) g.dispose();
-  return { manga: corta(t.torso.id) === 'rayas' ? (_x, _y, z) => ((z * 9) % 1 < 0.5 ? s.manga : CLARA) : s.manga, puno: s.puno, costura: s.costura ?? s.puno, corta: !!s.corta, piel: PIELES[a.piel]! };
+  return { manga: corta(t.torso.id) === 'rayas' ? (_x, _y, z) => ((z * 9) % 1 < 0.5 ? s.manga : CLARA) : s.manga, puno: s.puno, costura: s.costura ?? s.puno, corta: !!s.corta, tela: s.tela ?? 'algodon', piel: PIELES[a.piel]! };
 }

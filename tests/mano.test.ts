@@ -2,18 +2,19 @@ import { BoxGeometry, type BufferGeometry } from 'three';
 import { expect, it } from 'vitest';
 import { crearRegistro } from '../src/motor/registro';
 import { paquetes } from '../src/paquetes';
-import { brazo, MUNECA, palma, puno, rueda, tieneMango, vacia } from '../src/render/brazo';
+import { AGARRES, brazo, comoSeLleva, manoDe, MUNECA, rueda, tieneMango } from '../src/render/brazo';
+import { Modelos } from '../src/render/modelos';
 import { ida, libre, mezclar, RUEDA } from '../src/render/poses';
 
 const registro = crearRegistro(paquetes);
 
 it('la mano y el brazo son livianos y la muñeca queda dentro de la mano', () => {
-  const hechas: Record<string, BufferGeometry> = { vacia: vacia(), puno: puno(), palma: palma(), brazo: brazo(), rueda: rueda(RUEDA.radio) };
+  const hechas: Record<string, BufferGeometry> = { ...Object.fromEntries(AGARRES.map((a) => [a, manoDe(a)])), brazo: brazo(), rueda: rueda(RUEDA.radio) };
   for (const [id, g] of Object.entries(hechas)) {
     expect(g.getAttribute('position').count / 3, id).toBeLessThan(9000);
     expect(Array.from(g.getAttribute('position').array).every(Number.isFinite), id).toBe(true);
   }
-  for (const id of ['vacia', 'puno', 'palma'] as const) {
+  for (const id of AGARRES) {
     const g = hechas[id]!, [x, y, z] = MUNECA[id];
     g.computeBoundingBox();
     const { min, max } = g.boundingBox!;
@@ -26,6 +27,20 @@ it('la mano se cierra en las herramientas con mango y no en lo demás', () => {
   for (const id of ['herramientas:cincel', 'herramientas:garra', 'escarcha:lanza', 'hongos:maza', 'prisma:resonador', 'pesca:cana', 'gancho:gancho']) expect(con(id), id).toBe(true);
   // Un libro, por ejemplo, se sostiene de abajo.
   expect(tieneMango(new BoxGeometry(0.25, 0.34, 0.06, 4, 8, 1))).toBe(false);
+});
+
+it('cada cosa se agarra a su manera', () => {
+  const m = new Modelos(registro), como = (id: string) => comoSeLleva(m.de(registro.num(id)));
+  for (const [id, agarre] of Object.entries({ 'liquidos:balde-agua': 'asa', 'muebles:farol-mesa': 'asa', 'altura:farol': 'asa', 'supervivencia:flecha': 'pinza', 'altura:pluma': 'pinza', 'pueblo:anillo': 'pinza', 'estructuras:antorcha': 'puno', 'cocina:pizza': 'palma', 'jardin:baya': 'palma' })) expect(como(id).agarre, id).toBe(agarre);
+  expect(como('cocina:pizza').chato).toBe(true);
+  // El punto de donde se agarra queda pegado a la cosa.
+  for (let n = 1; n < 4000; n++) {
+    let d; try { d = registro.def(n); } catch { continue; }
+    if (!d || m.esCubo(n)) continue;
+    const g = m.de(n), { en } = comoSeLleva(g);
+    g.computeBoundingBox();
+    en.forEach((v, e) => { expect(v, d.id).toBeGreaterThan(g.boundingBox!.min.getComponent(e) - 0.03); expect(v, d.id).toBeLessThan(g.boundingBox!.max.getComponent(e) + 0.03); });
+  }
 });
 
 it('los gestos salen de la pose de siempre y vuelven a ella', () => {

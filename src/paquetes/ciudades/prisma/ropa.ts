@@ -3,6 +3,7 @@ import { barba, melena, trenza } from '../../habitantes/cabellera';
 import type { Color } from '../../../motor/tipos';
 import { cuelga } from '../../habitantes/talle';
 import { en, esfera, paño, par, piel } from '../../../render/animales';
+import { como } from '../../../render/materias';
 import { pieza, torno, tubo, type Tres } from '../../../render/piezas';
 import { frente, oscurecer, pantalon, pecho, pelo, prenda, type Ropa } from '../../habitantes/persona';
 import type { Personaje } from '../../habitantes/personajes';
@@ -14,7 +15,7 @@ type Cabeza = 'turbante' | 'velo' | 'diadema' | 'paja' | 'antiparras' | 'casquet
 interface Traje { ropa: Color; bajo: Color; cabeza: Cabeza; tela?: Color; /** Capa corta de un hombro al otro. */ capa?: Color; delantal?: Color; /** Túnica hasta los tobillos. */ tunica?: true; banda?: Color; bolso?: Color; barba?: number; pelo?: Color }
 
 const PIEL: Color[] = ['#bd8560', '#a06c48', '#8a5a3c', '#d3a07a', '#6b4530', '#c4906a'], PELO: Color[] = ['#17120f', '#2b1d16', '#3a2a22', '#52382a', '#1d1a22'], OJOS: Color[] = ['#4a2d1a', '#2f2018', '#5a6a48', '#6a4a28'];
-const LATON = '#d9ae58', CREMA = '#f2e6d0', CUERO = '#7a5138', NOCHE = '#2c3963';
+const LATON = como('metal', '#d9ae58'), CREMA = '#f2e6d0', CUERO = como('cuero', '#7a5138'), NOCHE = '#2c3963';
 /** Cómo se viste cada uno según lo que hace. */
 const TRAJES: Record<string, Traje> = {
   custodia: { ropa: NOCHE, bajo: '#26304f', cabeza: 'diadema', capa: '#e9d9b6', tunica: true, banda: '#c4654f', pelo: '#cfc7c2' }, mercader: { ropa: '#c4654f', bajo: '#5a3d33', cabeza: 'turbante', tela: '#e2b858', banda: '#3f8f8a', barba: 0.06 }, calculista: { ropa: '#e6dcc6', bajo: '#8a7a64', cabeza: 'casquete', tela: NOCHE, tunica: true, banda: NOCHE, barba: 0.13, pelo: '#b8b0a8' },
@@ -60,7 +61,7 @@ function vestir(p: Personaje, t: Traje): Ropa {
   // Babuchas con la punta levantada.
   const patas = pantalon(t.bajo, CUERO, 0.08), puntas = par(piel(en(esfera(0.028, 10), [0.093, 0.055, 0.15], [0.8, 0.9, 1.4], [-0.6, 0, 0]), banda, 0.08)), piernas = patas.map((g, i) => juntar(g, puntas[i]!));
   if (t.tunica) piernas.unshift(piel(en(paño(16, 84, (u, v) => { const a = v * Math.PI * 2, r = (0.148 + 0.085 * u) * (1 + Math.cos(a * 12) * 0.035 * u); return [Math.cos(a) * r, -u * 0.74, Math.sin(a) * r * 0.86]; }), [0, 0.95, 0]), (x, y, z) => (y < 0.25 ? LATON : y < 0.31 ? banda : y < 0.4 && Math.floor(Math.atan2(z, x) * 5) % 2 === 0 ? CREMA : sombra), 0.06));
-  return { cabeza: [...cabeza(t.cabeza, p.pelo, t.tela ?? t.ropa), ...(t.barba ? [barba(p.pelo, t.barba)] : [])], ropa, piernas, manga: t.ropa, puno: banda };
+  return { tela: 'lino', cabeza: [...cabeza(t.cabeza, p.pelo, t.tela ?? t.ropa), ...(t.barba ? [barba(p.pelo, t.barba)] : [])], ropa, piernas, manga: t.ropa, puno: banda };
 }
 export const aspecto: Cultura['aspecto'] = (rol: Rol, n: number) => {
   const t = TRAJES[rol.id] ?? TRAJES.vecino!;

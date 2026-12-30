@@ -96,3 +96,47 @@ export function materialModelo(p: THREE.MeshStandardMaterialParameters = {}, gra
       reflectedLight.indirectDiffuse*=1.-.9*uEncierro;reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamparas(vLugar,normalize((vec4(normal,0.)*viewMatrix).xyz));`],
   ]);
 }
+
+/** Metros entre una columna de puntos y otra de lo tejido a mano, y entre un hilo y otro de la tela lisa. */
+const PUNTO = 0.0135, HILO = 0.0062;
+/**
+ * Material para la gente y para las manos de quien juega: cada punto brilla y tiene la textura de lo que es (ver materias.ts), así
+ * piel, pelo, lana, cuero y metal van juntos en una sola pieza. `alLargo`: la pieza está acostada sobre z, como un brazo, en vez de parada.
+ */
+export function materialPersona(alLargo = false): THREE.MeshStandardMaterial {
+  return retocar(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), 'persona', { ...comunes, uAlLargo: { value: alLargo } }, [
+    ['common', '@\nattribute vec4 materia;uniform bool uAlLargo;varying vec4 vMateria;varying vec3 vProp,vCara,vLugar;'],
+    ['project_vertex', `@
+      vProp=uAlLargo?position.xzy:position;vCara=uAlLargo?normal.xzy:normal;vMateria=materia;vLugar=(modelMatrix*vec4(transformed,1.)).xyz;`],
+  ], [
+    ['common', `@\nvarying vec4 vMateria;varying vec3 vProp,vCara,vLugar;uniform mat3 normalMatrix;uniform bool uAlLargo;uniform vec3 uHor,uCen;${RUIDO}${LAMPARAS}`],
+    ['color_fragment', `@
+      float trama=vMateria.w,uGrano=.12+min(trama*4.,.48);
+      float grano=vn(vProp*11.+50.)*.5+vn(vProp*27.+90.)*.3+vn(vProp*71.+200.)*.2;diffuseColor.rgb*=mix(1.,.66+.68*grano,uGrano);
+      // La trama se mide sobre el lado al que mira la tela, y se borra antes de que los hilos sean más finos que un punto de la pantalla.
+      vec3 ca=abs(vCara);bool deLado=ca.x>ca.z&&ca.x>ca.y,deArriba=ca.y>ca.x&&ca.y>ca.z;
+      vec2 hilos=deArriba?vProp.xz:deLado?vProp.zy:vProp.xy;float fino=max(length(dFdx(hilos)),length(dFdy(hilos)));
+      float tejido=smoothstep(.7,.95,trama)*(1.-smoothstep(${(PUNTO * 0.2).toFixed(5)},${(PUNTO * 0.5).toFixed(5)},fino)),liso=smoothstep(.2,.32,trama)*(1.-smoothstep(.55,.8,trama))*(1.-smoothstep(${(HILO * 0.2).toFixed(5)},${(HILO * 0.5).toFixed(5)},fino));
+      float col=hilos.x/${PUNTO},medio=abs(fract(col)-.5);
+      // Cada punto es una V: dos hebras que bajan hacia el medio de la columna.
+      float hebra=.5+.5*sin(6.2832*(hilos.y/${(PUNTO * 0.82).toFixed(5)}+medio*1.5));
+      diffuseColor.rgb*=1.-tejido*(.34*smoothstep(.3,.5,medio)+.26*(1.-hebra));
+      vec2 h=hilos*(6.2832/${HILO});diffuseColor.rgb*=1.+liso*(.27*trama)*sin(h.x)*sin(h.y);`],
+    ['roughnessmap_fragment', '@\nroughnessFactor=clamp(.95-.8*vMateria.y+(grano-.5)*.25*vMateria.x,.12,1.);'],
+    ['metalnessmap_fragment', '@\nmetalnessFactor=vMateria.x*.88;'],
+    ['normal_fragment_maps', `@
+      {vec3 a=vProp*11.+50.,b=vProp*27.+90.;vec2 e=vec2(.35,0);
+      vec3 g=vec3(vn(a+e.xyy),vn(a+e.yxy),vn(a+e.yyx))-vn(a)+.6*(vec3(vn(b+e.xyy),vn(b+e.yxy),vn(b+e.yyx))-vn(b));g*=uGrano;
+      g[deLado?2:0]-=tejido*.55*sin(6.2832*col);
+      if(uAlLargo)g=g.xzy;
+      normal=normalize(normal-.8*normalize(normalMatrix[0])*g.x-.8*normalize(normalMatrix[1])*g.y-.8*normalize(normalMatrix[2])*g.z);}`],
+    ['aomap_fragment', `@
+      reflectedLight.indirectDiffuse*=1.-.9*uEncierro;reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamparas(vLugar,normalize((vec4(normal,0.)*viewMatrix).xyz));
+      {float borde=1.-saturate(dot(normal,geometryViewDir));float pelusa=1.+vMateria.z*(1.5*borde*borde*borde-.12);reflectedLight.directDiffuse*=pelusa;reflectedLight.indirectDiffuse*=pelusa;
+      // El metal y lo muy lustrado reflejan el cielo y el suelo, sin dibujarlos de verdad.
+      vec3 r=normalize((vec4(reflect(-geometryViewDir,normal),0.)*viewMatrix).xyz);float turbio=.12+.5*material.roughness;
+      vec3 cielo=mix(uHor*vec3(.3,.27,.23),mix(uHor,uCen,smoothstep(.1,.8,r.y)),smoothstep(-turbio,turbio,r.y));
+      cielo=cielo*(1.-.92*uEncierro)+lamparas(vLugar,r)*.6;
+      reflectedLight.indirectSpecular+=cielo*mix(vec3(.04+.5*pow(borde,5.))*smoothstep(.45,.8,vMateria.y),diffuseColor.rgb*(1.+.5*borde),vMateria.x)*.9;}`],
+  ]);
+}

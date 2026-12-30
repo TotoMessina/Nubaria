@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
 import { en, miembro, paño, par, piel, torso } from '../../render/animales';
+import { como } from '../../render/materias';
 import type { Tela } from '../../render/brazo';
 import { pieza, unir } from '../../render/piezas';
 import { CABEZA, conRodilleras, cara, pantalon, pecho, prenda, TRONCO, type Ropa } from '../habitantes/persona';
@@ -10,7 +11,7 @@ import { COBRE, COBRIZO, CUERO as CORREA, deChapa, deGuardia, deImanes, ESTANO, 
 
 export const HILO = '#74e0cc';
 /* ---- Quien hila ---- */
-const TINTA = '#33254a', LINO = '#efe3cb', CIRUELA = '#7d3f66', BOTON = '#1c1626', GUANTE = '#4a3566';
+const TINTA = '#33254a', LINO = '#efe3cb', CIRUELA = '#7d3f66', BOTON = '#1c1626', GUANTE = como('cuero', '#4a3566');
 /** Puntadas en rombos, como un acolchado. `a` es el ángulo o el costado, y `b`, la altura. */
 const rombos = (a: number, b: number, fino = 0.1): boolean => { const f = (v: number) => Math.abs(v - Math.round(v)); return f(a + b) < fino || f(a - b) < fino; };
 
@@ -28,6 +29,7 @@ const ojo = (): THREE.BufferGeometry => unir(
 /** El traje entero: capucha con ojos de botón, torso acolchado con una aguja enhebrada y botas altas. */
 function deHilos(): Ropa {
   return {
+    tela: 'seda',
     cabeza: [
       piel(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + 0.007, f + 0.007]), 40, 34), (x, y, z) => (Math.abs(x) < 0.0028 ? HILO : z > 0.02 && y < 0.075 ? CIRUELA : TINTA), 0.05),
       ...par(ojo()),
@@ -46,10 +48,10 @@ function deHilos(): Ropa {
   };
 }
 /** Lo que se ve en los brazos: mangas con puntadas y guantes. */
-const telaDeHilos = (): Tela & { piel: Color } => ({ manga: (x, y, z) => (rombos((Math.atan2(y, x) / Math.PI) * 3, z * 7, 0.09) ? HILO : TINTA), puno: CIRUELA, costura: HILO, corta: false, piel: GUANTE });
+const telaDeHilos = (): Tela & { piel: Color } => ({ manga: (x, y, z) => (rombos((Math.atan2(y, x) / Math.PI) * 3, z * 7, 0.09) ? HILO : TINTA), puno: CIRUELA, costura: HILO, corta: false, tela: 'seda', piel: GUANTE });
 
 /* ---- Coloso ---- */
-const PIEDRA = '#5d6168', PIEDRA_OSCURA = '#43474e', BRASA = '#ff9d4d', CUERO = '#6b4630';
+const PIEDRA = como('mate', '#5d6168'), PIEDRA_OSCURA = como('mate', '#43474e'), BRASA = '#ff9d4d', CUERO = como('cuero', '#6b4630');
 /** Una grieta encendida que sigue el pecho por esos puntos. */
 const grieta = (color: Color, grueso: number, ...puntos: readonly (readonly [number, number])[]): THREE.BufferGeometry => piel(miembro(puntos.flatMap(([x, y], i): [number, number, number, number][] => {
   const [a, b] = puntos[i + 1] ?? [x, y], n = i < puntos.length - 1 ? 5 : 1;
@@ -59,6 +61,7 @@ const grieta = (color: Color, grueso: number, ...puntos: readonly (readonly [num
 function dePiedra(): Ropa {
   const losa = (x: number, y: number, a: number, h: number, giro = 0) => piel(en(new THREE.BoxGeometry(a, h, 0.03, 3, 3, 1), [x, y, pecho(x, y, 0.008)], [1, 1, 1], [0, x * 4, giro]), x > 0.05 ? PIEDRA_OSCURA : PIEDRA, 0.16);
   return {
+    tela: 'mate',
     cabeza: [
       piel(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + 0.012, f + 0.012]), 40, 34), (_x, y) => (y > 0.14 ? PIEDRA_OSCURA : PIEDRA), 0.16),
       // Cejas de roca y dos rendijas encendidas.
@@ -81,7 +84,7 @@ function dePiedra(): Ropa {
 }
 
 /* ---- Centella ---- */
-const NOCHE = '#22345f', CIELO = '#4d6f96', LATON = '#e6b84a', LUZ = '#fff0a0', CAPA = '#6a5490';
+const NOCHE = '#22345f', CIELO = '#4d6f96', LATON = como('metal', '#e6b84a'), LUZ = '#fff0a0', CAPA = '#6a5490';
 /** Cae de los hombros y se abre abajo. */
 const capa = (): THREE.BufferGeometry => piel(paño(18, 30, (u, v) => {
   const a = (v - 0.5) * 2, ancho = 0.15 + u * 0.15, onda = Math.cos(a * 11) * 0.02 * u;
@@ -91,6 +94,7 @@ const capa = (): THREE.BufferGeometry => piel(paño(18, 30, (u, v) => {
 function deRayo(): Ropa {
   const [, , an, fo] = TRONCO[4]!;
   return {
+    tela: 'seda',
     cabeza: [
       piel(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + 0.008, f + 0.008]), 40, 34), (_x, y) => (y < 0.085 ? CIELO : NOCHE), 0.05),
       // La vincha con su rayo, y los ojos que brillan.
@@ -113,9 +117,9 @@ function deRayo(): Ropa {
 /** Cómo se ve cada rol: de cuerpo entero y en los brazos. */
 export const TRAJES: Readonly<Record<Rol, Pick<Traje, 'armar' | 'tela' | 'ancho'>>> = {
   hilo: { armar: deHilos, tela: telaDeHilos },
-  coloso: { armar: dePiedra, ancho: 1.22, tela: () => ({ manga: (x, y, z) => (Math.sin(z * 26 + Math.atan2(y, x) * 2) > 0.94 ? BRASA : PIEDRA_OSCURA), puno: PIEDRA, costura: BRASA, corta: false, piel: '#777b82' }) },
-  centella: { armar: deRayo, tela: () => ({ manga: (_x, _y, z) => ((z * 6) % 1 < 0.12 ? LATON : NOCHE), puno: LATON, costura: LUZ, corta: false, piel: '#5a7ea6' }) },
-  armazon: { armar: deChapa, ancho: 1.1, tela: () => ({ manga: (_x, _y, z) => ((z * 7) % 1 < 0.14 ? COBRE : (z * 7) % 1 < 0.2 ? VAPOR : VERDIN_OSCURO), puno: COBRE, costura: COBRE, corta: false, piel: VERDIN }) },
+  coloso: { armar: dePiedra, ancho: 1.22, tela: () => ({ manga: (x, y, z) => (Math.sin(z * 26 + Math.atan2(y, x) * 2) > 0.94 ? BRASA : PIEDRA_OSCURA), puno: PIEDRA, costura: BRASA, corta: false, tela: 'mate', piel: '#777b82' }) },
+  centella: { armar: deRayo, tela: () => ({ manga: (_x, _y, z) => ((z * 6) % 1 < 0.12 ? LATON : NOCHE), puno: LATON, costura: LUZ, corta: false, tela: 'seda', piel: '#5a7ea6' }) },
+  armazon: { armar: deChapa, ancho: 1.1, tela: () => ({ manga: (_x, _y, z) => ((z * 7) % 1 < 0.14 ? COBRE : (z * 7) % 1 < 0.2 ? VAPOR : VERDIN_OSCURO), puno: COBRE, costura: COBRE, corta: false, tela: 'loza', piel: VERDIN }) },
   baluarte: { armar: deGuardia, ancho: 1.06, tela: () => ({ manga: (_x, _y, z) => ((z * 4) % 1 < 0.1 ? SOL : VERDE), puno: CORREA, costura: MARFIL, corta: false, piel: '#a5764f' }) },
   iman: { armar: deImanes, tela: () => ({ manga: (x, y, z) => (Math.sin(z * 30 + Math.atan2(y, x)) > 0.9 ? COBRIZO : HIERRO), puno: HIERRO_OSCURO, costura: ESTANO, corta: false, piel: '#6b7380' }) },
 };

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Color, Reaccion } from '../../motor/tipos';
 import { corteEn, en, esfera, lomo, miembro, paño, par, piel, torso, type Corte } from '../../render/animales';
-import { materialModelo } from '../../render/materiales';
+import { materialModelo, materialPersona } from '../../render/materiales';
+import { como, completar, igualQue, materiaDe, otroComo, type Materia } from '../../render/materias';
 import { lamina, pieza, torno, tubo, unir, vuelta } from '../../render/piezas';
 import { canoso, esPelo, melena, rizos, rodete } from './cabellera';
 import { acomodar, CABEZA, esculpir, senas } from './cara';
@@ -56,6 +57,9 @@ function rostro(p: Personaje): G {
     )),
   );
 }
+
+/** Los retoques hechos antes de dibujarla no cuentan: `Lejos` toma por cambiante a lo que tiene otra versión y no lo une. */
+function estrenar(g: G): G { for (const a of Object.values(g.attributes)) (a as THREE.BufferAttribute).version = 0; return g; }
 
 /** Dónde va un brazo: hombro (adelante y atrás, hacia afuera) y codo (lo mismo). */
 type Pose = readonly [hombroX: number, hombroZ: number, codoX: number, codoZ: number];
@@ -114,14 +118,19 @@ export class Persona {
   private queda = 0;
 
   constructor(p: Omit<Personaje, 'pinta'> & { pinta: Personaje['pinta'] | ((p: Personaje) => Ropa) }) {
-    const suave = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62 }, 0.12), tela = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.92 }, 0.6);
-    const poner = (a: THREE.Object3D, m: THREE.Material, ...g: G[]) => { const x = new THREE.Mesh(unir(...g), m); a.add(x); return x; };
-    const { cabeza, cabello, ropa, piernas, manga, puno, corta } = (typeof p.pinta === 'function' ? p.pinta : PINTAS[p.pinta])(p as Personaje);
+    // Un solo material para todo: de qué es cada punto lo dice la forma. Así cada parte del cuerpo se dibuja de una vez.
+    const comun = materialPersona(), hecho = (de: Materia, ...g: G[]) => completar(unir(...g), de);
+    const poner = (a: THREE.Object3D, m: THREE.Material, ...g: G[]) => { const x = new THREE.Mesh(g.length > 1 ? unir(...g) : estrenar(g[0]!), m); a.add(x); return x; };
+    // Los brazos y las piernas que quedan al aire van pintados del mismo color que la cara.
+    como('piel', p.piel);
+    const { cabeza, cabello, ropa, piernas, manga, puno, corta, tela = 'algodon' } = (typeof p.pinta === 'function' ? p.pinta : PINTAS[p.pinta])(p as Personaje);
+    // Nadie anda con pantalones de lana tejida, de terciopelo ni de metal.
+    const deAbajo: Materia = tela === 'lana' || tela === 'terciopelo' || tela === 'metal' ? 'algodon' : tela;
     const molde = (this.molde = new Molde(talleDe(p))), t = molde.t, quien = deTexto(`${p.id}${p.nombre}${p.semilla ?? p.pelo}`);
     this.gustos = [quien % PARADOS.length, (quien >>> 5) % PARADOS.length];
     this.pose = [PARADOS[this.gustos[0]]![0], PARADOS[this.gustos[0]]![1]];
     // Lo que cambia de forma va con su propio material: compartirlo obliga a la placa a cambiar de programa a cada rato.
-    const viva = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.92 }, 0.6), dobla = (x: THREE.Mesh) => { x.userData.dobla = true; x.customDepthMaterial = SOMBRA; return x; };
+    const viva = materialPersona(), dobla = (x: THREE.Mesh) => { x.userData.dobla = true; x.customDepthMaterial = SOMBRA; return x; };
     // Las dos últimas piezas son las piernas, que giran desde la cadera; el resto es la pollera.
     const falda = piernas.length > 2, sueltas = ropa.map((g) => (g.userData.cuelga ? partir(g) : null)), abajo = sueltas.flatMap((x) => (x ? [x[1]] : []));
     this.tapada = falda;
@@ -131,54 +140,51 @@ export class Persona {
       const telas = falda ? [queAbre(molde.vestir(unir(...piernas.slice(0, -2))), molde.cadera, true, (largo) => (largo > 0.42 ? 0.3 : 0.44))] : [];
       if (telas[0]) this.largoPaso = paso = telas[0].angulo;
       for (const x of abajo) telas.push(queAbre(molde.vestir(x), molde.cadera, false, () => paso));
-      this.pollera = dobla(poner(this.objeto, viva, ...telas.map((x) => x.g)));
+      this.pollera = dobla(poner(this.objeto, viva, hecho(tela, ...telas.map((x) => x.g))));
     }
-    this.piernas = piernas.slice(-2).map((g, i) => { const lado = Math.sign(centro(g)) || (i ? -1 : 1), x = dobla(poner(this.objeto, viva, molde.pierna(g, lado, this.tapada))); x.position.set(lado * molde.separa(this.tapada), molde.cadera, 0); x.userData.lado = lado; return x; });
+    this.piernas = piernas.slice(-2).map((g, i) => { const lado = Math.sign(centro(g)) || (i ? -1 : 1), x = dobla(poner(this.objeto, viva, completar(molde.pierna(g, lado, this.tapada), deAbajo))); x.position.set(lado * molde.separa(this.tapada), molde.cadera, 0); x.userData.lado = lado; return x; });
     this.objeto.add(this.tronco);
-    poner(this.tronco, tela, ...ropa.map((g, i) => molde.vestir(sueltas[i]?.[0] ?? g)));
+    poner(this.tronco, comun, hecho(tela, ...ropa.map((g, i) => molde.vestir(sueltas[i]?.[0] ?? g))));
 
     this.cabeza.position.set(...molde.cuello);
     this.cabeza.scale.setScalar(t.cabeza);
     this.tronco.add(this.cabeza);
     const rasgos = p.cara === undefined ? rasgosDe(p) : p.cara, nuevo = rasgos ? esculpir(p as Personaje, rasgos, !!p.cara) : null;
-    poner(this.cabeza, suave, nuevo ? unir(nuevo.fija, nuevo.brillos) : rostro(p as Personaje));
     const puesto = rasgos ? cabeza.map((g) => acomodar(g, rasgos)) : cabeza, telas = puesto.filter((g) => !esPelo(g)), mechas = [...puesto.filter(esPelo), ...(cabello ?? [])];
-    if (telas.length) poner(this.cabeza, tela, ...telas);
-    if (mechas.length) poner(this.cabeza, materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.5 }, 0.22), ...mechas);
+    poner(this.cabeza, comun, hecho('piel', nuevo ? unir(nuevo.fija, nuevo.brillos) : rostro(p as Personaje)), ...(telas.length ? [hecho(tela, ...telas)] : []), ...(mechas.length ? [hecho('pelo', ...mechas)] : []));
     if (nuevo) {
       const [ox, oy, oz] = nuevo.eje, humedo = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.16 }, 0);
       // Sin `unir`: perdería los gestos.
-      const cara = new THREE.Mesh(nuevo.cara, materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62 }, 0.12)), ojos = nuevo.ojos.map((g, i) => { const o = poner(this.cabeza, humedo, g); o.position.set(i ? ox : -ox, oy, oz); return o; });
+      const cara = new THREE.Mesh(completar(nuevo.cara, 'piel'), materialPersona()), ojos = nuevo.ojos.map((g, i) => { const o = poner(this.cabeza, humedo, g); o.position.set(i ? ox : -ox, oy, oz); return o; });
       cara.userData.gestos = true;
       cara.customDepthMaterial = SOMBRA_DE_CARA;
       this.cabeza.add(cara);
-      this.parpados = poner(this.cabeza, suave, nuevo.parpados);
-      const bajos = poner(this.cabeza, suave, nuevo.bajos);
+      this.parpados = poner(this.cabeza, comun, completar(nuevo.parpados, 'piel'));
+      const bajos = poner(this.cabeza, comun, completar(nuevo.bajos, 'piel'));
       for (const x of [this.parpados, bajos]) x.position.set(0, oy, oz);
       this.semblante = new Semblante(nuevo, cara, ojos, this.parpados, bajos);
-    } else this.parpados = poner(this.cabeza, suave, ...par(piel(en(esfera(0.0148, 12), [0.03, 0.118, cara(0.03, 0.118) - 0.0065], [1.1, 0.8, 1]), p.piel, 0.03)));
+    } else this.parpados = poner(this.cabeza, comun, hecho('piel', ...par(piel(en(esfera(0.0148, 12), [0.03, 0.118, cara(0.03, 0.118) - 0.0065], [1.1, 0.8, 1]), p.piel, 0.03))));
 
     // Cada brazo, en dos partes que se doblan en el codo.
     const [hx, hy, hz] = molde.hombro;
     [this.libre, this.brazo].forEach((b, i) => {
       const lado = i ? -1 : 1, espejo = (g: G) => (i ? par(g)[1]! : g), [sube, baja] = mangas(t, manga, puno, corta);
       b.hombro.position.set(hx * lado, hy, hz);
-      poner(b.hombro, tela, espejo(sube));
-      poner(b.codo, tela, espejo(baja));
-      const m = poner(b.codo, suave, espejo(mano(p.piel, i ? 1 : 0.22, t.manos)));
-      m.position.set(0, -ANTEBRAZO, 0.004);
+      const arriba = espejo(sube), abajo = espejo(baja), palma = espejo(mano(p.piel, i ? 1 : 0.22, t.manos)).translate(0, -ANTEBRAZO, 0.004);
+      poner(b.hombro, comun, hecho(tela, arriba));
+      poner(b.codo, comun, hecho(tela, abajo), completar(palma, 'piel'));
       this.tronco.add(b.hombro);
     });
 
     this.farol.position.set(-0.006, -ANTEBRAZO - 0.068 * t.manos, -0.02);
     this.brazo.codo.add(this.farol);
     const metal: Color = '#3b3a3c';
-    poner(this.farol, tela,
+    poner(this.farol, comun, hecho('hierro',
       piel(miembro([[-0.05, -0.115, 0, 0.004], [-0.05, -0.04, 0, 0.004], [0, 0, 0, 0.005], [0.05, -0.04, 0, 0.004], [0.05, -0.115, 0, 0.004]], 6, 16), metal, 0.1),
       pieza(torno([[0, -0.07], [0.018, -0.075], [0.022, -0.095], [0.055, -0.115], [0.058, -0.125], [0, -0.125]], 16), metal, [0, 0, 0]),
       pieza(torno([[0, -0.262], [0.05, -0.262], [0.056, -0.25], [0.05, -0.228], [0, -0.226]], 16), metal, [0, 0, 0]),
       ...vuelta(4, (c, s) => pieza(tubo([[c * 0.047, -0.12, s * 0.047], [c * 0.052, -0.175, s * 0.052], [c * 0.047, -0.232, s * 0.047]], 0.003), metal, [0, 0, 0])),
-    );
+    ));
     const vidrio = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.1, 14, 1, true), new THREE.MeshBasicMaterial({ color: p.llama, transparent: true, opacity: 0.28, depthWrite: false }));
     vidrio.position.y = -0.176;
     this.fuego = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 8), new THREE.MeshBasicMaterial({ color: p.llama }));
@@ -346,13 +352,14 @@ const centro = (g: G): number => { const p = g.getAttribute('position'); let x =
 
 /** Segundos que dura cada gesto. */
 const DURA: Record<Reaccion, number> = { rie: 2.2, abraza: 2, asiente: 1.6, niega: 1.6, enoja: 2, baila: 4 };
-export interface Ropa { cabeza: G[]; /** Pelo por mechones: brilla más que la tela. */ cabello?: G[]; ropa: G[]; piernas: G[]; manga: string; puno: string; /** Manga corta: el color de la piel del brazo. */ corta?: Color }
-export const oscurecer = (c: string, k: number): Color => `#${new THREE.Color(c).multiplyScalar(k).getHexString()}`;
+export interface Ropa { /** De qué es lo que no dice otra cosa; si falta, algodón. */ tela?: Materia; cabeza: G[]; /** Pelo por mechones: brilla más que la tela. */ cabello?: G[]; ropa: G[]; piernas: G[]; manga: string; puno: string; /** Manga corta: el color de la piel del brazo. */ corta?: Color }
+export const oscurecer = (c: string, k: number): Color => igualQue(c, `#${new THREE.Color(c).multiplyScalar(k).getHexString()}`);
 export const TRONCO: Corte[] = [[0.82, 0, 0.13, 0.1], [0.88, 0, 0.158, 0.115], [0.98, 0, 0.145, 0.105], [1.1, 0.004, 0.146, 0.108], [1.22, 0.008, 0.158, 0.114], [1.31, 0, 0.16, 0.1], [1.365, -0.006, 0.125, 0.08], [1.4, -0.006, 0.066, 0.064]];
 export const pecho = (x: number, y: number, afuera: number) => { const [, z, an, fo] = corteEn(TRONCO, y); return z + (fo + afuera) * Math.sqrt(Math.max(0, 1 - (x / (an + afuera)) ** 2)); };
 /** Prenda que sigue el tronco, un poco más afuera. */
 export const prenda = (color: Parameters<typeof piel>[1], afuera = 0, abajo = 0) => piel(torso(TRONCO.slice(abajo).map(([y, z, a, f]) => [y, z, a + afuera, f + afuera]), 60, 34), color, 0.07);
-export const pantalon = (color: string | ((alto: number) => string), bota: string, alta = 0.12) => par(unir(
+/** La bota es de cuero, salvo que ya venga dicho de qué es. */
+export const pantalon = (color: string | ((alto: number) => string), calzado: string, alta = 0.12, bota = materiaDe(calzado) ? calzado : otroComo('cuero', calzado)) => par(unir(
   piel(miembro([[0.07, 0.93, 0, 0.08], [0.082, 0.84, 0, 0.088], [0.09, 0.5, 0.008, 0.06], [0.092, 0.3, -0.004, 0.056], [0.094, 0.08, -0.01, 0.052]], 14, typeof color === 'string' ? 18 : 80), (_x, y) => (y < alta ? bota : typeof color === 'string' ? color : color(y)), 0.08),
   piel(en(lomo([[-0.075, 0.045, 0.03, 0.035], [-0.05, 0.05, 0.043, 0.05], [0.03, 0.043, 0.045, 0.043], [0.1, 0.032, 0.05, 0.032], [0.155, 0.028, 0.03, 0.022]], 14, 18), [0.094, 0, 0]), (_x, y) => (y < 0.014 ? '#1b1614' : bota), 0.08),
 ));
@@ -363,16 +370,17 @@ export const falda = (arriba: number, abajo: number, alto: number, pliegues: num
   const a = v * Math.PI * 2, onda = Math.cos(a * pliegues + Math.sin(a * 2) * 0.8), r = (arriba + (abajo - arriba) * u ** 0.8) * (1 + onda * 0.07 * u);
   return [Math.cos(a) * r, -u * alto, Math.sin(a) * r * 0.8];
 });
-export const bufanda = (color: Color) => [
+export const bufanda = (color: Color): G[] => [
   pieza(new THREE.TorusGeometry(0.072, 0.03, 8, 22), color, [0, 1.405, 0.004], [1.1, 1, 0.9], [Math.PI / 2 + 0.12, 0, 0]),
   pieza(new THREE.TorusGeometry(0.068, 0.026, 8, 22), color, [0.004, 1.44, 0.002], [1.05, 1, 0.8], [Math.PI / 2 - 0.05, 0.08, 0]),
   piel(en(paño(12, 6, (u, v) => [(v - 0.5) * 0.085, -u * 0.3, Math.sin(v * 9 + u * 3) * 0.005 + Math.sin(u * 2.6) * 0.045]), [0.05, 1.4, 0.106]), (_x, y) => (Math.sin(y * 130) > 0.75 ? oscurecer(color, 0.6) : color), 0.08),
-];
+].map((g) => completar(g, 'lana'));
 export const boton = (y: number, z: number, x = 0) => piel(en(esfera(0.009, 8), [x, y, z], [1, 1, 0.4]), '#e9dcc0', 0);
 
 export const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
   /** Saco de lana abierto sobre camisa clara, pollera larga y rodete. */
   pollera: (p) => ({
+    tela: 'lana',
     ...(p.mechones ? { cabello: rodete(p.pelo) } : {}),
     manga: p.ropa, puno: oscurecer(p.ropa, 0.75),
     cabeza: [
@@ -390,6 +398,7 @@ export const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
   }),
   /** Buzo de lana gruesa, gorro tejido, bufanda y barba blanca. */
   farero: (p) => ({
+    tela: 'lana',
     ...(p.mechones ? { cabello: canoso(p.pelo) } : {}),
     manga: p.ropa, puno: oscurecer(p.ropa, 0.7),
     cabeza: [
@@ -429,6 +438,7 @@ export const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
   }),
   /** Tapado largo, pelo suelto y sombrero de fieltro con una pluma. */
   tapado: (p) => ({
+    tela: 'lana',
     manga: p.ropa, puno: oscurecer(p.ropa, 0.7),
     cabeza: [
       melena(p.pelo, (a) => (a < 0.75 ? 0.18 : a < 1.3 ? 0.18 - ((a - 0.75) / 0.55) * 0.31 : -0.13 - (a - 1.3) * 0.045), 0.013, !!p.mechones),

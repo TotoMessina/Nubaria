@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seToma } from '../../render/brazo';
 import type { Color } from '../../motor/tipos';
 import { bola, cordon, lamina, mango, pieza, torno, tubo, unir, vuelta } from '../../render/piezas';
 import { palos } from './figuras';
@@ -14,7 +15,7 @@ const cristal = (x: number, z: number, r: number, l: number, ix: number, iz: num
 export const celestita = (): G => unir(...cristal(0, 0, 0.11, 0.5, 0.05, 0.04, CIELO[0]), ...vuelta(6, (c, s, _, i) => cristal(c * 0.17, s * 0.17, 0.06 + (i % 3) * 0.012, 0.2 + ((i * 7) % 5) * 0.05, c * 0.45, s * 0.45, CIELO[i % 3]!)).flat());
 export const celestitaChica = (): G => celestita().scale(0.5, 0.5, 0.5).translate(0, -0.14, 0);
 
-export const pluma = (): G => unir(pieza(lamina(0.36, 0.1, 0.05, 0.2, 8), '#5a4029', [-0.13, -0.13, 0], [1, 1, 1], [0.4, 0, 0.8]), pieza(tubo([[-0.19, -0.2, 0], [-0.13, -0.13, 0], [0.1, 0.1, 0.01]], 0.007, 0.4), '#efe6d2', [0, 0, 0]));
+export const pluma = (): G => seToma('pinza', unir(pieza(lamina(0.36, 0.1, 0.05, 0.2, 8), '#5a4029', [-0.13, -0.13, 0], [1, 1, 1], [0.4, 0, 0.8]), pieza(tubo([[-0.19, -0.2, 0], [-0.13, -0.13, 0], [0.1, 0.1, 0.01]], 0.007, 0.4), '#efe6d2', [0, 0, 0])), -0.16, -0.165, 0);
 export const vellon = (): G => unir(...vuelta(9, (c, s, _, i) => pieza(bola(0.075, 8), i % 2 ? '#d9cbb2' : '#c8b594', [c * 0.09, (i % 3) * 0.035 - 0.04, s * 0.09])), pieza(bola(0.09, 8), '#e6dac4', [0, 0.05, 0]));
 /** Nido de ramas; con pluma, si hay para llevarse. */
 export const nido = (con: boolean): G => unir(...palos(14, 0.27, 0.05, '#8a6d4d'), ...palos(11, 0.31, 0.16, '#7a5f42'), pieza(torno([[0, 0.04], [0.26, 0.06], [0.33, 0.18]], 14), '#5f4a34', [0, 0, 0]),
@@ -40,4 +41,4 @@ function celestitaEn(y: number): G[] { return [pieza(punta(0.075, 0.24), '#ffd9a
 export const piolet = (): G => unir(...mango(-0.32, 0.3, 0.026, PALO, '#5a3a26'), pieza(cordon(0.03, -0.24, -0.06, 9, 0.008), '#c4573a', [0, 0, 0]),
   pieza(tubo([[0, 0.27, 0], [0, 0.29, 0.14], [0, 0.22, 0.29]], 0.024, 0.2), HIERRO, [0, 0, 0]), pieza(new THREE.BoxGeometry(0.09, 0.02, 0.15), HIERRO, [0, 0.275, -0.1], [1, 1, 1], [0.15, 0, 0]));
 const chico = (f: () => G, k: number, y: number) => (): G => f().translate(0, -y, 0).scale(k, k, k);
-export const chicos = { nido: chico(() => nido(true), 0.4, 0.15), fogata: chico(fogata, 0.4, 0.28), alacena: chico(alacena, 0.33, 0.47), farol: chico(farol, 0.55, 0.3) };
+export const chicos = { nido: chico(() => nido(true), 0.4, 0.15), fogata: chico(fogata, 0.4, 0.28), alacena: chico(alacena, 0.33, 0.47), farol: () => seToma('asa', chico(farol, 0.55, 0.3)(), 0, 0.2, 0) };
