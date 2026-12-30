@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, TorusGeometry } from 'three';
 import { hash2 } from '../motor/azar';
 import { en, esfera, lomo, miembro, piel, type Tono } from './animales';
+import { estampa } from './estampa';
 import { completar, type Materia } from './materias';
 import { unir, type Tres } from './piezas';
 
@@ -166,15 +167,15 @@ export const MUNECA: Record<Agarre, Tres> = {
 };
 
 /** De qué es la manga. Con `corta`, el antebrazo va descubierto. */
-export interface Tela { manga: Tono; puno: string; costura: string; corta?: boolean; /** De qué es, si no lo dice el color. */ tela?: Materia }
+export interface Tela { manga: Tono; puno: string; costura: string; corta?: boolean; /** De qué es, si no lo dice el color. */ tela?: Materia; /** Cuánto más gruesos van los brazos: 1 es lo de siempre. */ grueso?: number; /** Algo armado aparte que va en lugar de la manga, desde la muñeca hacia +z. */ hecha?: () => BufferGeometry }
 export const DE_VIAJE: Tela = { manga: MANGA, puno: PUNO, costura: COSTURA };
 /** El antebrazo desnudo, desde la muñeca (el origen) hacia +z. */
 export const antebrazo = (): BufferGeometry => completar(piel(lomo([[-0.0225, 0, 0.004, 0.003], [-0.018, 0, 0.018, 0.0135], [-0.009, 0, 0.0265, 0.0205], [0.003, 0, 0.0292, 0.0226], [0.03, 0, 0.0296, 0.0242], [0.09, 0, 0.034, 0.0305], [0.2, 0, 0.044, 0.041]], 24, 26), TEZ, 0.03), 'piel');
 /** Lo que lo cubre: puño con costura y tela con pliegues o, con manga corta, el resto del brazo. */
-export const manga = (t: Tela = DE_VIAJE): BufferGeometry => (t.corta ? completar(piel(lomo([[0.18, 0, 0.0425, 0.0395], [0.32, 0, 0.053, 0.05], [0.5, 0, 0.058, 0.056], [0.8, 0, 0.058, 0.058], [1.2, 0, 0.062, 0.062]], 20, 18), TEZ, 0.03), 'piel') : completar(unir(
+export const manga = (t: Tela = DE_VIAJE): BufferGeometry => (t.hecha ? completar(t.hecha(), t.tela ?? 'seda') : t.corta ? completar(piel(lomo([[0.18, 0, 0.0425, 0.0395], [0.32, 0, 0.053, 0.05], [0.5, 0, 0.058, 0.056], [0.8, 0, 0.058, 0.058], [1.2, 0, 0.062, 0.062]], 20, 18), TEZ, 0.03), 'piel') : completar(unir(
   piel(lomo([[0.028, 0, 0.028, 0.024], [0.03, 0, 0.041, 0.036], [0.037, 0, 0.0445, 0.0395], [0.072, 0, 0.0475, 0.0425], [0.1, 0, 0.0485, 0.0435], [0.106, 0, 0.044, 0.04]], 26, 30), (_x, _y, z) => (Math.abs(z - 0.042) < 0.0028 || Math.abs(z - 0.094) < 0.0028 ? t.costura : t.puno), 0.05),
   // La tela se junta sobre el puño y cae en pliegues cada vez más separados.
-  piel(plegada(Array.from({ length: 22 }, (_, i): [number, number, number, number] => { const k = i / 21, z = 0.1 + k * 1.1, r = 0.05 + k ** 0.6 * 0.05; return [z, 0, r + Math.sin(z * 58 - k * 20) * 0.0036 * (1 - k * 0.5), r * 0.95 + Math.sin(z * 58 - k * 20 + 0.5) * 0.0036]; })), t.manga, 0.07),
+  estampa(plegada(Array.from({ length: 22 }, (_, i): [number, number, number, number] => { const k = i / 21, z = 0.1 + k * 1.1, r = 0.05 + k ** 0.6 * 0.05; return [z, 0, r + Math.sin(z * 58 - k * 20) * 0.0036 * (1 - k * 0.5), r * 0.95 + Math.sin(z * 58 - k * 20 + 0.5) * 0.0036]; })), t.manga, 0.07),
 ), t.tela ?? 'algodon'));
 /** Tuerce un poco los pliegues, que en una tela nunca dan la vuelta parejos. */
 function plegada(cortes: [number, number, number, number][]): BufferGeometry {

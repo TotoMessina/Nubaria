@@ -1,3 +1,4 @@
+import { fisicoDe } from '../fisico/vivo';
 import { ropaDe } from '../ropa/viva';
 import type { Juego } from '../../motor/juego';
 import { rayo } from '../../motor/fisica';
@@ -113,6 +114,7 @@ export default {
       }
       for (let h = 2; h < ARRIBA; h++) if (m.solido(x, y + h, z)) { llenos++; if (h < 9) techo = true; }
       cerca = { fuego, lava: hayLava, hielo, techo, sombra: m.dentro(x, 0, z) && y < m.techo[m.columna(x, z)]!, hondo: llenos >= TAPADO, ...ropa([...j.inventario.puesto.filter(Boolean).map((n) => r.def(n!).id), ...(ropaDe(j)?.puestas() ?? [])]) };
+      cerca.abrigo = Math.min(0.9, cerca.abrigo + (fisicoDe(j)?.ayuda.abrigo ?? 0));
     };
     const medir = (j: Juego): number => {
       const u = j.jugador, corre = u.enSuelo && Math.hypot(u.vel[0], u.vel[2]) > 6.2, comun = { corre, mojado: mojado > 0, lava: cerca.lava };

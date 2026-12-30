@@ -710,7 +710,7 @@ export class Juego {
       if (this.esperaRomper > 0) return;
       this.esperaRomper = ENTRE_ROTURAS;
       this.picado = 1;
-    } else this.picado += dt * ritmo(b, falta ? A_MANO : this.herramienta?.pica?.[b.pisada] ?? 1, this.dotes.pica * this.jugador.efectos.pica * this.jugador.temple * this.jugador.animo);
+    } else this.picado += dt * ritmo(b, falta ? A_MANO : this.herramienta?.pica?.[b.pisada] ?? 1, this.dotes.pica * this.jugador.efectos.pica * this.jugador.temple * this.jugador.animo * this.jugador.forma.pica);
     if (Math.random() < dt * 14) this.render.particulas.estallar(this.blanco.pos, b, 1);
     if (this.picado >= 1) { 
       this.romper(this.blanco, false, falta);

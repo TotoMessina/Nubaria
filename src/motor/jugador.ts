@@ -91,6 +91,8 @@ export class Jugador {
   suelto: '' | 'hilo' | 'vuelo' | 'aire' = '';
   /** Lo que da un traje con poderes mientras se lo lleva. Multiplican lo que pega, el daño que recibe y el de caer. */
   readonly poder = { golpe: 1, aguante: 1, caida: 1 };
+  /** Lo que da el cuerpo entrenado: multiplica lo que pica y lo que camina. */
+  readonly forma = { pica: 1, paso: 1 };
   /** Metros por segundo que empuja el aire: entero al planear, un poco al saltar, nada en el piso. */
   viento: Vec3 = [0, 0, 0];
   /** Metros por segundo que levanta el aire a quien planea; 0 si no hay corriente. */
@@ -212,7 +214,7 @@ export class Jugador {
     const corre = i.corre && i.avance > 0 && !this.agachado;
     this.pesadez = Math.max(0, this.pesadez - dt);
 
-    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * this.temple * this.animo * this.dotes.paso * (this.pesadez ? 0.45 : 1) * (!moja ? 1 : nada ? moja.def.suelto * this.dotes.nado * this.efectos.nado * this.buceo.aletas : (1 + moja.def.suelto) / 2);
+    const v = this.planeando ? PLANEA : (this.agachado ? AGACHADO : corre ? CORRE : CAMINA) * this.brio * this.temple * this.animo * this.forma.paso * this.dotes.paso * (this.pesadez ? 0.45 : 1) * (!moja ? 1 : nada ? moja.def.suelto * this.dotes.nado * this.efectos.nado * this.buceo.aletas : (1 + moja.def.suelto) / 2);
     const mx = (i.lateral / l) * DE_COSTADO * v, mz = (i.avance / l) * (i.avance < 0 ? HACIA_ATRAS : 1) * v;
     const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
     const ritmo = nada ? 4 : this.suelto === 'vuelo' ? 0 : this.enSuelo ? (camina ? ARRANQUE : FRENADO) * (this.piso(m, r)?.agarre ?? 1) : this.suelto === 'hilo' ? 0 : this.suelto && !this.planeando ? (camina ? CON_ENVION : 0.05) : camina ? EN_AIRE : INERCIA_AIRE;

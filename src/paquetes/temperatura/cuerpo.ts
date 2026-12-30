@@ -93,9 +93,9 @@ export class Cuerpo {
 }
 
 /** Cuánto frío frena cada prenda. */
-export const ABRIGA: Readonly<Record<string, number>> = { 'altura:gorro': 0.25, 'altura:abrigo': 0.4, 'altura:botas': 0.2, 'mar:casco': 0.15, 'mar:tanque': 0.2, 'mar:aletas': 0.1, 'ropa:gorro': 0.12, 'ropa:bufanda': 0.08, 'ropa:buzo': 0.2, 'ropa:campera': 0.15, 'ropa:tapado': 0.25 };
+export const ABRIGA: Readonly<Record<string, number>> = { 'altura:gorro': 0.25, 'altura:abrigo': 0.4, 'altura:botas': 0.2, 'mar:casco': 0.15, 'mar:tanque': 0.2, 'mar:aletas': 0.1, 'ropa:gorro': 0.12, 'ropa:bufanda': 0.08, 'ropa:buzo': 0.2, 'ropa:campera': 0.15, 'ropa:tapado': 0.25, 'ropa:chal': 0.1, 'ropa:canguro': 0.16, 'ropa:guardas': 0.2, 'ropa:cardigan': 0.14, 'ropa:poncho': 0.2 };
 /** Cuánto calor frena cada una. */
-export const REFRESCA: Readonly<Record<string, number>> = { 'temperatura:sombrero': 0.35, 'temperatura:camisa': 0.3, 'temperatura:sandalias': 0.15, 'ropa:sombrero': 0.12, 'ropa:remera': 0.12, 'ropa:rayas': 0.12, 'ropa:corto': 0.08 };
+export const REFRESCA: Readonly<Record<string, number>> = { 'temperatura:sombrero': 0.35, 'temperatura:camisa': 0.3, 'temperatura:sandalias': 0.15, 'ropa:sombrero': 0.12, 'ropa:remera': 0.12, 'ropa:rayas': 0.12, 'ropa:corto': 0.08, 'ropa:paja': 0.18, 'ropa:musculosa': 0.15, 'ropa:chomba': 0.08, 'ropa:vestido': 0.1, 'ropa:pescador': 0.05, 'ropa:babucha': 0.06, 'ropa:sandalias': 0.08 };
 /** La armadura, al sol, se calienta. */
 const METAL = 0.08;
 export function ropa(puesto: readonly string[]): Pick<Ayuda, 'abrigo' | 'ligero'> {

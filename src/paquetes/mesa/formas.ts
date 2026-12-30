@@ -15,7 +15,7 @@ export const FORMAS: readonly (readonly [da: string, forma: string])[] = [
   ['base:lampara', 'k/P'], ['escarcha:farol', 'I/k/I'], ['cuevas:farol', ' c /cLc'], ['muebles:farol-mesa', 'V/P'], ['muebles:farol-colgante', 'P/V'], ['muebles:farol-pared', 'PV'],
   // Casa
   ['muebles:ventana', 'MPM'], ['muebles:mesa', 'MMM/M M'], ['muebles:silla', 'M/M'], ['muebles:estante', 'MM/FF/MM'], ['muebles:hogar', 'LTL/LTL'], ['muebles:cuadro', 'M/N'], ['muebles:maceta', ' F /A A'],
-  ['necesidades:tina', 'C C/M M/MMM'], ['necesidades:lavamanos', 'A A/ P / P '], ['necesidades:sillon', 'N N/NNN/M M'], ['necesidades:guitarra', ' T / N /MMM'], ['necesidades:tablero', 'P A/MMM/ M '],
+  ['necesidades:tina', 'C C/M M/MMM'], ['necesidades:lavamanos', 'A A/ P / P '], ['necesidades:sillon', 'N N/NNN/M M'], ['necesidades:guitarra', ' T / N /MMM'], ['necesidades:tablero', 'P A/MMM/ M '], ['fisico:pesas', 'PTP/PTP/ T '], ['fisico:bolsa', 'TTT/T N/N N'],
   ['pueblo:puerta', 'MM/MM/MM'], ['pueblo:cama', 'NNN/MMM'], ['pueblo:diario', 'M/F/M'], ['casa:libro', 'MNM/ F '], ['pueblo:anillo', ' D /O O/O O'],
   ...['madera', 'piedra', 'ladrillo'].flatMap((de) => { const x = { madera: 'M', piedra: 'P', ladrillo: 'L' }[de]!; return [[`formas:losa-${de}`, 'xxx'], [`formas:escalera-${de}`, 'x /xx'], [`formas:techo-${de}`, '  x/ x /x  ']].map(([id, f]) => [id!, f!.replaceAll('x', x)] as const); }),
   ['baules:cofre', 'TMT/M M/TMT'],

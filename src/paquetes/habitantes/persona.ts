@@ -66,7 +66,7 @@ function rostro(p: Personaje): G {
 function estrenar(g: G): G { for (const a of Object.values(g.attributes)) (a as THREE.BufferAttribute).version = 0; return g; }
 
 /** Dónde va un brazo: hombro (adelante y atrás, hacia afuera) y codo (lo mismo). */
-type Pose = readonly [hombroX: number, hombroZ: number, codoX: number, codoZ: number];
+export type Pose = readonly [hombroX: number, hombroZ: number, codoX: number, codoZ: number];
 const POSES = {
   suelta: [0.03, 0.07, -0.2, 0], cadera: [0.2, 0.72, -0.1, -1.5], atras: [0.5, 0.12, -0.12, -0.85], cinto: [-0.05, 0.24, -1.1, -0.78],
   farol: [0.08, 0.06, -1.5, 0], falda: [-0.28, 0.12, -0.75, -0.15],
@@ -152,7 +152,7 @@ export class Persona {
     const poner = (a: THREE.Object3D, m: THREE.Material, ...g: G[]) => { const x = new THREE.Mesh(g.length > 1 ? unir(...g) : estrenar(g[0]!), m); a.add(x); return x; };
     // Los brazos y las piernas que quedan al aire van pintados del mismo color que la cara.
     como('piel', p.piel);
-    const { cabeza, cabello, ropa, piernas, manga, puno, corta, tela = 'algodon' } = (typeof p.pinta === 'function' ? p.pinta : PINTAS[p.pinta])(p as Personaje);
+    const { cabeza, cabello, ropa, piernas, manga, puno, corta, brazos, guante, enBrazo, sinCara, tela = 'algodon' } = (typeof p.pinta === 'function' ? p.pinta : PINTAS[p.pinta])(p as Personaje);
     // Nadie anda con pantalones de lana tejida, de terciopelo ni de metal.
     const deAbajo: Materia = tela === 'lana' || tela === 'terciopelo' || tela === 'metal' ? 'algodon' : tela;
     this.porte = p.porte === undefined ? porteDe(p) : p.porte;
@@ -181,7 +181,7 @@ export class Persona {
     this.tronco.add(this.cabeza);
     const rasgos = p.cara === undefined ? rasgosDe(p) : p.cara, nuevo = rasgos ? esculpir(p as Personaje, rasgos, !!p.cara) : null;
     const puesto = rasgos ? cabeza.map((g) => acomodar(g, rasgos)) : cabeza, telas = puesto.filter((g) => !esPelo(g)), mechas = [...puesto.filter(esPelo), ...(cabello ?? [])];
-    poner(this.cabeza, comun, hecho('piel', nuevo ? unir(nuevo.fija, nuevo.brillos) : rostro(p as Personaje)), ...(telas.length ? [hecho(tela, ...telas)] : []), ...(mechas.length ? [hecho('pelo', ...mechas)] : []));
+    poner(this.cabeza, comun, ...(sinCara ? [] : [hecho('piel', nuevo ? unir(nuevo.fija, nuevo.brillos) : rostro(p as Personaje))]), ...(telas.length ? [hecho(tela, ...telas)] : []), ...(mechas.length ? [hecho('pelo', ...mechas)] : []));
     if (nuevo) {
       const [ox, oy, oz] = nuevo.eje, humedo = materialModelo({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.16 }, 0);
       // Sin `unir`: perdería los gestos.
@@ -198,13 +198,14 @@ export class Persona {
     // Cada brazo, en dos partes que se doblan en el codo.
     const [hx, hy, hz] = molde.hombro;
     [this.libre, this.brazo].forEach((b, i) => {
-      const lado = i ? -1 : 1, espejo = (g: G) => (i ? par(g)[1]! : g), [sube, baja] = mangas(t, manga, puno, corta);
+      const lado = i ? -1 : 1, espejo = (g: G) => (i ? par(g)[1]! : g), [sube, baja] = brazos ?? mangas(t, manga, puno, corta);
       b.hombro.position.set(hx * lado, hy, hz);
-      const arriba = espejo(sube), abajo = espejo(baja), palma = espejo(mano(p.piel, i ? 1 : 0.22, t.manos)).translate(0, -ANTEBRAZO, 0.004);
+      const arriba = espejo(sube), abajo = espejo(baja), palma = espejo(mano(guante ?? p.piel, i ? 1 : 0.22, t.manos)).translate(0, -ANTEBRAZO, 0.004);
       poner(b.hombro, comun, hecho(tela, arriba));
       poner(b.codo, comun, hecho(tela, abajo), completar(palma, 'piel'));
       this.tronco.add(b.hombro);
     });
+    if (enBrazo) poner(this.brazo.codo, comun, hecho(tela, enBrazo));
 
     this.farol.position.set(-0.006, -ANTEBRAZO - 0.068 * t.manos, -0.02);
     this.brazo.codo.add(this.farol);
@@ -315,6 +316,16 @@ export class Persona {
     this.subir(Math.abs(m) * 0.05);
     this.colgar();
   }
+  /** Se queda en esa postura, como en un retrato. Va después de `animar`. */
+  posar({ libre, otro, abre, gira = 0, inclina = 0, cabeza = [0, 0], adelanta = 0 }: Postura): void {
+    this.pararse(0);
+    this.piernas.forEach((x) => { const l = x.userData.lado as number; x.rotation.set(-l * adelanta, l * 0.2, l * abre); this.rodilla(x === this.piernas[0] ? 0 : 1, adelanta && l > 0 ? adelanta * 0.7 : 0); });
+    this.subir(-this.molde.cadera * (1 - Math.cos(Math.max(abre, adelanta))) * 0.9);
+    this.tronco.rotation.set(inclina, gira, 0);
+    this.cabeza.rotation.set(cabeza[0], cabeza[1], 0);
+    this.libre.a(libre); this.brazo.a(otro);
+    this.colgar();
+  }
   /** Muestra con el cuerpo lo que le pareció algo. */
   reaccionar(r: Reaccion): void { this.reaccion = r; this.queda = DURA[r]; this.semblante?.poner(r, DURA[r]); }
   /** Sólo con la cara, sin mover el cuerpo. Las caras de siempre no cambian. */
@@ -423,7 +434,9 @@ const centro = (g: G): number => { const p = g.getAttribute('position'); let x =
 
 /** Segundos que dura cada gesto. */
 const DURA: Record<Reaccion, number> = { rie: 2.2, abraza: 2, asiente: 1.6, niega: 1.6, enoja: 2, baila: 4 };
-export interface Ropa { /** De qué es lo que no dice otra cosa; si falta, algodón. */ tela?: Materia; cabeza: G[]; /** Pelo por mechones: brilla más que la tela. */ cabello?: G[]; ropa: G[]; piernas: G[]; manga: string; puno: string; /** Manga corta: el color de la piel del brazo. */ corta?: Color }
+export interface Ropa { /** De qué es lo que no dice otra cosa; si falta, algodón. */ tela?: Materia; cabeza: G[]; /** Pelo por mechones: brilla más que la tela. */ cabello?: G[]; ropa: G[]; piernas: G[]; manga: string; puno: string; /** Manga corta: el color de la piel del brazo. */ corta?: Color; /** En vez de las mangas: del hombro al codo y del codo a la muñeca, del lado de +x. */ brazos?: readonly [G, G]; /** El color de los guantes. */ guante?: Color; /** Algo que va sólo en el antebrazo del farol, el de −x. */ enBrazo?: G; /** La máscara tapa todo: abajo no va ninguna cara. */ sinCara?: true }
+/** Cómo se planta para que lo miren: el brazo libre, el otro, cuánto abre las piernas y hacia dónde van el cuerpo y la cabeza. */
+export interface Postura { libre: Pose; otro: Pose; abre: number; gira?: number; inclina?: number; cabeza?: readonly [number, number]; adelanta?: number }
 /** Se piden una y otra vez al pintar cada punto. */
 const oscuros = new Map<number, Map<string, Color>>();
 export const oscurecer = (c: string, k: number): Color => { let l = oscuros.get(k); if (!l) oscuros.set(k, (l = new Map())); let x = l.get(c); if (!x) l.set(c, (x = igualQue(c, `#${new THREE.Color(c).multiplyScalar(k).getHexString()}`))); return x; };

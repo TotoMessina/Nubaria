@@ -39,3 +39,6 @@
 #ropero .rasgo.elegido{border-color:var(--ambar);box-shadow:0 0 0 2px var(--ambar)}
 @media (max-width:760px){#ropero .grupos{grid-template-columns:minmax(0,1fr)}}
 #ropero .trajes{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}#ropero .trajes .elegido{background:var(--ambar);color:#2e1d12}
+#ropero .opcion{display:grid;gap:6px}#ropero .opcion h3{margin:0;font-size:14px}#ropero .opcion .color{width:30px;height:30px}#ropero .opcion .pestanas button{padding:4px 9px;font-size:13px}
+#ropero .medida{display:grid;gap:4px}#ropero .medida h3{display:flex;justify-content:space-between;margin:0}#ropero .medida .da{color:var(--ambar)}
+#ropero .barra{position:relative;height:16px;border:2px solid var(--oscura);border-radius:8px;background:#2e1d12;overflow:hidden}#ropero .barra i{display:block;height:100%}#ropero .barra span{position:absolute;top:0;bottom:0;left:30%;width:2px;background:var(--tinta)}

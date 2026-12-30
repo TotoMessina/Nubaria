@@ -36,6 +36,8 @@ class Lado {
   readonly brazo: THREE.Mesh;
   private manga: THREE.Mesh;
   agarre: Agarre = 'vacia';
+  /** Lo que engrosan los brazos: la muñeca cambia menos que el resto, y la mano no. */
+  private grueso = 1;
 
   constructor(readonly lado: 1 | -1, private material: THREE.Material, private tela: THREE.Material, ancla: THREE.Group) {
     this.hacer = (g: THREE.BufferGeometry, de = material) => { const m = new THREE.Mesh(lado > 0 ? g : espejo(g), de); m.frustumCulled = false; m.receiveShadow = true; return m; };
@@ -54,6 +56,7 @@ class Lado {
     const g = manga(t);
     this.manga.geometry.dispose();
     this.manga.geometry = this.lado > 0 ? g : espejo(g);
+    this.grueso = 1 + ((t.grueso ?? 1) - 1) * 0.65;
     this.manga.material = t.corta ? this.material : this.tela;
   }
   /** Elige la forma de la mano y dónde va respecto de lo que lleva. */
@@ -77,6 +80,7 @@ class Lado {
     m.updateMatrix();
     b.position.set(a * this.lado, c, d).applyMatrix4(m.matrix).applyMatrix4(o.matrix);
     b.scale.setScalar(o.scale.x * m.scale.x);
+    b.scale.x *= this.grueso; b.scale.y *= this.grueso;
     b.quaternion.setFromUnitVectors(ADELANTE, codo.set((x + e[0]) * this.lado, y + e[1], e[2]).sub(b.position).normalize());
   }
 }

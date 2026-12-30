@@ -339,3 +339,51 @@ export function barbita(pelo: string): G {
   bigote(m);
   return m.pieza(liso(paño(5, 28, (u, v) => { const p = en((v - 0.5) * 2.9, u, 0.0035 * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.12))); return [p.x, p.y, p.z]; }), c.clone().multiplyScalar(0.6)));
 }
+
+/** Corto y con volumen: mechones gruesos, peinados hacia un costado y con las puntas para afuera. */
+export function despeinado(pelo: string): G[] {
+  const c = new THREE.Color(pelo), m = new Madeja(c), lado = deColor(pelo) % 2 ? 1 : -1, nace = (a0: number) => { const a = Math.abs(a0); return 0.187 - 0.05 * paso(0.6, 1.25, a) - 0.05 * paso(1.85, 2.3, a) - 0.05 * paso(2.3, 2.9, a); };
+  const hilera = (n: number, y: (a: number) => number, largo: number, alza: number, corre: number, k0: number): void => { for (let i = 0; i < n; i++) {
+    const k = azar(i, k0), a = ((i + 0.5 + (k - 0.5) * 0.5) / n - 0.5) * Math.PI * 2, v = Math.abs(a), adelante = 1 - paso(0.75, 1.45, v), y0 = y(a) + (azar(i, k0 + 1) - 0.5) * 0.008, l = largo * (0.8 + k * 0.45), s = lado * corre * (0.45 + 0.55 * adelante) + (v > 1.2 ? Math.sign(a) * 0.12 : 0), g = alza * (0.75 + k * 0.5);
+    // Adelante suben antes de caer; atrás bajan y se abren en la punta.
+    m.curva([sobre(a, y0, 0.001), sobre(a + s * 0.25, y0 + 0.012 * adelante - l * 0.2 * (1 - adelante), g * 0.75), sobre(a + s * 0.65, y0 + 0.006 * adelante - l * 0.58, g * (1 + adelante * 0.35)), sobre(a + s, y0 - l * (0.95 - adelante * 0.2), g * (0.85 + 0.55 * (1 - adelante) * k))], { ancho: 0.0165 + k * 0.004, alto: 0.0078, raiz: 0.7, punta: 0.06, tono: 0.84 + azar(i, k0 + 2) * 0.34, tramos: 8 });
+  } };
+  hilera(17, (a) => nace(a) + 0.03 + 0.012 * paso(1.4, 2.2, Math.abs(a)), 0.044, 0.012, 0.3, 141);
+  hilera(15, (a) => 0.212 - 0.012 * paso(1.2, 2, Math.abs(a)), 0.05, 0.02, 0.42, 147);
+  hilera(11, () => 0.232, 0.05, 0.026, 0.55, 153);
+  hilera(6, () => 0.247, 0.04, 0.03, 0.8, 159);
+  // El jopo: cuatro mechones grandes que se levantan sobre la frente.
+  for (let i = 0; i < 5; i++) { const a = lado * (-0.62 + i * 0.27), k = azar(i, 163); m.curva([sobre(a, 0.196, 0.003), sobre(a + lado * 0.08, 0.222, 0.026 + k * 0.006), sobre(a + lado * 0.34, 0.226, 0.041 - i * 0.003), sobre(a + lado * 0.66, 0.2 - k * 0.008, 0.034 - i * 0.003)], { ancho: 0.021, alto: 0.0095, raiz: 0.7, punta: 0.06, tono: 0.98 + k * 0.25, tramos: 9 }); }
+  return [m.pieza(base(nace, c.clone().multiplyScalar(0.5), 0.0055))];
+}
+/** Peinado hacia atrás, tirante, hasta donde se ata: `ata` es ese punto. */
+export function tirante(pelo: string, ata: readonly [number, number, number]): G {
+  const c = new THREE.Color(pelo), m = new Madeja(c), fin = V(...ata), nace = (a0: number) => { const a = Math.abs(a0); return 0.19 - 0.05 * paso(0.4, 1.25, a) - 0.075 * paso(1.75, 2.4, a); };
+  for (let capa = 0; capa < 2; capa++) for (let i = 0, n = capa ? 19 : 27; i < n; i++) {
+    const a = ((i + 0.5 * capa) / n - 0.5) * Math.PI * 2, k = azar(i, 167 + capa), p0 = sobre(a, nace(a) + capa * 0.004, 0.003), d0 = p0.clone().sub(CENTRO).normalize(), d1 = fin.clone().sub(CENTRO).normalize(), alza = 0.012 + capa * 0.005 + 0.008 * (1 - paso(0.2, 1.1, Math.abs(a)));
+    const puntos = Array.from({ length: 9 }, (_, j) => { const t = j / 8; return j === 0 ? p0 : hacia(d0.clone().lerp(d1, t ** 1.1).normalize(), 0.004 + alza * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.12))); });
+    puntos[8] = fin.clone();
+    m.mechon(puntos, { ancho: 0.0155, alto: 0.0062, raiz: 0.7, punta: 0.35, tono: 0.82 + k * 0.36 });
+  }
+  // Dos mechones que se escapan junto a la cara.
+  for (const s of [1, -1]) m.curva([sobre(s * 0.72, 0.186, 0.004), sobre(s * 1.0, 0.16, 0.012), sobre(s * 1.13, 0.115, 0.016), sobre(s * 1.02, 0.07, 0.014)], { ancho: 0.008, alto: 0.004, raiz: 0.6, tono: 1.1 });
+  return m.pieza(base(nace, c.clone().multiplyScalar(0.5), 0.005));
+}
+/** La cola que cuelga de ahí: gorda, con caída y una punta que se da vuelta. */
+export function colaDe(pelo: string, [x, y, z]: readonly [number, number, number]): G {
+  const m = new Madeja(new THREE.Color(pelo));
+  for (let i = 0; i < 15; i++) { const f = (i / 15) * Math.PI * 2 + (i % 2) * 0.2, q = i % 3 ? 1 : 0.55, k = azar(i, 171), cx = Math.cos(f) * q, cz = Math.sin(f) * q; m.curva([V(x + cx * 0.008, y, z + cz * 0.008), V(x + cx * 0.022, y + 0.02 + cz * 0.012, z - 0.034 + cz * 0.012), V(x + cx * 0.036, y - 0.05, z - 0.062 + cz * 0.026), V(x + cx * 0.033, y - 0.13 - k * 0.012, z - 0.048 + cz * 0.026), V(x + cx * 0.012 + 0.012, y - 0.2 - k * 0.03, z - 0.062 + cz * 0.012)], { ancho: 0.0165, alto: 0.0075, raiz: 0.5, tono: 0.84 + k * 0.36, tramos: 11, centro: V(x, y - 0.08, z - 0.05) }); }
+  return m.pieza();
+}
+/** Largo y con cuerpo: cae en ondas por detrás de los hombros, con la raya al costado. */
+export function ondas(pelo: string): G[] {
+  const c = new THREE.Color(pelo), m = new Madeja(c), lado = deColor(pelo) % 2 ? 1 : -1, raya = lado * 0.34, frente = (v: number) => 0.186 - 0.03 * paso(0.35, 1.05, v);
+  for (let capa = 0; capa < 3; capa++) for (let i = 0, n = [26, 22, 15][capa]!; i < n; i++) {
+    const k = azar(i, 173 + capa), a0 = ((i + 0.5 * (capa % 2)) / n - 0.5) * Math.PI * 2, v = vuelta(a0), adelante = 1 - paso(0.55, 1.15, v), hacia0 = a0 >= raya ? 1 : -1;
+    // Lo de adelante se corre hacia el costado y cae por fuera de la cara.
+    const final = a0 + hacia0 * adelante * Math.max(0, 1.26 - Math.abs(a0)) , fin = [-0.155, -0.12, -0.04][capa]! + k * 0.05 - (v > 2 ? 0.02 : 0), alto0 = [0.215, 0.236, 0.249][capa]!;
+    const puntos = Array.from({ length: 12 }, (_, j) => { const t = j / 11, a = a0 + (final - a0) * Math.min(1, t * 4.2) + Math.sin(t * 8 + i * 1.3) * 0.045 * t, y = mezcla(alto0, Math.max(fin, adelante > 0.6 && Math.abs(a0) < 0.1 ? frente(0) : fin), t ** 1.25); return caida(a, y, 0.013 + capa * 0.004, 0.004 * Math.sin(t * 7 + i) + 0.006 * Math.sin(Math.PI * Math.min(1, t * 2.2)) + (t > 0.85 ? (t - 0.85) * 0.06 : 0)); });
+    m.mechon(puntos, { ancho: 0.0205 + capa * 0.001, alto: 0.0075, raiz: 0.4, punta: 0.1, tono: 0.82 + azar(i, 177 + capa) * 0.38 });
+  }
+  return [m.pieza(fondo((a) => (vuelta(a) < 0.95 ? frente(vuelta(a)) : 0.156 - paso(0.95, 1.3, vuelta(a)) * 0.27), 0.013, c.clone().multiplyScalar(0.48)))];
+}

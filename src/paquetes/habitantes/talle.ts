@@ -25,6 +25,10 @@ export interface Talle {
   cabeza: number;
   /** Cuánto se encorva, de 0 a 1. */
   encorva: number;
+  /** Cuánto se marcan los brazos y el pecho, de 0 a 1. Sólo en quien juega. */
+  musculo?: number;
+  /** De −1, cara chupada, a 1, bien redonda. Sólo en quien juega. */
+  cachetes?: number;
 }
 /** De este salen los demás. También lo llevan los trajes con máscara y los robots. */
 export const MEDIO: Talle = { piernas: 1, tronco: 1, hombros: 1, pecho: 1, cintura: 0.93, cadera: 1, panza: 0, busto: 0, miembros: 1, manos: 1.06, cabeza: 1, encorva: 0 };
@@ -39,7 +43,7 @@ const TALLES = {
 } satisfies Record<string, Talle>;
 const LISTA: readonly Talle[] = Object.values(TALLES);
 /** Los que elige quien juega. */
-export const DE_QUIEN_JUEGA = { fina: con({ hombros: 0.93, pecho: 0.88, cintura: 0.82, cadera: 0.9, miembros: 0.88 }), media: con({ cintura: 0.9 }), ancha: con({ hombros: 1.1, pecho: 1.12, cintura: 1.15, cadera: 1.1, panza: 0.45, miembros: 1.14 }) } as const;
+export const DE_QUIEN_JUEGA = { fina: con({ piernas: 1.05, tronco: 0.96, hombros: 0.98, pecho: 0.9, cintura: 0.78, cadera: 0.92, miembros: 0.88, manos: 1.1, cabeza: 1.21 }), media: con({ piernas: 1.04, tronco: 0.97, hombros: 1.09, pecho: 1.01, cintura: 0.88, cadera: 0.96, miembros: 1, manos: 1.17, cabeza: 1.21 }), ancha: con({ piernas: 0.99, tronco: 0.99, hombros: 1.2, pecho: 1.17, cintura: 1.1, cadera: 1.06, panza: 0.4, miembros: 1.18, manos: 1.26, cabeza: 1.22 }) } as const;
 /** Hace dulces, y los prueba. */
 export const TALLE_TILA = con({ hombros: 0.92, pecho: 0.98, cintura: 0.88, cadera: 1.13, busto: 0.6, miembros: 0.98 });
 /** Cincuenta años de subir escaleras con barriles de aceite. */
@@ -53,7 +57,7 @@ export function talleDe(p: Pick<Personaje, 'id' | 'nombre' | 'piel' | 'pelo' | '
   if (p.talle) return p.talle;
   if (p.cara === null) return MEDIO;
   const azar = azarDe(deTexto(`cuerpo:${p.id}:${p.nombre}:${p.semilla ?? `${p.piel}${p.pelo}${p.ojos}`}`)), a = LISTA[Math.floor(azar() * LISTA.length)]!, b = LISTA[Math.floor(azar() * LISTA.length)]!, t = azar() * 0.45, r = { ...MEDIO };
-  for (const k of Object.keys(r) as (keyof Talle)[]) r[k] = a[k] + (b[k] - a[k]) * t;
+  for (const k of Object.keys(r) as Exclude<keyof Talle, 'musculo' | 'cachetes'>[]) r[k] = a[k] + (b[k] - a[k]) * t;
   if (p.ella === true) { r.hombros *= 0.94; r.miembros *= 0.94; r.cadera *= 1.04; r.busto = Math.max(r.busto, 0.35 + azar() * 0.35); } else if (p.ella === false) { r.hombros *= 1.03; r.busto = 0; r.cadera = Math.min(r.cadera, 1.06); }
   const alto = 0.975 + azar() * 0.05;
   r.piernas *= alto; r.tronco *= alto;

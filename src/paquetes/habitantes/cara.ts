@@ -32,6 +32,8 @@ export interface Rasgos {
   cejas: number;
   caida: number;
   cuello: number;
+  /** Cuánto sube la piel hasta el párpado de abajo; si falta, 1. Con más, no se ven ojeras. */
+  bolsa?: number;
   /** De 0 a 1: arrugas y ojeras. */
   edad: number;
 }
@@ -140,7 +142,7 @@ function superficie(r: Rasgos) {
     let z = 0;
     // Cuencas, arco de las cejas, pómulos y sienes.
     z -= 0.0095 * loma(x, y, ox - 0.001, oy + 0.004, 0.021, y > oy + 0.004 ? 0.0165 : 0.0115);
-    z += (0.0062 + 0.0016 * r.edad) * loma(x, y, ox + 0.005, oy - 0.0185, 0.022, 0.0115 - 0.0027 * r.edad);
+    z += (0.0062 + 0.0016 * r.edad) * (r.bolsa ?? 1) * loma(x, y, ox + 0.005, oy - 0.0185, 0.022, (0.0115 - 0.0027 * r.edad) * (y < oy - 0.0185 && r.bolsa ? 1.35 * r.bolsa : 1));
     z += 0.0042 * loma(x, y, 0.03, 0.143, 0.027, 0.0095) - 0.003 * loma(x, y, 0, 0.134, 0.011, 0.01);
     z += 0.0048 * r.pomulos * loma(x, y, 0.043, 0.077, 0.022, 0.02);
     if (r.mofletes) z += 0.0052 * r.mofletes * loma(x, y, 0.044, 0.05, 0.02, 0.022);
@@ -339,7 +341,7 @@ export function esculpir(p: Personaje, r: Rasgos, fina = true): Rostro {
       ...par(oreja),
     ),
     ojos: [globo(), globo()], brillos: unir(...lados.flatMap(brillo)), parpados,
-    bajos: unir(...lados.map((l) => pintar(gajo(l, -bajo, -2.4, 1.04), (_x, _y, _z, c) => { c.copy(tez).lerp(rubor, 0.3).multiplyScalar(1.12); }))).translate(0, -oy, -oz),
+    bajos: unir(...lados.map((l) => pintar(gajo(l, -bajo, -2.4, r.bolsa ? 1.025 : 1.04), (_x, _y, _z, c) => { c.copy(tez).lerp(rubor, 0.3).multiplyScalar(1.12); }))).translate(0, -oy, -oz),
     eje: [ox, oy, oz], cierra: arribaAbre + bajo - 0.03,
   };
 }

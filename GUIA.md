@@ -71,6 +71,7 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 - **Cocinar.** Hacé un hogar a leña (4 × ladrillo + 2 × tronco). Con un ingrediente en la mano, clic derecho; podés agregar hasta dos más. Sacalo cuando esté, antes de que se queme.
 - **Bañarte.** Nadá un rato, usá un lavamanos (2 × tierra + 2 × piedra) o una tina (5 × tabla de madera + 2 × lingote de cobre).
 - **Divertirte.** Tocá la guitarra (1 × tronco + 3 × tabla de madera + 1 × lana), jugá en la mesa de juegos (4 × tabla de madera + 1 × piedra + 1 × tierra), leé, pescá o planeá.
+- **Cambiar tu físico.** Picar, talar y pelear dan fuerza; correr, nadar y saltar, resistencia. Comer sin hambre engorda y moverte adelgaza. Para entrenar en casa, pesas (4 × piedra + 3 × tronco) o una bolsa de arena (4 × tronco + 3 × lana). Se ve con C, en «Tu físico».
 - **Aguantar el frío.** Acercate a un fuego, entrá bajo techo, usá ropa de lana o tomá mate. Mojarte lo empeora.
 - **Aguantar el calor.** Buscá sombra o agua, usá ropa liviana y llevá una cantimplora (3 × tabla de madera + 1 × lana). La lana y la armadura lo empeoran.
 

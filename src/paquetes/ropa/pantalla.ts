@@ -1,13 +1,17 @@
+import { Box3 } from 'three';
 import './ropa.css';
 import type { Juego } from '../../motor/juego';
 import type { Persona } from '../habitantes/persona';
+import { desvio, NOMBRES, type Cual } from '../fisico/reglas';
+import { fisicoDe } from '../fisico/vivo';
 import { CUANTOS, LARGO, personajeDe, poner, rasgo, RASGOS } from '../personaje/rasgos';
-import { vestir } from './figura';
+import { POSTURA, vestir } from './figura';
+import { DIBUJOS, type Dibujo } from './dibujos';
 import { ropaDe, type Traje } from './viva';
-import { alAzar, atuendoDe, BARBAS, CEJAS, COLORES, CORTES, CUERPOS, estiloDe, LUGARES, MARCAS, OJOS, PELOS, PIELES, prenda, PRENDAS, ROSTROS, TENIR, type Aspecto, type Guardado, type Lugar, type Prenda } from './prendas';
+import { alAzar, atuendoDe, BARBAS, CEJAS, COLORES, CORTES, CUERPOS, estiloDe, igualAdorno, LUGARES, MARCAS, OJOS, PELOS, PIELES, prenda, PRENDAS, ROSTROS, TENIR, type Adorno, type Aspecto, type Guardado, type Lugar, type Prenda } from './prendas';
 
 export interface Vista { g: Guardado; monedas: number; nivel: number; fama: string; niveles: readonly string[]; precio(n: number): number; gratis: boolean }
-interface Acciones { leer(): Vista; comprar(x: Prenda, color: number): void; poner(x: Prenda): void; tenir(x: Prenda, color: number): void; aspecto(a: Aspecto): void }
+interface Acciones { leer(): Vista; comprar(x: Prenda, color: number, adorno: Adorno): void; poner(x: Prenda): void; tenir(x: Prenda, color: number, adorno: Adorno): void; aspecto(a: Aspecto): void }
 
 function nodo<K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', ...hijos: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -17,9 +21,11 @@ function nodo<K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', ...hijo
 }
 const boton = (texto: string, accion: () => void, clase = ''): HTMLButtonElement => { const b = nodo('button', clase, texto); b.type = 'button'; b.onclick = accion; return b; };
 const ANCHO = 300, ALTO = 460;
-type Pestana = Lugar | 'aspecto' | 'forma';
+type Pestana = Lugar | 'aspecto' | 'fisico' | 'forma';
 /** Dónde se abrió: en la tienda se compra, en casa se cambia de ropa, y en cualquier lado se elige cómo es uno. */
 type Modo = 'tienda' | 'casa' | 'yo' | 'nuevo';
+/** Lo más alto que entra en el espejo, en metros. */
+const ENTRA = 1.93;
 
 /** A la izquierda, quien juega con lo que se está probando; a la derecha, la ropa. En la tienda se compra y se tiñe; en casa, sólo se cambia. */
 export class Pantalla {
@@ -36,7 +42,7 @@ export class Pantalla {
   private cerrar: HTMLButtonElement;
   private pestana: Pestana = 'torso';
   /** Lo que se está probando, si no es lo que ya lleva. */
-  private prueba: { x: Prenda; color: number } | null = null;
+  private prueba: { x: Prenda; color: number; adorno: Adorno } | null = null;
   private giro = 0.35;
   /** De cuerpo entero, aunque se esté eligiendo la cara. */
   private entera = false;
@@ -59,25 +65,26 @@ export class Pantalla {
       if (!abierta && !this.raiz.classList.contains('on')) return;
       this.raiz.classList.toggle('on', abierta);
       if (!abierta) { this.soltar(); if (this.modo === 'nuevo') { const yo = personajeDe(this.j); if (this.elegidos) yo?.ser(this.elegidos); yo?.presentar(); } this.elegidos = null; this.modo = 'yo'; return; }
-      if (this.modo === 'yo' || this.modo === 'nuevo') { this.prueba = null; this.giro = 0.35; if (this.pestana !== 'forma' || (this.modo === 'yo' && ropaDe(this.j)?.traje)) this.pestana = 'aspecto'; this.entera = !!ropaDe(this.j)?.traje?.puesto; }
+      if (this.modo === 'yo' || this.modo === 'nuevo') { this.prueba = null; this.giro = 0.35; if (this.modo === 'nuevo' || !(this.pestana === 'forma' || this.pestana === 'fisico') || ropaDe(this.j)?.traje) this.pestana = 'aspecto'; this.entera = !!ropaDe(this.j)?.traje?.puesto; }
       this.pintar();
       (this.modo === 'nuevo' ? this.raiz.querySelector<HTMLElement>('.nombre') ?? cerrar : cerrar).focus();
     });
   }
   private get tienda(): boolean { return this.modo === 'tienda'; }
-  abrir(modo: Modo): void { this.modo = modo; this.prueba = null; this.giro = 0.35; if (modo === 'nuevo') this.pestana = 'aspecto'; else if (modo !== 'yo' && (this.pestana === 'aspecto' || this.pestana === 'forma')) this.pestana = 'torso'; this.j.ir('ropero'); }
+  abrir(modo: Modo): void { this.modo = modo; this.prueba = null; this.giro = 0.35; if (modo === 'nuevo') this.pestana = 'aspecto'; else if (modo !== 'yo' && !(this.pestana in LUGARES)) this.pestana = 'torso'; this.j.ir('ropero'); }
 
   /** Lo que lleva, con la prenda que se está probando encima. */
-  private conjunto(g: Guardado): Guardado { const p = this.prueba; return p ? { ...g, tiene: { ...g.tiene, [p.x.id]: p.color }, puesto: { ...g.puesto, [p.x.lugar]: p.x.id } } : g; }
+  private conjunto(g: Guardado): Guardado { const p = this.prueba; return p ? { ...g, tiene: { ...g.tiene, [p.x.id]: p.color }, adornos: { ...g.adornos, [p.x.id]: p.adorno }, puesto: { ...g.puesto, [p.x.lugar]: p.x.id } } : g; }
   /** El traje, si se lo lleva puesto. Al elegir la cara o en la tienda, se ve a la persona. */
-  private get traje(): Traje | null { const t = ropaDe(this.j)?.traje; return t?.puesto && !this.tienda && !this.prueba && (this.pestana !== 'aspecto' || this.entera) ? t : null; }
+  private get traje(): Traje | null { const t = ropaDe(this.j)?.traje; return t?.puesto && !this.tienda && !this.prueba && this.pestana !== 'fisico' && (this.pestana !== 'aspecto' || this.entera) ? t : null; }
   private soltar(): void {
     this.figura?.persona.objeto.traverse((o) => { const m = o as unknown as { geometry?: { dispose(): void }; material?: { dispose(): void } }; m.geometry?.dispose(); m.material?.dispose(); });
     this.figura = null;
   }
+  /** Dibuja la figura. Lo que lleva cuernos o cresta se achica un poco para que entre en el cuadro. */
   private retratar(): void {
-    const g = this.conjunto(this.a.leer().g), t = atuendoDe(g), traje = this.traje, clave = JSON.stringify([t, g.aspecto, traje?.nombre]);
-    if (this.figura?.clave !== clave) { this.soltar(); this.figura = { clave, persona: vestir(t, g.aspecto, traje ?? undefined) }; this.figura.persona.animar(0, 0, 0, true); }
+    const g = this.conjunto(this.a.leer().g), t = atuendoDe(g), traje = this.traje, f = fisicoDe(this.j)?.niveles, clave = JSON.stringify([t, g.aspecto, traje?.nombre, f && Object.values(f).map(Math.round)]);
+    if (this.figura?.clave !== clave) { this.soltar(); this.figura = { clave, persona: vestir(t, g.aspecto, traje ?? undefined, f) }; this.figura.persona.animar(0, 0, 0, true); this.figura.persona.posar(traje?.postura ?? POSTURA); const { objeto } = this.figura.persona, alto = new Box3().setFromObject(objeto, true).max.y; if (alto > ENTRA) objeto.scale.multiplyScalar(ENTRA / alto); }
     const lienzo = this.j.render.retrato(this.figura!.persona.objeto, this.giro, ANCHO, ALTO, this.pestana === 'aspecto' && !this.entera);
     lienzo.setAttribute('role', 'img');
     lienzo.setAttribute('aria-label', `Vos, con ${Object.values(g.puesto).map((id) => prenda(id)!).filter((x) => x.ese).map((x) => x.nombre.toLowerCase()).join(', ')}`);
@@ -99,35 +106,56 @@ export class Pantalla {
     if (trajes.length) this.pie.append(nodo('span', 'trajes', ...(trajes.length > 1 ? ['Trajes'] : []), ...trajes.map((t, i) => { const k = `cuerpo:traje-${i}`, varios = trajes.length > 1; return this.con(boton(varios ? t.nombre : t.puesto ? 'Sacarte el traje' : `Ponerte el traje de ${t.nombre}`, () => this.hacer(() => { this.prueba = null; t.cambiar(); }, k), 'traje'), k, varios ? t.puesto : undefined); })));
     this.raiz.classList.toggle('en-forma', this.pestana === 'forma');
     if (this.pestana !== 'forma') this.retratar();
-    const pestanas = nodo('div', 'pestanas', ...([...(solo ? [] : Object.entries(LUGARES)), ['aspecto', 'Tu cara'], ...(yo ? [['forma', 'Forma de ser']] : [])] as [Pestana, string][]).map(([id, n]) => this.con(boton(n, () => this.hacer(() => { this.pestana = id; this.prueba = null; }, `p:${id}`)), `p:${id}`, id === this.pestana)));
-    this.lado.replaceChildren(pestanas, ...(this.pestana === 'aspecto' ? this.cara(v.g.aspecto) : this.pestana === 'forma' ? this.forma(v.monedas) : this.ropa(v, this.pestana)));
+    const pestanas = nodo('div', 'pestanas', ...([...(solo ? [] : Object.entries(LUGARES)), ['aspecto', 'Tu cara'], ...(fisicoDe(this.j) && !this.tienda && this.modo !== 'nuevo' ? [['fisico', 'Tu físico']] : []), ...(yo ? [['forma', 'Forma de ser']] : [])] as [Pestana, string][]).map(([id, n]) => this.con(boton(n, () => this.hacer(() => { this.pestana = id; this.prueba = null; }, `p:${id}`)), `p:${id}`, id === this.pestana)));
+    this.lado.replaceChildren(pestanas, ...(this.pestana === 'aspecto' ? this.cara(v.g.aspecto) : this.pestana === 'fisico' ? this.fisico() : this.pestana === 'forma' ? this.forma(v.monedas) : this.ropa(v, this.pestana)));
     if (this.modo === 'nuevo') this.lado.append(this.empezar());
   }
   private ropa(v: Vista, lugar: Lugar): Node[] {
-    const { g } = v, actual = prenda(g.puesto[lugar])!, elegida = this.prueba?.x ?? actual, color = this.prueba?.color ?? g.tiene[actual.id]!, mia = elegida.id in g.tiene;
+    const { g } = v, actual = prenda(g.puesto[lugar])!, elegida = this.prueba?.x ?? actual, color = this.prueba?.color ?? g.tiene[actual.id]!, adorno = this.prueba?.adorno ?? g.adornos[actual.id] ?? {}, mia = elegida.id in g.tiene;
     const falta = (x: Prenda) => (!v.gratis && (x.fama ?? 0) > v.nivel ? `Para ${v.niveles[x.fama!]!.toLowerCase()}` : '');
-    const lista = PRENDAS.filter((x) => x.lugar === lugar && (this.tienda || x.id in g.tiene)).map((x) => {
-      const tengo = x.id in g.tiene, b = boton('', () => this.hacer(() => { this.prueba = x.id === g.puesto[lugar] ? null : { x, color: g.tiene[x.id] ?? x.color }; }, x.id), 'prenda');
+    const lista = PRENDAS.filter((x) => x.lugar === lugar && (this.tienda || x.id in g.tiene)).sort((a, b) => a.precio - b.precio).map((x) => {
+      const tengo = x.id in g.tiene, b = boton('', () => this.hacer(() => { this.prueba = x.id === g.puesto[lugar] ? null : { x, color: g.tiene[x.id] ?? x.color, adorno: g.adornos[x.id] ?? {} }; }, x.id), 'prenda');
       b.append(nodo('b', '', x.nombre), nodo('small', '', x.id === g.puesto[lugar] ? 'Puesta' : tengo ? (x.ese ? 'Tuya' : '') : falta(x) || `● ${v.precio(x.precio)}`), nodo('small', 'da', [x.estilo ? `Estilo ${x.estilo}` : '', x.abriga ? 'abriga' : '', x.refresca ? 'fresca' : ''].filter(Boolean).join(', ')));
       return this.con(b, x.id, x === elegida);
     });
     const abajo: Node[] = [];
-    if (elegida.ese && this.tienda) abajo.push(nodo('div', 'colores', ...COLORES.map((c, i) => {
-      const b = this.con(boton('', () => this.hacer(() => { this.prueba = { x: elegida, color: i }; }, `c:${i}`), 'color'), `c:${i}`, i === color);
-      b.style.background = c.color; b.title = c.nombre; b.setAttribute('aria-label', c.nombre);
+    const colores = (k: string, nombre: string, elegido: number | undefined, f: (i: number) => void) => nodo('div', 'colores', ...COLORES.map((c, i) => {
+      const b = this.con(boton('', () => this.hacer(() => f(i), `${k}:${i}`), 'color'), `${k}:${i}`, i === elegido);
+      b.style.background = c.color; b.title = c.nombre; b.setAttribute('aria-label', `${nombre}: ${c.nombre.toLowerCase()}`);
       return b;
-    })));
-    const cuesta = !mia ? v.precio(elegida.precio) : g.tiene[elegida.id] !== color ? v.precio(TENIR) : 0, traba = mia ? '' : falta(elegida);
+    }));
+    const probar = (c: number, a: Adorno) => { this.prueba = { x: elegida, color: c, adorno: a }; }, dibujo = adorno.dibujo ?? 'liso', pinta = elegida.dibuja && dibujo !== 'liso', opcion = (t: string, n: Node) => nodo('div', 'opcion', nodo('h3', '', t), n);
+    if (elegida.ese && this.tienda) {
+      abajo.push(opcion('Color', colores('c', 'Color', color, (i) => probar(i, adorno))));
+      if (elegida.dibuja) abajo.push(opcion('Estampado', nodo('div', 'pestanas', ...(Object.entries(DIBUJOS) as [Dibujo, string][]).map(([id, n]) => this.con(boton(n, () => this.hacer(() => { const { dibujo: _, ...resto } = adorno; probar(color, id === 'liso' ? resto : { ...resto, dibujo: id }); }, `d:${id}`)), `d:${id}`, id === dibujo)))));
+      if (pinta || elegida.dos) abajo.push(opcion('Segundo color', colores('o', 'Segundo color', adorno.otro, (i) => probar(color, { ...adorno, otro: i }))));
+    }
+    const cuesta = !mia ? v.precio(elegida.precio) : g.tiene[elegida.id] !== color || !igualAdorno(g.adornos[elegida.id], adorno) ? v.precio(TENIR) : 0, traba = mia ? '' : falta(elegida);
     if (this.prueba) {
-      const b = this.con(boton(!mia ? `Comprar por ${cuesta}` : cuesta ? `Teñir por ${cuesta}` : elegida.ese ? 'Ponerte esto' : 'Sacarte lo que llevás', () => this.hacer(() => {
-        if (!mia) this.a.comprar(elegida, color); else if (cuesta) this.a.tenir(elegida, color); else this.a.poner(elegida);
+      const b = this.con(boton(!mia ? `Comprar por ${cuesta}` : cuesta ? `Cambiarla por ${cuesta}` : elegida.ese ? 'Ponerte esto' : 'Sacarte lo que llevás', () => this.hacer(() => {
+        if (!mia) this.a.comprar(elegida, color, adorno); else if (cuesta) this.a.tenir(elegida, color, adorno); else this.a.poner(elegida);
         this.prueba = null;
       }, elegida.id), 'comprar'), 'comprar');
       b.disabled = !!traba || (!v.gratis && cuesta > v.monedas);
       abajo.push(nodo('div', 'accion', b, nodo('small', '', traba ? `Sólo se la venden a gente con fama de ${v.niveles[elegida.fama!]!.toLowerCase()}.` : b.disabled ? `Te faltan ${cuesta - v.monedas} monedas.` : 'Así te queda. Todavía no la pagaste.')));
       if (!cuesta) abajo.at(-1)!.lastChild!.remove();
     }
-    return [nodo('div', 'prendas', ...lista), ...abajo, ...(this.tienda ? [] : [nodo('p', 'nota', 'Para comprar o teñir, buscá la tienda de ropa de una ciudad.')])];
+    return [nodo('div', 'prendas', ...lista), ...abajo, ...(this.tienda ? [] : [nodo('p', 'nota', 'Para comprar, teñir o cambiar un estampado, buscá la tienda de ropa de una ciudad.')])];
+  }
+  /** Las tres medidas del cuerpo, con lo que las cambia y para qué sirven. */
+  private fisico(): Node[] {
+    const { niveles, nombre, ayuda } = fisicoDe(this.j)!, tanto = (x: number) => `${Math.round(x * 100)} %`;
+    const da: Record<Cual, string> = { fuerza: tanto(ayuda.pica - 1), aguante: tanto(ayuda.paso - 1), grasa: tanto(ayuda.abrigo) };
+    return [
+      nodo('p', '', 'Contextura ', nodo('b', '', nombre.toLowerCase()), '. Cambia de a poco con lo que hacés.'),
+      ...(Object.keys(NOMBRES) as Cual[]).map((k) => {
+        const n = niveles[k], x = NOMBRES[k], barra = nodo('div', 'barra', nodo('i'), nodo('span'));
+        (barra.firstChild as HTMLElement).style.cssText = `width:${n}%;background:${x.color}`;
+        barra.setAttribute('role', 'meter'); barra.setAttribute('aria-label', x.nombre); barra.setAttribute('aria-valuenow', String(Math.round(n))); barra.setAttribute('aria-valuemin', '0'); barra.setAttribute('aria-valuemax', '100');
+        return nodo('div', 'medida', nodo('h3', '', x.nombre, nodo('small', '', String(Math.round(n)))), barra, nodo('small', '', `Sube: ${x.sube.toLowerCase()}.`), nodo('small', '', `${x.baja}.`), ...(desvio(n) > 0.02 && da[k] !== '0 %' ? [nodo('small', 'da', `${x.da}: ${da[k]}.`)] : []));
+      }),
+      nodo('p', 'nota', 'En casa podés entrenar con pesas o con una bolsa de arena. La marca es el cuerpo que elegiste al empezar.'),
+    ];
   }
   /** Al empezar: de la cara a la forma de ser, y de ahí a jugar. */
   private empezar(): HTMLElement {

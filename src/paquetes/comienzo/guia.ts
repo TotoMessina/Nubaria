@@ -70,6 +70,7 @@ export const GUIA: readonly Capitulo[] = [
     { que: 'Cocinar', como: 'Hacé un hogar a leña ({=muebles:hogar}). Con un ingrediente en la mano, clic derecho; podés agregar hasta dos más. Sacalo cuando esté, antes de que se queme.', de: ['muebles:hogar', 'cocina'] },
     { que: 'Bañarte', como: 'Nadá un rato, usá un lavamanos ({=necesidades:lavamanos}) o una tina ({=necesidades:tina}).', de: ['necesidades:tina', 'necesidades:lavamanos'] },
     { que: 'Divertirte', como: 'Tocá la guitarra ({=necesidades:guitarra}), jugá en la mesa de juegos ({=necesidades:tablero}), leé, pescá o planeá.', de: ['necesidades:guitarra', 'necesidades:tablero'] },
+    { que: 'Cambiar tu físico', como: 'Picar, talar y pelear dan fuerza; correr, nadar y saltar, resistencia. Comer sin hambre engorda y moverte adelgaza. Para entrenar en casa, pesas ({=fisico:pesas}) o una bolsa de arena ({=fisico:bolsa}). Se ve con {personaje}, en «Tu físico».', de: ['fisico:pesas', 'fisico:bolsa'] },
     { que: 'Aguantar el frío', como: 'Acercate a un fuego, entrá bajo techo, usá ropa de lana o tomá mate. Mojarte lo empeora.', de: ['temperatura'] },
     { que: 'Aguantar el calor', como: 'Buscá sombra o agua, usá ropa liviana y llevá una cantimplora ({=temperatura:cantimplora}). La lana y la armadura lo empeoran.', de: ['temperatura:cantimplora'] },
   ] },

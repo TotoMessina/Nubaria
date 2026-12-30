@@ -40,8 +40,8 @@ export function rasgosDe(p: Quien): Rasgos {
   // Los chicos: ojos grandes, cachetes y todo lo demás a medio crecer.
   return p.nino ? { ...r, mandibula: 0.94 + (r.mandibula - 1) * 0.3, alto: 0.8, menton: 0.3, pomulos: 0.4, mofletes: 1.3, nariz: { ...r.nariz, largo: r.nariz.largo * 0.66, lomo: 0 }, ojo: 0.0228, abre: [0.56, 0.48], boca: r.boca * 0.88, cejas: r.cejas * 0.75, cuello: 0.8, edad: 0 } : r;
 }
-/** La de quien juega: la forma que eligió, sin nada librado al azar. */
-export const rasgosElegidos = (forma: FormaDeCara, cejas: number): Rasgos => { const f: Forma = FORMAS[forma]; return { ...f, nariz: { ...f.nariz }, cejas: f.cejas * cejas, pestanas: 0.75, sonrisa: 0.55, edad: 0 }; };
+/** La de quien juega: la forma que eligió, sin nada librado al azar, y con los ojos un poco más grandes que los demás. */
+export const rasgosElegidos = (forma: FormaDeCara, cejas: number): Rasgos => { const f: Forma = FORMAS[forma]; return { ...f, nariz: { ...f.nariz, largo: f.nariz.largo * 0.9 }, ojo: f.ojo * 1.07, abre: [f.abre[0] + 0.1, f.abre[1] + 0.07], separa: ('separa' in f ? f.separa! : 0) + 0.0008, cejas: f.cejas * cejas * 1.1, pestanas: 1, sonrisa: 0.85, cuello: f.cuello * 0.94, bolsa: 1.6, edad: 0 }; };
 
 /** Inventa cosas, y algunas funcionan: cara redonda, ojos enormes y una sonrisa que no le entra. */
 export const CARA_PIPA: Rasgos = {

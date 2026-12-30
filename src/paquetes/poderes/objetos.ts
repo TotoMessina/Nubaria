@@ -10,7 +10,7 @@ export const escudo = (): THREE.BufferGeometry => unir(
   pieza(new THREE.TorusGeometry(0.405, 0.03, 6, 8), MARFIL, [0, 0, 0.012], [1, 1, 1], [0, 0, Math.PI / 8]),
   // Del lado de adentro, las dos correas y su refuerzo.
   pieza(new THREE.CylinderGeometry(0.37, 0.37, 0.02, 8), MADERA, [0, 0, -0.022], [1, 1, 1], [Math.PI / 2, Math.PI / 8, 0]),
-  ...[-0.12, 0.12].map((x) => pieza(new THREE.TorusGeometry(0.09, 0.016, 6, 14, Math.PI), CORREA, [x, -0.09, -0.03], [1, 1, 1], [0, Math.PI / 2, Math.PI / 2])),
+  ...[-0.12, 0.12].map((x) => pieza(new THREE.TorusGeometry(0.09, 0.016, 6, 14, Math.PI), CORREA, [x, -0.09, -0.03], [1, 1, 1], [0, Math.PI / 2, -Math.PI / 2])),
   pieza(new THREE.SphereGeometry(0.12, 18, 10), SOL, [0, 0, 0.022], [1, 1, 0.45]),
   ...vuelta(8, (c, s, a) => pieza(new THREE.ConeGeometry(0.036, 0.13, 4), SOL, [c * 0.215, s * 0.215, 0.034], [1, 1, 0.4], [0, 0, a - Math.PI / 2])),
 );
