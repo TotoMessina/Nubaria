@@ -1,15 +1,15 @@
 #ropero{background:var(--velo)}
 #ropero .panel{display:block;width:min(900px,100%)}
 #ropero header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-right:46px}
-#ropero .oro{padding:3px 10px;border-radius:8px;background:#2e1d12;color:var(--ambar);font-size:15px}
+#ropero .oro{padding:3px 10px;border-radius:8px;background:var(--oscura);color:var(--ambar);font-size:15px}
 #ropero button{border:2px solid var(--oscura);border-radius:9px;background:var(--boton);color:var(--tinta);box-shadow:var(--alza);font-size:14px;padding:6px 12px}
 #ropero button:not(:disabled):hover{background:var(--boton-h)}
 #ropero button:focus-visible{outline:3px solid var(--agua);outline-offset:0}
-#ropero button:disabled{background:#5c4230;color:#c9b193;cursor:default}
+#ropero button:disabled{background:var(--apagado);color:var(--gris);cursor:default}
 #ropero .cerrar{position:absolute;top:14px;right:14px;width:34px;height:34px;padding:0;border-radius:50%;font-size:22px;line-height:1}
 #ropero .columnas{display:grid;grid-template-columns:320px minmax(0,1fr);gap:12px;margin-top:12px}
 #ropero section{display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--fondo);border:2px solid var(--oscura);border-radius:10px}
-#ropero .marco{position:relative;border:2px solid var(--oscura);border-radius:9px;background:radial-gradient(circle at 50% 35%,#a8b9bd,#4f6068)}
+#ropero .marco{position:relative;border:2px solid var(--oscura);border-radius:9px;background:radial-gradient(circle at 50% 35%,#aaa3c4,#5d5580)}
 #ropero .espejo{display:grid;place-items:center;min-height:380px}
 #ropero .espejo canvas{position:static;inset:auto;display:block;height:min(430px,56vh);width:auto;max-width:100%;object-fit:contain}
 #ropero .girar{position:absolute;bottom:8px;width:38px;height:34px;padding:0;font-size:22px;line-height:1}
@@ -17,20 +17,20 @@
 #ropero p{margin:0;font-size:15px;line-height:1.4}#ropero small{font-size:13px;line-height:1.3}#ropero .pie small{display:block;margin-top:4px}
 #ropero h3{margin:4px 0 -4px;font-size:16px}
 #ropero .pestanas{display:flex;flex-wrap:wrap;gap:7px}
-#ropero .pestanas .elegido{background:var(--ambar);color:#2e1d12}
+#ropero .pestanas .elegido{background:var(--ambar);color:var(--oscura)}
 #ropero .prendas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #ropero .prenda{display:grid;gap:2px;align-content:start;padding:8px 10px;text-align:left}
-#ropero .prenda b{font-size:15px}#ropero .prenda .da{color:#d9c4a4}
+#ropero .prenda b{font-size:15px}#ropero .prenda .da{color:#cfc5e6}
 #ropero .prenda.elegido{border-color:var(--ambar);box-shadow:0 0 0 2px var(--ambar)}
 #ropero .colores{display:flex;flex-wrap:wrap;gap:8px}
 #ropero .color{width:36px;height:36px;padding:0;border-radius:50%}
 #ropero .color.elegido{box-shadow:0 0 0 3px var(--ambar)}
 #ropero .accion{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:auto}#ropero .comprar{font-size:16px;padding:9px 18px}
-#ropero .nota{color:#d9c4a4;margin-top:auto}
+#ropero .nota{color:#cfc5e6;margin-top:auto}
 @media (max-width:760px){#ropero .columnas{grid-template-columns:minmax(0,1fr)}#ropero section{padding:8px}#ropero .vos{position:sticky;top:0;z-index:1;gap:6px}#ropero .espejo{min-height:0}#ropero .espejo canvas{height:min(230px,34vh)}#ropero .pie p{font-size:13px}#ropero .pie small{display:none}#ropero .prendas{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
 #ropero [hidden]{display:none}
 #ropero .fila{display:flex;flex-wrap:wrap;gap:8px}
-#ropero .nombre{flex:1;min-width:140px;padding:7px 12px;border:2px solid var(--oscura);border-radius:9px;background:#2e1d12;color:var(--tinta);font:inherit;font-size:16px}#ropero .nombre::placeholder{color:#b89a78}#ropero .nombre:focus{outline:3px solid var(--agua);outline-offset:0}
+#ropero .nombre{flex:1;min-width:140px;padding:7px 12px;border:2px solid var(--oscura);border-radius:9px;background:var(--oscura);color:var(--tinta);font:inherit;font-size:16px}#ropero .nombre::placeholder{color:#a99cc9}#ropero .nombre:focus{outline:3px solid var(--agua);outline-offset:0}
 #ropero .grupos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}#ropero .grupo{display:grid;gap:7px;align-content:start}#ropero .grupo:nth-child(3){grid-column:1/-1}#ropero .grupo h3{margin:0}
 #ropero .grupos .color{width:30px;height:30px}#ropero .grupos button:not(.color){padding:5px 10px}
 #ropero.en-forma .columnas{grid-template-columns:minmax(0,1fr)}#ropero.en-forma .vos{display:none}
@@ -38,7 +38,7 @@
 #ropero .rasgo{display:grid;gap:2px;align-content:start;padding:8px 10px;text-align:left}#ropero .rasgo b{font-size:15px}#ropero .rasgo .da{color:#e6b89a}#ropero .rasgo:disabled .da{color:inherit}
 #ropero .rasgo.elegido{border-color:var(--ambar);box-shadow:0 0 0 2px var(--ambar)}
 @media (max-width:760px){#ropero .grupos{grid-template-columns:minmax(0,1fr)}}
-#ropero .trajes{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}#ropero .trajes .elegido{background:var(--ambar);color:#2e1d12}
+#ropero .trajes{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}#ropero .trajes .elegido{background:var(--ambar);color:var(--oscura)}
 #ropero .opcion{display:grid;gap:6px}#ropero .opcion h3{margin:0;font-size:14px}#ropero .opcion .color{width:30px;height:30px}#ropero .opcion .pestanas button{padding:4px 9px;font-size:13px}
 #ropero .medida{display:grid;gap:4px}#ropero .medida h3{display:flex;justify-content:space-between;margin:0}#ropero .medida .da{color:var(--ambar)}
-#ropero .barra{position:relative;height:16px;border:2px solid var(--oscura);border-radius:8px;background:#2e1d12;overflow:hidden}#ropero .barra i{display:block;height:100%}#ropero .barra span{position:absolute;top:0;bottom:0;left:30%;width:2px;background:var(--tinta)}
+#ropero .barra{position:relative;height:16px;border:2px solid var(--oscura);border-radius:8px;background:var(--oscura);overflow:hidden}#ropero .barra i{display:block;height:100%}#ropero .barra span{position:absolute;top:0;bottom:0;left:30%;width:2px;background:var(--tinta)}

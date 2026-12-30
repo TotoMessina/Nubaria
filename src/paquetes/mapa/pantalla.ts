@@ -147,8 +147,10 @@ export class Pantalla {
     c.imageSmoothingEnabled = k < 2;
     const [x0, z0] = this.aPantalla(DESDE, DESDE);
     c.drawImage(this.suelo, x0, z0, ANCHO * k, ANCHO * k);
-    c.strokeStyle = '#1115';
+    // El borde del paño, con su pespunte.
+    c.strokeStyle = '#b8443c'; c.lineWidth = 2; c.setLineDash([9, 6]);
     c.strokeRect(x0, z0, ANCHO * k, ANCHO * k);
+    c.setLineDash([]);
     this.nombrar(c);
     const { detalles } = this, fondo = (l: Lugar) => detalles && !this.detalle(l);
     // En la vista de detalles lo importante queda atrás, apagado: sirve para ubicarse.
@@ -189,12 +191,12 @@ export class Pantalla {
       const enorme = I.tipo === 'vasta';
       if (!I.bioma || I.tipo === 'comarca' || (!enorme && (I.r < 14 || this.zoom < NOMBRES_CHICOS)) || !this.d.bitacora.conoce(I.x, I.z)) continue;
       const [x, z] = this.aPantalla(I.x, I.z + I.r * 1.1), tam = enorme ? 15 : 12;
-      c.font = `600 ${tam}px system-ui, sans-serif`;
+      c.font = `600 ${tam}px "Trebuchet MS", sans-serif`;
       const medio = c.measureText(I.bioma.nombre).width / 2;
       if (puestos.some(([a, b, m]) => Math.abs(a - x) < m + medio + 6 && Math.abs(b - z) < 18)) continue;
       puestos.push([x, z, medio]);
-      c.strokeStyle = '#1a1410c8';
-      c.fillStyle = '#fff4d8';
+      c.strokeStyle = '#fbf0d6e6';
+      c.fillStyle = '#5a2340';
       c.strokeText(I.bioma.nombre, x, z);
       c.fillText(I.bioma.nombre, x, z);
     }

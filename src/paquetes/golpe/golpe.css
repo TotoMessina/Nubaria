@@ -1,5 +1,5 @@
-#cerradura { position: absolute; left: 50%; top: 58%; width: min(320px, 80vw); transform: translateX(-50%); padding: 10px 16px 16px; border: 2px solid var(--oscura); border-radius: 10px; background: #3a271bd9; color: var(--papel); font-size: 15px; text-align: center; pointer-events: none; }
+#cerradura { position: absolute; left: 50%; top: 58%; width: min(320px, 80vw); transform: translateX(-50%); padding: 10px 16px 16px; border: 2px solid var(--oscura); border-radius: 10px; background: #2d2644d9; color: var(--papel); font-size: 15px; text-align: center; pointer-events: none; }
 #cerradura[hidden] { display: none; }
-#cerradura div { position: relative; height: 20px; margin-top: 8px; border-radius: 6px; background: #21150e; }
+#cerradura div { position: relative; height: 20px; margin-top: 8px; border-radius: 6px; background: var(--oscura); }
 #cerradura i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: #7fc48a; }
-#cerradura b { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff3d6; box-shadow: 0 0 0 1px #21150e; }
+#cerradura b { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff3d6; box-shadow: 0 0 0 1px var(--oscura); }

@@ -3,7 +3,7 @@
 #fulgor div{display:flex;align-items:center;gap:6px;margin-bottom:5px}
 #fulgor b{font-size:17px;line-height:1;font-weight:normal}#fulgor span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fulgor kbd{padding:0 6px;border:2px solid var(--oscura);border-radius:7px;background:var(--boton);font:inherit;font-size:12px;font-weight:bold}
-#fulgor i{display:block;height:10px;border:1px solid var(--oscura);border-radius:5px;background:linear-gradient(#ffe9a8,#f0b545) 0/var(--v,0%) 100% no-repeat #1d110a}
+#fulgor i{display:block;height:10px;border:1px solid var(--oscura);border-radius:5px;background:linear-gradient(#ffe9a8,#f0b545) 0/var(--v,0%) 100% no-repeat var(--pozo)}
 #fulgor.poco i{background-image:linear-gradient(#d9a08a,#a8604a)}
 /* Las ayudas de teclas están en la misma esquina: suben mientras se lleva la varita. */
 #hud:has(#fulgor:not([hidden])) #teclas{bottom:calc(var(--casilla) + 62px)}

@@ -50,6 +50,8 @@ export class Brujula {
       e.style.left = `${50 + Math.max(-0.94, Math.min(0.94, d)) * 50}%`;
       e.style.opacity = fuera ? (pegado ? '0.6' : '0') : String(pegado ? 1 : Math.min(1, (0.94 - Math.abs(d)) * 5));
     };
+    // Una raya cada dieciseisavo de cuarto de vuelta, y siempre una debajo de cada letra.
+    this.tira.style.setProperty('--gira', String(desvio(0, yaw) / ABRE));
     this.letras.forEach((e, i) => poner(e, (i / 8) * Math.PI * 2, false));
     const casa = lugares.find((l) => l.id === 'casa') ?? lugares.find((l) => l.id === 'regreso');
     const van = lugares.filter((l) => l === casa || l.id === meta), quedan = new Set(this.marcas.keys());

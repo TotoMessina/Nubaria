@@ -2,9 +2,9 @@
 #habilidades{background:var(--velo)}
 #habilidades .panel{display:block;width:min(1060px,100%)}
 #habilidades header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-right:46px}
-#habilidades .libres{padding:3px 10px;border-radius:8px;background:#2e1d12;color:var(--ambar);font-size:15px}
+#habilidades .libres{padding:3px 10px;border-radius:8px;background:var(--oscura);color:var(--ambar);font-size:15px}
 #habilidades .avance{display:flex;align-items:center;gap:8px;font-size:14px}#habilidades [hidden]{display:none}
-#habilidades .avance i{width:120px;height:9px;border:2px solid var(--oscura);border-radius:6px;background:linear-gradient(#a5f3e4,#4dc3b2) 0/calc(var(--parte)*100%) 100% no-repeat #3a2618}
+#habilidades .avance i{width:120px;height:9px;border:2px solid var(--oscura);border-radius:6px;background:linear-gradient(#a5f3e4,#4dc3b2) 0/calc(var(--parte)*100%) 100% no-repeat var(--pozo)}
 #habilidades button{border:2px solid var(--oscura);border-radius:9px;background:var(--boton);color:var(--tinta);box-shadow:var(--alza)}
 #habilidades button:not(:disabled):hover{background:var(--boton-h)}
 #habilidades button:focus-visible{outline:3px solid var(--agua);outline-offset:0}
@@ -14,33 +14,33 @@
 #habilidades .ramas h3{margin:0;padding:7px;background:#0004;color:var(--suyo);font-size:17px;font-weight:bold;text-align:center;text-shadow:0 1px 2px #1d1a38}
 #habilidades .arbol{position:relative;height:clamp(270px,46vh,400px)}
 #habilidades .arbol>svg{position:absolute;inset:0;width:100%;height:100%}
-#habilidades line{stroke:#24160c;stroke-width:6;vector-effect:non-scaling-stroke}#habilidades line.si{stroke:var(--suyo)}
-#habilidades .nudo{position:absolute;width:52px;height:52px;margin:-26px;padding:9px;border-radius:50%;background:#80583a}
-#habilidades .nudo svg{display:block;width:100%;height:100%;fill:#f3dfc2}
-#habilidades .nudo.cerrada{background:#523824}#habilidades .nudo.cerrada svg{fill:#a98b6c}
+#habilidades line{stroke:var(--pozo);stroke-width:6;vector-effect:non-scaling-stroke}#habilidades line.si{stroke:var(--suyo)}
+#habilidades .nudo{position:absolute;width:52px;height:52px;margin:-26px;padding:9px;border-radius:50%;background:#5b507f}
+#habilidades .nudo svg{display:block;width:100%;height:100%;fill:#eee6ff}
+#habilidades .nudo.cerrada{background:#3a3354}#habilidades .nudo.cerrada svg{fill:#8d82b0}
 #habilidades .nudo.lista{border-color:var(--ambar)}
-#habilidades .nudo.tiene{background:color-mix(in srgb,var(--suyo) 55%,#2e1d12)}#habilidades .nudo.tiene svg{fill:#fff}
+#habilidades .nudo.tiene{background:color-mix(in srgb,var(--suyo) 55%,var(--oscura))}#habilidades .nudo.tiene svg{fill:#fff}
 #habilidades .nudo.elegida{outline:3px solid var(--agua);outline-offset:2px;z-index:1}
 #habilidades .grados{position:absolute;left:50%;top:calc(100% + 4px);display:flex;gap:3px;transform:translateX(-50%)}
-#habilidades .grados i{width:9px;height:9px;border:2px solid #24160c;border-radius:50%;background:#8d7660}#habilidades .grados i.si{background:var(--suyo)}
+#habilidades .grados i{width:9px;height:9px;border:2px solid var(--pozo);border-radius:50%;background:#8d82b0}#habilidades .grados i.si{background:var(--suyo)}
 #habilidades .detalle{display:flex;gap:18px;justify-content:space-between;min-height:104px;margin-top:12px}
 #habilidades .detalle>div:first-child{flex:1}
 #habilidades .detalle h3{margin:0;font-size:19px;font-weight:bold}#habilidades .detalle h3 small{font-size:14px;font-weight:normal}
 #habilidades .detalle p{margin-top:5px;font-size:15px;line-height:1.4}
 #habilidades .lado{display:grid;grid-template-columns:auto auto;gap:6px 10px;align-content:start;align-items:center}
-#habilidades .lado button{padding:8px 16px;font-size:15px}#habilidades .lado button:disabled{background:#5c4230;color:#c9b193;cursor:default}
-#habilidades .lado .hacer:not(:disabled){background:var(--luz-faro);color:#3a2412}#habilidades .lado .hacer:not(:disabled):hover{background:linear-gradient(#ffe5a8,#ffc05a)}
+#habilidades .lado button{padding:8px 16px;font-size:15px}#habilidades .lado button:disabled{background:var(--apagado);color:var(--gris);cursor:default}
+#habilidades .lado .hacer:not(:disabled){background:var(--luz-faro);color:#2b1f45}#habilidades .lado .hacer:not(:disabled):hover{background:linear-gradient(#ffe5a8,#ffc05a)}
 #habilidades .lado small{max-width:210px;font-size:13px;line-height:1.3}
 @media (max-width:760px){#habilidades .ramas{grid-template-columns:repeat(2,minmax(0,1fr))}#habilidades .detalle{flex-direction:column}}
-#habilidades .pestana{padding:5px 14px;font-size:15px}#habilidades .pestana[aria-pressed=true]{background:var(--luz-faro);color:#3a2412}
+#habilidades .pestana{padding:5px 14px;font-size:15px}#habilidades .pestana[aria-pressed=true]{background:var(--luz-faro);color:#2b1f45}
 #habilidades .en-talentos .libres,#habilidades .en-talentos .avance{display:none}
 #habilidades .talentos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 #habilidades .talentos section{padding:12px 14px;background:var(--fondo);border:2px solid var(--oscura);border-radius:10px}
 #habilidades .talentos h3{display:flex;gap:7px;align-items:center;margin:0;color:var(--suyo);font-size:18px;font-weight:bold}#habilidades .talentos h3 b{margin-left:auto;color:var(--tinta);font-size:15px}
-#habilidades .barra{height:11px;margin:8px 0;border:2px solid var(--oscura);border-radius:6px;background:linear-gradient(var(--suyo),var(--suyo)) 0/calc(var(--parte)*100%) 100% no-repeat #3a2618}
+#habilidades .barra{height:11px;margin:8px 0;border:2px solid var(--oscura);border-radius:6px;background:linear-gradient(var(--suyo),var(--suyo)) 0/calc(var(--parte)*100%) 100% no-repeat var(--pozo)}
 #habilidades .talentos p{margin:0;font-size:15px;line-height:1.35}
 #habilidades .talentos ul{display:grid;gap:4px;margin:8px 0;padding:0;list-style:none;font-size:14px}
-#habilidades .talentos li{display:flex;gap:8px;align-items:center;color:#c9b193}#habilidades .talentos li.tiene{color:var(--tinta)}
-#habilidades .talentos li b{flex:none;width:22px;height:22px;border:2px solid var(--oscura);border-radius:50%;background:#3a2618;font-size:12px;line-height:18px;text-align:center}#habilidades .talentos li.tiene b{background:var(--suyo);color:#2e1d12}
-#habilidades .talentos small{color:#d9c3a5;font-size:13px}
+#habilidades .talentos li{display:flex;gap:8px;align-items:center;color:var(--gris)}#habilidades .talentos li.tiene{color:var(--tinta)}
+#habilidades .talentos li b{flex:none;width:22px;height:22px;border:2px solid var(--oscura);border-radius:50%;background:var(--pozo);font-size:12px;line-height:18px;text-align:center}#habilidades .talentos li.tiene b{background:var(--suyo);color:var(--oscura)}
+#habilidades .talentos small{color:#cfc5e6;font-size:13px}
 @media (max-width:760px){#habilidades .talentos{grid-template-columns:1fr}}

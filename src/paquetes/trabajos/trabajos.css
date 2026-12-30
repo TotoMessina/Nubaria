@@ -1,8 +1,8 @@
-#trabajo { order: 1; width: 190px; padding: 8px 12px 10px; border: 2px solid var(--oscura); border-radius: 10px; background: #3a271bd9; color: var(--papel); pointer-events: none; }
+#trabajo { order: 1; width: 190px; padding: 8px 12px 10px; border: 2px solid var(--oscura); border-radius: 10px; background: #2d2644d9; color: var(--papel); pointer-events: none; }
 #trabajo[hidden] { display: none; }
 #trabajo span { display: block; font-size: 14px; }
 #trabajo b { display: block; font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-#trabajo div { height: 8px; margin-top: 4px; border-radius: 5px; background: #21150e; overflow: hidden; }
+#trabajo div { height: 8px; margin-top: 4px; border-radius: 5px; background: var(--oscura); overflow: hidden; }
 #trabajo i { display: block; height: 100%; background: var(--ambar); }
 #trabajo.apura b { color: #ff8a6b; }
 #trabajo.apura i { background: #e2604c; }

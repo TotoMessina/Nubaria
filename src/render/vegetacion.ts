@@ -147,7 +147,7 @@ export class Vegetacion {
 }
 
 function materialVerde(clave: string, p: THREE.MeshStandardMaterialParameters, mece: string, pinta: string): THREE.MeshStandardMaterial {
-  return retocar(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.75, ...p }), clave, comunes, [
+  return retocar(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, ...p }), clave, comunes, [
     ['common', '@\nuniform float uSeg,uViento,uPasto;uniform vec4 uEpoca;varying vec3 vLugar;varying float vPunta,vMata;'],
     ['begin_vertex', `@
       {${mece}vec3 l=(instanceMatrix*vec4(position,1.)).xyz;float o=sin(uSeg*1.6+l.x*.55+l.z*.4)+.5*sin(uSeg*3.7+l.x*1.7-l.z*1.3+l.y);
@@ -201,8 +201,10 @@ function dibujarHojas(): THREE.Texture {
     c.rotate(hash2(i, 4, 1) * 6.28);
     c.fillStyle = `rgb(${tono},${tono},${Math.round(tono * 0.9)})`;
     c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(-l * 0.1, -l * 0.62, l, 0); c.quadraticCurveTo(-l * 0.1, l * 0.62, -l, 0); c.fill();
-    c.strokeStyle = `rgba(0,0,0,.28)`; c.lineWidth = 1.6;
-    c.beginPath(); c.moveTo(-l, 0); c.lineTo(l * 0.9, 0); c.stroke();
+    // Hojas de fieltro: el nervio es un pespunte claro.
+    c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 3.4;
+    c.beginPath(); c.moveTo(-l * 0.8, 0); c.lineTo(l * 0.75, 0); c.stroke();
+    c.strokeStyle = 'rgba(255,250,225,.62)'; c.lineWidth = 2; c.setLineDash([6, 4.5]); c.stroke(); c.setLineDash([]);
     c.restore();
   }
   const t = new THREE.CanvasTexture(lienzo);

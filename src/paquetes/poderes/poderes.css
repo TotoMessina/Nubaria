@@ -4,9 +4,9 @@
 #poder b{font-size:17px;line-height:1;font-weight:normal}#poder span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #poder small{font-size:9px;letter-spacing:-1px;color:var(--rol)}#poder small:empty{display:none}
 #poder kbd{padding:0 6px;border:2px solid var(--oscura);border-radius:7px;background:var(--boton);font:inherit;font-size:12px;font-weight:bold}
-#poder i{display:block;height:10px;border:1px solid var(--oscura);border-radius:5px;background:linear-gradient(#ffffff66,#0000) 0/var(--v,0%) 100% no-repeat,linear-gradient(var(--rol),var(--rol)) 0/var(--v,0%) 100% no-repeat #1d110a}
+#poder i{display:block;height:10px;border:1px solid var(--oscura);border-radius:5px;background:linear-gradient(#ffffff66,#0000) 0/var(--v,0%) 100% no-repeat,linear-gradient(var(--rol),var(--rol)) 0/var(--v,0%) 100% no-repeat var(--pozo)}
 #poder.poco i{background-image:linear-gradient(#0000,#0000),linear-gradient(#d9a08a,#a8604a)}
-#poder em{display:block;height:5px;margin-top:3px;border-radius:3px;background:linear-gradient(#fff,#fff) 0/var(--v,0%) 100% no-repeat #1d110a}#poder em[hidden]{display:none}
+#poder em{display:block;height:5px;margin-top:3px;border-radius:3px;background:linear-gradient(#fff,#fff) 0/var(--v,0%) 100% no-repeat var(--pozo)}#poder em[hidden]{display:none}
 #poder.lleno{border-color:var(--rol);box-shadow:0 0 12px var(--rol)}
 /* Las ayudas de teclas suben, y si está la varita, el poder va encima. */
 #hud:has(#poder:not([hidden])) #teclas{bottom:calc(var(--casilla) + 62px)}

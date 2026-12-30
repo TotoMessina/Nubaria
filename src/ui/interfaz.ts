@@ -13,7 +13,7 @@ import { Recetas } from './recetas';
 
 /** Corazón de cuadraditos. Se vacía de arriba hacia abajo. */
 const CORAZON = 'M15 27C9 22 2 17 2 10.5A6.7 6.7 0 0 1 15 7.5A6.7 6.7 0 0 1 28 10.5C28 17 21 22 15 27Z';
-const corazon = (clase: string) => `<svg class="${clase}" viewBox="0 0 30 30"><path class="forma" d="${CORAZON}"/>${clase === 'lleno' ? '<path class="brillo" d="M7 11.5A3 3 0 0 1 9.5 8"/>' : ''}</svg>`;
+const corazon = (clase: string) => `<svg class="${clase}" viewBox="0 0 30 30"><path class="forma" d="${CORAZON}"/>${clase === 'lleno' ? `<path class="pespunte" d="${CORAZON}" transform="translate(15 15.5) scale(.7) translate(-15 -15.5)"/><path class="brillo" d="M7 11.5A3 3 0 0 1 9.5 8"/>` : ''}</svg>`;
 
 const LUGARES_CUERPO = { cabeza: 'Cabeza', torso: 'Torso', piernas: 'Piernas', pies: 'Pies', escudo: 'Escudo' } as const;
 /** Milisegundos entre dos clics para que cuenten como doble. */

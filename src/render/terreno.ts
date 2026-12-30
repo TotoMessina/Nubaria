@@ -66,6 +66,16 @@ export function materialTerreno(registro: Registro, t: { color: THREE.Texture; r
       float a=(vBorde&1)!=0?smoothstep(r,0.,f[eu]):0.,b=(vBorde&2)!=0?smoothstep(r,0.,1.-f[eu]):0.,c=(vBorde&4)!=0?smoothstep(r,0.,f[ev]):0.,d=(vBorde&8)!=0?smoothstep(r,0.,1.-f[ev]):0.;
       Nw[eu]+=b-a;Nw[ev]+=d-c;gasta=max(max(a,b),max(c,d));}
       diffuseColor.rgb*=1.+.24*gasta;
+      // Un pespunte de hilo crudo por adentro de cada canto: el mundo está cosido. De lejos no se llega a ver, así que no se dibuja.
+      float cerca=1.-smoothstep(12.,22.,length(vLugar-cameraPosition));
+      if(cerca>0.&&!cae&&(vBorde&15)!=0&&capa!=${k('cristal')}&&capa!=${k('hielo')}&&capa!=${k('farol')}&&capa!=${k('hojas')}&&capa!=${k('nieve')}){
+        int eu=(eje+1)%3,ev=(eje+2)%3;vec2 p=vec2(enBloque[eu],enBloque[ev]);
+        vec2 lejosDe=vec2(min((vBorde&1)!=0?p.x:9.,(vBorde&2)!=0?1.-p.x:9.),min((vBorde&4)!=0?p.y:9.,(vBorde&8)!=0?1.-p.y:9.));
+        // Cuatro puntadas por bloque; en las esquinas, la de un lado no pisa a la del otro.
+        vec2 largo=abs(fract(p.yx*4.)-.5),hilo=smoothstep(.02,.011,abs(lejosDe-.105))*smoothstep(.36,.3,largo)*step(.09,lejosDe.yx);
+        float punto=max(hilo.x,hilo.y)*cerca;
+        diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.35*cerca*max(smoothstep(.05,.02,abs(lejosDe.x-.105)),smoothstep(.05,.02,abs(lejosDe.y-.105)))),vec3(.7,.57,.38),punto*.85);
+      }
       {vec2 n=tR.xy*2.-1.;n/=sqrt(max(.2,1.-dot(n,n)));Nw+=(eje==0?vec3(0,n.y,n.x):eje==1?vec3(n.x,0,n.y):vec3(n,0));}
       Nw=normalize(Nw);`],
     ['roughnessmap_fragment', 'float roughnessFactor=clamp(tR.z,.06,1.);'],
