@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { Mundo } from '../../motor/mundo';
 import type { Vec3 } from '../../motor/tipos';
-import { en, esfera, lomo, miembro, paño, par, piel } from '../../render/animales';
-import { materialModelo } from '../../render/materiales';
+import { corteEn, lomo, miembro, paño, par, piel, type Corte } from '../../render/animales';
+import { entreTonos, forma, ojazo, parpado, pestanea, sobreojo, type Ojo } from '../../render/manto';
+import { materialModelo, materialPersona } from '../../render/materiales';
+import { como } from '../../render/materias';
 import { unir, vuelta } from '../../render/piezas';
 import { materialVidrio, vidriar } from '../../render/vidrio';
 import { ESPECIES, pez, type Especie } from './modelos';
@@ -107,9 +109,19 @@ export const cardumenes = (m: Mundo, yo: Punto): Cardumen[] => ESPECIES.map((e) 
 interface Donde { m: Mundo; yo: Punto }
 
 /* ---- Tortuga ---- */
+const CAPARAZON: Corte[] = [[-0.55, 0, 0.02, 0.02], [-0.42, 0.04, 0.24, 0.11], [0, 0.07, 0.42, 0.2], [0.32, 0.05, 0.33, 0.15], [0.47, 0.02, 0.1, 0.05], [0.49, 0.01, 0.02, 0.02]];
+const OJO_TORTUGA: Ojo = { pos: [0.077, 0.115, 0.752], dir: [0.82, 0.2, 0.54], r: 0.031, iris: '#4a3218', pupila: 0.66, lados: 16 };
+/** Dónde va cada placa, a lo largo y a lo ancho, su radio y cuánto está girada. */
+const PLACAS: [number, number, number, number][] = [[0, 0.3, 0.1, 0], [0, 0.11, 0.115, 0], [0, -0.1, 0.12, 0], [0, -0.3, 0.1, 0], ...[1, -1].flatMap((k): [number, number, number, number][] => [[k * 0.185, 0.215, 0.1, 0], [k * 0.215, 0.005, 0.115, 0], [k * 0.19, -0.205, 0.105, 0], [k * 0.285, 0.13, 0.068, 0.5], [k * 0.315, -0.1, 0.07, 0.5], [k * 0.13, -0.38, 0.06, 0.5]])];
+/** Placa de seis lados apoyada sobre el caparazón, con anillos más claros hacia el medio. */
+const placa = (cx: number, cz: number, r: number, giro: number): THREE.BufferGeometry => {
+  const alto = (x: number, z: number) => { const [, y, an, al] = corteEn(CAPARAZON, z); return y + al * Math.sqrt(Math.max(0, 1 - (x / an) ** 2)); };
+  return piel(paño(4, 24, (u, v) => { const a = v * Math.PI * 2 + giro, seis = Math.cos(Math.PI / 6) / Math.cos(((v * 6 + 0.5) % 1 - 0.5) * (Math.PI / 3)), d = u * r * (0.9 + 0.1 * seis) * seis, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d * 0.98; return [x, alto(x, z) + (u > 0.99 ? -0.004 : 0.016 - u * u * 0.006), z]; }), (x, _y, z) => como('cuero', entreTonos('#dcb264', '#97793a', Math.hypot(x - cx, z - cz) / r)), 0.05);
+};
 export class Tortuga {
   readonly objeto = new THREE.Group();
   private patas: THREE.Mesh[] = [];
+  private parpados: THREE.Mesh;
   private seg = Math.random() * 9;
   private meta: Vec3 | null = null;
   private espera = 0;
@@ -118,14 +130,25 @@ export class Tortuga {
   quieta = 0;
   constructor(private donde?: Donde) {
     this.objeto.name = 'mar:tortuga';
-    const mat = materialModelo({ vertexColors: true, side: THREE.DoubleSide }, 0.7), poner = (g: THREE.BufferGeometry) => { const x = new THREE.Mesh(g, mat); this.objeto.add(x); return x; };
-    poner(unir(
-      piel(lomo([[-0.55, 0, 0.02, 0.02], [-0.4, 0.04, 0.24, 0.1], [0, 0.07, 0.42, 0.19], [0.32, 0.05, 0.33, 0.14], [0.48, 0.02, 0.06, 0.04]], 14, 18), (x, y, z) => (y < 0 ? '#d9cc95' : Math.sin(x * 21) * Math.sin(z * 19) > 0.12 ? '#6d5a2c' : '#4b5c33'), 0.12),
-      piel(miembro([[0, 0.02, 0.4, 0.09], [0, 0.06, 0.6, 0.085], [0, 0.08, 0.74, 0.1], [0, 0.06, 0.84, 0.05]], 8), (_x, y) => (y < 0.03 ? '#d9cc95' : '#6f8a4c'), 0.15),
-      ...par(piel(en(esfera(0.022, 7), [0.082, 0.11, 0.76]), '#14121a', 0)),
-    ));
+    const mat = materialPersona(), poner = (g: THREE.BufferGeometry) => { const x = new THREE.Mesh(g, mat); this.objeto.add(x); return x; };
+    const VERDE = '#7fa65a', CREMA = '#f0e2b0', piel1 = (_x: number, _y: number, _z: number, n: number) => como('piel', entreTonos(VERDE, CREMA, (-n - 0.15) * 1.8));
+    poner(forma('tortuga-cuerpo', () => unir(
+      // Caparazón: el borde, la cúpula, y encima las placas, cada una con su relieve.
+      piel(lomo(CAPARAZON, 26, 26), (_x, y) => como('cuero', y < 0.01 ? CREMA : '#55602f'), 0.04),
+      ...PLACAS.map(([x, z, r, g]) => placa(x, z, r, g)),
+      piel(paño(3, 36, (u, v) => { const a = v * Math.PI * 2, k = Math.sin(u * Math.PI); return [Math.sin(a) * (0.405 + u * 0.05), 0.045 + k * 0.022 - u * 0.03, -0.02 + Math.cos(a) * (0.485 + u * 0.05) * (Math.cos(a) < 0 ? 1.06 : 0.94)]; }), (x, _y, z) => como('cuero', Math.sin(Math.atan2(x, z) * 18) > 0.8 ? '#5a4526' : '#a5894a'), 0.04),
+      // Cuello y cabeza, con el pico y una sonrisa.
+      piel(miembro([[0, 0.02, 0.36, 0.08], [0, 0.05, 0.54, 0.075], [0, 0.075, 0.64, 0.08]], 14, 9), piel1, 0.04),
+      piel(lomo([[0.58, 0.08, 0.05, 0.05], [0.63, 0.088, 0.093, 0.088], [0.72, 0.094, 0.107, 0.1], [0.8, 0.083, 0.084, 0.079], [0.86, 0.066, 0.048, 0.046], [0.88, 0.058, 0.014, 0.016]], 18, 20), (x, y, z, n) => como('piel', y > 0.15 && Math.sin(x * 60) * Math.sin(z * 50) > 0.1 ? '#5f8443' : entreTonos(VERDE, CREMA, (-n - 0.1) * 1.8)), 0.04),
+      ...par(piel(miembro([[0, 0.045, 0.881, 0.0025], [0.036, 0.042, 0.862, 0.0035], [0.07, 0.05, 0.81, 0.0035], [0.084, 0.068, 0.765, 0.001]], 5, 9), como('piel', '#4c6236'), 0)),
+      ...par(unir(...ojazo(OJO_TORTUGA), piel(sobreojo(OJO_TORTUGA, '#ffffff', 0.55), como('piel', '#93b66c'), 0))),
+      piel(miembro([[0, 0.0, -0.5, 0.045], [0, -0.01, -0.62, 0.012]], 8, 6), piel1, 0.04),
+    )));
+    this.parpados = poner(forma('tortuga-parpados', () => { const [tapa, raya] = parpado(OJO_TORTUGA, como('piel', '#93b66c'), como('piel', '#33441f')); return unir(...par(unir(tapa!, raya!))); }));
+    this.parpados.visible = false;
     for (const [k, z, l] of [[1, 0.24, 0.62], [-1, 0.24, 0.62], [1, -0.36, 0.3], [-1, -0.36, 0.3]] as const) {
-      const p = poner(piel(paño(5, 3, (u, v) => [k * u * l, 0, (v - 0.5) * 0.24 * Math.sin(Math.PI * (0.2 + u * 0.75)) - u * l * 0.5]), '#66804a', 0.2));
+      // Aletas gruesas, curvadas hacia atrás, con manchas.
+      const p = poner(forma(`tortuga-aleta${k}${l}`, () => { const g = miembro([[-0.06 * k, 0, 0, 0.05], [0.12 * k * l, 0, 0.01, 0.075], [0.45 * k * l, 0, -0.02, 0.115 * (0.5 + l * 0.8)], [0.78 * k * l, 0, -l * 0.24, 0.085 * (0.5 + l * 0.8)], [k * l, 0, -l * 0.52, 0.012]], 14, 16).scale(1, 0.26, 1); g.computeVertexNormals(); return piel(g, (x, _y, q, n) => como('piel', n < -0.2 ? CREMA : Math.sin(x * 38) * Math.sin(q * 44 + 1) > 0.05 ? '#5f8443' : '#93b66c'), 0.04); }));
       p.position.set(k * 0.3, 0.02, z);
       this.patas.push(p);
     }
@@ -150,6 +173,7 @@ export class Tortuga {
     // El caparazón es ancho: mira un poco más allá, y pasa por arriba de lo que haya.
     const pasa = (y: number) => moja(m, q.x, y - 0.3, q.z) && moja(m, q.x + Math.sign(this.vel.x) * 0.6, y, q.z + Math.sign(this.vel.z) * 0.6);
     if (pasa(q.y)) p.copy(q); else if (moja(m, p.x, p.y + 0.5, p.z)) p.y += dt * 0.8; else { this.espera = 0; this.vel.multiplyScalar(-0.4); }
+    this.parpados.visible = pestanea(this.seg);
     const v = Math.hypot(this.vel.x, this.vel.z);
     if (v > 0.02) { const va = Math.atan2(this.vel.x, this.vel.z), d = ((va - o.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; o.rotation.y += d * Math.min(1, dt * 1.6); }
     o.rotation.x = -Math.max(-0.5, Math.min(0.5, this.vel.y * 0.7));
@@ -174,8 +198,13 @@ export class Medusa {
   private mira = Math.random() * 2;
   constructor(private donde?: Donde) {
     this.objeto.name = 'mar:medusa';
-    campana ??= vidriar(new THREE.LatheGeometry([[0, 0.3], [0.2, 0.27], [0.34, 0.14], [0.38, 0], [0.3, 0.03], [0, 0.14]].map(([x, y]) => new THREE.Vector2(x, y)), 16), (_x, y) => (y > 0.16 ? '#ff9ee0' : '#c77dff'), (x, y, z) => 0.42 + 0.3 * Math.abs(Math.sin(Math.atan2(z, x) * 4)) * (1 - y));
-    hilos ??= unir(...vuelta(9, (c, s, _a, i) => vidriar(paño(9, 1, (u, v) => [c * 0.24 + Math.sin(u * 9 + i) * 0.05 + (v - 0.5) * 0.045 * (1 - u), -u * (0.8 + (i % 3) * 0.25), s * 0.24 + Math.cos(u * 8 + i) * 0.05]), i % 2 ? '#ffc4ee' : '#d9a0ff', (_x, y) => 0.6 * (1 + y * 0.6))));
+    // Campana redonda con el borde ondulado, gajos más claros y, adentro, cuatro anillos que se ven a través.
+    campana ??= unir(
+      vidriar(paño(14, 48, (u, v) => { const a = v * Math.PI * 2, t = u * 1.75, onda = Math.max(0, u - 0.75) * 4; return [Math.cos(a) * Math.sin(t) * 0.38 * (1 + onda * 0.03 * Math.cos(a * 8)), Math.cos(t) * 0.33 - onda * 0.014 * Math.cos(a * 8), Math.sin(a) * Math.sin(t) * 0.38 * (1 + onda * 0.03 * Math.cos(a * 8))]; }), (_x, y) => entreTonos('#b86bff', '#ffa6e6', (y + 0.05) / 0.32), (x, y, z) => 0.36 + 0.26 * Math.abs(Math.cos(Math.atan2(z, x) * 6)) ** 3 + Math.max(0, 0.06 - y) * 2.4),
+      ...vuelta(4, (c, s, a) => vidriar(new THREE.TorusGeometry(0.075, 0.02, 7, 16).rotateX(Math.PI / 2 - 0.35).rotateY(-a + Math.PI / 2).translate(c * 0.12, 0.17, s * 0.12), '#ffb9e8', 0.3)),
+    );
+    // Cuatro brazos con volados en el medio, y los hilos finos alrededor.
+    hilos ??= unir(...vuelta(4, (c, s, _a, i) => vidriar(paño(22, 4, (u, v) => { const w = (v - 0.5) * 0.13 * (1 - u * 0.75), o = Math.sin(u * 26 + i * 2 + v * 3) * 0.035 * Math.abs(v - 0.5) * 2; return [c * (0.07 + u * 0.03) + Math.sin(u * 5 + i) * 0.045 - s * w + c * o, 0.12 - u * 0.95, s * (0.07 + u * 0.03) + Math.cos(u * 4 + i) * 0.045 + c * w + s * o]; }), '#ffc9ef', (_x, y) => 0.62 * (1 + Math.min(0, y) * 0.75))), ...vuelta(9, (c, s, _a, i) => vidriar(paño(9, 1, (u, v) => [c * 0.24 + Math.sin(u * 9 + i) * 0.05 + (v - 0.5) * 0.045 * (1 - u), -u * (0.8 + (i % 3) * 0.25), s * 0.24 + Math.cos(u * 8 + i) * 0.05]), i % 2 ? '#ffc4ee' : '#d9a0ff', (_x, y) => 0.6 * (1 + y * 0.6))));
     this.cuerpo = new THREE.Mesh(campana, materialVidrio(true));
     this.cola = new THREE.Mesh(hilos, materialVidrio(true));
     this.objeto.add(this.cuerpo, this.cola);

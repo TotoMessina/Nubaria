@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { melena } from '../habitantes/cabellera';
 import type { Color } from '../../motor/tipos';
-import { en, piel } from '../../render/animales';
+import { en } from '../../render/animales';
+import { estampa } from '../../render/estampa';
 import { como } from '../../render/materias';
 import { bola, pieza, tallada, torno, unir, vuelta, type Tres } from '../../render/piezas';
 import { falda, frente, oscurecer, pantalon, prenda, type Ropa } from '../habitantes/persona';
@@ -30,8 +31,8 @@ export const vestir = (i: Invitado): Visto => ({
       ...(i.senas.lleva === 'capa' ? [pieza(new THREE.CylinderGeometry(0.17, 0.27, 0.85, 18, 1, true, Math.PI * 0.62, Math.PI * 0.76), oscurecer(i.adorno, 0.65), [0, 0.93, 0])] : []),
     ],
     piernas: i.falda
-      ? [piel(en(falda(0.155, 0.27, 0.84, 12), [0, 0.98, 0]), (_x: number, y: number) => (y < 0.2 ? i.adorno : i.ropa), 0.06), ...pantalon('#3a3230', '#3a2723', 0.2)]
-      : [piel(en(falda(0.16, 0.2, 0.2, 9), [0, 0.98, 0]), oscurecer(i.ropa, 0.85), 0.06), ...pantalon(oscurecer(i.ropa, 0.55), '#2a2422', 0.36)],
+      ? [estampa(en(falda(0.155, 0.27, 0.84, 12), [0, 0.98, 0]), (_x: number, y: number) => (y < 0.2 ? i.adorno : i.ropa), 0.06), ...pantalon('#3a3230', '#3a2723', 0.2)]
+      : [estampa(en(falda(0.16, 0.2, 0.2, 9), [0, 0.98, 0]), oscurecer(i.ropa, 0.85), 0.06), ...pantalon(oscurecer(i.ropa, 0.55), '#2a2422', 0.36)],
   }),
 } as unknown as Visto);
 
@@ -42,7 +43,7 @@ const comico = (id: string, nombre: string, a: Color, b: Color, pielColor: Color
     tela: 'seda', manga: b, puno: a,
     cabeza: [melena('#5b3722', frente(0.17, 0.09, 0.035), 0.01), ...cabeza],
     ropa: [prenda(ROMBOS(a, b), 0.016), ...(collar ? vuelta(9, (c, s, g) => pieza(new THREE.ConeGeometry(0.045, 0.13, 4), g % 1 > 0.5 ? a : '#f0d9a0', [c * 0.13, 1.34, s * 0.12], [1, 1, 0.5], [Math.PI, 0, 0])) : [])],
-    piernas: [piel(en(falda(0.16, 0.21, 0.22, 7), [0, 0.98, 0]), a, 0.06), ...pantalon(b, a, 0.2)],
+    piernas: [estampa(en(falda(0.16, 0.21, 0.22, 7), [0, 0.98, 0]), a, 0.06), ...pantalon(b, a, 0.2)],
   }),
 } as unknown as Visto);
 /** Gorro de tres puntas, con un cascabel en cada una. */

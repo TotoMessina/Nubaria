@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
-import { paño, piel, en, esfera, lomo, par, type Corte } from '../../render/animales';
+import { corteEn, lomo, miembro, paño, par, piel, type Corte } from '../../render/animales';
+import { entreTonos, ojazo, type Ojo } from '../../render/manto';
 import { bola, mango, pieza, torno, tubo, unir, vuelta, type Tres } from '../../render/piezas';
 import { vidriar } from '../../render/vidrio';
 import type { CORALES } from './plano';
@@ -133,14 +134,20 @@ export const ESPECIES: readonly Especie[] = [
     cuerpo: [[-0.16, 0, 0.003, 0.008], [-0.08, 0, 0.012, 0.022], [0.02, 0, 0.026, 0.04], [0.09, 0, 0.03, 0.046], [0.13, 0, 0.012, 0.018]], tono: (_x, y, z) => (Math.abs(y + 0.008) < 0.009 && Math.sin(z * 150) > -0.2 ? '#c8fff8' : '#1d5a70') },
 ];
 export function pez(e: Especie): G {
-  const { cuerpo: c } = e, alto = Math.max(...c.map((q) => q[3])), cola = c[0]![0] + 0.01, frente = c[c.length - 1]![0], medio = c[Math.floor(c.length / 2)]!, ojo = frente * 0.7;
-  const ancho = medio[2];
+  const { cuerpo: c } = e, alto = Math.max(...c.map((q) => q[3])), cola = c[0]![0] + 0.012, frente = c[c.length - 1]![0], zo = frente * 0.62, [, yo, an, al] = corteEn(c, zo), claro = entreTonos(e.aleta, '#ffffff', 0.4);
+  // Aletas en abanico, con el borde ondeado y más claro.
+  const aleta = (de: Tres, hacia: number, abre: number, largo: number, plano: (a: number, r: number) => Tres, filas = 3, cols = 8) => piel(paño(filas, cols, (u, v) => { const [x, y, z] = plano(hacia + (v - 0.5) * abre, u * largo * (1 + 0.035 * Math.cos(v * cols * Math.PI))); return [de[0] + x, de[1] + y, de[2] + z]; }), (x, y, z) => entreTonos(e.aleta, claro, Math.hypot(x - de[0], y - de[1], z - de[2]) / largo - 0.35), 0.03);
+  const deLado = (a: number, r: number): Tres => [0, Math.sin(a) * r, -Math.cos(a) * r];
+  const r = 0.0165, ojo: Ojo = { pos: [an * 0.8, yo + al * 0.24, zo], dir: [0.9, 0.12, 0.42], r, iris: e.brilla ? '#7dfff0' : '#c98a3c', pupila: 0.68, lados: 10 };
   return unir(
-    piel(lomo(c, 10, 16), e.tono, 0.05),
-    ...[1, -1].map((k) => piel(paño(2, 2, (u, v) => [0, k * (0.004 + u * alto * 0.75) * (0.25 + v * 0.75), cola - v * (0.03 + u * 0.05)]), e.aleta, 0.08)),
-    piel(paño(4, 1, (u, v) => [0, alto * (0.8 - Math.abs(u - 0.5) * 0.7) + v * 0.035 * Math.sin(Math.PI * (0.2 + u * 0.7)), 0.06 - u * 0.13 - v * 0.02]), e.aleta, 0.08),
-    ...par(piel(paño(2, 1, (u, v) => [ancho * 0.8 + v * 0.045, -0.012 - v * 0.02 + u * 0.012, 0.045 - u * 0.03 - v * 0.03]), e.aleta, 0.08)),
-    ...par(piel(en(esfera(0.012, 7), [ancho * 0.62, alto * 0.18, ojo], [0.6, 1, 1]), '#14121a', 0)),
+    piel(lomo(c, 14, 24), e.tono, 0.03),
+    ...[1, -1].map((k) => aleta([0, 0, cola], k * 0.62, 0.95, alto * 0.95, deLado)),
+    piel(paño(8, 2, (u, v) => { const z = 0.05 - u * 0.12, [, y, , h] = corteEn(c, z); return [0, y + h * 0.94 + v * (0.036 + 0.004 * Math.cos(u * 25)) * Math.sin(Math.PI * (0.18 + u * 0.72)), z - v * 0.026]; }), (_x, y) => entreTonos(e.aleta, claro, (y - alto * 0.8) / 0.05), 0.03),
+    aleta([0, -alto * 0.72, -0.015], -0.95, 0.8, 0.05, deLado, 2, 5),
+    ...par(aleta([corteEn(c, 0.03)[2] * 0.96, -0.012, 0.03], -0.15, 1.1, 0.055, (a, q) => [q * 0.55, Math.sin(a) * q, -Math.cos(a) * q * 0.85], 2, 6)),
+    ...par(unir(...ojazo(ojo))),
+    // La boca, que apenas sonríe.
+    ...par(piel(miembro([[0, c.at(-1)![1] - 0.004, frente + 0.001, 0.0016], [corteEn(c, frente - 0.014)[2] * 0.95, c.at(-1)![1] - 0.002, frente - 0.014, 0.0009]], 4, 3), '#5a2a24', 0)),
   );
 }
 export const pezChico = (e: Especie): G => pez(e).rotateY(-Math.PI / 2).scale(1.05, 1.05, 1.05);

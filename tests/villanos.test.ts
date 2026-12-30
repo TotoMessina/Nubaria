@@ -105,6 +105,17 @@ describe('las formas', () => {
   });
 });
 
+describe('cómo se plantan', () => {
+  const pose = (f: (typeof TODAS)[number], q: object) => f.partes().map((p) => { const o = new Object3D(); o.position.set(...p.en); p.mueve?.(o, { t: 0, paso: 0, anda: 0, gesto: 0, flojo: 0, ...q }); return [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z]; });
+  const lejos = (a: number[][], b: number[][]) => Math.max(...a.flatMap((l, i) => l.map((n, k) => Math.abs(n - b[i]![k]!))));
+  it('quietos no paran de hacer algo, y el aviso de un golpe no se confunde con eso', () => {
+    for (const f of TODAS) {
+      const quietas = Array.from({ length: 60 }, (_, i) => pose(f, { t: i / 6 }));
+      expect(Math.max(...quietas.map((q) => lejos(q, quietas[0]!)))).toBeGreaterThan(0.05);
+      for (const [i, q] of quietas.entries()) expect(lejos(q, pose(f, { t: i / 6, gesto: 1 }))).toBeGreaterThan(0.25);
+    }
+  });
+});
 describe('las peleas', () => {
   it('todos alcanzan a quien se queda quieto, y todos se quedan sin aire', () => {
     for (const rol of [...ROLES, 'nadie'] as const) {

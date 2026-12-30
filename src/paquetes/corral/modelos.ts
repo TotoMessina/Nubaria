@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { en, esfera, lomo, miembro, par, piel } from '../../render/animales';
+import { en, esfera, lomo, miembro, par, piel, type Corte } from '../../render/animales';
+import { entreTonos, Manto, ojazo, parpado, pestanea, sobreojo, type Ojo } from '../../render/manto';
+import { como, completar } from '../../render/materias';
 import { lamina, pieza, tallada, torno, unir, vuelta } from '../../render/piezas';
-import { Figura } from '../fauna/dibujo';
+import { Figura, vivo } from '../fauna/figura';
 import type { DeTierra } from '../fauna/suelo';
 import { LADOS } from './cercas';
 
@@ -49,24 +51,37 @@ export const frascoMiel = (): G => unir(
 );
 
 /** Pollito: una bola de plumón con patitas. */
+const OJITO: Ojo = { pos: [0.0305, 0.03, 0.03], dir: [0.8, 0.08, 0.6], r: 0.0135, iris: '#3a2416', pupila: 0.72, lados: 14 };
 export class FiguraPollito extends Figura {
   private cabeza: THREE.Mesh;
   private patas: THREE.Mesh[];
+  private parpados: THREE.Mesh;
   constructor() {
     super();
-    this.parte('pollito-cuerpo', () => unir(
-      piel(lomo([[-0.085, 0.1, 0.008, 0.01], [-0.06, 0.09, 0.04, 0.042], [0, 0.082, 0.06, 0.058], [0.045, 0.09, 0.045, 0.046], [0.065, 0.1, 0.02, 0.02]], 14, 18), (_x, y) => (y < 0.06 ? '#f6dc86' : '#efc74c'), 0.16),
-      ...par(piel(en(esfera(0.03, 9), [0.054, 0.09, -0.012], [0.35, 0.75, 1.25]), '#e3b43a', 0.14)),
-    ));
-    this.cabeza = this.parte('pollito-cabeza', () => unir(
-      piel(en(esfera(0.042, 13), [0, 0.022, 0.006]), '#f2cf5c', 0.14),
-      piel(en(new THREE.ConeGeometry(0.01, 0.026, 7), [0, 0.014, 0.056], [1.1, 1, 0.8], [Math.PI / 2 + 0.1, 0, 0]), '#e08a3a', 0.05),
-      ...par(piel(en(esfera(0.0068, 8), [0.032, 0.03, 0.03]), '#0f0c0a', 0)),
-    ), [0, 0.12, 0.045]);
+    const m = vivo(), suave = (g: G) => completar(g, 'pelaje'), PICO = como('cuero', '#ef9440'), tono = (y: number) => entreTonos('#fbe9a8', '#f5cf55', (y - 0.04) / 0.05);
+    this.parte('pollito-cuerpo', () => {
+      const cuerpo: Corte[] = [[-0.09, 0.11, 0.008, 0.01], [-0.064, 0.096, 0.042, 0.044], [0, 0.084, 0.064, 0.06], [0.045, 0.09, 0.048, 0.05], [0.066, 0.1, 0.018, 0.02]], p = new Manto().cubrir(cuerpo, 6, 11, (q, _n, i) => ({ largo: 0.032 + (i % 3) * 0.005, ancho: 0.022, alza: 0.008, cae: 0.004, grueso: 0.002, contraste: 0.3, tramos: 3, forma: 'mechon', tono: tono(q.y), punta: '#fff0b0' }), 0.12, 0.9);
+      // Las alitas y la colita, apenas unas plumas.
+      for (const k of [1, -1]) for (let i = 0; i < 4; i++) p.hoja({ de: [k * 0.06, 0.106 - i * 0.012, 0.018 - i * 0.003], hacia: [0, -0.1 + i * 0.06, -1], mira: [k, 0.15, 0], largo: 0.058 - i * 0.004, ancho: 0.024, alza: 0.007, cae: 0.01, contraste: 0.7, tramos: 3, tono: '#e9b640', punta: '#ffe594' });
+      return unir(suave(piel(lomo(cuerpo, 14, 14), (_x, y) => tono(y), 0.04)), p.pieza());
+    }, undefined, undefined, m);
+    this.cabeza = this.parte('pollito-cabeza', () => {
+      const p = new Manto();
+      for (let i = 0; i < 26; i++) { const y = 0.95 - (i / 25) * 1.5, r = Math.sqrt(1 - y * y), a = i * 2.39996, d = [Math.sin(a) * r, y, Math.cos(a) * r] as const; if (d[2] > 0.25 && y < 0.8) continue; p.hoja({ de: [d[0] * 0.046, 0.024 + d[1] * 0.046, 0.004 + d[2] * 0.046], hacia: [d[0] * 0.2, 0.35 - y, -1], mira: d, largo: 0.026, ancho: 0.02, alza: 0.007, contraste: 0.3, tramos: 3, forma: 'mechon', tono: '#f8da6c', punta: '#fff0b0' }); }
+      // Un copete parado.
+      for (const k of [-1, 0, 1]) p.hoja({ de: [k * 0.005, 0.07, 0.006], hacia: [k * 0.4, 1, -0.3], mira: [0, 0.3, 1], largo: 0.03, ancho: 0.011, cae: 0.012, contraste: 0.4, forma: 'mechon', tono: '#f5cf55', punta: '#fff0b0' });
+      return unir(
+        suave(piel(en(esfera(0.049, 16), [0, 0.024, 0.004], [1, 0.97, 0.98]), (_x, y) => entreTonos('#fbe9a8', '#f8da6c', (y + 0.01) / 0.03), 0.04)), p.pieza(),
+        piel(lomo([[0.036, 0.018, 0.012, 0.0105], [0.052, 0.016, 0.009, 0.0075], [0.066, 0.011, 0.002, 0.002]], 9, 7), PICO, 0.03), piel(lomo([[0.036, 0.008, 0.0095, 0.005], [0.057, 0.007, 0.002, 0.002]], 8, 5), como('cuero', '#d67c30'), 0.03),
+        ...par(unir(...ojazo(OJITO), suave(sobreojo(OJITO, '#f3cd5a', 0.8)))),
+      );
+    }, [0, 0.122, 0.045], undefined, m);
+    this.parpados = this.parte('pollito-parpados', () => { const [tapa, raya] = parpado(OJITO, '#f3cd5a', como('piel', '#5a3c18')); return unir(...par(unir(suave(tapa!), raya!))); }, [0, 0, 0], this.cabeza, m);
+    this.parpados.visible = false;
     this.patas = [1, -1].map((k) => this.parte('pollito-pata', () => unir(
-      piel(miembro([[0, 0, 0, 0.007], [0, -0.042, 0.002, 0.0045]], 6, 5), '#e0903e', 0.08),
-      ...[-0.5, 0, 0.5].map((a) => piel(miembro([[0, -0.043, 0.002, 0.004], [Math.sin(a) * 0.026, -0.046, Math.cos(a) * 0.03, 0.002]], 5, 4), '#e0903e', 0.08)),
-    ), [k * 0.024, 0.048, 0]));
+      piel(miembro([[0, 0, 0, 0.0085], [0, -0.041, 0.002, 0.0055]], 7, 5), PICO, 0.04),
+      ...[-0.55, 0, 0.55].map((a) => piel(miembro([[0, -0.0415, 0.002, 0.0052], [Math.sin(a) * 0.026, -0.043, Math.cos(a) * 0.031, 0.0038]], 6, 4), PICO, 0.04)),
+    ), [k * 0.026, 0.048, 0], undefined, m));
   }
   actualizar(g: DeTierra, dt: number): void {
     const c = g.cuerpo, v = Math.hypot(c.vel[0], c.vel[2]), s = this.seg, duerme = g.animo === 'duerme' && v < 0.2;
@@ -74,5 +89,7 @@ export class FiguraPollito extends Figura {
     this.patas.forEach((p, i) => { p.rotation.x = Math.sin(s * 19 + i * Math.PI) * Math.min(0.8, v); });
     this.cabeza.rotation.x = duerme ? 0.6 : g.animo === 'come' && Math.sin(s * 1.4) > 0 ? 0.9 + Math.max(0, Math.sin(s * 12)) * 0.5 : 0;
     this.cabeza.rotation.y = v > 0.3 || duerme ? 0 : Math.round(Math.sin(s * 1.7) * 1.5) * 0.4;
+    this.cabeza.rotation.z = v > 0.3 || duerme || Math.sin(s * 0.8) < 0.5 ? 0 : 0.28;
+    this.parpados.visible = duerme || pestanea(s);
   }
 }

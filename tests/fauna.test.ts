@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { crearAzar } from '../src/motor/azar';
 import { generar } from '../src/motor/generador';
@@ -102,6 +103,45 @@ it('todos los modelos se arman, se animan y son livianos', () => {
     expect(n).toBeLessThan(9000);
   }
   expect(tortilla().getAttribute('position').count).toBeGreaterThan(100);
+});
+
+describe('la gallina y el conejo', () => {
+  const vida = (animo: string, mas = {}) => ({ animo, fase: 0, cuerpo: { pos: [0, 0, 0], vel: [0, 0, 0], rumbo: 0 }, ...mas }) as unknown as DeTierra;
+  const caja = (o: THREE.Object3D) => { o.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(o, true); };
+  const parpados = (f: FiguraGallina | FiguraConejo) => (f as unknown as { parpados: THREE.Mesh }).parpados;
+  const correr = (f: FiguraGallina | FiguraConejo, v: DeTierra, seg: number, cada?: () => void) => { f.aparecer(); for (let t = 0; t < seg; t += DT) { f.actualizar(v, DT); cada?.(); } };
+  it('apoyan las patas en el suelo, sin flotar ni hundirse', () => {
+    for (const f of [0, 1, 2, 3].map((k) => new FiguraGallina(k)).concat([0, 1, 2].map((k) => new FiguraConejo(k)) as never[])) {
+      correr(f, vida('pasea'), 1);
+      expect(Math.abs(caja(f.objeto).min.y), f.objeto.name).toBeLessThan(0.015);
+    }
+  });
+  it('las cuatro patas del conejo tocan, no sólo las de adelante', () => {
+    const f = new FiguraConejo(0);
+    correr(f, vida('pasea'), 1);
+    for (const p of [f['atras'], f['adelante']]) expect(Math.abs(caja(p).min.y)).toBeLessThan(0.015);
+  });
+  it('el pico de la gallina llega hasta la comida, sin enterrarse', () => {
+    for (const k of [0, 3]) {
+      const f = new FiguraGallina(k), y: number[] = [];
+      correr(f, vida('come'), 9, () => y.push(caja(f['cabeza']).min.y));
+      expect(Math.min(...y)).toBeLessThan(0.05);
+      expect(Math.min(...y)).toBeGreaterThan(-0.03);
+    }
+  });
+  it('pestañean de a ratos, y duermen con los ojos cerrados y echados', () => {
+    for (const f of [new FiguraGallina(1), new FiguraConejo(1)]) {
+      let cerrados = 0, n = 0;
+      correr(f, vida('pasea'), 15, () => { n++; if (parpados(f).visible) cerrados++; });
+      expect(cerrados).toBeGreaterThan(0);
+      expect(cerrados / n).toBeLessThan(0.1);
+      const alto = caja(f.objeto).max.y;
+      correr(f, vida('duerme'), 2);
+      expect(parpados(f).visible).toBe(true);
+      expect(caja(f.objeto).max.y).toBeLessThan(alto);
+      expect(caja(f.objeto).min.y).toBeGreaterThan(-0.04);
+    }
+  });
 });
 
 it('se puede sacar sin romper el resto', () => {

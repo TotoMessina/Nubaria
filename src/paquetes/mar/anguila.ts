@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Mundo } from '../../motor/mundo';
 import type { Vec3 } from '../../motor/tipos';
 import { en, esfera, miembro, paño, par, piel } from '../../render/animales';
+import { brasa, entreTonos, ojazo, type Ojo } from '../../render/manto';
 import { materialModelo } from '../../render/materiales';
 import { unir } from '../../render/piezas';
 import type { Fosa } from './plano';
@@ -82,22 +83,24 @@ export class Anguila {
   get direccion(): Vec3 { return this.modo === 'avisa' || Math.hypot(...this.vel) < 0.05 ? this.rumbo : this.vel; }
 }
 
-const LOMO = '#2f4a45', PANZA = '#a9b08a';
+const LOMO = '#2c5a54', PANZA = '#d3d6a2', CRESTA = 4;
 /** Un tubo que se rehace en cada cuadro siguiendo los tramos, y una cabeza con la boca que se abre. */
 export class FiguraAnguila {
   readonly objeto = new THREE.Group();
   private cabeza = new THREE.Group();
   private quijada: THREE.Mesh;
   private piel: THREE.Mesh;
-  private lados = 10;
-  private mat = materialModelo({ vertexColors: true, side: THREE.DoubleSide }, 0.8);
+  private lados = 16;
+  private mat = materialModelo({ vertexColors: true, side: THREE.DoubleSide }, 0.35);
   private ojos: THREE.MeshBasicMaterial;
   private golpeada = 0;
   constructor() {
     this.objeto.name = 'mar:anguila';
-    const { lados } = this, n = TRAMOS * 3, g = new THREE.BufferGeometry(), idx: number[] = [], col: number[] = [], a = new THREE.Color(LOMO), b = new THREE.Color(PANZA), c = new THREE.Color('#1f332f');
+    const { lados } = this, n = TRAMOS * 3, g = new THREE.BufferGeometry(), idx: number[] = [], col: number[] = [], t = new THREE.Color();
     for (let i = 0; i < n; i++) for (let l = 0; l < lados; l++) {
-      const sen = Math.sin((l / lados) * Math.PI * 2), t = sen < -0.4 ? b : (i * 5 + l * 3) % 7 < 2 ? c : a;
+      // Lomo oscuro que se aclara hacia la panza, la cresta clara, y una fila de lunares a cada lado.
+      const sen = Math.sin((l / lados) * Math.PI * 2), lunar = i % 4 < 1 && Math.abs(sen - 0.38) < 0.05 && i > 3;
+      t.set(l === CRESTA && i > 4 ? '#8fd0b4' : lunar ? '#d8e08a' : entreTonos(LOMO, PANZA, (-sen + 0.12) / 0.5));
       col.push(t.r, t.g, t.b);
       if (i < n - 1) { const p = i * lados + l, q = i * lados + ((l + 1) % lados); idx.push(p, q, p + lados, q, q + lados, p + lados); }
     }
@@ -106,17 +109,20 @@ export class FiguraAnguila {
     g.setIndex(idx);
     this.piel = new THREE.Mesh(g, this.mat);
     this.piel.frustumCulled = false;
-    const diente = (x: number, y: number, z: number, k: number) => piel(en(new THREE.ConeGeometry(0.026, 0.15, 5), [x, y, z], [1, k, 1]), '#efe8cf', 0);
+    const diente = (x: number, y: number, z: number, k: number) => piel(en(new THREE.ConeGeometry(0.026, 0.15, 7), [x, y, z], [1, k, 1]), '#f4ecd2', 0), ojo: Ojo = { pos: [0.255, 0.23, 0.3], dir: [0.8, 0.32, 0.5], r: 0.1, iris: '#ffe27a', pupila: 0.42, lados: 18 }, cuero = (_x: number, y: number) => (y < -0.14 ? '#a04a52' : entreTonos(LOMO, '#4f8272', (0.1 - y) / 0.3));
     const arriba = new THREE.Mesh(unir(
-      piel(miembro([[0, 0, -0.35, 0.42], [0, 0.1, 0, 0.42], [0, 0.1, 0.42, 0.3], [0, 0.05, 0.75, 0.16]], 10), (_x, y) => (y < -0.12 ? '#6e2f35' : LOMO), 0.15),
+      piel(miembro([[0, 0, -0.45, 0.3], [0, 0.02, -0.3, 0.42], [0, 0.1, 0, 0.43], [0, 0.1, 0.42, 0.31], [0, 0.05, 0.72, 0.19], [0, 0.03, 0.82, 0.08]], 18, 24), cuero, 0.05),
       ...[0.3, 0.45, 0.6, 0.72].flatMap((z) => par(diente(0.24 - (z - 0.3) * 0.3, -0.12, z, -1))),
-      piel(paño(6, 2, (u, v) => [Math.sin(u * 9) * 0.02, 0.4 + v * 0.3 * Math.sin(Math.PI * (0.2 + u * 0.7)), 0.05 - u * 0.5 - v * 0.15]), '#54756a', 0.15),
+      ...par(unir(...ojazo(ojo), piel(miembro([[0.13, 0.36, 0.42, 0.02], [0.25, 0.35, 0.38, 0.055], [0.33, 0.33, 0.26, 0.05], [0.34, 0.29, 0.14, 0.015]], 9, 12), LOMO, 0.04), piel(en(esfera(0.022, 8), [0.07, 0.16, 0.8]), '#14231f', 0))),
+      // Cresta con espinas.
+      piel(paño(16, 4, (u, v) => [Math.sin(u * 9) * 0.012, 0.42 + v * (0.3 + 0.05 * Math.cos(u * 38)) * Math.sin(Math.PI * (0.2 + u * 0.7)) - Math.max(0, 0.25 - u) * 0.15, 0.12 - u * 0.62 - v * 0.16]), (_x, y) => entreTonos('#3f7466', '#9fdcc0', (y - 0.42) / 0.28), 0.05),
     ), this.mat);
-    this.quijada = new THREE.Mesh(unir(piel(miembro([[0, -0.08, -0.3, 0.3], [0, -0.14, 0.05, 0.3], [0, -0.12, 0.42, 0.21], [0, -0.08, 0.68, 0.11]], 9), (_x, y) => (y > -0.03 ? '#6e2f35' : PANZA), 0.15), ...[0.34, 0.5, 0.63].flatMap((z) => par(diente(0.19 - (z - 0.34) * 0.3, 0.05, z, 1)))), this.mat);
-    this.ojos = new THREE.MeshBasicMaterial({ color: '#ffe27a' });
-    this.cabeza.add(arriba, this.quijada, ...[-1, 1].map((k) => { const o = new THREE.Mesh(esfera(0.07, 9), this.ojos); o.position.set(k * 0.29, 0.24, 0.32); return o; }));
+    this.quijada = new THREE.Mesh(unir(piel(miembro([[0, -0.08, -0.34, 0.24], [0, -0.12, -0.15, 0.31], [0, -0.14, 0.05, 0.31], [0, -0.12, 0.42, 0.22], [0, -0.08, 0.66, 0.13], [0, -0.07, 0.74, 0.05]], 16, 20), (_x, y) => (y > -0.01 ? '#c25a62' : PANZA), 0.05), ...[0.34, 0.5, 0.63].flatMap((z) => par(diente(0.19 - (z - 0.34) * 0.3, 0.05, z, 1)))), this.mat);
+    this.ojos = new THREE.MeshBasicMaterial({ color: '#ffe27a', side: THREE.DoubleSide });
+    this.cabeza.add(arriba, this.quijada, new THREE.Mesh(unir(...par(brasa(ojo))), this.ojos));
     this.objeto.add(this.piel, this.cabeza);
   }
+  mirar(rumbo: number): void { this.cabeza.rotation.set(0, rumbo, 0); }
   sacudir(): void { this.golpeada = 0.25; }
   actualizar(l: Anguila, dt: number): void {
     const { lados } = this, n = TRAMOS * 3, p = this.piel.geometry.getAttribute('position') as THREE.BufferAttribute, [ox, oy, oz] = l.cabeza;
@@ -126,7 +132,7 @@ export class FiguraAnguila {
     for (let i = 0; i < n; i++) {
       const u = i / (n - 1), c = curva.getPoint(u), t = curva.getTangent(u), r = 0.42 * (1 - u) ** 0.55 + 0.015;
       lado.crossVectors(eje, t).normalize(); sube.crossVectors(t, lado);
-      for (let k = 0; k < lados; k++) { const a = (k / lados) * Math.PI * 2, x = Math.cos(a) * r * 0.8, y = Math.sin(a) * r * (u > 0.4 ? 1.25 : 1); p.setXYZ(i * lados + k, c.x + lado.x * x + sube.x * y, c.y + lado.y * x + sube.y * y, c.z + lado.z * x + sube.z * y); }
+      for (let k = 0; k < lados; k++) { const a = (k / lados) * Math.PI * 2, x = Math.cos(a) * r * 0.8, y = Math.sin(a) * r * (u > 0.4 ? 1.25 : 1) + (k === CRESTA ? 0.2 * Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.5 * (0.85 + 0.15 * (i % 2)) : 0); p.setXYZ(i * lados + k, c.x + lado.x * x + sube.x * y, c.y + lado.y * x + sube.y * y, c.z + lado.z * x + sube.z * y); }
     }
     p.needsUpdate = true;
     this.piel.geometry.computeVertexNormals();
@@ -145,6 +151,7 @@ export function retrato(): THREE.Group {
   const f = new FiguraAnguila(), l = new Anguila({ solido: () => false, liquido: () => undefined }, { centro: [0, 0, 0], radio: 1 });
   l.cuerpo.forEach((_, i) => { l.cuerpo[i] = [Math.sin(i * 0.55) * 1.1, -Math.cos(i * 0.3) * 0.5, -i * 0.42]; });
   f.actualizar(l, 0.1);
+  f.mirar(-0.75);
   f.objeto.position.set(0, 0, 0);
   return f.objeto;
 }

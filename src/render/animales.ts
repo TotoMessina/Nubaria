@@ -47,6 +47,9 @@ export function miembro(puntos: [x: number, y: number, z: number, r: number][], 
     for (let l = 0; l <= lados; l++) { const n = i * (lados + 1) + l; p.setXYZ(n, c.x + (p.getX(n) - antes.x) * r, c.y + (p.getY(n) - antes.y) * r, c.z + (p.getZ(n) - antes.z) * r); }
   }
   g.computeVertexNormals();
+  // El primer punto y el último de cada anillo son el mismo: si no comparten la luz, se ve una costura a lo largo.
+  const luz = g.getAttribute('normal'), n = new THREE.Vector3();
+  for (let i = 0; i <= tramos; i++) { const a = i * (lados + 1), b = a + lados; n.set(luz.getX(a) + luz.getX(b), luz.getY(a) + luz.getY(b), luz.getZ(a) + luz.getZ(b)).normalize(); luz.setXYZ(a, n.x, n.y, n.z); luz.setXYZ(b, n.x, n.y, n.z); }
   return g;
 }
 

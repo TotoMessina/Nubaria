@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
 import { en, esfera, miembro, paño, par, piel, type Tono } from '../../render/animales';
+import { estampa } from '../../render/estampa';
 import { como, completar, type Materia } from '../../render/materias';
 import { lamina, pieza, torno, tubo, vuelta, type Tres } from '../../render/piezas';
 import { rollo } from '../ciudades/escarcha/ropa';
 import { barba, barbita, calva, cola, coletas, coronaTrenzada, cresta, espiga, jopo, melena, moño, rizos, trenza, trenzasLargas } from './cabellera';
-import { boton, bufanda, falda, frente, oscurecer, pantalon, pecho, pelo, prenda, type Ropa } from './persona';
+import { boton, bufanda, falda, frente, oscurecer, pantalon, pecho, pelo, prenda as delTronco, type Ropa } from './persona';
 import type { Personaje } from './personajes';
 import { azarDe, canas, deTexto, esSuave } from './rasgos';
 import { cuelga } from './talle';
@@ -104,7 +105,7 @@ function deCabeza(id: string, c: Color): G[] {
     ];
     // Atado atrás, con las dos puntas.
     case 'panuelo': return [
-      piel(pelo((a) => (a < 0.8 ? 0.186 : 0.186 - Math.min(1, (a - 0.8) / 0.7) * 0.075), 0.017, 7), (x, y) => (Math.sin(x * 90) * Math.sin(y * 90) > 0.74 ? CLARA : c), 0.06), piel(en(esfera(0.018, 9), [0, 0.13, -0.128]), c, 0.05),
+      estampa(pelo((a) => (a < 0.8 ? 0.186 : 0.186 - Math.min(1, (a - 0.8) / 0.7) * 0.075), 0.017, 7), (x, y) => (Math.sin(x * 90) * Math.sin(y * 90) > 0.74 ? CLARA : c), 0.06, 'panuelo'), piel(en(esfera(0.018, 9), [0, 0.13, -0.128]), c, 0.05),
       ...[-1, 1].flatMap((k) => [0, 1].map((s) => piel(paño(6, 3, (u, v) => [k * (0.01 + u * 0.045) + ((s ? 1 - v : v) - 0.5) * 0.034, 0.13 - u * 0.1, -0.132 - Math.sin(u * 2.4) * 0.03]), c, 0.08))),
     ];
     case 'vincha': return [rollo(0.097, 0.0085, 0.192, -0.002, c, 1, 1.13, 0.1), piel(en(esfera(0.017, 9), [0.07, 0.212, 0.078], [1, 0.8, 0.7]), c, 0.05), ...[0.7, -0.9].map((g) => piel(en(esfera(0.02, 8), [0.07 + Math.cos(g) * 0.02, 0.215 + Math.sin(g) * 0.02, 0.078], [1.3, 0.55, 0.5], [0, 0, g]), c, 0.05))];
@@ -173,7 +174,7 @@ export function accesorio(id: Accesorio, c: Color, afuera = 0.016, pollera = fal
       piel(en(esfera(0.08, 14), [0.205, 0.87, 0.012], [0.5, 0.95, 1.05]), (_x, y) => (y > 0.885 ? tapa : c), 0.08), pieza(new THREE.SphereGeometry(0.01, 8, 6), ORO, [0.246, 0.885, 0.014]),
     ]; }
     case 'collar': return vuelta(17, (co, s, _a, i) => (s < -0.35 ? null : pieza(new THREE.SphereGeometry(i % 2 ? 0.0085 : 0.0105, 8, 6), i % 2 ? c : ORO, [co * 0.088, 1.352 - Math.max(0, s) * 0.05, s < 0 ? s * 0.07 : pecho(co * 0.088, 1.33 - s * 0.03, afuera + 0.006) * Math.min(1, 0.55 + s * 0.45)]))).filter((x): x is G => !!x);
-    case 'delantal': return [cuelga(piel(paño(16, 12, (u, v) => { const y = 1.22 - u * 0.58, x = (v - 0.5) * (0.16 + u * 0.12); return [x, y, pollera && y < 0.98 ? pecho(x, 0.98, afuera + 0.014) + (0.98 - y) * 0.3 : y > 0.84 ? pecho(x, y, afuera + 0.014) : pecho(x, 0.84, afuera + 0.014) + (0.84 - y) * 0.18]; }), (x, y) => (y < 0.67 || Math.abs(Math.abs(x) - 0.02) < 0.003 && y < 0.92 && y > 0.8 ? mas(c, 0.78) : c), 0.07)), rollo(0.143 + afuera, 0.007, 1.0, 0, mas(c, 0.78), 1.04, 0.8)];
+    case 'delantal': return [cuelga(estampa(paño(16, 12, (u, v) => { const y = 1.22 - u * 0.58, x = (v - 0.5) * (0.16 + u * 0.12); return [x, y, pollera && y < 0.98 ? pecho(x, 0.98, afuera + 0.014) + (0.98 - y) * 0.3 : y > 0.84 ? pecho(x, y, afuera + 0.014) : pecho(x, 0.84, afuera + 0.014) + (0.84 - y) * 0.18]; }), (x, y) => (y < 0.67 || Math.abs(Math.abs(x) - 0.02) < 0.003 && y < 0.92 && y > 0.8 ? mas(c, 0.78) : c), 0.07)), rollo(0.143 + afuera, 0.007, 1.0, 0, mas(c, 0.78), 1.04, 0.8)];
     case 'herramientas': return [
       rollo(0.146 + afuera, 0.013, 0.965, 0, CUERO, 1.05, 0.8), pieza(new THREE.BoxGeometry(0.04, 0.032, 0.01), ORO, [0, 0.965, 0.13 + afuera]),
       piel(en(esfera(0.05, 10), [-0.14 - afuera, 0.895, 0.055], [0.7, 1.05, 0.9]), CUERO, 0.1), pieza(new THREE.CylinderGeometry(0.008, 0.01, 0.16, 8), '#a8794a', [0.158 + afuera, 0.9, 0.04], [1, 1, 1], [0.1, 0, 0.06]), pieza(new THREE.BoxGeometry(0.026, 0.028, 0.075), CIERRE, [0.153 + afuera, 0.985, 0.045]),
@@ -188,11 +189,11 @@ const solapas = (c: Color, afuera: number): G[] => par(piel(paño(8, 3, (u, v) =
 const abierto = (c: Color, abajo: Color): Tono => (x, y, z) => (z > 0.03 && y > 1.15 && Math.abs(x) < (y - 1.15) * 0.3 + 0.004 ? abajo : z > 0.03 && Math.abs(x) < 0.004 && y < 1.15 ? mas(c, 0.6) : c);
 /** `metida`: la camisa va por adentro del pantalón, que es de color `otro`. */
 export function arriba(id: string, c: Color, otro: Color = '#6d4a38', metida = false): Arriba {
-  const cuello = (tono: Color, a = 0.012) => rollo(0.066, a, 1.4, -0.004, tono, 1.1, 1);
+  const prenda = (tono: Tono, afuera: number) => delTronco(tono, afuera, 0, `${id}:${metida}`), cuello = (tono: Color, a = 0.012) => rollo(0.066, a, 1.4, -0.004, tono, 1.1, 1);
   switch (id) {
     case 'remera': return { ropa: [prenda((_x, y) => (y < 0.855 ? mas(c, 0.86) : c), 0.004), cuello(mas(c, 0.86), 0.007)], manga: c, puno: c, corta: true, afuera: 0.004 };
     case 'rayas': return { ropa: [prenda((_x, y) => ((y * 21) % 1 < 0.5 ? c : CLARA), 0.004), cuello(c, 0.007)], manga: c, puno: c, corta: true, afuera: 0.004 };
-    case 'buzo': return { tela: 'lana', ropa: [prenda((x, y, z) => (y < 0.89 ? mas(c, 0.7) : Math.sin(Math.atan2(x, z) * 34) > 0.55 ? mas(c, 0.86) : c), 0.017), cuello(mas(c, 0.8), 0.018)], manga: c, puno: mas(c, 0.7), costura: mas(c, 0.86), afuera: 0.017 };
+    case 'buzo': return { tela: 'lana', ropa: [prenda((_x, y) => (y < 0.89 ? mas(c, 0.7) : c), 0.017), cuello(mas(c, 0.8), 0.018)], manga: c, puno: mas(c, 0.7), costura: mas(c, 0.86), afuera: 0.017 };
     case 'chaleco': return { ropa: [prenda(abierto(c, CLARA), 0.01), ...[0.94, 1.01, 1.08, 1.14].map((y) => boton(y, pecho(0.014, y, 0.012), 0.014)), cuello(CLARA)], manga: CLARA, puno: '#fbf6ea', afuera: 0.01 };
     case 'campera': return { tela: 'cuero', ropa: [
       prenda((x, y, z) => (z > 0.03 && y > 1.24 && Math.abs(x) < (y - 1.24) * 0.32 ? CLARA : z > 0.03 && Math.abs(x) < 0.0045 ? CIERRE : y < 0.9 ? mas(c, 0.7) : c), 0.018), ...solapas(c, 0.02), cuello(mas(c, 0.8), 0.016),
@@ -202,7 +203,7 @@ export function arriba(id: string, c: Color, otro: Color = '#6d4a38', metida = f
     case 'tapado': return { tela: 'lana', ropa: [
       prenda(abierto(c, CLARA), 0.02), ...solapas(c, 0.022), rollo(0.078, 0.022, 1.392, -0.006, mas(c, 0.6), 1.2, 1),
       pieza(new THREE.TorusGeometry(0.163, 0.014, 8, 30), mas(c, 0.55), [0, 0.99, 0], [1.02, 0.77, 1.6], [Math.PI / 2, 0, 0]), pieza(new THREE.TorusGeometry(0.018, 0.005, 6, 14), ORO, [0, 0.99, 0.136]),
-    ], manga: c, puno: mas(c, 0.6), costura: ORO, afuera: 0.021, piernas: [piel(en(falda(0.168, 0.222, 0.52, 9), [0, 0.99, 0]), c, 0.07)] };
+    ], manga: c, puno: mas(c, 0.6), costura: ORO, afuera: 0.021, piernas: [estampa(en(falda(0.168, 0.222, 0.52, 9), [0, 0.99, 0]), c, 0.07)] };
     // A cuadros: dos franjas que se cruzan, más oscuras donde se tapan.
     case 'cuadros': return { ropa: [prenda((x, y, z) => { const k = +(Math.sin(Math.atan2(x, z) * 11) > 0.1) + +((y * 11) % 1 < 0.45); return z > 0.03 && Math.abs(x) < 0.006 ? mas(c, 0.5) : [CLARA, c, mas(c, 0.62)][k]!; }, 0.01), cuello(c), ...[1.0, 1.09, 1.18, 1.27].map((y) => boton(y, pecho(0, y, 0.012)))], manga: c, puno: mas(c, 0.62), afuera: 0.01 };
     // Tejido, con una guarda en los hombros y otra abajo.
@@ -212,7 +213,7 @@ export function arriba(id: string, c: Color, otro: Color = '#6d4a38', metida = f
     // Una manta con rayas y flecos, que cae en punta adelante y atrás.
     case 'poncho': return { tela: 'lana', afuera: 0.03, manga: CLARA, puno: CLARA, ropa: [
       prenda(CLARA, 0.006), cuello(mas(c, 0.7), 0.016),
-      ...[1, -1].map((s) => piel(paño(18, 64, (u, v) => { const a = s * v * Math.PI * 2, punta = Math.sin(a) ** 2, r = 0.076 + (0.165 - punta * 0.02) * u ** 0.62, w = s > 0 ? 0 : 0.004; return [Math.cos(a) * (r - w) * 1.16, 1.405 - u * (0.17 + punta * 0.25) - (u > 0.97 ? Math.abs(Math.sin(a * 30)) * 0.012 : 0), Math.sin(a) * ((r - w) * 0.86) - 0.006]; }), (x, y, z) => { const q = 1.405 - y, a = Math.atan2(z, x), t = q / (0.17 + Math.sin(a) ** 2 * 0.25); return t > 0.95 ? CLARA : Math.abs(t - 0.82) < 0.05 ? mas(c, 0.55) : Math.abs(t - 0.66) < 0.035 ? CLARA : Math.abs(t - 0.5) < 0.03 ? mas(c, 0.55) : c; }, 0.09)),
+      ...[1, -1].map((s) => estampa(paño(18, 64, (u, v) => { const a = s * v * Math.PI * 2, punta = Math.sin(a) ** 2, r = 0.076 + (0.165 - punta * 0.02) * u ** 0.62, w = s > 0 ? 0 : 0.004; return [Math.cos(a) * (r - w) * 1.16, 1.405 - u * (0.17 + punta * 0.25) - (u > 0.97 ? Math.abs(Math.sin(a * 30)) * 0.012 : 0), Math.sin(a) * ((r - w) * 0.86) - 0.006]; }), (x, y, z) => { const q = 1.405 - y, a = Math.atan2(z, x), t = q / (0.17 + Math.sin(a) ** 2 * 0.25); return t > 0.95 ? CLARA : Math.abs(t - 0.82) < 0.05 ? mas(c, 0.55) : Math.abs(t - 0.66) < 0.035 ? CLARA : Math.abs(t - 0.5) < 0.03 ? mas(c, 0.55) : c; }, 0.09, `poncho${s}`)),
     ] };
     // Con vuelo en los hombros y una guarda de flores bordada.
     case 'blusa': return { tela: 'lino', afuera: 0.012, manga: CLARA, puno: c, ropa: [
@@ -220,23 +221,23 @@ export function arriba(id: string, c: Color, otro: Color = '#6d4a38', metida = f
       ...par(piel(en(new THREE.SphereGeometry(0.076, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), [0.172, 1.31, 0], [1, 1, 1], [0, 0, -0.5]), CLARA, 0.06)), rollo(0.143, 0.02, 0.985, 0, otro, 1.05, 0.8),
     ] };
     case 'tiradores': return { afuera: 0.012, manga: CLARA, puno: CLARA, ropa: [
-      prenda((x, y, z) => (y < 0.955 ? otro : z > 0.03 && Math.abs(x) < 0.007 ? mas(CLARA, 0.86) : Math.sin(Math.atan2(x, z) * 34) > 0.75 ? mas(CLARA, 0.88) : CLARA), 0.007), cuello(CLARA), ...[1.06, 1.15, 1.24].map((y) => boton(y, pecho(0, y, 0.009))),
+      prenda((x, y, z) => (y < 0.955 ? otro : z > 0.03 && Math.abs(x) < 0.007 ? mas(CLARA, 0.86) : Math.sin(Math.atan2(x, z) * 16) > 0.8 ? mas(CLARA, 0.88) : CLARA), 0.007), cuello(CLARA), ...[1.06, 1.15, 1.24].map((y) => boton(y, pecho(0, y, 0.009))),
       ...par(piel(paño(26, 2, (u, v) => { const x = 0.07 + (v - 0.5) * 0.026, t = Math.max(-1, Math.min(1, (u - 0.5) / 0.09)), lado = u < 0.5 ? 1 : -1, y = Math.abs(t) < 1 ? 1.35 + Math.cos((t * Math.PI) / 2) * 0.042 : 1.35 - (Math.abs(u - 0.5) - 0.09) * 0.96; return [x, y, Math.abs(t) < 1 ? -t * pecho(x, 1.35, 0.016) : lado * pecho(x, y, 0.016)]; }), c, 0.06)),
     ] };
     // De trabajo, con pechera y bolsillo.
     case 'mameluco': return { abajo: otro, afuera: 0.014, manga: c, puno: mas(c, 0.8), ropa: [
-      prenda((_x, y) => (y < 1.02 ? otro : c), 0.005), cuello(mas(c, 0.86), 0.008), piel(paño(8, 10, (u, v) => { const x = (v - 0.5) * 0.2; return [x, 1.0 + u * 0.24, 0.135 - x * x * 1.6]; }), (x, y) => (Math.abs(x) > 0.093 || y > 1.23 ? mas(otro, 1.35) : otro), 0.08), piel(paño(4, 6, (u, v) => { const x = (v - 0.5) * 0.095; return [x, 1.1 + u * 0.08, 0.139 - x * x * 1.6]; }), (_x, y) => (y > 1.165 ? mas(otro, 1.35) : mas(otro, 1.14)), 0.08),
+      prenda((_x, y) => (y < 1.02 ? otro : c), 0.005), cuello(mas(c, 0.86), 0.008), estampa(paño(8, 10, (u, v) => { const x = (v - 0.5) * 0.2; return [x, 1.0 + u * 0.24, 0.135 - x * x * 1.6]; }), (x, y) => (Math.abs(x) > 0.093 || y > 1.23 ? mas(otro, 1.35) : otro), 0.08), estampa(paño(4, 6, (u, v) => { const x = (v - 0.5) * 0.095; return [x, 1.1 + u * 0.08, 0.139 - x * x * 1.6]; }), (_x, y) => (y > 1.165 ? mas(otro, 1.35) : mas(otro, 1.14)), 0.08),
       ...par(piel(paño(16, 2, (u, v) => { const a = u * Math.PI; return [0.082 + (v - 0.5) * 0.034 - Math.sin(a) * 0.004, 1.225 + Math.sin(a) * 0.166, Math.cos(a) * 0.122 + 0.004]; }), mas(otro, 0.86), 0.08)), ...par(boton(1.215, 0.131, 0.082)),
     ] };
     // Hasta la rodilla, de lino, con cinto y tajos.
     case 'tunica': return { tela: 'lino', afuera: 0.013, manga: c, puno: otro, costura: otro, ropa: [
       prenda((x, y, z) => (z > 0 && y > 1.22 && Math.abs(x) < 0.007 + (y - 1.22) * 0.3 ? CLARA : y > 1.35 || (z > 0 && y > 1.2 && Math.abs(x) < 0.02 + (y - 1.22) * 0.3) ? otro : c), 0.013), rollo(0.147, 0.013, 0.985, 0, CUERO, 1.05, 0.8), pieza(new THREE.TorusGeometry(0.017, 0.005, 6, 14), ORO, [0, 0.985, 0.136]),
-    ], piernas: [piel(en(falda(0.156, 0.21, 0.42, 7), [0, 0.96, 0]), (_x, y) => (y < 0.575 ? otro : c), 0.07)] };
+    ], piernas: [estampa(en(falda(0.156, 0.21, 0.42, 7), [0, 0.96, 0]), (_x, y) => (y < 0.575 ? otro : c), 0.07)] };
     // Entero, con cuello claro, lazo a la cintura y dos franjas abajo.
     case 'vestido': return { afuera: 0.011, manga: c, puno: CLARA, ropa: [
       prenda((x, y) => (Math.sin(x * 95) * Math.sin(y * 95) > 0.86 ? CLARA : c), 0.011), ...par(piel(paño(5, 10, (u, v) => { const a = v * 1.35, r = 0.07 + u * 0.05, x = Math.sin(a) * r * 1.1, y = 1.395 - u * 0.045; return [x, y, Math.max(Math.cos(a) * r, a < 0.9 ? pecho(x, y, 0.016) : 0)]; }), CLARA, 0.04)), rollo(0.146, 0.016, 0.99, 0, mas(c, 0.55), 1.04, 0.8), piel(en(esfera(0.02, 9), [0, 0.99, -0.135]), mas(c, 0.55), 0.06),
       ...[-1, 1].map((k) => piel(paño(6, 5, (u, v) => [k * (0.008 + u * 0.085), 0.99 + (v - 0.5) * 0.08 * Math.sin(0.4 + u * 2.4), -0.132 - Math.sin(u * Math.PI) * 0.035]), mas(c, 0.55), 0.06)),
-    ], piernas: [piel(en(falda(0.15, 0.262, 0.6, 12), [0, 0.96, 0]), (_x, y) => (y < 0.39 ? CLARA : y < 0.51 && y > 0.45 ? mas(c, 0.55) : c), 0.07)] };
+    ], piernas: [estampa(en(falda(0.15, 0.262, 0.6, 12), [0, 0.96, 0]), (_x, y) => (y < 0.39 ? CLARA : y < 0.51 && y > 0.45 ? mas(c, 0.55) : c), 0.07)] };
     // La camisa de siempre, con puños de cuero.
     default: return { ropa: [prenda((_x, y, z) => (metida && y < 0.945 ? otro : y < 0.9 ? mas(c, 0.75) : z > 0.03 && Math.abs(_x) < 0.012 ? mas(c, 0.86) : c), 0.006), cuello(mas(c, 1.12)), ...[1.0, 1.09, 1.18, 1.27].map((y) => boton(y, pecho(0, y, 0.008))), pieza(new THREE.TorusGeometry(0.152, 0.012, 8, 30), '#4b3226', [0, 0.95, 0], [1.02, 0.77, 1.6], [Math.PI / 2, 0, 0])], manga: c, puno: '#8a6a48', costura: '#d9c79c', afuera: 0.006 };
   }
@@ -244,9 +245,9 @@ export function arriba(id: string, c: Color, otro: Color = '#6d4a38', metida = f
 export function abajo(id: string, c: Color, tez: Color, pie: { color: Color; alta: number }): G[] {
   const { color, alta } = pie;
   if (id === 'corto') return pantalon((y) => (y > 0.5 ? c : tez), color, alta);
-  if (id === 'pollera') return [piel(en(falda(0.15, 0.24, 0.46, 13), [0, 0.95, 0]), (_x, y) => (y < 0.52 ? mas(c, 0.75) : c), 0.07), ...pantalon((y) => (y > 0.7 ? c : tez), color, alta)];
+  if (id === 'pollera') return [estampa(en(falda(0.15, 0.24, 0.46, 13), [0, 0.95, 0]), (_x, y) => (y < 0.52 ? mas(c, 0.75) : c), 0.07), ...pantalon((y) => (y > 0.7 ? c : tez), color, alta)];
   // La larga llega al tobillo, con una franja cerca del ruedo.
-  if (id === 'larga') return [piel(en(falda(0.15, 0.265, 0.72, 12), [0, 0.95, 0]), (_x, y) => (y < 0.27 ? mas(c, 0.7) : Math.abs(y - 0.34) < 0.014 ? mas(c, 1.4) : c), 0.07), ...pantalon(mas(c, 0.7), color, alta)];
+  if (id === 'larga') return [estampa(en(falda(0.15, 0.265, 0.72, 12), [0, 0.95, 0]), (_x, y) => (y < 0.27 ? mas(c, 0.7) : Math.abs(y - 0.34) < 0.014 ? mas(c, 1.4) : c), 0.07), ...pantalon(mas(c, 0.7), color, alta)];
   // Con costura al costado el jean, y con raya planchada el de vestir.
   return pantalon(id === 'jean' ? (y) => (y > 0.86 || Math.abs(y - alta - 0.02) < 0.012 ? mas(c, 1.3) : c) : c, color, alta);
 }

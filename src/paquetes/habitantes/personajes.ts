@@ -1,5 +1,6 @@
 import type { Color } from '../../motor/tipos';
 import { CARA_ORMO, CARA_TILA, type Rasgos } from './cara';
+import type { IdPorte } from './portes';
 import { CARA_LIRIO, CARA_PIPA } from './rasgos';
 import { TALLE_LIRIO, TALLE_ORMO, TALLE_PIPA, TALLE_TILA, type Talle } from './talle';
 
@@ -45,6 +46,8 @@ export interface Personaje {
   /** Si no se sabe, también sale de la semilla. */
   ella?: boolean;
   nino?: boolean;
+  /** Cómo se planta, si no lo dice su id. Con `null`, como cualquiera. */
+  porte?: IdPorte | null;
   ojos: Color;
   /** Color de su lámpara y de su nombre al hablar. */
   llama: Color;

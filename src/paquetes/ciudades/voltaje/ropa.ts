@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Color } from '../../../motor/tipos';
 import { corteEn, en, esfera, paño, par, piel } from '../../../render/animales';
+import { estampa } from '../../../render/estampa';
 import { como, otroComo } from '../../../render/materias';
 import { bola, pieza, torno, tubo, type Tres } from '../../../render/piezas';
 import { CABEZA, oscurecer, pantalon, pecho, prenda, type Ropa } from '../../habitantes/persona';
@@ -49,7 +50,7 @@ function vestir(p: Personaje, t: Traje): Ropa {
   const sombra = oscurecer(t.ropa, 0.6);
   const ropa: G[] = [
     // El pecho en placas, con las juntas oscuras.
-    prenda((x, y) => (Math.abs(y - 1.05) < 0.007 || Math.abs(y - 1.27) < 0.006 || (y > 1.05 && y < 1.27 && Math.abs(Math.abs(x) - 0.085) < 0.005) ? OSCURO : y < 0.92 ? sombra : t.ropa), 0.017),
+    prenda((x, y) => (Math.abs(y - 1.05) < 0.007 || Math.abs(y - 1.27) < 0.006 || (y > 1.05 && y < 1.27 && Math.abs(Math.abs(x) - 0.085) < 0.005) ? OSCURO : y < 0.92 ? sombra : t.ropa), 0.017, 0, 'voltaje-1'),
     pieza(torno([[0, 0.02], [0.034, 0.016], [0.044, 0.004], [0.046, 0]], 20), OSCURO, [0, 1.17, pecho(0, 1.17, 0.016)], [1, 1, 1], [Math.PI / 2, 0, 0]), pieza(new THREE.SphereGeometry(0.03, 14, 10), t.luz, [0, 1.17, pecho(0, 1.17, 0.026)], [1, 1, 0.45]),
     pieza(new THREE.TorusGeometry(0.15, 0.013, 7, 32), OSCURO, [0, 0.96, 0], [1.05, 0.8, 1], [Math.PI / 2, 0, 0]), ...[-0.05, 0, 0.05].map((x, i) => pieza(new THREE.BoxGeometry(0.026, 0.012, 0.012), i === 1 ? t.luz : p.piel, [x, 1.085, pecho(x, 1.085, 0.02)])),
   ];
@@ -59,7 +60,7 @@ function vestir(p: Personaje, t: Traje): Ropa {
   // Una planta que le crece en el hombro.
   if (t.hojas) ropa.push(...[0, 1, 2, 3].map((i) => piel(en(esfera(0.03, 8), [0.17 + Math.cos(i * 1.7) * 0.03, 1.4 + i * 0.022, Math.sin(i * 1.7) * 0.035], [1.5, 0.35, 0.8], [0, i * 1.7, 0.5]), i % 2 ? '#7fc25a' : '#5a9a44', 0.12)));
   const piernas = pantalon((y) => (Math.abs(y - 0.5) < 0.012 || Math.abs(y - 0.3) < 0.006 ? OSCURO : y > 0.5 ? sombra : p.piel), otroComo('loza', t.ropa), 0.13).map((g, i) => juntar(g, pieza(new THREE.SphereGeometry(0.05, 14, 10), OSCURO, [i ? -0.09 : 0.09, 0.5, 0.014])));
-  if (t.campana) piernas.unshift(piel(en(paño(8, 40, (u, v) => { const a = v * Math.PI * 2, r = 0.152 + 0.17 * u ** 1.6; return [Math.cos(a) * r, -u * 0.42, Math.sin(a) * r * 0.9]; }), [0, 0.95, 0]), (_x, y) => (y < 0.55 ? t.luz : Math.abs(y - 0.72) < 0.008 ? OSCURO : t.ropa), 0.04));
+  if (t.campana) piernas.unshift(estampa(en(paño(8, 40, (u, v) => { const a = v * Math.PI * 2, r = 0.152 + 0.17 * u ** 1.6; return [Math.cos(a) * r, -u * 0.42, Math.sin(a) * r * 0.9]; }), [0, 0.95, 0]), (_x, y) => (y < 0.55 ? t.luz : Math.abs(y - 0.72) < 0.008 ? OSCURO : t.ropa), 0.04, 'voltaje-0'));
   return { tela: 'loza', cabeza: cabeza(t.cabeza, p.piel, t), ropa, piernas, manga: t.blindaje ? t.ropa : p.piel, puno: OSCURO };
 }
 export const aspecto: Cultura['aspecto'] = (rol: Rol, n: number) => {

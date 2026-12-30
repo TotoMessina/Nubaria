@@ -217,6 +217,7 @@ export class Vispera {
       if (lejos >= 46) continue;
       giro.y += falta * (1 - Math.exp(-dt * 2.2));
       e.figura.animar(dt, falta, lejos < 4 ? Math.atan2(e.pos[1] + 1.55 - y, lejos) : 0, g.paso === 3 && !g.pactos[PARES.findIndex((p) => p.includes(e.tierra))]);
+      e.figura.llevarFarol(e.figura.plantarse(true, dt));
     }
     if (this.suelta) { this.suelta.actualizar(dt); if (!j.esNoche) { this.suelta.borrar(); this.suelta = null; } }
   }

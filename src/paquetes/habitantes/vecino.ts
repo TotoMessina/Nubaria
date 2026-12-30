@@ -54,6 +54,7 @@ export class Vecino implements Interactuable {
     // Primero gira la cabeza; el cuerpo la sigue más despacio.
     giro.y += falta * (1 - Math.exp(-dt * 2.2));
     this.figura.animar(dt, falta, cerca ? Math.atan2(p.y + 1.55 - y, lejos) : 0, this.llama);
+    this.figura.plantarse(true, dt);
     this.figura.sentir(dt);
     this.hilo.visible = this.llama;
   }

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { melena } from '../habitantes/cabellera';
 import { sonar } from '../../motor/sonido';
 import type { Golpeable, Vec3 } from '../../motor/tipos';
-import { en, piel } from '../../render/animales';
+import { en } from '../../render/animales';
+import { estampa } from '../../render/estampa';
 import { completar } from '../../render/materias';
 import { pieza } from '../../render/piezas';
 import { CULTURAS } from '../ciudades';
@@ -38,7 +39,7 @@ const uniforme = (p: { ropa: string; pelo: string }): Ropa => ({
     prenda((x, y, z) => (Math.abs(Math.atan2(x, z)) < 0.03 ? '#2f2838' : Math.sin(Math.atan2(x, z) * 16) > 0.86 || Math.sin(y * 62) > 0.9 ? oscurecer(p.ropa, 0.72) : p.ropa), 0.018),
     pieza(new THREE.TorusGeometry(0.155, 0.02, 8, 30), '#c9a5dd', [0, 0.97, 0], [1.05, 0.8, 1.6], [Math.PI / 2, 0, 0]),
   ],
-  piernas: [piel(en(falda(0.165, 0.2, 0.2, 9), [0, 0.96, 0]), oscurecer(p.ropa, 0.85), 0.07), ...pantalon('#3a3140', '#2a2422', 0.34)],
+  piernas: [estampa(en(falda(0.165, 0.2, 0.2, 9), [0, 0.96, 0]), oscurecer(p.ropa, 0.85), 0.07), ...pantalon('#3a3140', '#2a2422', 0.34)],
 });
 
 /** Uno de la hueste. Nadie sale lastimado: cuando no puede más, se rinde y se va. */

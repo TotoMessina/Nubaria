@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
 import { en, miembro, paño, par, piel, torso } from '../../render/animales';
+import { estampa } from '../../render/estampa';
 import { como } from '../../render/materias';
 import type { Tela } from '../../render/brazo';
 import { pieza, unir } from '../../render/piezas';
@@ -31,11 +32,11 @@ function deHilos(): Ropa {
   return {
     tela: 'seda',
     cabeza: [
-      piel(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + 0.007, f + 0.007]), 40, 34), (x, y, z) => (Math.abs(x) < 0.0028 ? HILO : z > 0.02 && y < 0.075 ? CIRUELA : TINTA), 0.05),
+      estampa(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + 0.007, f + 0.007]), 40, 34), (x, y, z) => (Math.abs(x) < 0.0028 ? HILO : z > 0.02 && y < 0.075 ? CIRUELA : TINTA), 0.05, 'trajes-6'),
       ...par(ojo()),
     ],
     ropa: [
-      prenda((x, y, z) => { const a = Math.atan2(x, z) / Math.PI; return y > 1.33 || y < 0.89 ? CIRUELA : Math.abs(a) > 0.36 && Math.abs(a) < 0.64 ? CIRUELA : TINTA; }, 0.004),
+      prenda((x, y, z) => { const a = Math.atan2(x, z) / Math.PI; return y > 1.33 || y < 0.89 ? CIRUELA : Math.abs(a) > 0.36 && Math.abs(a) < 0.64 ? CIRUELA : TINTA; }, 0.004, 0, 'trajes-5'),
       ...par(cruzado()),
       // La aguja en el pecho, cruzada, con su hebra.
       pieza(new THREE.CylinderGeometry(0.0045, 0.0015, 0.2, 8), LINO, [0, 1.2, pecho(0, 1.2, 0.012)], [1, 1, 1], [0, 0, -0.75]),
@@ -63,14 +64,14 @@ function dePiedra(): Ropa {
   return {
     tela: 'mate',
     cabeza: [
-      piel(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + 0.012, f + 0.012]), 40, 34), (_x, y) => (y > 0.14 ? PIEDRA_OSCURA : PIEDRA), 0.16),
+      estampa(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + 0.012, f + 0.012]), 40, 34), (_x, y) => (y > 0.14 ? PIEDRA_OSCURA : PIEDRA), 0.16, 'trajes-4'),
       // Cejas de roca y dos rendijas encendidas.
       ...par(piel(en(new THREE.BoxGeometry(0.06, 0.02, 0.03), [0.034, 0.142, cara(0.034, 0.142) + 0.012], [1, 1, 1], [0, 0.3, 0.16]), PIEDRA_OSCURA, 0.1)),
       ...par(pieza(new THREE.BoxGeometry(0.034, 0.012, 0.006), BRASA, [0.032, 0.119, cara(0.032, 0.119) + 0.014], [1, 1, 1], [0, 0.32, 0.12])),
       piel(en(new THREE.BoxGeometry(0.07, 0.03, 0.03), [0, 0.028, cara(0, 0.03) + 0.008]), PIEDRA_OSCURA, 0.12),
     ],
     ropa: [
-      prenda((_x, y) => (y < 0.9 ? CUERO : PIEDRA_OSCURA), 0.012),
+      prenda((_x, y) => (y < 0.9 ? CUERO : PIEDRA_OSCURA), 0.012, 0, 'trajes-3'),
       ...par(losa(0.066, 1.25, 0.12, 0.13, 0.05)), ...par(losa(0.05, 1.11, 0.085, 0.09)), ...par(losa(0.045, 1.01, 0.075, 0.08)),
       ...par(piel(en(new THREE.IcosahedronGeometry(0.088, 1), [0.2, 1.335, 0], [1.15, 0.85, 1.1]), PIEDRA, 0.2)),
       ...par(piel(en(new THREE.IcosahedronGeometry(0.045, 0), [0.225, 1.4, 0.01], [1, 0.9, 1]), PIEDRA_OSCURA, 0.12)),
@@ -86,24 +87,24 @@ function dePiedra(): Ropa {
 /* ---- Centella ---- */
 const NOCHE = '#22345f', CIELO = '#4d6f96', LATON = como('metal', '#e6b84a'), LUZ = '#fff0a0', CAPA = '#6a5490';
 /** Cae de los hombros y se abre abajo. */
-const capa = (): THREE.BufferGeometry => piel(paño(18, 30, (u, v) => {
+const capa = (): THREE.BufferGeometry => estampa(paño(18, 30, (u, v) => {
   const a = (v - 0.5) * 2, ancho = 0.15 + u * 0.15, onda = Math.cos(a * 11) * 0.02 * u;
   return [a * ancho, 1.375 - u * 1.02 - Math.abs(a) * 0.02 * u, -0.095 - Math.sin(Math.min(1, u * 2.2) * Math.PI * 0.5) * 0.06 - u * 0.07 + Math.abs(a) ** 3 * 0.07 + onda];
-}), (_x, y) => (y < 0.4 ? LATON : CAPA), 0.07);
+}), (_x, y) => (y < 0.4 ? LATON : CAPA), 0.07, 'trajes-2');
 /** Azul de noche con un rayo de latón, vincha y capa. */
 function deRayo(): Ropa {
   const [, , an, fo] = TRONCO[4]!;
   return {
     tela: 'seda',
     cabeza: [
-      piel(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + 0.008, f + 0.008]), 40, 34), (_x, y) => (y < 0.085 ? CIELO : NOCHE), 0.05),
+      estampa(torso(CABEZA.map(([y, z, a, f]) => [y, z, a + 0.008, f + 0.008]), 40, 34), (_x, y) => (y < 0.085 ? CIELO : NOCHE), 0.05, 'trajes-1'),
       // La vincha con su rayo, y los ojos que brillan.
       pieza(new THREE.TorusGeometry(0.086, 0.0075, 8, 34), LATON, [0, 0.166, -0.002], [1, 1.2, 1.5], [Math.PI / 2, 0, 0]),
       ...[[0.008, 0.192, 0.5], [-0.004, 0.17, -0.7], [0.004, 0.15, 0.5]].map(([x, y, g]) => pieza(new THREE.BoxGeometry(0.011, 0.03, 0.007), LUZ, [x!, y!, cara(0, y!) + 0.02], [1, 1, 1], [0, 0, -g!])),
       ...par(pieza(new THREE.SphereGeometry(0.015, 14, 10), LUZ, [0.031, 0.119, cara(0.031, 0.119) + 0.004], [1.35, 0.7, 0.6], [0, 0.3, 0.15])),
     ],
     ropa: [
-      prenda((x, y, z) => (y > 1.33 || y < 0.885 ? LATON : Math.abs(Math.atan2(x, z)) > 1.05 && Math.abs(Math.atan2(x, z)) < 2.1 ? CIELO : NOCHE), 0.006),
+      prenda((x, y, z) => (y > 1.33 || y < 0.885 ? LATON : Math.abs(Math.atan2(x, z)) > 1.05 && Math.abs(Math.atan2(x, z)) < 2.1 ? CIELO : NOCHE), 0.006, 0, 'trajes-0'),
       grieta(LATON, 0.013, [0.055, 1.31], [-0.03, 1.18], [0.034, 1.165], [-0.045, 1.0]), grieta(LUZ, 0.007, [0.055, 1.312], [-0.03, 1.182], [0.034, 1.167], [-0.045, 1.002]),
       ...par(piel(en(new THREE.SphereGeometry(0.062, 18, 12), [an + 0.022, 1.335, 0], [1.1, 0.62, fo * 9]), LATON, 0.06)),
       pieza(new THREE.TorusGeometry(0.153, 0.012, 8, 30), LATON, [0, 0.95, 0], [1.02, 0.77, 1.6], [Math.PI / 2, 0, 0]),

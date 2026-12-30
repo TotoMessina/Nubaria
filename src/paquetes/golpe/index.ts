@@ -254,7 +254,7 @@ export default {
       if (pia && pia.clave !== clave) { j.render.objetos.remove(pia.figura.objeto); pia.figura.liberar(); j.interactuables.delete(pia.charla); pia = null; }
       if (x && !pia) {
         const pos = medio(x.pos), cultura = CULTURAS[x.c.cultura]!, rol = cultura.roles.find((q) => q.ella && !q.nino && q.id !== 'custodia') ?? cultura.roles[0]!, visible: Quien = { datos: { ...alguienNuevo([], 77, pos, () => 0), nombre: PIA, semilla: 4177 }, cuerpo: { pos, rumbo: 0 } as Quien['cuerpo'], animo: 'quieto', rapidez: 0 };
-        const figura = new FiguraPoblador(visible, cultura.aspecto(rol, 4177)), { c } = x;
+        const figura = new FiguraPoblador(visible, { ...cultura.aspecto(rol, 4177), porte: 'pia' }), { c } = x;
         pia = { clave, figura, visible, charla: { radio: 0.65, nombre: PIA, rotulo: `Hablar con ${PIA}`, centro: () => [pos[0], pos[1] + 1.1, pos[2]], alUsar: (juego) => charlar(juego, c) } };
         j.render.objetos.add(figura.objeto); j.interactuables.add(pia.charla);
       }

@@ -3,6 +3,7 @@ import { barba, melena, trenza } from '../../habitantes/cabellera';
 import type { Color } from '../../../motor/tipos';
 import { cuelga } from '../../habitantes/talle';
 import { en, esfera, paño, par, piel } from '../../../render/animales';
+import { estampa } from '../../../render/estampa';
 import { como } from '../../../render/materias';
 import { bola, pieza, torno, tubo, vuelta, type Tres } from '../../../render/piezas';
 import { frente, oscurecer, pantalon, pecho, pelo, prenda, type Ropa } from '../../habitantes/persona';
@@ -52,22 +53,22 @@ function cabeza(tipo: Cabeza, c: Color, tela: Color): G[] {
     // Bonete de ala caída con una pluma larga.
     case 'pluma': return [corto(), pieza(torno([[0, 0.266], [0.08, 0.262], [0.122, 0.236], [0.126, 0.215], [0.1, 0.19], [0.098, 0.176]], 30), tela, [0.008, 0, -0.008], [1.04, 1, 1.12], [-0.05, 0, -0.1]), aro(0.186, 0.101, 0.008, oscurecer(tela, 0.7)), piel(paño(12, 4, (u, v) => { const g = (v - 0.5) * 0.05 * Math.sin(Math.PI * Math.min(1, u + 0.12)); return [-0.1 - u * 0.05, 0.2 + Math.sin(u * 1.9) * 0.14 + g, 0.04 - u * 0.2]; }), '#f0ead8', 0.1), piel(paño(12, 4, (u, v) => { const g = (0.5 - v) * 0.05 * Math.sin(Math.PI * Math.min(1, u + 0.12)); return [-0.101 - u * 0.05, 0.2 + Math.sin(u * 1.9) * 0.14 + g, 0.04 - u * 0.2]; }), '#f0ead8', 0.1)];
     // Gorro de tres puntas que terminan en cascabel.
-    case 'cascabeles': return [corto(), piel(pelo(frente(0.2, 0.115, 0.0), 0.022, 7), (x) => (x > 0 ? ORO : tela), 0.08), ...([[-1, 0], [1, 0], [0, -1]] as const).flatMap(([a, b], i) => [pieza(tubo([[a * 0.05, 0.22, b * 0.05], [a * 0.13, 0.27, b * 0.13], [a * 0.19, 0.2, b * 0.2]] as Tres[], 0.04, 0.35, 9, 9), i % 2 ? tela : ORO, [0, 0, 0]), pieza(bola(0.018, 9), PLATA, [a * 0.195, 0.185, b * 0.205])])];
+    case 'cascabeles': return [corto(), estampa(pelo(frente(0.2, 0.115, 0.0), 0.022, 7), (x) => (x > 0 ? ORO : tela), 0.08, 'corona-4'), ...([[-1, 0], [1, 0], [0, -1]] as const).flatMap(([a, b], i) => [pieza(tubo([[a * 0.05, 0.22, b * 0.05], [a * 0.13, 0.27, b * 0.13], [a * 0.19, 0.2, b * 0.2]] as Tres[], 0.04, 0.35, 9, 9), i % 2 ? tela : ORO, [0, 0, 0]), pieza(bola(0.018, 9), PLATA, [a * 0.195, 0.185, b * 0.205])])];
   }
 }
 
 function vestir(p: Personaje, t: Traje): Ropa {
   const sombra = oscurecer(t.ropa, 0.72), otra = t.mitad ?? t.ropa;
-  const ropa: G[] = [prenda((x, y) => (y < 0.9 ? sombra : Math.abs(y - 1.32) < 0.012 ? ORO : x > 0 ? t.ropa : otra), 0.013), rollo(0.142, 0.017, 0.98, 0, CUERO, 1.06, 0.8), pieza(new THREE.TorusGeometry(0.02, 0.007, 6, 14), ORO, [0, 0.98, 0.135])];
+  const ropa: G[] = [prenda((x, y) => (y < 0.9 ? sombra : Math.abs(y - 1.32) < 0.012 ? ORO : x > 0 ? t.ropa : otra), 0.013, 0, 'corona-3'), rollo(0.142, 0.017, 0.98, 0, CUERO, 1.06, 0.8), pieza(new THREE.TorusGeometry(0.02, 0.007, 6, 14), ORO, [0, 0.98, 0.135])];
   if (t.armadura) ropa.push(...par(piel(en(new THREE.SphereGeometry(0.086, 16, 9, 0, Math.PI * 2, 0, Math.PI * 0.55), [0.185, 1.3, 0], [1, 0.95, 1.05], [0, 0, -0.5]), PLATA, 0.05)), pieza(new THREE.ConeGeometry(0.045, 0.03, 4), ORO, [0, 1.16, pecho(0, 1.16, 0.02)], [1, 1, 1], [Math.PI / 2, Math.PI / 4, 0]),
     pieza(new THREE.BoxGeometry(0.03, 0.66, 0.012), '#dfe4ea', [0.19, 0.66, -0.02], [1, 1, 1], [0.16, 0, 0.06]), pieza(new THREE.BoxGeometry(0.035, 0.03, 0.15), ORO, [0.172, 1.0, 0.035]), pieza(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8), CUERO, [0.168, 1.06, 0.045]));
-  if (t.capa) { const tono = t.capa; ropa.push(piel(paño(18, 28, (u, v) => { const a = (v - 0.5) * 2.9, r = 0.15 + u * 0.12; return [Math.sin(a) * r * 1.2, 1.38 - u * 1.02, -Math.cos(a) * r * 0.85 - 0.02 - Math.sin(v * 30) * 0.01 * u]; }), (_x, y) => (y < 0.41 ? ORO : tono), 0.08), piel(paño(18, 28, (u, v) => { const a = (0.5 - v) * 2.9, r = 0.147 + u * 0.12; return [Math.sin(a) * r * 1.2, 1.38 - u * 1.02, -Math.cos(a) * r * 0.85 - 0.018 - Math.sin((1 - v) * 30) * 0.01 * u]; }), oscurecer(tono, 0.6), 0.08), rollo(0.11, 0.018, 1.375, 0, ORO, 1.2, 0.95)); }
+  if (t.capa) { const tono = t.capa; ropa.push(estampa(paño(18, 28, (u, v) => { const a = (v - 0.5) * 2.9, r = 0.15 + u * 0.12; return [Math.sin(a) * r * 1.2, 1.38 - u * 1.02, -Math.cos(a) * r * 0.85 - 0.02 - Math.sin(v * 30) * 0.01 * u]; }), (_x, y) => (y < 0.41 ? ORO : tono), 0.08, 'corona-2'), piel(paño(18, 28, (u, v) => { const a = (0.5 - v) * 2.9, r = 0.147 + u * 0.12; return [Math.sin(a) * r * 1.2, 1.38 - u * 1.02, -Math.cos(a) * r * 0.85 - 0.018 - Math.sin((1 - v) * 30) * 0.01 * u]; }), oscurecer(tono, 0.6), 0.08), rollo(0.11, 0.018, 1.375, 0, ORO, 1.2, 0.95)); }
   if (t.delantal) { const tono = t.delantal; ropa.push(cuelga(piel(paño(16, 12, (u, v) => { const y = 1.24 - u * 0.62, x = (v - 0.5) * (0.17 + u * 0.12); return [x, y, t.falda && y < 0.98 ? pecho(x, 0.98, 0.026) + (0.98 - y) * 0.3 : y > 0.84 ? pecho(x, y, 0.026) : pecho(x, 0.84, 0.026) + (0.84 - y) * 0.2 + 0.03]; }), tono, 0.06))); }
   const piernas = pantalon(t.bajo, t.armadura ? PLATA : CUERO, t.armadura ? 0.46 : 0.22);
   if (t.armadura) piernas.forEach((g, i) => { piernas[i] = juntar(g, piel(en(esfera(0.052, 10), [i ? -0.09 : 0.09, 0.5, 0.03], [1, 1, 0.9]), ACERO, 0.05)); });
   // Faldón de la túnica, hasta medio muslo.
-  if (!t.falda) piernas.unshift(piel(paño(8, 44, (u, v) => { const a = v * Math.PI * 2, r = (0.156 + u * 0.05) * (1 + Math.cos(a * 9) * 0.03 * u); return [Math.cos(a) * r, 0.96 - u * 0.3, Math.sin(a) * r * 0.82]; }), (x, y) => (y < 0.69 ? ORO : x > 0 ? t.ropa : otra), 0.06));
-  if (t.falda) piernas.unshift(piel(en(paño(12, 72, (u, v) => { const a = v * Math.PI * 2, r = (0.152 + 0.13 * u) * (1 + Math.cos(a * 11) * 0.045 * u); return [Math.cos(a) * r, -u * 0.86, Math.sin(a) * r * 0.86]; }), [0, 0.96, 0]), (_x, y) => (y < 0.15 ? ORO : y < 0.2 ? sombra : t.ropa), 0.07));
+  if (!t.falda) piernas.unshift(estampa(paño(8, 44, (u, v) => { const a = v * Math.PI * 2, r = (0.156 + u * 0.05) * (1 + Math.cos(a * 9) * 0.03 * u); return [Math.cos(a) * r, 0.96 - u * 0.3, Math.sin(a) * r * 0.82]; }), (x, y) => (y < 0.69 ? ORO : x > 0 ? t.ropa : otra), 0.06, 'corona-1'));
+  if (t.falda) piernas.unshift(estampa(en(paño(12, 72, (u, v) => { const a = v * Math.PI * 2, r = (0.152 + 0.13 * u) * (1 + Math.cos(a * 11) * 0.045 * u); return [Math.cos(a) * r, -u * 0.86, Math.sin(a) * r * 0.86]; }), [0, 0.96, 0]), (_x, y) => (y < 0.15 ? ORO : y < 0.2 ? sombra : t.ropa), 0.07, 'corona-0'));
   if (t.extra) ropa.push(...accesorio(t.extra, t.tonoExtra ?? CUERO, 0.017, !!t.falda));
   return { tela: t.armadura ? 'metal' : t.capa ? 'terciopelo' : 'algodon', cabeza: [...(t.cabeza === 'peinado' ? arreglo(p, t.gorro, t.tela ?? t.ropa) : [...cabeza(t.cabeza, p.pelo, t.tela ?? t.ropa), ...detalles(p, DESPEJADAS.includes(t.cabeza))]), ...(t.barba ? [barba(p.pelo, t.barba)] : [])], ropa, piernas, manga: t.armadura ? PLATA : t.mitad ?? t.ropa, puno: t.armadura ? ACERO : t.capa ? ORO : sombra };
 }

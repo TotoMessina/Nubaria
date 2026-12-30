@@ -43,6 +43,8 @@ export class Figura {
     this.objeto.position.set(pos[0], pos[1] + sube, pos[2]);
     this.objeto.rotation.y = Math.atan2(ojos[0] - pos[0], ojos[2] - pos[2]);
     this.persona.animar(m.puede ? dt : 0, 0, 0, m.carga > 0);
+    this.persona.llevarFarol(false);
+    this.persona.hacer(m.carga > 0 ? 'conjura' : this.persona.porte, m.puede ? dt : 0);
     this.vara.position.set(-0.45, 1.15 + (m.carga > 0 ? 0.35 : 0), 0.25);
     this.vara.rotation.x = m.carga > 0 ? 0.5 : 0.15;
     // La luz que junta es el aviso: crece hasta que tira.

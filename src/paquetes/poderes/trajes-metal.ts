@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Color } from '../../motor/tipos';
 import { en, miembro, paño, par, piel, torso } from '../../render/animales';
+import { estampa } from '../../render/estampa';
 import { como } from '../../render/materias';
 import { pieza, vuelta } from '../../render/piezas';
 import { cuelga } from '../habitantes/talle';
@@ -30,13 +31,13 @@ export function deChapa(): Ropa {
       pieza(new THREE.TorusGeometry(0.075, 0.012, 8, 26, Math.PI), COBRE, [0, 0.165, 0], [0.5, 1, 1.1], [0, Math.PI / 2, 0]),
     ],
     ropa: [
-      prenda((_x, y) => (y > 1.32 ? COBRE : y < 0.9 ? HOLLIN : VERDIN_OSCURO), 0.012),
+      prenda((_x, y) => (y > 1.32 ? COBRE : y < 0.9 ? HOLLIN : VERDIN_OSCURO), 0.012, 0, 'trajes-metal-5'),
       ...par(placa(0.082, 1.27, 0.1, 0.1)), ...par(placa(0.055, 1.05, 0.095, 0.11)),
       ...par(remache(0.115, 1.305, 0.03, COBRE)), ...par(remache(0.05, 1.305, 0.03, COBRE)), ...par(remache(0.09, 1.09, 0.03, COBRE)), ...par(remache(0.09, 1.01, 0.03, COBRE)),
       // La caldera: un ojo de luz con su aro.
       pieza(new THREE.CylinderGeometry(0.036, 0.036, 0.016, 24), VAPOR, [0, 1.18, pecho(0, 1.18, 0.024)], [1, 1, 1], [Math.PI / 2, 0, 0]),
       pieza(new THREE.TorusGeometry(0.041, 0.01, 10, 28), COBRE, [0, 1.18, pecho(0, 1.18, 0.028)]),
-      ...par(piel(en(new THREE.SphereGeometry(0.076, 20, 14), [0.196, 1.33, 0], [1.05, 0.82, 1.05]), (_x, y) => (y < 1.305 ? COBRE : VERDIN), 0.06)),
+      ...par(estampa(en(new THREE.SphereGeometry(0.076, 20, 14), [0.196, 1.33, 0], [1.05, 0.82, 1.05]), (_x, y) => (y < 1.305 ? COBRE : VERDIN), 0.06, 'trajes-metal-4')),
       ...par(pieza(new THREE.CylinderGeometry(0.036, 0.042, 0.3, 16), COBRE, [0.062, 1.17, -0.158])),
       ...par(pieza(new THREE.SphereGeometry(0.036, 14, 8), VERDIN, [0.062, 1.32, -0.158])),
       ...par(pieza(new THREE.CylinderGeometry(0.03, 0.05, 0.06, 16), HOLLIN, [0.062, 1.0, -0.158])),
@@ -65,7 +66,7 @@ export function deGuardia(): Ropa {
       ...Array.from({ length: 9 }, (_, i): G => { const a = -0.55 + i * 0.27; return pieza(new THREE.BoxGeometry(0.02, 0.055, 0.034), MARFIL, [0, 0.135 + Math.cos(a) * 0.125, -Math.sin(a) * 0.115], [1, 1, 1], [-a, 0, 0]); }),
     ],
     ropa: [
-      prenda((x, y) => (y > 1.33 || y < 0.89 ? MARFIL : Math.abs(x) > 0.105 ? MARFIL : VERDE), 0.007),
+      prenda((x, y) => (y > 1.33 || y < 0.89 ? MARFIL : Math.abs(x) > 0.105 ? MARFIL : VERDE), 0.007, 0, 'trajes-metal-3'),
       pieza(new THREE.SphereGeometry(0.03, 18, 10), SOL, [0, 1.2, sol], [1, 1, 0.35]),
       ...vuelta(8, (c, s, a) => { const x = c * 0.056, y = 1.2 + s * 0.056; return pieza(new THREE.ConeGeometry(0.01, 0.036, 4), SOL, [x, y, pecho(x, y, 0.012)], [1, 1, 0.4], [0, 0, a - Math.PI / 2]); }),
       ...par(piel(en(new THREE.SphereGeometry(0.066, 18, 12), [0.185, 1.335, 0], [1.1, 0.7, 1.1]), VERDE, 0.06)),
@@ -84,10 +85,10 @@ export function deGuardia(): Ropa {
 export const HIERRO = como('hierro', '#4a515d'), HIERRO_OSCURO = como('hierro', '#2c313b'), CARMIN = '#8c4a5e', ESTANO = como('metal', '#c4cad4'), COBRIZO = como('metal', '#c98a5a');
 /** Hierro y carmín: una herradura imantada en el pecho, máscara de limaduras y un manto corto. */
 export function deImanes(): Ropa {
-  const manto = piel(paño(12, 30, (u, v) => {
+  const manto = estampa(paño(12, 30, (u, v) => {
     const a = (v - 0.5) * 2, ang = a * 2.2, r = 0.15 + u * 0.1;
     return [Math.sin(ang) * r * 1.12, 1.375 - u * 0.36 - Math.cos(a * 9) * 0.012 * u, -Math.cos(ang) * r * 0.86 - 0.012];
-  }), (_x, y) => (y < 1.055 ? COBRIZO : CARMIN), 0.07);
+  }), (_x, y) => (y < 1.055 ? COBRIZO : CARMIN), 0.07, 'trajes-metal-2');
   const herradura = Array.from({ length: 21 }, (_, i): [number, number, number, number] => { const a = -0.35 + (i / 20) * (Math.PI + 0.7), x = Math.cos(a) * 0.058, y = 1.185 + Math.sin(a) * 0.066; return [x, y, pecho(x, y, 0.016), 0.0135]; });
   return {
     tela: 'seda',
@@ -99,8 +100,8 @@ export function deImanes(): Ropa {
       ...par(pieza(new THREE.BoxGeometry(0.036, 0.0125, 0.007), COBRIZO, [0.032, 0.119, cara(0.032, 0.119) + 0.011], [1, 1, 1], [0, 0.32, -0.16])),
     ],
     ropa: [
-      prenda((x, y, z) => (y > 1.33 || y < 0.89 ? HIERRO_OSCURO : Math.abs(Math.atan2(x, z)) > 1.05 && Math.abs(Math.atan2(x, z)) < 2.1 ? CARMIN : HIERRO), 0.007),
-      piel(miembro(herradura, 8, 60), (_x, y) => (y < 1.182 ? ESTANO : COBRIZO), 0),
+      prenda((x, y, z) => (y > 1.33 || y < 0.89 ? HIERRO_OSCURO : Math.abs(Math.atan2(x, z)) > 1.05 && Math.abs(Math.atan2(x, z)) < 2.1 ? CARMIN : HIERRO), 0.007, 0, 'trajes-metal-1'),
+      estampa(miembro(herradura, 8, 60), (_x, y) => (y < 1.182 ? ESTANO : COBRIZO), 0, 'trajes-metal-0'),
       // Una esquirla que cuelga entre las puntas.
       pieza(new THREE.OctahedronGeometry(0.018), ESTANO, [0, 1.135, pecho(0, 1.135, 0.02)], [0.7, 1.7, 0.5]),
       cinto(HIERRO_OSCURO), pieza(new THREE.OctahedronGeometry(0.03), COBRIZO, [0, 0.95, 0.13], [1, 1, 0.5]),

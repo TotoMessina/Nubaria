@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { miembro, en, esfera, lomo, paño, piel } from '../../render/animales';
+import { estampa } from '../../render/estampa';
 import { como, completar, type Materia } from '../../render/materias';
 import type { Color } from '../../motor/tipos';
 import { bola, pieza, torno, tubo, unir, type Tres } from '../../render/piezas';
@@ -44,20 +45,20 @@ export interface Gesto {
 }
 
 const { sin, cos, PI } = Math;
-const suave = (u: number): number => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); };
-const entre = (a: number, b: number, k: number): number => a + (b - a) * k;
-const va = (a: Tres, b: Tres, k: number): Tres => [entre(a[0], b[0], k), entre(a[1], b[1], k), entre(a[2], b[2], k)];
-const vuelta = (s: number, dura: number): number => (s / dura) % 1;
+export const suave = (u: number): number => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); };
+export const entre = (a: number, b: number, k: number): number => a + (b - a) * k;
+export const va = (a: Tres, b: Tres, k: number): Tres => [entre(a[0], b[0], k), entre(a[1], b[1], k), entre(a[2], b[2], k)];
+export const vuelta = (s: number, dura: number): number => (s / dura) % 1;
 /** Sube despacio, cae de golpe y rebota: 0 es apoyado y 1 arriba del todo. */
 export const golpe = (u: number): number => (u < 0.55 ? suave(u / 0.55) : u < 0.62 ? 1 : u < 0.72 ? 1 - ((u - 0.62) / 0.1) ** 2 : u < 0.86 ? 0.13 * sin(((u - 0.72) / 0.14) * PI) : 0);
 /** Un punto más adelante sobre un palo: donde va la otra mano. */
 const sobre = (p: Tres, [x, y, z]: Tres, lejos: number): Tres => { const l = Math.hypot(x, y, z); return [p[0] + (x / l) * lejos, p[1] + (y / l) * lejos, p[2] + (z / l) * lejos]; };
 
 /* ---- Lo que llevan en las manos. Se agarran del origen; el eje va hacia +y y el frente hacia +z. ---- */
-const PALO = como('mate', '#8a6238'), OSCURA = como('mate', '#5d3f26'), HIERRO = como('hierro', '#6f747b'), FILO = como('metal', '#aeb4ba'), BRONCE = como('metal', '#b98a3e'), PAPEL = '#efe4c8', LINO = '#d9cdb4', BARRO = '#a5603c';
-const palo = (de: number, a: number, r = 0.012, tono = PALO): G => piel(miembro([[0, de, 0, r * 0.95], [0, (de + a) / 2, 0, r], [0, a, 0, r * 0.95]], 8, 6), tono, 0.08);
-const caja = (tam: Tres, tono: Color, pos: Tres, giro: Tres = [0, 0, 0]): G => pieza(new THREE.BoxGeometry(...tam), tono, pos, [1, 1, 1], giro);
-const hecho = (de: Materia, ...g: G[]) => (): G => completar(unir(...g.map((x) => x.clone())), de);
+export const PALO = como('mate', '#8a6238'), OSCURA = como('mate', '#5d3f26'), HIERRO = como('hierro', '#6f747b'), FILO = como('metal', '#aeb4ba'), BRONCE = como('metal', '#b98a3e'), PAPEL = '#efe4c8', LINO = '#d9cdb4', BARRO = '#a5603c';
+export const palo = (de: number, a: number, r = 0.012, tono = PALO): G => piel(miembro([[0, de, 0, r * 0.95], [0, (de + a) / 2, 0, r], [0, a, 0, r * 0.95]], 8, 6), tono, 0.08);
+export const caja = (tam: Tres, tono: Color, pos: Tres, giro: Tres = [0, 0, 0]): G => pieza(new THREE.BoxGeometry(...tam), tono, pos, [1, 1, 1], giro);
+export const hecho = (de: Materia, ...g: G[]) => (): G => completar(unir(...g.map((x) => x.clone())), de);
 
 const martillo = () => hecho('mate', palo(-0.07, 0.24), caja([0.05, 0.052, 0.12], HIERRO, [0, 0.25, 0.01]), caja([0.036, 0.04, 0.05], HIERRO, [0, 0.25, -0.07]))();
 /** Tenaza con una barra al rojo. */
@@ -73,7 +74,7 @@ const libro = () => hecho('algodon',
     caja([0.13, 0.007, 0.185], como('cuero', '#7a3b2c'), [k * 0.066, 0.036 + 0.008, 0], [0, 0, k * 0.12]), caja([0.12, 0.016, 0.172], PAPEL, [k * 0.062, 0.036 + 0.019, 0], [0, 0, k * 0.12]),
     ...[0, 1, 2, 3, 4].map((i) => caja([0.084 - (i % 3) * 0.012, 0.001, 0.005], '#6b5a4a', [k * 0.062, 0.036 + 0.0285, 0.055 - i * 0.026], [0, 0, k * 0.12])),
   ]))();
-const tela = () => hecho('algodon', piel(paño(10, 10, (u, v) => { const x = (v - 0.5) * 0.24, cae = Math.max(0, u - 0.35); return [x, 0.012 - cae * 0.36 + sin(v * 11) * 0.008 * u, 0.09 - Math.min(u, 0.35) * 0.4 - sin(cae * 3) * 0.05]; }), (x) => (Math.abs(x) > 0.092 ? '#d8a23c' : '#7a4a6a'), 0.07))();
+const tela = () => hecho('algodon', estampa(paño(10, 10, (u, v) => { const x = (v - 0.5) * 0.24, cae = Math.max(0, u - 0.35); return [x, 0.012 - cae * 0.36 + sin(v * 11) * 0.008 * u, 0.09 - Math.min(u, 0.35) * 0.4 - sin(cae * 3) * 0.05]; }), (x) => (Math.abs(x) > 0.092 ? '#d8a23c' : '#7a4a6a'), 0.07))();
 const aguja = () => hecho('metal', piel(miembro([[0, -0.05, 0, 0.0035], [0, 0.03, 0, 0.0035], [0, 0.1, 0, 0.001]], 6, 5), FILO, 0), piel(tubo([[0, -0.05, 0], [0.02, -0.1, 0.02], [-0.01, -0.16, 0.02], [0.015, -0.22, 0.01]], 0.0025, 0.6, 12, 4), '#c8483c', 0))();
 const cuenco = () => hecho('mate', pieza(torno([[0, 0.034], [0.05, 0.036], [0.092, 0.068], [0.112, 0.118], [0.104, 0.12], [0.085, 0.082], [0, 0.076]], 22), BARRO, [0, 0, 0]), pieza(new THREE.CylinderGeometry(0.094, 0.094, 0.004, 20), '#d9a24e', [0, 0.1, 0]))();
 const cuchara = () => hecho('mate', palo(-0.1, 0.17, 0.0085), pieza(bola(0.026, 10), PALO, [0, 0.19, 0], [1, 1.25, 0.5]))();
@@ -101,7 +102,7 @@ const campanita = () => hecho('metal', palo(-0.05, 0.06, 0.012, OSCURA), pieza(t
 const tambor = () => hecho('mate', pieza(torno([[0, -0.24], [0.1, -0.24], [0.15, -0.12], [0.142, 0], [0.135, 0.002], [0, 0.002]], 24), '#9a4f35', [0, 0, 0]), pieza(new THREE.CylinderGeometry(0.137, 0.137, 0.006, 24), como('cuero', '#e2cfa8'), [0, 0.003, 0]), ...[-0.012, -0.21].map((y) => pieza(new THREE.TorusGeometry(y > -0.1 ? 0.143 : 0.114, 0.007, 6, 26), OSCURA, [0, y, 0], [1, 1, 1], [PI / 2, 0, 0])), piel(tubo([[-0.14, -0.02, -0.03], [-0.13, 0.2, -0.17], [-0.075, 0.41, -0.25], [0, 0.44, -0.33], [0.075, 0.41, -0.25], [0.13, 0.2, -0.17], [0.14, -0.02, -0.03]], 0.008, 1, 30, 6), como('cuero', '#6b3d26'), 0.05))();
 /** La caja a la altura de la panza y el mango hacia su izquierda. */
 const laud = () => hecho('mate', piel(en(esfera(0.15, 20), [-0.03, 0, -0.012], [1.12, 0.88, 0.36]), '#a8642f', 0.07), pieza(new THREE.CylinderGeometry(0.13, 0.13, 0.008, 24), '#d9ab66', [-0.03, 0, 0.032], [1.13, 1, 0.88], [PI / 2, 0, 0]), pieza(new THREE.CylinderGeometry(0.032, 0.032, 0.004, 16), '#2c1d14', [0.02, 0, 0.0375], [1, 1, 1], [PI / 2, 0, 0]), caja([0.34, 0.034, 0.022], OSCURA, [0.27, 0, 0.026]), caja([0.09, 0.046, 0.018], OSCURA, [0.465, 0.004, 0.006], [0, 0.5, 0]), caja([0.014, 0.075, 0.012], OSCURA, [-0.1, 0, 0.04]), ...[-1.5, -0.5, 0.5, 1.5].map((k) => caja([0.52, 0.0022, 0.0022], '#f3ead2', [0.16, k * 0.008, 0.046])))();
-const pelota = () => hecho('algodon', piel(esfera(0.062, 16), (x, _y, z) => (Math.floor(((Math.atan2(x, z) + PI) / PI) * 3) % 2 ? '#c8483c' : '#efe2c4'), 0.03))();
+const pelota = () => hecho('algodon', estampa(esfera(0.062, 16), (x, _y, z) => (Math.floor(((Math.atan2(x, z) + PI) / PI) * 3) % 2 ? '#c8483c' : '#efe2c4'), 0.03))();
 /** Una barra en T, para bombear de a dos manos. */
 const palanca = () => hecho('hierro', piel(miembro([[-0.17, 0, 0, 0.013], [0.17, 0, 0, 0.013]], 8, 4), PALO, 0.06), palo(-0.5, 0, 0.012, HIERRO))();
 

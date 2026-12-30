@@ -58,7 +58,8 @@ class FiguraNadie implements Figura {
   constructor(pos: Vec3) {
     const datos = { ...alguienNuevo([], 31, pos, () => 0), semilla: 413 };
     this.v = { datos, cuerpo: { pos, rumbo: 0 } as Quien['cuerpo'], animo: 'quieto', rapidez: 0, libre: true };
-    this.f = new FiguraPoblador(this.v, { ...aspecto(datos), piel: PIEL, cara: null, pinta: nadie });
+    this.f = new FiguraPoblador(this.v, { ...aspecto(datos), piel: PIEL, cara: null, pinta: nadie, porte: 'percha' });
+    this.f.gesto = 'acecha';
     this.f.objeto.scale.set(...NADIE_FORMA.estira);
   }
   get objeto(): THREE.Object3D { return this.f.objeto; }
