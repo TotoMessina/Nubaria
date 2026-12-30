@@ -3,6 +3,7 @@ import { sonar } from '../../motor/sonido';
 import type { Dialogo, Paquete, Pieza, Trato, Vec3 } from '../../motor/tipos';
 import { Misiones, type Avance } from './misiones';
 import type { Mision, Personaje } from './personajes';
+import { aperturaDe, CERRADO } from '../comienzo/apertura-reglas';
 import { construir } from './refugio';
 import { Vecino } from './vecino';
 
@@ -64,8 +65,10 @@ export default {
         j.hablar({ nombre: p.nombre, color: p.llama, oficio: OFICIO[p.pinta], avance: { texto: `Encargos cumplidos: ${hechas} de ${total}`, parte: total ? hechas / total : 1 }, parrafos, opciones, tratos, vive: (dt) => quien?.actualizar(j, dt) });
         quien?.decir(parrafos.join(' '));
       };
+      const medio = p.id === 'tila' ? aperturaDe(j)?.dice() : null;
+      if (medio) return decir(medio, [{ texto: 'Voy' }]);
       if (!m) return decir(p.despedida, [{ texto: 'Hasta luego' }]);
-      if (!ms.aceptada(p)) return decir(m.pedido, [{ texto: 'Contá conmigo', accion: () => { ms.aceptar(p); refrescar(j); } }, { texto: 'Ahora no' }], [cambio(j, p, m)]);
+      if (!ms.aceptada(p)) return decir(m.conocida && aperturaDe(j)?.paso === CERRADO ? m.conocida : m.pedido, [{ texto: 'Contá conmigo', accion: () => { ms.aceptar(p); refrescar(j); } }, { texto: 'Ahora no' }], [cambio(j, p, m)]);
       if (!ms.lista(j, p)) return decir([m.espera, ...(m.nocturna && j.nocheEnCalma && !j.tregua ? [EN_CALMA] : [])], [{ texto: 'Sigo en eso' }], [cambio(j, p, m)]);
       decir(['¡Lo lograste! ¿Hacemos el cambio?'], [{ texto: 'Entregar', trato: cambio(j, p, m), accion: () => cobrar(j, p, m, decir) }, { texto: 'Todavía no' }]);
     };
@@ -103,6 +106,9 @@ export default {
         j.eventos.on('hazana', ({ id }) => { misiones!.lograr(id); refrescar(j); });
       },
       actualizar(j, dt) {
+        const tila = vecinos.find((c) => c.p.id === 'tila'), viva = aperturaDe(j);
+        // En la escena del principio, Tila viene corriendo.
+        if (tila) tila.ir(j, viva?.tila ?? null, viva?.retoma);
         for (const c of vecinos) c.actualizar(j, dt);
         if ((espera -= dt) <= 0) { espera = 0.5; refrescar(j); }
       },

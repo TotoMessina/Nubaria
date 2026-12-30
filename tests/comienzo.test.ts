@@ -3,7 +3,11 @@ import { crearRegistro } from '../src/motor/registro';
 import { ACCIONES, Teclas, type Accion } from '../src/motor/teclas';
 import { paquetes } from '../src/paquetes';
 import { completar, enTexto, GUIA, guiaDe, receta } from '../src/paquetes/comienzo/guia';
-import { actual, ALA, avanzar, CAMA, ESTANDARTE, hayTregua, LANA, leer, MESA, NOCHES, nuevo, PASOS, posibles, PUERTA, terminado, TRONCO, velado, type Vista } from '../src/paquetes/comienzo/reglas';
+import { AGUJA, buscarSitio, CERRADO, COSER, dondeTila, leerApertura, NADA, PISA, puntos, TRABAR, TRABAS } from '../src/paquetes/comienzo/apertura-reglas';
+import { dondeNacer } from '../src/motor/arranque';
+import { generar } from '../src/motor/generador';
+import { caminoA, celdaDe, parable } from '../src/paquetes/pueblo/caminos';
+import { actual, ALA, APERTURA, avanzar, CAMA, ESTANDARTE, hayTregua, LANA, leer, MESA, NOCHES, nuevo, PASOS, pasosDe, posibles, PUERTA, terminado, TRONCO, velado, type Vista } from '../src/paquetes/comienzo/reglas';
 
 const r = crearRegistro(paquetes), teclas = new Teclas(), tecla = (a: Accion) => teclas.nombre(a);
 /** Con todos los paquetes. Una copia vieja del proyecto puede no tenerlos. */
@@ -57,6 +61,52 @@ describe('los primeros pasos', () => {
     expect(pide(LANA)).toEqual({ 'base:fronda': 3 });
     expect(pide(ESTANDARTE)).toEqual({ [TRONCO]: 3, [LANA]: 2, 'maquinas:lingote-cobre': 1 });
   });
+});
+
+describe('la escena del principio', () => {
+  it('va primero, y después Retal y el ala antes que la casa', () => {
+    const l = pasosDe(PASOS, true).map((p) => p.id);
+    expect(l.slice(0, 6)).toEqual(['rotura', 'trabar', 'coser', 'retal', 'mesa', 'ala']);
+    expect(new Set(l).size).toBe(l.length);
+    // No se pierde ninguno, salvo juntar troncos, que ya se hizo para trabar.
+    for (const p of PASOS) expect(l.includes(p.id), p.id).toBe(p.id !== 'troncos');
+    expect(pasosDe(PASOS, false)).toEqual([...PASOS]);
+  });
+  it('avanza con lo que pasa en la escena, no con lo que se lleva encima', () => {
+    const g = nuevo(), l = pasosDe(PASOS, true), en = (v: Partial<Vista>) => { avanzar(g, l, ver({ retal: false, ...v })); return actual(g, l)?.id; };
+    for (const k of Object.keys(lleva)) delete lleva[k];
+    puestos.clear();
+    lleva[TRONCO] = 9;
+    expect(en({ apertura: NADA })).toBe('rotura');
+    expect(en({ apertura: AGUJA })).toBe('rotura');
+    expect(en({ apertura: TRABAR })).toBe('trabar');
+    expect(en({ apertura: COSER })).toBe('coser');
+    expect(en({ apertura: CERRADO })).toBe('retal');
+    expect(en({ apertura: CERRADO, retal: true })).toBe('mesa');
+    for (const p of APERTURA) for (const a of [NADA, AGUJA, TRABAR, COSER, CERRADO]) expect(p.como(ver({ apertura: a })).length).toBeGreaterThan(20);
+    expect(l.find((p) => p.id === 'trabar')!.como(ver())).not.toContain(`${TRABAS} troncos`);
+    delete lleva[TRONCO];
+    expect(l.find((p) => p.id === 'trabar')!.como(ver())).toContain(`${TRABAS} troncos`);
+  });
+  it('una guardada rota o de antes no la tiene', () => {
+    for (const d of [undefined, null, {}, 'x', { sitio: [1, 2] }, { sitio: [1, 2, NaN] }]) expect(leerApertura(d)).toBeNull();
+    const a = { paso: COSER, sitio: [4, 5, 6] as [number, number, number], giro: 1.2, conto: false };
+    expect(leerApertura(JSON.parse(JSON.stringify(a)))).toEqual(a);
+    expect(leer({ ...nuevo(), hechos: ['troncos'] }).apertura).toBeNull();
+  });
+  todo.each([1, 7, 4242, 960911870, 424242424])('en el mundo %i hay dónde abrirlo, cerca, y todas las puntadas se pueden pisar', (semilla) => {
+    const { mundo: m, datos } = generar(r, semilla, 'tapiz'), nace = dondeNacer(m, r), tila = (datos.habitantes as Record<string, [number, number, number]>).tila!, s = buscarSitio(m, nace, [tila]);
+    expect(s).not.toBeNull();
+    expect(Math.hypot(s!.sitio[0] - nace[0], s!.sitio[2] - nace[2])).toBeLessThan(16);
+    // Tila llega corriendo a un lugar seco, y las puntadas tampoco caen en el agua.
+    const suyo = dondeTila(m, s!)!;
+    expect(parable(m, Math.floor(suyo[0]), suyo[1], Math.floor(suyo[2]))).toBe(true);
+    expect(caminoA(m, celdaDe(m, tila)!, celdaDe(m, suyo)!, 6000)).not.toBeNull();
+    const l = puntos(m, s!);
+    for (const [x, y, z] of [suyo, ...l]) for (const d of [-1, 0, 1]) expect(m.liquido(Math.floor(x) + d, y, Math.floor(z))).toBeFalsy();
+    for (const p of l) expect(celdaDe(m, [p[0], p[1] + 0.1, p[2]])?.[1]).toBe(p[1]);
+    for (let i = 1; i < l.length; i++) expect(Math.hypot(l[i]![0] - l[i - 1]![0], l[i]![2] - l[i - 1]![2])).toBeGreaterThan(PISA * 2);
+  }, 120_000);
 });
 
 describe('lo que espera', () => {

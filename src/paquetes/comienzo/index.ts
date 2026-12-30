@@ -2,12 +2,15 @@ import './comienzo.css';
 import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Lugar, Paquete, Vec3 } from '../../motor/tipos';
+import { EscenaInicial } from './apertura';
+import { type AperturaViva, buscarSitio, CERRADO, NADA } from './apertura-reglas';
+import { CONTAR } from './apertura-textos';
 import { Cartel } from './cartel';
 import { nadieDe } from '../nadie/reglas';
 import { relatosDe } from '../relatos/reglas';
-import { senoresDe } from '../senores/reglas';
+import { charlas, colorDe, senoresDe } from '../senores/reglas';
 import { Libro } from './libro';
-import { actual, avanzar, ENCARGO, ESTANDARTE, hayTregua, leer, nuevo, posibles, RETAL, terminado, velado, type Guardado, type Paso, type Vista } from './reglas';
+import { actual, avanzar, ENCARGO, ESTANDARTE, hayTregua, LANA, leer, nuevo, pasosDe, posibles, RETAL, terminado, TRONCO, velado, type Guardado, type Paso, type Vista } from './reglas';
 
 /** Segundos entre las veces que se mira cómo va, y monedas al terminar: justo lo que pide el primer faro. */
 const CADA = 0.4, MONEDAS = 20;
@@ -20,7 +23,8 @@ export default {
   id: 'comienzo',
   requiere: ['base'],
   instalar(r) {
-    let g: Guardado = terminado(), cargado = false, oyendo = false, juego: Juego | null = null, pasos: Paso[] = [], espera = 0, eraNoche = false, marcado = '';
+    let g: Guardado = terminado(), cargado = false, oyendo = false, juego: Juego | null = null, pasos: Paso[] = [], espera = 0, eraNoche = false, marcado = '', estrena = false;
+    let escena: EscenaInicial | null = null;
     let cartel: Cartel | null = null, libro: Libro | null = null;
 
     const picos = () => r.bloques.flatMap((b) => (b?.herramienta && /^Pico/.test(b.nombre) ? [b.id] : []));
@@ -41,7 +45,7 @@ export default {
         tiene, puso: (id) => g.puestos.includes(id), pico: picos().some((id) => tiene(id) > 0),
         encargo: e?.hecho(ENCARGO) ? 'hecho' : e?.aceptado(ENCARGO) ? 'aceptado' : 'nuevo',
         casa: !!reino?.miCama, vecinos: reino?.pueblos.reduce((s, p) => s + p.gente.length, 0) ?? 0,
-        ala: j.jugador.alas, cruzo: enOtraIsla(j), destino: destino(j)?.nombre ?? '', retal: !senoresDe(j)?.sitio('costura') || senoresDe(j)!.conoce('costura'), tecla: (a) => j.entrada.mapa.nombre(a),
+        apertura: g.apertura?.paso ?? CERRADO + 1, cosidas: escena?.cosidas ?? 0, ala: j.jugador.alas, cruzo: enOtraIsla(j), destino: destino(j)?.nombre ?? '', retal: !senoresDe(j)?.sitio('costura') || senoresDe(j)!.conoce('costura'), tecla: (a) => j.entrada.mapa.nombre(a),
       };
     };
     const vigente = (j: Juego): Paso | undefined => (j.creativo ? undefined : actual(g, pasos));
@@ -60,6 +64,8 @@ export default {
     };
     const cerrar = (j: Juego): void => {
       g.fin = true;
+      // Si se saltea en el medio, el agujero no queda abierto.
+      if (g.apertura && g.apertura.paso < CERRADO) { g.apertura = null; escena?.limpiar(); escena = null; }
       j.tregua = false;
       pintar(j);
       j.eventos.emitir('contadores', undefined);
@@ -75,6 +81,20 @@ export default {
       }
     };
 
+    const ordenar = (j: Juego): void => { pasos = pasosDe(posibles((que) => r.existe(que) || r.sistemas.some((s) => s.id === que)).filter((p) => p.id !== RETAL || !!j.datos.cosido), !!g.apertura); };
+    /** Dónde se abre el agujero en una partida nueva, y mirando para ese lado. */
+    const abrir = (j: Juego): void => {
+      const tila = (j.datos.habitantes as Record<string, Vec3> | undefined)?.tila;
+      if (!tila || !senoresDe(j)?.sitio('costura') || !r.existe(TRONCO) || !r.existe(LANA)) return;
+      const s = buscarSitio(j.mundo, j.jugador.pos, [tila]);
+      if (s) g.apertura = { ...s, paso: NADA, conto: false };
+    };
+    charlas.add((j, d, nombre, volver) => {
+      const a = g.apertura;
+      if (d !== 'costura' || a?.paso !== CERRADO || a.conto) return [];
+      return [{ texto: 'Contarle lo de la mano', accion: () => { a.conto = true; j.guardar(); j.hablar({ nombre, color: colorDe('costura'), oficio: 'el primer retazo', parrafos: [...CONTAR], opciones: [{ texto: 'La Costurera…', accion: volver }] }); } }];
+    });
+
     r.sistema({
       id: 'comienzo',
       viaja: true,
@@ -85,7 +105,10 @@ export default {
         if (!cargado) g = j.partidaNueva && !j.distancia ? nuevo() : terminado();
         cargado = false;
         juego = j;
-        pasos = posibles((que) => r.existe(que) || r.sistemas.some((s) => s.id === que)).filter((p) => p.id !== RETAL || !!j.datos.cosido);
+        // Lo dibujado se fue con el mundo anterior.
+        escena = null; estrena = !g.fin && !g.hechos.length && j.partidaNueva && !j.distancia && !j.creativo;
+        j.datos.apertura = { get paso() { return g.apertura?.paso ?? CERRADO + 1; }, dice: () => escena?.dice() ?? null, get tila() { return escena?.tila ?? null; }, get retoma() { return !!escena?.retoma && g.apertura!.paso < CERRADO; } } satisfies AperturaViva;
+        ordenar(j);
         espera = 0;
         eraNoche = j.esNoche;
         marcado = '';
@@ -103,6 +126,12 @@ export default {
         j.eventos.on('bloque:poner', ({ bloque }) => { if (!g.fin && pasos.some((p) => p.pide.includes(bloque.id)) && !g.puestos.includes(bloque.id)) g.puestos.push(bloque.id); });
       },
       actualizar(j, dt) {
+        // Los señores se arman después que esto: por eso se busca recién en el primer cuadro.
+        if (estrena) { estrena = false; abrir(j); if (g.apertura) { j.jugador.yaw = Math.atan2(g.apertura.sitio[0] + 0.5 - j.jugador.pos[0], j.jugador.pos[2] - g.apertura.sitio[2] - 0.5); ordenar(j); pintar(j); } }
+        if (g.apertura && !j.distancia && !j.dimension && !j.creativo) {
+          escena ??= new EscenaInicial(j, g.apertura, () => { espera = 0; j.guardar(); });
+          escena.actualizar(dt);
+        } else if (escena) { escena.limpiar(); escena = null; }
         if (g.fin || j.creativo) return;
         if (j.esNoche !== eraNoche) {
           eraNoche = j.esNoche;

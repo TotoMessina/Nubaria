@@ -219,6 +219,6 @@ export const enTexto = (r: Registro, tecla: (a: Accion) => string): string => [
   '# Qué se puede hacer en Nubaria', '',
   'Todo lo que hay para hacer y cómo se hace. Adentro del juego está la misma lista, con buscador: se abre con ' + `${tecla('guia')}. Las teclas son las de fábrica; si las cambiaste, la del juego muestra las tuyas.`, '',
   '## Por dónde empezar', '',
-  'En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: troncos, mesa de trabajo, pico, tu vecina Tila, tu casa, tu primer vecino y tu primer viaje. Se puede saltar desde la guía.', '',
+  'En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: cerrar el agujero que se abre al llegar, contárselo a Retal, mesa de trabajo, ala, pico, los encargos de Tila, tu casa, tu primer vecino y tu primer viaje. Se puede saltar desde la guía.', '',
   ...guiaDe(r).flatMap((c) => [`## ${c.nombre}`, '', ...c.cosas.map((x) => `- **${x.que}.** ${completar(x.como, tecla, receta(r))}`), '']),
 ].join('\n');

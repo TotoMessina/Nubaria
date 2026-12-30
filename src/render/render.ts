@@ -59,6 +59,8 @@ export class Render {
   /** Lo cambia el paquete de clima. */
   /** El cielo propio de donde se está parado, o null si es el de siempre. */
   tinte: Tinte | null = null;
+  /** Deja que un material se corte en un plano: sólo mientras algo está cruzando de un lado a otro. */
+  set recortable(v: boolean) { this.gl.localClippingEnabled = v; }
   readonly tiempo: Tiempo = { nubes: 0, alcance: 1, destello: 0 };
   /** Campo de visión elegido, en grados. */
   readonly vision = new Ajuste('nubaria-fov', FOV, 50, 110);

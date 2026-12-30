@@ -6,6 +6,7 @@ import { idSemilla, plaga } from '../jardin/cultivo';
 import { comer, plantas } from '../jardin/plantas';
 import { adopcion, gusta } from './adopcion';
 import { Abeja, Gaviota } from './aire';
+import { aperturaDe, CERRADO } from '../comienzo/apertura-reglas';
 import { FiguraAbeja, FiguraConejo, FiguraGallina, FiguraGaviota, FiguraNido, GALLO, huevo, tortilla } from './dibujo';
 import { apoyar, claro, hogares, type Hogar } from './lugares';
 import { CONEJO, DeTierra, GALLINA } from './suelo';
@@ -241,7 +242,7 @@ export default {
             return true;
           });
           if (!g.animales.length) { sacarGrupo(j, g); grupos.delete(g.hogar.id); }
-          else if (!esGallinero && dist(j, g.animales[0]!.logica.cuerpo.pos) < 12) presentar(j, 'conejos', 'Hay conejos. Si te ven de pie se escapan: agachate, o acercate con una zanahoria o un arándano en la mano.');
+          else if (!esGallinero && (aperturaDe(j)?.paso ?? CERRADO) >= CERRADO && dist(j, g.animales[0]!.logica.cuerpo.pos) < 12) presentar(j, 'conejos', 'Hay conejos. Si te ven de pie se escapan: agachate, o acercate con una zanahoria o un arándano en la mano.');
         }
         if (gallinas && !noche && (puesta += dt) >= CADA_HUEVO) {
           puesta = 0;

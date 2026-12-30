@@ -4,7 +4,7 @@ Todo lo que hay para hacer y cómo se hace. Adentro del juego está la misma lis
 
 ## Por dónde empezar
 
-En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: troncos, mesa de trabajo, pico, tu vecina Tila, tu casa, tu primer vecino y tu primer viaje. Se puede saltar desde la guía.
+En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: cerrar el agujero que se abre al llegar, contárselo a Retal, mesa de trabajo, ala, pico, los encargos de Tila, tu casa, tu primer vecino y tu primer viaje. Se puede saltar desde la guía.
 
 ## Lo básico
 

@@ -1,4 +1,5 @@
 import type { Accion } from '../../motor/teclas';
+import { AGUJA, type Apertura, CERRADO, COSER, leerApertura, PUNTADAS, TRABAR, TRABAS } from './apertura-reglas';
 
 /** Lo que hace falta mirar del juego para saber por dónde va quien empieza. */
 export interface Vista {
@@ -20,6 +21,9 @@ export interface Vista {
   destino: string;
   /** Ya habló con Retal, o en este mundo no está. */
   retal?: boolean;
+  /** Por dónde va la escena del principio, y cuántas puntadas dio. */
+  apertura?: number;
+  cosidas?: number;
   tecla(a: Accion): string;
 }
 export interface Paso {
@@ -43,6 +47,26 @@ export const RETAL = 'retal';
 const TRONCOS = 3;
 
 const hay = (v: Vista, id: string) => v.tiene(id) > 0 || v.puso(id);
+/** Con lo que arranca una partida nueva: el mundo se descose, y juntar troncos sirve para algo que está pasando. */
+export const APERTURA: readonly Paso[] = [
+  {
+    id: 'rotura', titulo: 'Algo se descose', pide: [],
+    como: (v) => ((v.apertura ?? 0) < AGUJA ? 'El piso está temblando adelante tuyo. No te acerques todavía.' : 'Una aguja enorme quedó clavada al lado del agujero. Acercate y agarrala con clic derecho.'),
+    hecho: (v) => (v.apertura ?? 0) >= TRABAR,
+  },
+  {
+    id: 'trabar', titulo: 'Que no se abra más', pide: [TRONCO],
+    como: (v) => (v.tiene(TRONCO) < TRABAS ? `Hacen falta ${TRABAS} troncos para trabarlo. Acercate a un árbol, apuntá al tronco y mantené el clic izquierdo. Pasá por encima de lo que cae.` : 'Ya tenés los troncos. Volvé al agujero y trabalo con clic derecho.'),
+    van: (v) => [v.tiene(TRONCO), TRABAS],
+    hecho: (v) => (v.apertura ?? 0) >= COSER,
+  },
+  {
+    id: 'coser', titulo: 'Cosé el mundo', pide: [],
+    como: () => 'Pisá el aro que brilla, y después el siguiente, de un lado al otro del agujero. Cada paso es una puntada.',
+    van: (v) => [v.cosidas ?? 0, PUNTADAS],
+    hecho: (v) => (v.apertura ?? 0) >= CERRADO,
+  },
+];
 /** De a uno y en orden. Lo que ya se hizo por cuenta propia se saltea. */
 export const PASOS: readonly Paso[] = [
   {
@@ -94,7 +118,7 @@ export const PASOS: readonly Paso[] = [
   {
     id: 'ala', titulo: 'Tu ala', pide: [ALA, LANA, TRONCO],
     como: (v) => (v.tiene(ALA) ? `Elegila en la barra y ponétela con clic derecho: queda para siempre. Después, ${v.tecla('saltar')} apretado en el aire es planear.`
-      : `En la mesa de trabajo, con 4 lanas y 2 troncos (tenés ${v.tiene(LANA)} y ${v.tiene(TRONCO)}). Con ella vas a planear de una isla a otra.`),
+      : `En la mesa de trabajo, con 4 lanas y 2 troncos (tenés ${v.tiene(LANA)} y ${v.tiene(TRONCO)}).${v.tiene(LANA) < 4 ? ' Cada lana sale de 3 hojas de árbol.' : ''} Con ella vas a planear de una isla a otra.`),
     hecho: (v) => v.ala,
   },
   {
@@ -104,21 +128,27 @@ export const PASOS: readonly Paso[] = [
   },
   {
     id: RETAL, titulo: 'Alguien remienda el mundo', pide: ['relatos'],
-    como: () => 'La brújula te marca a Retal, en La Costura, bajo un toldo de retazos. Cruzá la puntada roja y hablale: sabe por qué el mundo está hecho de pedazos, y por dónde empezar.',
+    como: (v) => v.apertura === CERRADO ? 'Seguí el hilo rojo que cruza el cielo: termina en el toldo de Retal, del otro lado de la puntada roja. La brújula también te lo marca. Contale lo de la mano.' : 'La brújula te marca a Retal, en La Costura, bajo un toldo de retazos. Cruzá la puntada roja y hablale: sabe por qué el mundo está hecho de pedazos, y por dónde empezar.',
     hecho: (v) => v.retal !== false,
   },
 ];
 
 /** `fin`: ya terminó, o la partida es de antes. `puestos`: lo que ya se puso, de lo que miran los pasos. */
-export interface Guardado { fin: boolean; hechos: string[]; puestos: string[]; noches: number }
-export const nuevo = (): Guardado => ({ fin: false, hechos: [], puestos: [], noches: 0 });
+export interface Guardado { fin: boolean; hechos: string[]; puestos: string[]; noches: number; /** La escena del principio, si esta partida la tuvo. */ apertura: Apertura | null }
+export const nuevo = (): Guardado => ({ fin: false, hechos: [], puestos: [], noches: 0, apertura: null });
 export const terminado = (): Guardado => ({ ...nuevo(), fin: true });
 const textos = (l: unknown): string[] => (Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []);
 export function leer(d: unknown): Guardado {
   const g = (d ?? {}) as Partial<Guardado>;
-  return { fin: g.fin !== false, hechos: textos(g.hechos), puestos: textos(g.puestos), noches: Math.max(0, Number(g.noches) || 0) };
+  return { fin: g.fin !== false, hechos: textos(g.hechos), puestos: textos(g.puestos), noches: Math.max(0, Number(g.noches) || 0), apertura: leerApertura(g.apertura) };
 }
 export const posibles = (existe: (que: string) => boolean): Paso[] => PASOS.filter((p) => p.pide.every(existe));
+/** Los de esta partida. Con la escena, cortar troncos ya se aprendió ahí, a Retal se lo conoce enseguida y planear llega antes que la casa; sin ella, el orden es el de siempre. */
+export function pasosDe(l: readonly Paso[], con: boolean): Paso[] {
+  if (!con) return [...l];
+  const primero = [RETAL, 'mesa', 'ala'].flatMap((id) => l.filter((p) => p.id === id));
+  return [...APERTURA, ...primero, ...l.filter((p) => !primero.includes(p) && p.id !== 'troncos')];
+}
 export const actual = (g: Guardado, l: readonly Paso[]): Paso | undefined => (g.fin ? undefined : l.find((p) => !g.hechos.includes(p.id)));
 /** Anota lo cumplido y devuelve los pasos nuevos, uno atrás de otro. */
 export function avanzar(g: Guardado, l: readonly Paso[], v: Vista): Paso[] {

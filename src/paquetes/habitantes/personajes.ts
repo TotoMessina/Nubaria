@@ -15,6 +15,8 @@ export interface Mision {
   /** Único y permanente: queda en las partidas guardadas. */
   id: string;
   pedido: string[];
+  /** Lo mismo, a quien ya la conoció en la escena del principio. */
+  conocida?: string[];
   /** Lo que dice si volvés sin terminar. */
   espera: string;
   gracias: string[];
@@ -69,6 +71,7 @@ export const personajes: Personaje[] = [
       {
         id: 'tila-lena', meta: { tipo: 'traer', pide: { 'base:tronco': 6 } }, premio: { cosas: { 'base:lampara': 3 } },
         pedido: ['¡Una cara nueva! Soy Tila. Hago dulces, lámparas y preguntas, en ese orden.', 'La bruma subió hace tanto que ya nadie viene de visita. Traeme 6 troncos y te preparo lámparas. De noche las vas a querer.'],
+        conocida: ['¡La que cose! O el que cose. O lo que seas: me salvaste a Miga.', 'Mirá, si el piso se puede abrir, mejor que nos agarre con luz. Traeme 6 troncos y te preparo lámparas.'],
         espera: 'Los troncos son esos palos claros que sostienen las copas. Con 6 me arreglo.',
         gracias: ['Perfectos, sequitos. Tomá tres lámparas.', 'Poné una donde duermas. Los murciélagos no soportan la luz, y los de acá son grandes y vienen con hambre.'],
       },
