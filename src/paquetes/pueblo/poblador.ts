@@ -57,6 +57,8 @@ export class Poblador {
   amigos: readonly Vec3[] = [];
   evita: readonly Vec3[] = [];
   cita: Cita | null = null;
+  /** Trabaja con algo largo: se para de costado a su puesto, hacia donde haya lugar. */
+  deCostado = false;
 
   constructor(readonly datos: Datos, private azar: () => number = Math.random) {
     this.cuerpo = new Andante([...datos.pos], 0.26, 1.7);
@@ -105,7 +107,9 @@ export class Poblador {
       const { puesto } = this.datos;
       c.andar(m, 0, 0, 0, dt, false);
       if (this.cita || !e.jornada || !puesto || Math.hypot(puesto[0] + 0.5 - pos[0], puesto[2] + 0.5 - pos[2]) > 1.6) { this.pasar('quieto', this.azar() * 3); return; }
-      c.rumbo = Math.atan2(puesto[0] + 0.5 - pos[0], puesto[2] + 0.5 - pos[2]);
+      const de = Math.atan2(puesto[0] + 0.5 - pos[0], puesto[2] + 0.5 - pos[2]), [x, y, z] = [Math.floor(pos[0]), Math.floor(pos[1] + 0.1), Math.floor(pos[2])];
+      const libre = (a: number) => { const u = x + Math.round(Math.sin(a)), w = z + Math.round(Math.cos(a)); return !m.solido(u, y, w) && !m.solido(u, y + 1, w) && !e.estorba?.(u, y, w); };
+      c.rumbo = de + (this.deCostado ? [Math.PI / 2, -Math.PI / 2, Math.PI].find((a) => libre(de + a)) ?? 0 : 0);
       return;
     }
     this.reloj -= encima || (e.fiesta && this.animo === 'quieto' && Math.hypot(pos[0] - e.plaza[0], pos[2] - e.plaza[2]) > 6) ? dt * 5 : dt;

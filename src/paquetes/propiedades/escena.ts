@@ -97,6 +97,9 @@ export class Escena {
         const l = this.lugares, usados = [...this.gente.values()].map((x) => x.visible.cuerpo.pos), pos = [...(e.puesto === 'ventas' ? [...l.afuera, ...l.adentro] : [...l.adentro, ...l.afuera])].find((q) => !usados.some((u) => plano(u, medio(q)) < 1.5));
         if (!pos) continue;
         a = this.poner(e.nombre, e.ella, e.semilla, medio(pos), e.puesto === 'ventas' ? 'quieto' : 'trabaja', { nombre: e.nombre, rotulo: `Hablar con ${e.nombre}`, alUsar: () => this.avisos.hablarCon(e) });
+        // Quien vende muestra lo que hay; adentro, cada uno con lo suyo.
+        a.figura.gesto = e.puesto === 'ventas' ? 'ofrece' : 'limpia';
+        a.figura.deTurno = true;
         this.gente.set(e, a);
       }
       a.figura.actualizar(a.visible, j.jugador.ojos, false, dt);

@@ -3,9 +3,10 @@ import type { Color, Reaccion } from '../../motor/tipos';
 import { corteEn, en, esfera, lomo, miembro, paño, par, piel, torso, type Corte } from '../../render/animales';
 import { materialModelo, materialPersona } from '../../render/materiales';
 import { como, completar, igualQue, materiaDe, otroComo, type Materia } from '../../render/materias';
-import { lamina, pieza, torno, tubo, unir, vuelta } from '../../render/piezas';
+import { lamina, pieza, torno, tubo, unir, vuelta, type Tres } from '../../render/piezas';
 import { canoso, esPelo, melena, rizos, rodete } from './cabellera';
 import { acomodar, CABEZA, esculpir, senas } from './cara';
+import { GESTOS, type Gesto, type IdGesto, type Mano, type Rumbo } from './gestos';
 import type { Personaje } from './personajes';
 import { deTexto, rasgosDe } from './rasgos';
 import { Semblante, type Expresion } from './semblante';
@@ -80,7 +81,25 @@ class Brazo {
     const h = this.hombro.rotation, c = this.codo.rotation, l = this.lado;
     h.set(mezcla(h.x, x, k), 0, mezcla(h.z, z * l, k)); c.set(mezcla(c.x, cx, k), 0, mezcla(c.z, cz * l, k));
   }
+  /** Lleva la mano hasta un punto del tronco, con el codo hacia abajo y afuera. */
+  hasta({ en, eje, palma }: Mano, k: number): void {
+    const l = this.lado, s = this.hombro.position, va = V1.set(...en).sub(s), largo = Math.max(0.12, Math.min(BRAZO + MANO - 0.004, va.length()));
+    va.normalize();
+    // El triángulo de hombro, codo y mano.
+    const c = Math.max(-1, Math.min(1, (BRAZO * BRAZO + largo * largo - MANO * MANO) / (2 * BRAZO * largo))), polo = V2.set(l * 0.55, -1, -0.45);
+    polo.addScaledVector(va, -polo.dot(va)).normalize();
+    const codo = V3.copy(va).multiplyScalar(BRAZO * c).addScaledVector(polo, BRAZO * Math.sqrt(1 - c * c)), abajo = V4.copy(va).multiplyScalar(largo).sub(codo).normalize().negate();
+    Q1.setFromUnitVectors(V5.copy(this.codo.position).normalize(), codo.normalize());
+    // El antebrazo gira para que los dedos rodeen lo que agarran, o para que la palma mire a donde va.
+    if (eje) { V6.set(...eje); V6.addScaledVector(abajo, -V6.dot(abajo)); if (V6.lengthSq() < 1e-4) V6.set(0, 1, 0).addScaledVector(abajo, -abajo.y); V6.normalize(); V5.crossVectors(abajo, V6); }
+    else { V5.set(...(palma ?? [-l, 0, 0])).multiplyScalar(-l); V5.addScaledVector(abajo, -V5.dot(abajo)); if (V5.lengthSq() < 1e-4) V5.set(l, 0, 0).addScaledVector(abajo, -l * abajo.x); V5.normalize(); V6.crossVectors(V5, abajo); }
+    Q2.setFromRotationMatrix(M.makeBasis(V5, abajo, V6)).premultiply(Q3.copy(Q1).invert());
+    this.hombro.quaternion.slerp(Q1, k); this.codo.quaternion.slerp(Q2, k);
+  }
 }
+const BRAZO = Math.hypot(...CODO), MANO = ANTEBRAZO + 0.052;
+const [V1, V2, V3, V4, V5, V6] = Array.from({ length: 6 }, () => new THREE.Vector3()) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3], M = new THREE.Matrix4(), INVERSA = new THREE.Matrix4();
+const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion();
 
 /** Una persona de pie, de 1,7 m. Mira hacia +z y se apoya en y = 0. */
 export class Persona {
@@ -117,6 +136,11 @@ export class Persona {
   /** Lo que le pasa ahora y lo que le queda, en segundos. */
   private reaccion: Reaccion | null = null;
   private queda = 0;
+  /** El gesto de su oficio, con lo que usa para hacerlo. Se queda un momento mientras lo termina. */
+  private gesto: { id: IdGesto; de: Gesto; util: THREE.Mesh | null; otro: THREE.Mesh | null; suelto: THREE.Mesh | null; piso: THREE.Mesh | null } | null = null;
+  /** De 0 a 1: cuánto está haciendo el gesto y cuánto le presta atención. */
+  private hace = 0;
+  private atento = 1;
 
   constructor(p: Omit<Personaje, 'pinta'> & { pinta: Personaje['pinta'] | ((p: Personaje) => Ropa) }) {
     // Un solo material para todo: de qué es cada punto lo dice la forma. Así cada parte del cuerpo se dibuja de una vez.
@@ -232,6 +256,37 @@ export class Persona {
   }
   /** Golpea o amasa con la mano libre. Va después de `animar`. */
   trabajar(): void { const s = Math.sin(this.seg * 5.5); this.libre.a([-0.55 + s * 0.3, 0.1, this.ocupada ? -0.5 + s * 0.3 : -0.85 + s * 0.35, -0.15]); this.cabeza.rotation.x = 0.3; this.tronco.rotation.x = 0.1 + s * 0.02; this.colgar(); }
+  /** Hace el gesto de su oficio, o lo va dejando con null. `cerca`: hay alguien al lado, y cada tanto lo mira. Va después de `animar` y de `caminar`. */
+  hacer(id: IdGesto | null, dt: number, cerca = false): void {
+    const quiere = id !== null && (!this.gesto || this.gesto.id === id);
+    this.hace = quiere ? Math.min(1, this.hace + dt * 2.2) : Math.max(0, this.hace - dt * 3);
+    if (!this.hace) { if (this.gesto) this.guardar(); return; }
+    const g = (this.gesto ??= this.preparar(id!)), s = this.seg, q = g.de.cuadro(s), k = this.hace * this.hace * (3 - 2 * this.hace), { tronco, cabeza } = this, seVe = k > 0.3;
+    for (const x of [g.util, g.otro, g.suelto, g.piso]) if (x) x.visible = seVe;
+    this.atento += ((cerca && Math.sin(s * 0.7) > 0.1 ? 0.15 : 1) - this.atento) * (1 - Math.exp(-dt * 3));
+    const [tx, ty, tz] = q.torso ?? [0, 0, 0], r = tronco.rotation, m = k * this.atento;
+    r.set(mezcla(r.x, tx, k), mezcla(r.y, ty, k), mezcla(r.z, tz, k));
+    if (q.mira) { cabeza.rotation.x = mezcla(cabeza.rotation.x, q.mira[0], m); cabeza.rotation.y = mezcla(cabeza.rotation.y, q.mira[1], m); }
+    if (q.salta) this.subir(q.salta * k);
+    this.colgar();
+    if (g.piso) {
+      // Lo que está en el piso no se inclina con el cuerpo: las manos van a donde está de verdad.
+      tronco.updateMatrix(); INVERSA.copy(tronco.matrix).invert();
+      const punto = (p: Tres): Tres => V1.set(...p).applyMatrix4(INVERSA).toArray() as Tres, rumbo = (p: Tres): Tres => V1.set(...p).transformDirection(INVERSA).toArray() as Tres;
+      for (const m of [q.der, q.izq]) { m.en = punto(m.en); if (m.eje) m.eje = rumbo(m.eje); if (m.palma) m.palma = rumbo(m.palma); }
+      if (q.util) q.util = { eje: rumbo(q.util.eje), frente: rumbo(q.util.frente) };
+    }
+    this.brazo.hasta(q.der, k); this.libre.hasta(q.izq, k);
+    apuntar(g.util, this.brazo, q.util); apuntar(g.otro, this.libre, q.otro);
+    if (g.suelto && q.suelto) g.suelto.position.set(...q.suelto);
+    this.colgar();
+  }
+  private preparar(id: IdGesto): NonNullable<Persona['gesto']> {
+    const de: Gesto = GESTOS[id], poner = (a: THREE.Object3D, g?: () => G) => { if (!g) return null; const x = new THREE.Mesh(estrenar(g()), materialPersona()); x.castShadow = this.objeto.children.some((o) => o.castShadow); x.position.set(0, -MANO, 0.004); a.add(x); return x; }, piso = poner(this.objeto, de.piso);
+    piso?.position.set(0, 0, 0);
+    return { id, de, util: poner(this.brazo.codo, de.util), otro: poner(this.libre.codo, de.otro), suelto: poner(de.piso ? this.objeto : this.tronco, de.suelto), piso };
+  }
+  private guardar(): void { for (const x of [this.gesto?.util, this.gesto?.otro, this.gesto?.suelto, this.gesto?.piso]) if (x) { x.removeFromParent(); x.geometry.dispose(); (x.material as THREE.Material).dispose(); } this.gesto = null; }
   /** En el piso, con las rodillas levantadas, o en una silla. La pollera, de pie, atravesaría el suelo. Va después de `animar`. */
   sentar(si: boolean, silla = false): void {
     if (this.pollera) this.pollera.visible = !si;
@@ -344,6 +399,12 @@ export class Persona {
   }
 }
 
+/** Para la herramienta como dice el gesto, esté como esté el antebrazo. */
+function apuntar(x: THREE.Mesh | null, b: Brazo, r: Rumbo | undefined): void {
+  if (!x || !r) return;
+  V1.set(...r.eje).normalize(); V2.set(...r.frente); V2.addScaledVector(V1, -V2.dot(V1)).normalize(); V3.crossVectors(V1, V2);
+  x.quaternion.setFromRotationMatrix(M.makeBasis(V3, V1, V2)).premultiply(Q1.copy(b.hombro.quaternion).multiply(b.codo.quaternion).invert());
+}
 const OCUPADA: Pose = [0, 0.05, 0, 0];
 const GIRO = new THREE.Quaternion(), OTRO = new THREE.Quaternion(), VAIVEN = new THREE.Euler();
 /** Las sombras de lo que cambia de forma. Uno para cada clase, por lo mismo que `viva`. */

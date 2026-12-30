@@ -41,7 +41,7 @@ export class Montaje {
       this.gente.push(x);
       this.grupo.add(figura.objeto);
       j.interactuables.add(x.charla);
-      if (de.papel === 'toca') { const g = new THREE.Mesh(guitarra(), this.tela); g.position.set(0.02, 1.04, 0.24); figura.objeto.add(g); }
+      if (de.papel === 'toca') { figura.gesto = 'guitarrea'; const g = new THREE.Mesh(guitarra(), this.tela); g.position.set(0.02, 1.04, 0.24); figura.objeto.add(g); }
       else {
         const l = Math.hypot(dx, dz) || 1, m = j.mundo, a = Math.floor(piso[0] + (dx / l) * 1.1), c = Math.floor(piso[2] + (dz / l) * 1.1);
         if (m.solido(a, p[1] - 1, c) && !m.solido(a, p[1], c) && !m.liquido(a, p[1], c)) { const g = new THREE.Mesh(manta(de.papel !== 'compra'), this.tela); g.position.set(piso[0] + (dx / l) * 0.95, piso[1], piso[2] + (dz / l) * 0.95); g.rotation.y = cuerpo.rumbo; this.grupo.add(g); }

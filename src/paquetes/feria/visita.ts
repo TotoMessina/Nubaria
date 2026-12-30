@@ -39,7 +39,7 @@ export class Visita {
       this.gente.push({ papel, piso, v, figura, charla });
       this.grupo.add(figura.objeto);
       j.interactuables.add(charla);
-      if (papel === 'toca') { const g = new THREE.Mesh(guitarra(), this.tela); g.position.set(0.02, 1.04, 0.24); figura.objeto.add(g); }
+      if (papel === 'toca') { figura.gesto = 'guitarrea'; const g = new THREE.Mesh(guitarra(), this.tela); g.position.set(0.02, 1.04, 0.24); figura.objeto.add(g); }
       else {
         // La manta va adelante, si el piso sigue parejo.
         const dx = Math.sin(cuerpo.rumbo), dz = Math.cos(cuerpo.rumbo), a = Math.floor(piso[0] + dx * 1.1), c = Math.floor(piso[2] + dz * 1.1);

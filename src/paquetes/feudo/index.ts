@@ -308,7 +308,7 @@ export default {
           if (j.esNoche && a.casa) return { hace: 'duerme', donde: a.casa, radio: 1.6 };
           if (!j.esNoche && g.pleito?.quienes.includes(a.id)) return { hace: 'espera', donde: t, radio: 3.4, vale: salon ? (p) => salon.has(j.mundo.indice(...p)) && plano(p, t) > 1.2 : undefined, mejor: (p) => { const a = rumboFrente(j.mundo, t); return (p[0] - t[0]) * Math.sin(a) + (p[2] - t[2]) * Math.cos(a) >= 1.5; } };
           const p = puestoDe(a);
-          if (labura && p) return { hace: 'trabaja', donde: p.pos, radio: p.clase === 'campo' ? 4 : 1.6 };
+          if (labura && p) return { hace: 'trabaja', gesto: ({ campo: 'cava', molino: 'muele', cantera: 'pica' } as const)[p.clase], donde: p.pos, radio: p.clase === 'campo' ? 4 : 1.6 };
           return { hace: 'pasea', donde: a.casa ?? t, radio: 9 };
         }, dt);
       },

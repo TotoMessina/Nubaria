@@ -1,6 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import type { Mundo } from '../../motor/mundo';
 import type { Interactuable, Reaccion, Vec3 } from '../../motor/tipos';
+import type { IdGesto } from '../habitantes/gestos';
 import { Andador } from '../propiedades/escena';
 import { alcanzar, caminoA, celdaDe, parable } from '../pueblo/caminos';
 import { rumboCama } from '../pueblo/casas';
@@ -11,7 +12,7 @@ import type { Aldeano } from './reglas';
 type Quien = { -readonly [k in keyof Visible]: Visible[k] } & { cuerpo: { pos: Vec3; rumbo: number } };
 export type Hace = 'duerme' | 'trabaja' | 'espera' | 'pasea';
 /** Qué tiene que estar haciendo alguien: dónde, y a cuántos metros de ahí vale quedarse. */
-export interface Destino { hace: Hace; donde: Vec3; radio: number; /** Sólo valen estas celdas. */ vale?: ((p: Vec3) => boolean) | undefined; /** Si hay alguna de estas, mejor. */ mejor?: (p: Vec3) => boolean }
+export interface Destino { hace: Hace; /** Qué hace al trabajar. */ gesto?: IdGesto; donde: Vec3; radio: number; /** Sólo valen estas celdas. */ vale?: ((p: Vec3) => boolean) | undefined; /** Si hay alguna de estas, mejor. */ mejor?: (p: Vec3) => boolean }
 interface Actor { a: Andador; v: Quien; figura: FiguraPoblador; charla: Interactuable; clave: string; espera: number; fallos: number; mira: Vec3 | null }
 
 /** Bloques por segundo, lugares que se miran para encontrar camino, y los que se miran alrededor del destino. */
@@ -80,6 +81,7 @@ export class Aldea {
       if (andaba && !a.ruta.length) x.mira = t.donde;
       if (x.mira && v.animo !== 'camina' && v.animo !== 'duerme' && plano(a.pos, medio(x.mira)) > 0.2) a.rumbo = Math.atan2(x.mira[0] + 0.5 - a.pos[0], x.mira[2] + 0.5 - a.pos[2]);
       v.cuerpo.pos = a.pos; v.cuerpo.rumbo = a.rumbo; v.rapidez = v.animo === 'camina' ? a.rapidez : 0;
+      x.figura.gesto = t.gesto ?? null;
       x.figura.actualizar(v, j.jugador.ojos, j.esNoche, dt);
     }
   }

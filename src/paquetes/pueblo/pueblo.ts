@@ -8,6 +8,7 @@ import type { Casa } from './casas';
 import { bolsaDe, CAPACIDAD, comer, CON_HAMBRE, ENTRA, LABORES, meter, nuevoDia, PARA_MOLER, porciones, posible, PROPIOS, RITMO, SALE, total, trabajar, type Parada } from './economia';
 import type { Convivencia } from './convivencia';
 import type { Familia } from './familia';
+import { esLargo, gestoDeOficio } from '../habitantes/gestos';
 import { FiguraPoblador } from './figura';
 import { alguienNuevo, aspecto, oficioDe, regaloDe, type Datos } from './gente';
 import { acercar, AMIGOS, arrimar, buscar, deAlguien, enamorado, recordar, type Estado, type Situacion } from './lazos';
@@ -388,6 +389,7 @@ export class Pueblo {
       if (p.datos.viaja) { figura.objeto.visible = false; continue; }
       p.actualizar(m, e, dt);
       this.producir(j, p, dt);
+      figura.gesto = gestoDeOficio(p.datos.oficio); p.deCostado = esLargo(figura.gesto);
       if ((figura.objeto.visible = seVe)) figura.actualizar(p, this.atiende(p, ojos), j.esNoche, dt, fiesta);
     }
     for (const d of [...g.gente]) {

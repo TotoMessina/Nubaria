@@ -186,7 +186,8 @@ export interface Arriba { /** El pantalón, si es de una sola pieza con lo de ar
 const solapas = (c: Color, afuera: number): G[] => par(piel(paño(8, 3, (u, v) => { const y = 1.17 + u * 0.21, x = 0.006 + u * 0.055 + v * 0.052 * Math.sin(Math.PI * (0.2 + u * 0.6)); return [x, y, pecho(x, y, afuera + 0.006)]; }), mas(c, 0.78), 0.06));
 /** Abierto adelante en V: se ve lo de abajo hasta el primer botón. */
 const abierto = (c: Color, abajo: Color): Tono => (x, y, z) => (z > 0.03 && y > 1.15 && Math.abs(x) < (y - 1.15) * 0.3 + 0.004 ? abajo : z > 0.03 && Math.abs(x) < 0.004 && y < 1.15 ? mas(c, 0.6) : c);
-export function arriba(id: string, c: Color, otro: Color = '#6d4a38'): Arriba {
+/** `metida`: la camisa va por adentro del pantalón, que es de color `otro`. */
+export function arriba(id: string, c: Color, otro: Color = '#6d4a38', metida = false): Arriba {
   const cuello = (tono: Color, a = 0.012) => rollo(0.066, a, 1.4, -0.004, tono, 1.1, 1);
   switch (id) {
     case 'remera': return { ropa: [prenda((_x, y) => (y < 0.855 ? mas(c, 0.86) : c), 0.004), cuello(mas(c, 0.86), 0.007)], manga: c, puno: c, corta: true, afuera: 0.004 };
@@ -237,7 +238,7 @@ export function arriba(id: string, c: Color, otro: Color = '#6d4a38'): Arriba {
       ...[-1, 1].map((k) => piel(paño(6, 5, (u, v) => [k * (0.008 + u * 0.085), 0.99 + (v - 0.5) * 0.08 * Math.sin(0.4 + u * 2.4), -0.132 - Math.sin(u * Math.PI) * 0.035]), mas(c, 0.55), 0.06)),
     ], piernas: [piel(en(falda(0.15, 0.262, 0.6, 12), [0, 0.96, 0]), (_x, y) => (y < 0.39 ? CLARA : y < 0.51 && y > 0.45 ? mas(c, 0.55) : c), 0.07)] };
     // La camisa de siempre, con puños de cuero.
-    default: return { ropa: [prenda((_x, y, z) => (y < 0.9 ? mas(c, 0.75) : z > 0.03 && Math.abs(_x) < 0.012 ? mas(c, 0.86) : c), 0.006), cuello(mas(c, 1.12)), ...[1.0, 1.09, 1.18, 1.27].map((y) => boton(y, pecho(0, y, 0.008))), pieza(new THREE.TorusGeometry(0.152, 0.012, 8, 30), '#4b3226', [0, 0.95, 0], [1.02, 0.77, 1.6], [Math.PI / 2, 0, 0])], manga: c, puno: '#8a6a48', costura: '#d9c79c', afuera: 0.006 };
+    default: return { ropa: [prenda((_x, y, z) => (metida && y < 0.945 ? otro : y < 0.9 ? mas(c, 0.75) : z > 0.03 && Math.abs(_x) < 0.012 ? mas(c, 0.86) : c), 0.006), cuello(mas(c, 1.12)), ...[1.0, 1.09, 1.18, 1.27].map((y) => boton(y, pecho(0, y, 0.008))), pieza(new THREE.TorusGeometry(0.152, 0.012, 8, 30), '#4b3226', [0, 0.95, 0], [1.02, 0.77, 1.6], [Math.PI / 2, 0, 0])], manga: c, puno: '#8a6a48', costura: '#d9c79c', afuera: 0.006 };
   }
 }
 export function abajo(id: string, c: Color, tez: Color, pie: { color: Color; alta: number }): G[] {
@@ -270,7 +271,7 @@ export function conjuntoDe(p: Personaje): Conjunto {
   };
 }
 export function vestirVecino(p: Personaje): Ropa {
-  const q = conjuntoDe(p), s = arriba(q.arriba, q.tonos.arriba, q.tonos.abajo), entera = !!s.piernas, pollera = entera || q.abajo === 'pollera' || q.abajo === 'larga', tapa = !!q.gorro && !NO_TAPAN.includes(q.gorro);
+  const q = conjuntoDe(p), s = arriba(q.arriba, q.tonos.arriba, q.tonos.abajo, true), entera = !!s.piernas, pollera = entera || q.abajo === 'pollera' || q.abajo === 'larga', tapa = !!q.gorro && !NO_TAPAN.includes(q.gorro);
   // Con vestido, túnica o tapado va un pantalón; el mameluco ya trae el suyo.
   const piernas = [...(s.piernas ?? []), ...abajo(entera ? 'pantalon' : s.abajo ? 'pantalon' : q.abajo, s.abajo ?? q.tonos.abajo, p.piel, q.pie)];
   for (const g of piernas.slice(-2)) completar(g, 'algodon');

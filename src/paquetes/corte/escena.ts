@@ -71,7 +71,7 @@ export class Presente {
   get pos(): Vec3 { return this.a.pos; }
   reaccionar(r: Reaccion): void { this.figura.reaccionar(r); }
   /** Lo que lleva en las manos, por ejemplo una guitarra. */
-  llevar(o: THREE.Object3D): void { this.figura.objeto.add(o); }
+  llevar(o: THREE.Object3D): void { this.figura.objeto.add(o); this.figura.gesto = 'guitarrea'; }
   ir(lugar: Vec3, silla: Silla | null = null, fuera = false): void {
     if (this.sentado && this.va?.silla) this.a.pos = medio(this.va.silla.pos);
     this.va = { lugar, silla, fuera }; this.llego = false; this.v.animo = 'quieto'; this.v.asiento = undefined; this.fallos = 0;

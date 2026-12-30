@@ -1,6 +1,7 @@
 import { crearAzar } from '../../motor/azar';
 import type { Juego } from '../../motor/juego';
 import type { Dialogo, Interactuable, Vec3 } from '../../motor/tipos';
+import { esLargo, gestoDe } from '../habitantes/gestos';
 import { celdaDe } from '../pueblo/caminos';
 import { FiguraPoblador } from '../pueblo/figura';
 import { alDia, type Datos } from '../pueblo/gente';
@@ -86,6 +87,7 @@ export class Vida {
       if (seVe && !h.figura && !hechas) { hechas++; this.dibujar(j, h, v); }
       if (!h.figura) return;
       h.figura.objeto.visible = seVe;
+      h.figura.deTurno = trabaja && !compra && !rol.puesto;
       if (seVe) h.figura.actualizar(p, ojos, j.esNoche, dt, fiesta);
     });
   }
@@ -93,6 +95,7 @@ export class Vida {
   private dibujar(j: Juego, h: Habitante, v: Vecino): void {
     const { p, nombre } = h;
     h.figura = new FiguraPoblador(p, this.cultura.aspecto(h.rol, h.cara));
+    h.figura.gesto = gestoDe(h.rol); p.deCostado = !!h.figura.gesto && esLargo(h.figura.gesto);
     j.render.objetos.add(h.figura.objeto);
     const charla: Interactuable = { radio: 0.7, nombre, rotulo: `Hablar con ${nombre}`, centro: () => p.centro, alUsar: (juego) => {
       if (p.animo === 'duerme') return juego.avisar(`${nombre} duerme. Mejor volver de día.`, 2500);

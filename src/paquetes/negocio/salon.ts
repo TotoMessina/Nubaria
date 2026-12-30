@@ -220,6 +220,7 @@ export class Salon {
         a = { visible, figura: new FiguraPoblador(visible), charla: { radio: 0.5, nombre: e.nombre, rotulo: `Hablar con ${e.nombre}`, centro: () => { const [x, y, z] = visible.cuerpo.pos; return [x, y + 1.1, z]; }, alUsar: () => this.avisos.hablarCon(e) } };
         j.render.objetos.add(a.figura.objeto);
         j.interactuables.add(a.charla);
+        a.figura.gesto = ventas ? 'ofrece' : 'revuelve';
         this.gente.set(e, a);
       }
       const { cuerpo } = a.visible;

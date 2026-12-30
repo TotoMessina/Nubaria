@@ -7,6 +7,7 @@ import { MAPA } from '../estructuras/plano';
 import { celdaDe } from '../pueblo/caminos';
 import { COMIDA, PRECIOS, type Cosas } from '../pueblo/economia';
 import { FiguraPoblador } from '../pueblo/figura';
+import { gestoDeOficio } from '../habitantes/gestos';
 import { alguienNuevo } from '../pueblo/gente';
 import { Poblador, type Entorno } from '../pueblo/poblador';
 import type { Escala } from '../pueblo/puente';
@@ -79,6 +80,8 @@ export class Vecino implements Escala {
       const p = new Poblador(d), figura = new FiguraPoblador(p);
       const charla: Interactuable = { radio: 0.7, nombre: d.nombre, rotulo: `Hablar con ${d.nombre}`, centro: () => p.centro, alUsar: (juego) => { if (p.animo === 'duerme') return juego.avisar(`${d.nombre} duerme. Mejor volver de día.`, 2500); p.atender(); this.voz(d.semilla); this.charlar(juego, d.nombre); },
         persona: { id: `vecindad:${d.id}`, semilla: d.semilla, get ocupado() { return p.animo === 'duerme'; }, atender: () => p.atender(), reaccionar: (r) => figura.reaccionar(r) } };
+      // El primero atiende el puesto; los demás hacen lo suyo cuando se quedan quietos.
+      figura.gesto = i ? gestoDeOficio(d.oficio) : 'ofrece';
       this.vecinos.push({ p, figura });
       j.render.objetos.add(figura.objeto);
       j.interactuables.add(charla);
@@ -99,6 +102,7 @@ export class Vecino implements Escala {
     for (const { p, figura } of this.vecinos) {
       p.actualizar(m, e, dt);
       figura.objeto.visible = true;
+      figura.deTurno = !!e.jornada && !p.datos.puesto;
       figura.actualizar(p, ojos, j.esNoche, dt);
     }
   }
