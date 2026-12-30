@@ -12,6 +12,7 @@ export interface Capitulo { nombre: string; cosas: readonly Cosa[] }
 export const GUIA: readonly Capitulo[] = [
   { nombre: 'Lo básico', cosas: [
     { que: 'Moverte y mirar', como: '{avanzar}, {izquierda}, {atras} y {derecha} para caminar, el mouse para mirar. {correr} para correr; también con Ctrl o tocando dos veces {avanzar}. El juego entra solo en pantalla completa: si no, el navegador usa Ctrl+W para cerrar la pestaña. Para salir, mantené Esc; para que no entre más, el botón del menú. Con {agacharse} te agachás: no te caés de los bordes y no asustás a los animales.' },
+    { que: 'Verte de afuera', como: '{camara} cambia la cámara: desde tus ojos, desde atrás o de frente. De atrás se juega igual: la mira marca dónde vas a pegar o a poner. En un lugar angosto vuelve sola a tus ojos.' },
     { que: 'Saltar y planear', como: '{saltar} para saltar. Con un ala puesta, mantenelo apretado en el aire para planear. En una columna de aire, te sube.' },
     { que: 'Romper y poner', como: 'Clic izquierdo mantenido para picar; pasá por encima de lo que cae para guardarlo. Clic derecho para poner lo que llevás en la mano.' },
     { que: 'Usar y hablar', como: 'Clic derecho sobre una persona, un animal, un mueble o una máquina. También sirve para comer lo que tengas en la mano.' },

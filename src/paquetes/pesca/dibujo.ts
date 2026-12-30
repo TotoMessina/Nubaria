@@ -32,7 +32,7 @@ export class DibujoPesca {
   }
   agitar(k: number): void { this.agita = Math.max(this.agita, k); }
 
-  actualizar(l: Linea, trae: Captura | null, camara: THREE.PerspectiveCamera, noche: boolean, dt: number): void {
+  actualizar(l: Linea, trae: Captura | null, camara: THREE.PerspectiveCamera, noche: boolean, dt: number, punta: Vec3 | null = null): void {
     this.objeto.visible = l.estado !== 'libre';
     if (l.estado === 'libre') return;
     this.seg += dt;
@@ -68,9 +68,10 @@ export class DibujoPesca {
       figura.rotation.set(Math.sin(s * (l.tira ? 26 : 9)) * (l.tira ? 0.8 : 0.3), Math.atan2(camara.position.x - fin.x, camara.position.z - fin.z), -Math.PI / 2 + 0.5);
     }
 
-    // Sale de la punta de la caña, que va pegada a la cámara.
+    // Sale de la punta de la caña: la que va pegada a la cámara o, de afuera, la que lleva en la mano.
     const abre = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)), x = Math.min(0.5, 0.4 * camara.aspect);
     const cana = new THREE.Vector3((x + PUNTA[0]) * 0.2 * (abre / ABRE), PUNTA[1] * 0.2 * (abre / ABRE), PUNTA[2] * 0.2).applyQuaternion(camara.quaternion).add(camara.position);
+    if (punta) cana.set(...punta);
     const comba = (lucha ? (1 - l.tension) * 0.02 : 0.035) * lejos, p = this.hilo.geometry.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
     for (let i = 0; i < PUNTOS; i++) {
       const t = i / (PUNTOS - 1);

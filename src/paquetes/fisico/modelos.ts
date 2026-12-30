@@ -8,13 +8,17 @@ const MADERA = '#9a6f45', OSCURA = '#5a3a26', PIEDRA = '#8f8d8a', CLARA = '#a9a6
 const caja = (tam: Tres, color: Color, pos: Tres, giro: Tres = [0, 0, 0]) => pieza(tallada(new THREE.BoxGeometry(...tam), 0.004), color, pos, [1, 1, 1], giro);
 const LADOS = [-1, 1] as const, chico = (g: G, k: number, y: number) => g.scale(k, k, k).translate(0, y, 0);
 
+/** Lo que se levanta. */
+export const barra = (): G => unir(
+  pieza(new THREE.CylinderGeometry(0.024, 0.024, 1.04, 12), MADERA, [0, 0.575, 0], [1, 1, 1], [0, 0, Math.PI / 2]),
+  ...LADOS.flatMap((k) => [[0.36, 0.2, PIEDRA], [0.435, 0.16, CLARA]].map(([x, r, c]) => pieza(torno([[0.02, -0.033], [(r as number) * 0.86, -0.033], [r as number, -0.018], [r as number, 0.018], [(r as number) * 0.86, 0.033], [0.02, 0.033]], 26), c as Color, [k * (x as number), 0.575, 0], [1, 1, 1], [0, 0, Math.PI / 2]))),
+  ...LADOS.map((k) => pieza(new THREE.TorusGeometry(0.03, 0.01, 6, 14), SOGA, [k * 0.485, 0.575, 0], [1, 1, 1], [0, Math.PI / 2, 0])),
+);
 /** Un tronco con ruedas de piedra en las puntas, apoyado en su soporte. */
 export const pesas = (): G => unir(
   caja([0.62, 0.05, 0.5], OSCURA, [0, 0.025, 0]),
   ...LADOS.flatMap((k) => [caja([0.06, 0.5, 0.08], MADERA, [k * 0.2, 0.29, 0]), caja([0.06, 0.08, 0.05], OSCURA, [k * 0.2, 0.56, 0.05]), caja([0.06, 0.08, 0.05], OSCURA, [k * 0.2, 0.56, -0.05])]),
-  pieza(new THREE.CylinderGeometry(0.024, 0.024, 1.04, 12), MADERA, [0, 0.575, 0], [1, 1, 1], [0, 0, Math.PI / 2]),
-  ...LADOS.flatMap((k) => [[0.36, 0.2, PIEDRA], [0.435, 0.16, CLARA]].map(([x, r, c]) => pieza(torno([[0.02, -0.033], [(r as number) * 0.86, -0.033], [r as number, -0.018], [r as number, 0.018], [(r as number) * 0.86, 0.033], [0.02, 0.033]], 26), c as Color, [k * (x as number), 0.575, 0], [1, 1, 1], [0, 0, Math.PI / 2]))),
-  ...LADOS.map((k) => pieza(new THREE.TorusGeometry(0.03, 0.01, 6, 14), SOGA, [k * 0.485, 0.575, 0], [1, 1, 1], [0, Math.PI / 2, 0])),
+  barra(),
 );
 /** Rellena de arena y colgada de un poste con brazo. Mira hacia +z. */
 export const bolsa = (): G => unir(

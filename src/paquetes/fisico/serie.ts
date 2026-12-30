@@ -42,6 +42,8 @@ export class Serie implements Montura {
     j.pos = [x, this.terminada ? y : y - this.def.baja * Math.sin(Math.PI * va) ** 2, z];
     if (this.terminada) j.montura = null;
   }
+  /** Por dónde va la repetición, de 0 a 1. */
+  get fase(): number { return (this.reloj / this.def.dura) % 1; }
   /** Las repeticiones nuevas desde la última vez que se preguntó. */
   nuevas(): number { const n = this.hechas - this.contadas; this.contadas = this.hechas; return n; }
 }

@@ -48,6 +48,7 @@ export interface GuardadoVagoneta { celda: Vec3; de: number; a: number; t: numbe
 
 /** Una vagoneta: va por el medio de los rieles y nunca se sale. `rumbo` es como el de la cámara. */
 export class Vagoneta implements Montura {
+  readonly postura = 'sentado' as const;
   /** Metros por segundo, siempre hacia el lado `a`. */
   v = 0;
   rumbo: number;

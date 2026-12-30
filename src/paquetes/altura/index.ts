@@ -35,6 +35,7 @@ const nuevo = (): Guardado => ({ sin: [], dia: 0, alacenas: {}, nidos: {}, visto
 const metros = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 
 class Siesta implements Montura {
+  readonly postura = 'acostado' as const;
   constructor(private p: Vec3) {}
   llevar(j: Parameters<Montura['llevar']>[0]): void { j.pos = [this.p[0] + 0.5, this.p[1], this.p[2] + 0.5]; j.vel = [0, 0, 0]; j.enSuelo = true; }
 }

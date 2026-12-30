@@ -16,6 +16,7 @@ const CIERVOS = [-0.42, 0.42] as const, ADELANTE = 2.55, PESCANTE = 0.92, ATRAS 
 
 /** Quien viaja va parado entre los sacos y puede mirar, pegar y tirar para donde quiera. */
 export class Pasajero implements Montura {
+  readonly lejos = 5.5;
   private apreta = 0;
   private solto = false;
   private miraba: number;

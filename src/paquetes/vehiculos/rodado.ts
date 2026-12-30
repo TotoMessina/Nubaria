@@ -36,6 +36,8 @@ const HONDO = 0.9, PERDIDO = -8;
 /** Algo con ruedas que se maneja, y a veces vuela. `rumbo` es como el de la cámara: 0 mira hacia −z. No sabe nada de dibujo. */
 export class Rodado implements Montura {
   readonly manos = 'crin' as const;
+  get corrido(): readonly [number, number] { return this.cual === 'bicicleta' ? [0.25, 0] : this.cual === 'moto' ? [0.2, 0.04] : [0, 0]; }
+  get lejos(): number { return this.modelo.vuela ? 8 : 4.6; }
   readonly modelo: Modelo;
   readonly vel: Vec3 = [0, 0, 0];
   abordo = false; pideBajar = false; enSuelo = false; volando = false;

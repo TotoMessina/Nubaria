@@ -208,7 +208,7 @@ export default {
     remolinos(r);
     r.dimension({
       id: 'mar', nombre: 'El Mar Hondo', capa: CAPA, visibilidad: 46, turbia: 0.3, grados: 22,
-      despiertos: ['ala', 'mar', 'baules', 'cocina', 'deseos', 'experiencia', 'formas', 'gancho', 'habilidades', 'herreria', 'hojarasca', 'jardin', 'liquidos', 'magia', 'mapa', 'maquinas', 'molienda', 'muebles', 'museo', 'necesidades', 'pociones', 'supervivencia', 'teletransporte', 'temperatura'],
+      despiertos: ['ala', 'mar', 'baules', 'camara', 'cocina', 'deseos', 'experiencia', 'formas', 'gancho', 'habilidades', 'herreria', 'hojarasca', 'jardin', 'liquidos', 'magia', 'mapa', 'maquinas', 'molienda', 'muebles', 'museo', 'necesidades', 'pociones', 'supervivencia', 'teletransporte', 'temperatura'],
       inutiles: ['barco:barco', 'botes:bote', 'feria:cohete', 'horizonte:bengala', 'misiones:catalejo', 'altura:piolet', 'pueblo:diario', 'pesca:cana'],
       luz: { sol: [0.35, 0.88, 0.32], estrellas: 0, dia: 1, horizonte: [0.03, 0.17, 0.25], cenit: [0.12, 0.36, 0.44], colorSol: [0.3, 0.55, 0.58], luna: 0, exposicion: 0.95 },
       generar: hundir,

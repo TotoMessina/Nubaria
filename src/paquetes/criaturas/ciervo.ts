@@ -16,6 +16,8 @@ const TRANCO = 2.2;
 /** Ciervo, o caballo, que ya confía: sigue a quien juega, espera donde le digan y se deja montar. */
 export class Ciervo implements Montura {
   readonly manos = 'crin' as const;
+  readonly lejos = 4.4;
+  readonly corrido = [0.32, 0.12] as const;
   animo: 'pasta' | 'mira' = 'pasta';
   readonly cuerpo: Andante;
   montado = false;

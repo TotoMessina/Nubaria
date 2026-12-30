@@ -1,7 +1,7 @@
 import type { Juego } from '../../motor/juego';
 import type { Color } from '../../motor/tipos';
 import type { Tela } from '../../render/brazo';
-import type { Postura, Ropa } from '../habitantes/persona';
+import type { Persona, Postura, Ropa } from '../habitantes/persona';
 import type { Talle } from '../habitantes/talle';
 
 /** Un traje que tapa la ropa, de otro paquete. No es una prenda: ni se compra ni suma estilo. */
@@ -21,6 +21,10 @@ export interface RopaViva {
   trajes: ((casa: boolean) => Traje[]) | null;
   /** Vuelve a pintar los brazos con lo que se ve puesto. */
   abrigar(): void;
+  /** Sube cada vez que cambia lo que se ve de quien juega. */
+  readonly version: number;
+  /** Quien juega, de cuerpo entero, con lo que lleva puesto ahora. */
+  figura(): Persona;
   /** El probador en la tienda, o el ropero en casa. */
   abrir(tienda: boolean): void;
   /** La presentación, al empezar un mundo. */

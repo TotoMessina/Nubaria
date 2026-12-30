@@ -74,7 +74,9 @@ const POSES = {
 /** Cómo se para cada uno: el brazo libre y, si no lleva el farol, también el otro. */
 const PARADOS: readonly (readonly [Pose, Pose])[] = [[POSES.suelta, POSES.suelta], [POSES.cadera, POSES.suelta], [POSES.cinto, POSES.cinto], [POSES.atras, POSES.atras], [POSES.suelta, POSES.cadera]];
 const mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
-class Brazo {
+/** Las partes que mueve quien acomoda el cuerpo. `rodilla`: 1 es doblada en ángulo recto. */
+export interface Partes { tronco: THREE.Object3D; cabeza: THREE.Object3D; piernas: readonly THREE.Mesh[]; derecho: Brazo; izquierdo: Brazo; cadera: number; rodilla(i: number, k: number): void; subir(y: number): void }
+export class Brazo {
   readonly hombro = new THREE.Group();
   readonly codo = new THREE.Group();
   constructor(private lado: 1 | -1) { this.hombro.add(this.codo); this.codo.position.set(CODO[0] * lado, CODO[1], CODO[2]); }
@@ -99,7 +101,9 @@ class Brazo {
     this.hombro.quaternion.slerp(Q1, k); this.codo.quaternion.slerp(Q2, k);
   }
 }
-const BRAZO = Math.hypot(...CODO), MANO = ANTEBRAZO + 0.052;
+/** Del codo a donde se agarra. */
+export const MANO = ANTEBRAZO + 0.052;
+const BRAZO = Math.hypot(...CODO);
 const [V1, V2, V3, V4, V5, V6] = Array.from({ length: 6 }, () => new THREE.Vector3()) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3], M = new THREE.Matrix4(), INVERSA = new THREE.Matrix4();
 const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion();
 
@@ -233,31 +237,31 @@ export class Persona {
     q.x = this.corre + alto * Math.sin(r.z); q.z = -alto * Math.sin(r.x);
     GIRO.setFromEuler(this.brazo.hombro.rotation).multiply(OTRO.setFromEuler(this.brazo.codo.rotation)).invert(); this.farol.quaternion.copy(GIRO).multiply(OTRO.setFromEuler(VAIVEN.set(Math.sin(this.seg * 1.6) * 0.05, 0, Math.sin(this.seg * 1.3) * 0.06)));
   }
-  /** Mueve piernas y brazos según lo rápido que camina. Va después de `animar`. */
-  caminar(dt: number, rapidez: number): void {
+  /** Mueve piernas y brazos según lo rápido que camina. Con `dt` negativo va hacia atrás, y con `corre` en 1 da zancadas. Va después de `animar`. */
+  caminar(dt: number, rapidez: number, corre = 0): void {
     const k = Math.min(1, rapidez / 1.4);
     if (k < 0.01) return;
-    const a = this.largoPaso * k, alto = this.molde.cadera;
+    const a = this.largoPaso * k * (1 + corre * 0.75), alto = this.molde.cadera;
     // Los pies avanzan lo mismo que el cuerpo: no patinan.
     this.paso += (dt * rapidez * Math.PI) / (2 * alto * Math.sin(a));
     const s = Math.sin(this.paso), c = Math.cos(this.paso);
     this.piernas.forEach((x, i) => {
       const l = i ? -1 : 1;
       // La que viene de atrás se dobla para no arrastrar el pie, y las dos se abren al cambiar.
-      x.rotation.x = l * s * a - Math.max(0, -l * c) * 0.32 * k;
+      x.rotation.x = l * s * a - Math.max(0, -l * c) * (0.32 + corre * 0.3) * k;
       x.rotation.z *= 1 - k;
-      this.rodilla(i, mezcla(this.piernas[i]!.morphTargetInfluences![0]!, 0.05 + Math.max(0, -l * c) ** 1.3 * 0.55 + Math.max(0, l * s) * 0.1, k));
+      this.rodilla(i, mezcla(this.piernas[i]!.morphTargetInfluences![0]!, 0.05 + Math.max(0, -l * c) ** 1.3 * (0.55 + corre * 0.4) + Math.max(0, l * s) * 0.1, k));
     });
     this.subir(-alto * (1 - Math.cos(s * a)) * 0.75);
     if (this.pollera) this.pollera.morphTargetInfluences![0] = k * (0.45 + Math.abs(s) * 0.55);
-    this.tronco.rotation.x = 0.045 * k;
+    this.tronco.rotation.x = (0.045 + corre * 0.13) * k;
     this.tronco.rotation.y = s * 0.09 * k * (this.piernas[0]!.userData.lado as number);
     this.corre *= 1 - k;
     this.tronco.rotation.z = mezcla(this.tronco.rotation.z, c * 0.018, k);
     // Cada brazo va con la pierna del otro lado.
-    const de = this.piernas[0]!.userData.lado === 1 ? -s : s, bajo = this.ocupada ? 0 : -0.28;
-    this.libre.a([de * 0.42, 0.07, bajo - Math.max(0, -de) * 0.3, 0], k);
-    if (!this.farol.visible) this.brazo.a([-de * 0.42, 0.07, -0.28 - Math.max(0, de) * 0.3, 0], k); else this.brazo.hombro.rotation.x -= de * 0.1 * k;
+    const de = this.piernas[0]!.userData.lado === 1 ? -s : s, bajo = this.ocupada ? 0 : -0.28 - corre * 1.05, bra = 0.42 + corre * 0.4;
+    this.libre.a([de * bra, 0.07, bajo - Math.max(0, -de) * 0.3, 0], k);
+    if (!this.farol.visible) this.brazo.a([-de * bra, 0.07, -0.28 - corre * 1.05 - Math.max(0, de) * 0.3, 0], k); else this.brazo.hombro.rotation.x -= de * 0.1 * k;
     this.colgar();
   }
   /** Golpea o amasa con la mano libre. Va después de `animar`. */
@@ -348,6 +352,8 @@ export class Persona {
     else this.bailar();
     this.colgar();
   }
+  /** Le da el cuerpo a otro para que lo acomode, por ejemplo a quien juega. Va después de `animar` y de `caminar`. */
+  mover(f: (p: Partes) => void): void { const { tronco, cabeza, piernas } = this; f({ tronco, cabeza, piernas, derecho: this.brazo, izquierdo: this.libre, cadera: this.molde.cadera, rodilla: (i, k) => this.rodilla(i, k), subir: (y) => this.subir(y) }); this.colgar(); }
   /** De 0 a 1. Cuanto más chico, más grande es la cabeza respecto del cuerpo. `ancho`: lo rellenito, para los bebés. */
   crecer(k: number, ancho = 1): void { this.objeto.scale.set(k * ancho, k, k * ancho); const c = (1 + (1 - k) * 0.7) * this.molde.t.cabeza; this.cabeza.scale.set(c / Math.sqrt(ancho), c, c / Math.sqrt(ancho)); }
   /** Tiene algo en la mano libre, que un porte le sacaría de lugar. */
@@ -420,7 +426,7 @@ export class Persona {
 }
 
 /** Para la herramienta como dice el gesto, esté como esté el antebrazo. */
-function apuntar(x: THREE.Mesh | null, b: Brazo, r: Rumbo | undefined): void {
+export function apuntar(x: THREE.Object3D | null, b: Brazo, r: Rumbo | undefined): void {
   if (!x || !r) return;
   V1.set(...r.eje).normalize(); V2.set(...r.frente); V2.addScaledVector(V1, -V2.dot(V1)).normalize(); V3.crossVectors(V1, V2);
   x.quaternion.setFromRotationMatrix(M.makeBasis(V3, V1, V2)).premultiply(Q1.copy(b.hombro.quaternion).multiply(b.codo.quaternion).invert());

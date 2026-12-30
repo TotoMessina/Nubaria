@@ -10,7 +10,7 @@ import { deBebe } from './bebe';
 import { esNino, talla } from './vida';
 
 /** Alto del colchón. */
-const COLCHON = 0.5;
+export const COLCHON = 0.5;
 /** Cuánto baja al sentarse. */
 const BAJA = 0.72;
 /** Lo que hace falta saber de alguien para dibujarlo. */

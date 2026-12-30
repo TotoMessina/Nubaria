@@ -85,6 +85,9 @@ class Lado {
   }
 }
 
+/** Lo que se está haciendo con las manos. Los avances van de 0 a 1, y 1 es que no pasa nada. */
+export interface Haciendo { /** Lo que lleva, o 0. */ num: number; golpe: number; uso: number; gesto: Gesto; va: number; /** Cuánto levanta el escudo. */ alza: number }
+
 /** Las manos y lo que llevan. Reciben la luz y las sombras del lugar. */
 export class Mano {
   /** Va pegado a la cámara, chiquito y muy cerca: se ve igual y no se mete en las paredes. */
@@ -145,14 +148,17 @@ export class Mano {
     const de = new THREE.Color(TEZ), { r, g, b } = new THREE.Color(piel);
     this.piel.color.setRGB(r / de.r, g / de.g, b / de.b);
   }
+  get haciendo(): Haciendo { return { num: Math.max(0, this.muestra), golpe: this.fase, uso: this.uso, gesto: this.gesto, va: this.va, alza: this.alza }; }
+  cosaDe(num: number): THREE.Mesh { const cubo = this.modelos.esCubo(num), x = new THREE.Mesh(this.modelos.de(num), cubo ? this.cubo.material : this.comun); if (cubo) x.scale.setScalar(0.24); x.userData.cubo = cubo; return x; }
   hacer(g: Gesto): void { this.gesto = g; this.va = 0; this.uso = 1; }
 
-  actualizar(j: Juego, dt: number, camara: THREE.PerspectiveCamera): void {
+  actualizar(j: Juego, dt: number, camara: THREE.PerspectiveCamera, fuera = false): void {
     if (this.oye !== j) { this.oye = j; j.eventos.on('bloque:poner', () => { this.uso = 0; }); }
     const aspecto = camara.aspect;
     this.ancla.visible = j.estado !== 'menu';
     // En el menú, donde un cuadro largo no se nota, se arman de a una las formas que van a hacer falta.
     if (!this.ancla.visible) { const falta = AGARRES.find((a) => !estaHecha(a)); if (falta) manoDe(falta); }
+    if (fuera) this.ancla.visible = false;
     this.ancla.position.copy(camara.position);
     this.ancla.quaternion.copy(camara.quaternion);
     // La mano ocupa lo mismo en la pantalla con cualquier campo de visión.
@@ -237,10 +243,10 @@ export class Mano {
 
   private moverEscudo(j: Juego, x: number, dt: number): void {
     const n = j.inventario.escudo, e = this.escudo;
+    this.alza += ((j.cubierto ? 1 : 0) - this.alza) * (1 - Math.exp(-dt * 16));
     e.visible = !!n && !this.modo && !j.jugador.montura && this.va >= 1;
     if (!e.visible) return;
     if (n !== this.cual) { this.cual = n; e.geometry = this.modelos.de(n); }
-    this.alza += ((j.cubierto ? 1 : 0) - this.alza) * (1 - Math.exp(-dt * 16));
     const a = this.alza, { cuerpo } = j.render;
     e.position.set(-x - 0.08 + a * (x - 0.06) + cuerpo.lateral * 0.6, -0.56 + a * 0.3 - cuerpo.vertical * 0.5, -0.86 + a * 0.06);
     // Se lo ve de atrás: el frente mira hacia donde se mira.

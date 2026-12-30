@@ -12,7 +12,7 @@ const quieto = { lateral: 0, avance: 0, salta: false, corre: false, agacha: fals
 function juego(como: { nueva?: boolean; creativo?: boolean; distancia?: number; guardado?: unknown } = {}) {
   const r = crearRegistro(paquetes), s = r.sistemas.find((x) => x.id === 'ala')!, avisos: string[] = [], hechos = new Set<string>(), objetos = new Set<unknown>();
   const j = {
-    jugador: new Jugador(), partidaNueva: !!como.nueva, creativo: !!como.creativo, distancia: como.distancia ?? 0, avisar: (t: string) => avisos.push(t), guardar() {}, render: { objetos },
+    jugador: new Jugador(), partidaNueva: !!como.nueva, creativo: !!como.creativo, distancia: como.distancia ?? 0, avisar: (t: string) => avisos.push(t), guardar() {}, render: { objetos, vista: { afuera: false } },
     datos: { encargos: { hecho: (id: string) => hechos.has(id) } }, entrada: { salta: false, mapa: { nombre: () => 'Espacio' } },
   } as unknown as Juego;
   if ('guardado' in como) s.cargar?.(j, como.guardado);

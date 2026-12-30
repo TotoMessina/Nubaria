@@ -89,18 +89,24 @@ export function mallarLiquido(m: Mundo, celdas: readonly number[], cauces: reado
   return d;
 }
 
+/** Trozos por lado que se dibujan juntos: cada pedazo aparte le cuesta a la placa aunque sea un charco. */
+const JUNTOS = 3;
+const region = (k: number): number => { const [x, z] = esquina(k), [x0, z0] = esquina(0); return Math.floor((x - x0) / (TROZO * JUNTOS)) + 1000 * Math.floor((z - z0) / (TROZO * JUNTOS)); };
+
 /** Dibuja los líquidos por trozos, aparte del terreno: así correr no obliga a rehacer los cubos. */
 export class DibujoLiquidos {
   readonly objeto = new THREE.Group();
-  private mallas = new Map<number, THREE.Mesh[]>();
+  /** Las caras de cada trozo, y las mallas y el centro de cada región. */
+  private datos = new Map<number, Map<DefLiquido, Datos>>();
+  private mallas = new Map<number, { l: THREE.Mesh[]; x: number; z: number }>();
   private materiales = new Map<DefLiquido, THREE.Material>();
 
   // Cada malla ya tiene los puntos en su lugar.
   constructor() { this.objeto.updateMatrixWorld = () => {}; }
 
-  vaciar(): void { for (const k of [...this.mallas.keys()]) this.sacar(k); }
+  vaciar(): void { for (const k of [...this.mallas.keys()]) this.sacar(k); this.datos.clear(); }
   private sacar(k: number): void {
-    for (const x of this.mallas.get(k) ?? []) { this.objeto.remove(x); x.geometry.dispose(); }
+    for (const x of this.mallas.get(k)?.l ?? []) { this.objeto.remove(x); x.geometry.dispose(); }
     this.mallas.delete(k);
   }
 
@@ -116,20 +122,42 @@ export class DibujoLiquidos {
         if (!t.has(def)) t.set(def, [[], []]);
         t.get(def)![lista === m.cauces ? 1 : 0].push(i);
       }
-      for (const k of sucios) this.sacar(k);
-      for (const [k, t] of porTrozo) this.mallas.set(k, [...t].map(([def, [celdas, cauces]]) => this.malla(m, def, celdas, cauces)));
+      const cambian = new Set<number>();
+      for (const k of sucios) {
+        const t = porTrozo.get(k);
+        if (t) this.datos.set(k, new Map([...t].map(([def, [celdas, cauces]]) => [def, mallarLiquido(m, celdas, cauces)]))); else if (!this.datos.delete(k)) continue;
+        cambian.add(region(k));
+      }
+      const junta = new Map<number, Map<DefLiquido, Datos[]>>();
+      if (cambian.size) for (const [k, t] of this.datos) {
+        const r = region(k);
+        if (!cambian.has(r)) continue;
+        const j = junta.get(r) ?? new Map<DefLiquido, Datos[]>();
+        junta.set(r, j);
+        for (const [def, d] of t) if (d.indices.length) { const l = j.get(def); if (l) l.push(d); else j.set(def, [d]); }
+      }
+      const lado = TROZO * JUNTOS, [x0, z0] = esquina(0);
+      for (const r of cambian) {
+        this.sacar(r);
+        const j = junta.get(r);
+        if (j?.size) this.mallas.set(r, { l: [...j].map(([def, l]) => this.malla(def, l)), x: x0 + ((r % 1000) + 0.5) * lado, z: z0 + (Math.floor(r / 1000) + 0.5) * lado });
+      }
       sucios.clear();
     }
-    for (const [k, l] of this.mallas) {
-      const [x, z] = esquina(k), cerca = Math.hypot(x + TROZO / 2 - ojo[0], z + TROZO / 2 - ojo[2]) < hasta + TROZO;
+    for (const { l, x, z } of this.mallas.values()) {
+      const cerca = Math.hypot(x - ojo[0], z - ojo[2]) < hasta + TROZO * JUNTOS * 0.75;
       for (const malla of l) malla.visible = cerca;
     }
   }
-  private malla(m: Mundo, def: DefLiquido, celdas: number[], cauces: number[]): THREE.Mesh {
-    const d = mallarLiquido(m, celdas, cauces), g = new THREE.BufferGeometry().setIndex(d.indices);
-    g.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(d.normal, 3));
-    g.setAttribute('aCorre', new THREE.Float32BufferAttribute(d.corre, 4));
+  private malla(def: DefLiquido, partes: Datos[]): THREE.Mesh {
+    const unir = (que: 'pos' | 'normal' | 'corre') => { const a = new Float32Array(partes.reduce((n, d) => n + d[que].length, 0)); let en = 0; for (const d of partes) { a.set(d[que], en); en += d[que].length; } return a; };
+    const indices: number[] = [], g = new THREE.BufferGeometry();
+    let antes = 0;
+    for (const d of partes) { for (const i of d.indices) indices.push(i + antes); antes += d.pos.length / 3; }
+    g.setIndex(indices);
+    g.setAttribute('position', new THREE.BufferAttribute(unir('pos'), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(unir('normal'), 3));
+    g.setAttribute('aCorre', new THREE.BufferAttribute(unir('corre'), 4));
     let mat = this.materiales.get(def);
     if (!mat) this.materiales.set(def, (mat = materialLiquido(def)));
     const x = new THREE.Mesh(g, mat);

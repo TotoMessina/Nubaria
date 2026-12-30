@@ -39,7 +39,7 @@ describe('figuras lejanas', () => {
   it('de lejos se dibuja una sola pieza, y de cerca vuelve la completa', () => {
     const { l, p, a } = armar();
     a(-10);
-    expect(unida(l)).toBeUndefined();
+    expect(unida(l)?.visible ?? false).toBe(false);
     expect(mallas(p.objeto).every(seDibuja)).toBe(true);
     a(-40);
     expect(unida(l)!.visible).toBe(true);
@@ -47,6 +47,19 @@ describe('figuras lejanas', () => {
     a(-10, 0.01);
     expect(unida(l)!.visible).toBe(false);
     expect(mallas(p.objeto).filter(seUne).every(seDibuja)).toBe(true);
+  });
+
+  it('a media distancia se ve completa y sólo su sombra sale de la sencilla', () => {
+    const { l, p, a } = armar(), partes = mallas(p.objeto).filter(seUne), sombras = () => partes.filter((x) => x.castShadow).length;
+    for (const x of partes) x.castShadow = true;
+    partes[0]!.castShadow = false;
+    const antes = sombras(), durante = (z: number) => { a(z); let r: [boolean, number] = [false, -1]; l.conSombras(() => { r = [!!unida(l)?.visible, sombras()]; }); return r; };
+    expect(durante(-10)).toEqual([true, 0]);
+    expect(unida(l)!.visible).toBe(false);
+    expect(unida(l)!.castShadow).toBe(true);
+    expect(sombras()).toBe(antes);
+    // Muy cerca, la sombra es la de verdad.
+    expect(durante(-3)).toEqual([false, antes]);
   });
 
   it('sigue los movimientos y lo que cada paquete esconde', () => {
@@ -88,7 +101,7 @@ describe('figuras lejanas', () => {
     expect(mallas(g).filter(seUne).some(seDibuja)).toBe(false);
     expect(mallas(v).filter(seUne).every(seDibuja)).toBe(true);
     const f = unida(l)!.geometry, m = f.getAttribute('materia');
-    expect(l.objeto.children).toHaveLength(1);
+    expect(l.objeto.children.filter((x) => x.visible)).toHaveLength(1);
     expect(m.count).toBe(f.getAttribute('position').count);
     expect(caras(f)).toBeLessThan(mallas(g).filter(seUne).reduce((n, x) => n + caras(x.geometry), 0) * 0.6);
     expect([0.05, 0.5, 1.5, 5].map(desdeDonde)).toEqual([10, 10, 15, 26]);
@@ -154,6 +167,23 @@ describe('ritmo', () => {
   /** Juega `seg` segundos en una máquina que tarda `fijo` más `puntos` por la cantidad de puntos. */
   const jugar = (r: Resolucion, seg: number, fijo: number, puntos: number, meta?: number) => { for (let t = 0; t < seg;) { const dt = Math.max(meta ?? 1 / 60, fijo + puntos * r.escala ** 2); r.actualizar(dt, meta); t += dt; } };
 
+  it('midiendo la placa encuentra la resolución justa y se queda quieta', () => {
+    const r = new Resolucion(), usos = new Set<number>();
+    for (let t = 0; t < 60;) { const placa = 0.005 + 0.018 * r.escala ** 2, dt = Math.max(1 / 60, placa); r.actualizar(dt, undefined, placa); t += dt; if (t > 30) usos.add(r.escala); }
+    expect(usos.size).toBe(1);
+    expect(0.005 + 0.018 * r.escala ** 2).toBeLessThan(1 / 60);
+    expect(r.escala).toBeGreaterThan(0.65);
+    expect(r.alLimite).toBe(false);
+  });
+  it('si lo lento no es la placa, no toca la imagen; si ni lo más bajo alcanza, deja el suavizado', () => {
+    const r = new Resolucion(), lenta = new Resolucion();
+    for (let i = 0; i < 1500; i++) { r.actualizar(0.03, undefined, 0.005); lenta.actualizar(0.04, undefined, 0.03); }
+    expect(r.escala).toBe(1);
+    expect(lenta.escala).toBe(0.6);
+    expect(lenta.alLimite).toBe(true);
+    lenta.reiniciar();
+    expect(lenta.alLimite).toBe(false);
+  });
   it('baja la resolución cuando lo que frena son los puntos', () => {
     const r = new Resolucion();
     jugar(r, 20, 0.004, 0.03);

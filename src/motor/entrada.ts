@@ -113,6 +113,7 @@ export class Entrada {
     const n = /^Digit([1-9])$/.exec(e.code);
     if (n) j.inventario.elegir(Number(n[1]) - 1);
     if (accion === 'magia') { e.preventDefault(); if (!e.repeat) j.hechizar?.(); return; }
+    if (accion === 'camara') { if (!e.repeat) j.render.vista.cambiar(); return; }
     if (accion === 'poder' && !e.repeat) this.toquePoder = true;
     if (accion === 'tirar') { if (!e.repeat) this.tirar(j.inventario.elegido); return; }
     if (/^(Space|Arrow|Alt)/.test(e.code)) e.preventDefault();

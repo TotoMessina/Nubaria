@@ -12,7 +12,7 @@ const PASO = 2, VUELTA = 0.12, MARGEN = 4;
 /** Hasta dónde se dibujan también los que quedan atrás de la cámara: son bajos y su sombra no llega más lejos. */
 const ATRAS = 18;
 /** Metros desde los que va la versión simple, cuánto se juntan sus puntos, y con menos caras que éstas no hace falta. */
-const SIMPLE = 20, GRUESO = 0.06, POCAS = 60;
+const SIMPLE = 14, GRUESO = 0.06, POCAS = 60;
 /** Milisegundos por cuadro para armar los modelos que se empiezan a ver. */
 const POR_CUADRO = 5;
 const hacia = new THREE.Vector3();

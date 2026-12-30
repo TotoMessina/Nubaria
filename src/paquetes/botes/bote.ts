@@ -38,6 +38,8 @@ export function superficie(m: Mundo, x: number, y: number, z: number, alguien = 
 
 /** Un bote angosto: entra en los canales. `pos` es el centro, a la altura del agua, y `rumbo` como el de la cámara: 0 mira hacia −z. */
 export class Bote implements Montura {
+  readonly postura = 'sentado' as const;
+  readonly lejos = 4.6;
   readonly vel: Vec3 = [0, 0, 0];
   abordo = false;
   pideBajar = false;

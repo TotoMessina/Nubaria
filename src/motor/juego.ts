@@ -73,6 +73,8 @@ export class Juego {
   dimension: DefDimension | null = null;
   /** Lo guardado de los sistemas que duermen en esta dimensión, para devolverlo igual. */
   private guardado: Record<string, unknown> = {};
+  /** Lo que tiene guardado un sistema que acá está dormido. */
+  deDormido(id: string): unknown { return this.guardado[id]; }
   private viajando = false;
   /** Tapa la pantalla y muestra el avance mientras se arma un mundo. Lo pone la interfaz. */
   telon: ((titulo: string, hacer: (avance: Avance) => Promise<void>) => Promise<void>) | null = null;

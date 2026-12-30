@@ -46,7 +46,7 @@ export class DibujoAla {
     this.objeto.frustumCulled = this.objeto.visible = false;
     this.objeto.rotation.order = 'YXZ';
   }
-  actualizar(j: Jugador, dt: number): void {
+  actualizar(j: Jugador, dt: number, fuera = false): void {
     this.seg += dt;
     this.abre += ((j.planeando ? 1 : 0) - this.abre) * (1 - Math.exp(-dt * 11));
     const dobla = Number.isNaN(this.yaw) || !dt ? 0 : (j.yaw - this.yaw) / dt;
@@ -55,7 +55,7 @@ export class DibujoAla {
     this.objeto.visible = this.abre > 0.03;
     if (!this.objeto.visible) return;
     const [x, y, z] = j.ojos, a = this.abre;
-    this.objeto.position.set(x, y + 0.72 + Math.sin(this.seg * 2.1) * 0.02, z);
+    this.objeto.position.set(x, y + (fuera ? 0.24 : 0.72) + Math.sin(this.seg * 2.1) * 0.02, z);
     this.objeto.rotation.set(-0.06 + Math.sin(this.seg * 1.7) * 0.015, -j.yaw, this.ladeo);
     this.objeto.scale.set(0.12 + 0.88 * a, 1 + Math.sin(this.seg * 13) * 0.04, 0.5 + 0.5 * a);
   }

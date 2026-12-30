@@ -9,6 +9,7 @@ En una partida nueva, un cartel arriba a la derecha te lleva de a un paso: tronc
 ## Lo básico
 
 - **Moverte y mirar.** W, A, S y D para caminar, el mouse para mirar. R para correr; también con Ctrl o tocando dos veces W. El juego entra solo en pantalla completa: si no, el navegador usa Ctrl+W para cerrar la pestaña. Para salir, mantené Esc; para que no entre más, el botón del menú. Con Shift te agachás: no te caés de los bordes y no asustás a los animales.
+- **Verte de afuera.** T cambia la cámara: desde tus ojos, desde atrás o de frente. De atrás se juega igual: la mira marca dónde vas a pegar o a poner. En un lugar angosto vuelve sola a tus ojos.
 - **Saltar y planear.** Espacio para saltar. Con un ala puesta, mantenelo apretado en el aire para planear. En una columna de aire, te sube.
 - **Romper y poner.** Clic izquierdo mantenido para picar; pasá por encima de lo que cae para guardarlo. Clic derecho para poner lo que llevás en la mano.
 - **Usar y hablar.** Clic derecho sobre una persona, un animal, un mueble o una máquina. También sirve para comer lo que tengas en la mano.

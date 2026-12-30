@@ -1,4 +1,5 @@
 import { sonar } from '../../motor/sonido';
+import { camaraDe } from '../camara/viva';
 import type { Paquete } from '../../motor/tipos';
 import { comer } from '../jardin/plantas';
 import { aguas } from './aguas';
@@ -118,7 +119,7 @@ export default {
         if (linea.estado !== 'lucha') trae = null;
         // El anillo de la mira muestra la tensión. Picando no se toca: es el avance del bloque.
         if (!j.entrada.pica && (luchaba || linea.estado === 'lucha')) j.picado = linea.tension;
-        dibujo.actualizar(linea, trae, j.render.camara, j.esNoche, dt);
+        dibujo.actualizar(linea, trae, j.render.camara, j.esNoche, dt, camaraDe(j)?.punta());
       },
     });
   },

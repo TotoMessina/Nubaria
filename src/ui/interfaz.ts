@@ -83,6 +83,10 @@ export class Interfaz {
     const rotulo = () => { balanceo.textContent = `Balanceo de cámara: ${cuerpo.activo ? 'sí' : 'no'}`; };
     balanceo.onclick = () => { cuerpo.activar(!cuerpo.activo); rotulo(); };
     rotulo();
+    const { vista } = juego.render, camara = $('camara'), DONDE = ['desde los ojos', 'desde atrás', 'de frente'], mostrar = () => { camara.textContent = `Cámara: ${DONDE[Math.round(vista.modo.valor)]}`; };
+    camara.onclick = () => { vista.cambiar(); mostrar(); };
+    juego.eventos.on('estado', mostrar);
+    mostrar();
     const graficos = $('graficos'), NIVELES = { alta: 'altos', media: 'medios', liviana: 'livianos' }, decir = () => { graficos.textContent = `Gráficos: ${NIVELES[juego.render.calidad]}`; };
     graficos.onclick = () => { juego.render.elegirCalidad(({ alta: 'media', media: 'liviana', liviana: 'alta' } as const)[juego.render.calidad]); decir(); };
     decir();
@@ -289,9 +293,18 @@ export class Interfaz {
 
   /** Lo que dice el cartel de arriba, para tocarlo sólo cuando cambia. */
   private mirado = '';
+  /** Con la cámara afuera, la mira va donde de verdad se apunta y no en el centro. */
+  private apuntar(): void {
+    const m = this.juego.render.vista.mira, clave = m ? `translate(${(m[0] * innerWidth / 2).toFixed(1)}px,${(-m[1] * innerHeight / 2).toFixed(1)}px)` : '';
+    if (clave === this.mira) return;
+    this.mira = clave;
+    for (const id of ['mira', 'punto']) { $(id).style.transform = clave; $(id).style.visibility = clave ? '' : 'hidden'; }
+  }
+  private mira = 'translate(0.0px,0.0px)';
   /** Los cambios se juntan y se dibujan una vez por cuadro. */
   cuadro(): void {
     $('mira').style.setProperty('--p', String(this.juego.picado));
+    this.apuntar();
     $('punto').classList.toggle('ataque', !!this.juego.enMira);
     const pista = this.juego.estado === 'juego' && this.juego.aQuien ? `${this.juego.aQuien.rotulo} (clic derecho)` : this.juego.estado === 'juego' ? this.juego.falta : '';
     if ($('pista').textContent !== pista) $('pista').textContent = pista;

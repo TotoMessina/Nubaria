@@ -54,8 +54,8 @@ vec3 pastoEpoca(vec3 c,vec3 lugar){
 float nevado(vec3 lugar){return smoothstep(.3,.62,uEpoca.w+(vn(lugar*.45+17.)-.5)*.6);}`;
 export const LAMPARAS = `
 uniform vec4 uLuzPos[${LUCES}];uniform vec3 uLuzCol[${LUCES}];uniform int uLuces;
-vec3 lamparas(vec3 w,vec3 N){vec3 L=vec3(0);for(int i=0;i<uLuces;i++){vec3 v=uLuzPos[i].xyz-w;float r=uLuzPos[i].w,d=length(v);
-  if(r>0.&&d<r){float k=1.-d/r;L+=uLuzCol[i]*k*k*(.3+.7*max(dot(N,v/max(d,.01)),0.))*1.7;}}return L;}`;
+vec3 lamparas(vec3 w,vec3 N){vec3 L=vec3(0);for(int i=0;i<uLuces;i++){vec3 v=uLuzPos[i].xyz-w;float r=uLuzPos[i].w,d=dot(v,v);
+  if(d<r*r){d=sqrt(d);float k=1.-d/r;L+=uLuzCol[i]*k*k*(.3+.7*max(dot(N,v/max(d,.01)),0.))*1.7;}}return L;}`;
 
 export type Cambios = [marca: string, codigo: string][];
 /** Mete código propio en un material de Three.js. `clave` distingue una variante de otra. */

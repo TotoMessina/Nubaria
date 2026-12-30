@@ -17,6 +17,12 @@ export interface Montura {
   readonly rumbo?: number;
   /** Si entra alguien más: metros hacia atrás de quien maneja y altura del asiento. */
   readonly pasajero?: readonly [atras: number, alto: number];
+  /** Cómo va el cuerpo, para verlo de afuera. Si no está, montado con `manos: 'crin'` y de pie en lo demás. */
+  readonly postura?: 'sentado' | 'acostado';
+  /** Dónde va el cuerpo de quien monta respecto de donde mira: metros atrás y abajo. */
+  readonly corrido?: readonly [atras: number, abajo: number];
+  /** Metros que tiene que alejarse la cámara de atrás para que entre. */
+  readonly lejos?: number;
   /** Lleva las dos manos ocupadas: no se pega, ni se pica, ni se usa lo que haya en la mano. */
   readonly ocupa?: boolean;
   /** Se mueve y deja a quien juega en su lugar: `pos`, `vel` y `enSuelo`. */

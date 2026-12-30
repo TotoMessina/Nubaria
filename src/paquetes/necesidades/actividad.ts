@@ -42,6 +42,7 @@ export class Actividad implements Montura {
     j.pos = baja === undefined ? [...this.parado] : [x + 0.5, y - (seVa ? 0 : baja), z + 0.5];
     if (seVa) this.dejar(j, m);
   }
+  get postura(): 'sentado' | 'acostado' | undefined { return this.def.baja === undefined ? undefined : this.def.baja ? 'sentado' : 'acostado'; }
   dejar(j: Jugador, m: Mundo): void {
     if (j.montura === this) j.montura = null;
     if (this.def.baja !== undefined) j.pos[1] = this.mueble[1];

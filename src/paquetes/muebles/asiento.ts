@@ -7,6 +7,7 @@ const BAJA = 0.42, CADA = 5;
 
 /** Quien juega, sentado. Se levanta al moverse o saltar. */
 export class Asiento implements Montura {
+  readonly postura = 'sentado' as const;
   private reloj = 0;
   /** Quien llegó caminando tiene que soltar la tecla antes de poder levantarse. */
   private solto = false;

@@ -54,7 +54,7 @@ export default {
       },
       actualizar(j, dt) {
         const u = j.jugador;
-        dibujo.actualizar(u, dt);
+        dibujo.actualizar(u, dt, j.render.vista.afuera);
         if (u.alas) return;
         if ((j.datos.encargos as { hecho(id: string): boolean } | undefined)?.hecho(MANTO)) return poner(j, `El manto te hace de ala: mantené ${j.entrada.mapa.nombre('saltar')} en el aire para planear.`);
         espera -= dt;

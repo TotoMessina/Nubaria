@@ -14,18 +14,20 @@ import { DibujoLiquidos } from './liquidos';
 import { ambiente, bajoAgua, tenir, type Tiempo, type Tinte, verEnAgua } from './ambiente';
 import type { Tela } from './brazo';
 import { Lejos } from './lejos';
-import { Mano } from './mano';
+import { type Haciendo, Mano } from './mano';
 import { Cuerpo } from './cuerpo';
 import { esferaDe, mallar } from './mallador';
 import { comunes, LUCES } from './materiales';
 import { Modelos } from './modelos';
 import { Particulas } from './particulas';
-import { Compas, EN_MENU, mitad, Resolucion, TREINTA } from './ritmo';
+import { Cronometro, Compas, EN_MENU, mitad, Resolucion, TREINTA } from './ritmo';
 import { Sueltos } from './sueltos';
 import { cieloF } from './shaders';
 import { materialTerreno } from './terreno';
 import { completa, hornear } from './texturas';
 import { Vegetacion } from './vegetacion';
+import { Vista } from './vista';
+import { inmerso } from '../motor/liquidos';
 
 /** Grados de visión, de arriba a abajo, con los que está pensado el juego. */
 export const FOV = 71;
@@ -40,7 +42,7 @@ const DE_UNA = 56, POR_CUADRO = 4;
 const TAPADO = 2.3;
 /** `ramas`: si las hojas sueltas de las copas echan sombra, además de los bloques. */
 export const CALIDADES = {
-  alta: { sombra: 2048, radio: 44, ramas: true, pasto: 40, muestras: 2, pixeles: 1.6e6, rayos: 1 },
+  alta: { sombra: 1536, radio: 44, ramas: true, pasto: 40, muestras: 2, pixeles: 1.6e6, rayos: 1 },
   media: { sombra: 1024, radio: 32, ramas: false, pasto: 40, muestras: 0, pixeles: 1.6e6, rayos: 1 },
   liviana: { sombra: 1024, radio: 30, ramas: true, pasto: 20, muestras: 0, pixeles: 0.6e6, rayos: 0 },
 };
@@ -63,6 +65,8 @@ export class Render {
   /** No abre la visión al ir rápido. */
   readonly visionFija = new Ajuste('nubaria-fov-fijo', 0, 0, 1);
   readonly cuerpo = new Cuerpo();
+  /** Desde dónde se mira: los ojos, la espalda o el frente. */
+  readonly vista = new Vista();
   readonly particulas = new Particulas();
   /** Poné acá los objetos 3D de tu paquete: se vacía solo al cambiar de mundo. */
   readonly objetos = new THREE.Group();
@@ -97,13 +101,18 @@ export class Render {
   private elegidas: Luz[] = [];
   private deMano: Luz = { pos: [0, 0, 0], color: [0, 0, 0], radio: 0 };
   /** Cuánto está viendo en la oscuridad, de 0 a 1. */
-  private vista = 0;
+  private deNoche = 0;
   /** Qué tan bajo tierra está quien juega, de 0 a 1. Cambia de a poco, como la vista. */
   encierro = 0;
   private encierroMeta = 0;
   private cuadro = 0;
   private medida = '';
   private resolucion = new Resolucion();
+  private reloj!: Cronometro;
+  private cono = new THREE.Frustum();
+  private ve = new THREE.Matrix4();
+  private centro = new THREE.Vector3();
+  private esfera = new THREE.Sphere();
   private compas = new Compas();
   private estado = '';
   private nivel: Calidad = calidadDe(localStorage.getItem(CALIDAD));
@@ -115,6 +124,9 @@ export class Render {
     // Preguntarle a la placa si cada programa salió bien la hace esperar: sólo mientras se desarrolla.
     this.gl.debug.checkShaderErrors = import.meta.env.DEV;
     this.gl.shadowMap.enabled = true;
+    const mapa = this.gl.shadowMap, rehacer = mapa.render.bind(mapa);
+    mapa.render = (...a) => { if (mapa.needsUpdate) this.lejos.conSombras(() => rehacer(...a)); };
+    this.reloj = new Cronometro(this.gl.getContext() as WebGL2RenderingContext);
     this.gl.shadowMap.type = THREE.PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false;
     this.camara.rotation.order = 'YXZ';
@@ -133,7 +145,6 @@ export class Render {
     this.solLuz.castShadow = true;
     this.solLuz.shadow.bias = -0.0004;
     this.solLuz.shadow.normalBias = 0.05;
-    this.solLuz.shadow.radius = 2.5;
     this.escena.add(this.suelo.objeto, this.mano.ancla, this.sueltos.objeto, this.liquidos.objeto, this.caidos.objeto, cielo, this.objetos, this.lejos.objeto, this.contorno, this.particulas.objeto, this.solLuz, this.solLuz.target, this.cieloLuz);
     this.aplicarCalidad();
   }
@@ -142,6 +153,10 @@ export class Render {
   gesto(g: Gesto): void { this.mano.hacer(g); }
   /** Cambia la ropa y el tono de piel de los brazos. */
   abrigar(t: Tela, piel: string): void { this.mano.abrigar(t, piel); }
+  /** Lo que están haciendo las manos, para quien se dibuja entero. */
+  get manos(): Haciendo { return this.mano.haciendo; }
+  /** Un objeto como se lo lleva en la mano. Comparte la forma: no hay que tirarla. */
+  cosa(num: number): THREE.Mesh { return this.mano.cosaDe(num); }
   /** Una figura de pie, vista de frente o girada, en un lienzo de ese tamaño. */
   retrato(objeto: THREE.Object3D, giro: number, ancho: number, alto: number, cara = false): HTMLCanvasElement { return this.iconos.retrato(this.gl, objeto, giro, ancho, alto, cara); }
 
@@ -161,6 +176,8 @@ export class Render {
     comunes.uPasto.value = c.pasto; comunes.uSombra.value = c.radio;
     this.vegetacion.sombra(c.ramas);
     s.mapSize.set(c.sombra, c.sombra);
+    // El borde queda igual de suave con cualquier tamaño.
+    s.radius = 2.5 * Math.min(1, c.sombra / 2048 * 44 / c.radio);
     s.map?.dispose(); s.map = null;
     Object.assign(s.camera, { left: -c.radio, right: c.radio, top: c.radio, bottom: -c.radio, near: 1, far: 220 });
     s.camera.updateProjectionMatrix();
@@ -194,7 +211,7 @@ export class Render {
     const w = innerWidth, h = innerHeight;
     if (!w || !h) return;
     // Con un menú abierto el mundo no se mueve: se dibuja menos seguido, salvo al abrirlo o cerrarlo.
-    if (j.estado === 'juego') { if (!document.hidden) this.resolucion.actualizar(dt, mitad.activo ? TREINTA : undefined); }
+    if (j.estado === 'juego') { if (!document.hidden) this.resolucion.actualizar(dt, mitad.activo ? TREINTA : undefined, this.reloj.tarda); }
     else if (!(dt = this.compas.tocar(dt, j.estado === this.estado && !this.armando ? EN_MENU : 0))) return;
     this.estado = j.estado;
     comunes.uSeg.value += dt;
@@ -203,15 +220,20 @@ export class Render {
     this.niebla = this.niebla ? this.niebla + (lejos - this.niebla) * Math.min(1, dt * 0.6) : lejos;
     this.rehacerSucios(j, Math.max(lejos, this.niebla) * 1.25 * TAPADO);
 
-    const { camara: c, cuerpo, u } = this, { mojado, sumergido } = j.jugador, hondo = sumergido && !mojado!.def.quema ? Math.max(0, mojado!.hondo - OJOS) * (j.dimension?.turbia ?? 1) : -1, cielo = j.dimension?.luz ?? ambiente(j.hora, this.tiempo), a = bajoAgua(this.tinte && !j.dimension ? tenir(cielo, this.tinte) : cielo, hondo, j.dimension?.luz.dia);
+    const { camara: c, cuerpo, u, vista } = this, { yaw, pitch, montura } = j.jugador;
     if (j.estado === 'juego') cuerpo.actualizar(j.jugador, dt);
-    const [x, y, z] = j.jugador.ojos, { yaw, pitch } = j.jugador;
-    const ojo: Vec3 = [x + Math.cos(yaw) * cuerpo.lateral, y + cuerpo.vertical, z + Math.sin(yaw) * cuerpo.lateral];
+    const desde = vista.ubicar(j.mundo, j.jugador.ojos, yaw, pitch, dt, montura?.lejos), fuera = vista.afuera, [x, y, z] = desde.pos;
+    const ojo: Vec3 = fuera ? desde.pos : [x + Math.cos(yaw) * cuerpo.lateral, y + cuerpo.vertical, z + Math.sin(yaw) * cuerpo.lateral];
+    // De afuera, lo que cuenta es si la cámara está abajo del agua.
+    const { mojado, sumergido } = j.jugador, moja = fuera ? inmerso(j.mundo, ojo) : sumergido ? { def: mojado!.def, hondo: Math.max(0, mojado!.hondo - OJOS) } : null, hondo = moja && !moja.def.quema ? moja.hondo * (j.dimension?.turbia ?? 1) : -1, cielo = j.dimension?.luz ?? ambiente(j.hora, this.tiempo), a = bajoAgua(this.tinte && !j.dimension ? tenir(cielo, this.tinte) : cielo, hondo, j.dimension?.luz.dia);
     c.position.set(...ojo);
-    c.rotation.set(pitch, -yaw, cuerpo.giro);
+    c.rotation.set(desde.pitch, -desde.yaw, fuera ? 0 : cuerpo.giro);
     const fov = this.vision.valor + (this.visionFija.activo ? 0 : cuerpo.apertura);
     if (Math.abs(c.fov - fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); }
     c.updateMatrixWorld();
+    if (!fuera) vista.mira = [0, 0];
+    else if (vista.modo.valor > 1) vista.mira = null;
+    else { const p = this.rayos.set(...vista.blanco(j.mundo, j.jugador.ojos, j.jugador.mirada, dt, j.enMira?.centro())).project(c); vista.mira = [p.x, p.y]; }
     c.matrixWorld.extractBasis(u.uR.value, u.uU.value, u.uF.value);
     u.uF.value.negate();
     const ty = Math.tan(THREE.MathUtils.degToRad(c.fov / 2));
@@ -226,24 +248,28 @@ export class Render {
     this.caidos.actualizar(j.caidos, comunes.uSeg.value, ojo, Math.min(60, this.niebla * 1.25));
     this.recortar(j, ojo);
     this.liquidos.actualizar(j.mundo, ojo, this.encierro > 0.02 ? Infinity : this.bruma.far * TAPADO);
-    this.sueltos.actualizar(j.mundo, c, this.bruma.far * 1.3, CALIDADES[this.nivel].radio + 8, h / (2 * ty), this.encierro > 0.02 ? Infinity : this.bruma.far, this.tapadas);
+    // Si ya no queda qué bajar, los que están adentro de la niebla no se dibujan, y los medio lejos no echan sombra.
+    const justo = this.resolucion.alLimite;
+    this.sueltos.actualizar(j.mundo, c, this.bruma.far * (justo ? 0.95 : 1.3), justo ? 30 : CALIDADES[this.nivel].radio + 8, h / (2 * ty), this.encierro > 0.02 ? Infinity : this.bruma.far, this.tapadas);
 
     if ((this.esperaLuces -= dt) <= 0) this.elegirLuces(j);
-    this.moverLuces(j, ojo);
+    this.moverLuces(j, fuera ? j.jugador.ojos : ojo);
     this.encierro += (this.encierroMeta - this.encierro) * Math.min(1, dt * 1.8);
     comunes.uEncierro.value = this.encierro;
-    this.vista += (j.jugador.efectos.vista - this.vista) * Math.min(1, dt * 2);
+    this.deNoche += (j.jugador.efectos.vista - this.deNoche) * Math.min(1, dt * 2);
     this.contorno.visible = !!j.blanco && j.estado !== 'menu';
     if (j.blanco) this.contorno.position.set(...j.blanco.pos).addScalar(0.5);
     this.particulas.actualizar(dt, comunes.uSeg.value, ojo, 1 - a.dia, h * this.gl.getPixelRatio());
-    this.mano.actualizar(j, dt, c);
+    this.mano.actualizar(j, dt, c, fuera);
     this.lejos.actualizar(dt, c.position, h / (2 * ty), this.encierro > 0.02 ? Infinity : this.bruma.far);
+    this.reloj.empezar();
     this.gl.setRenderTarget(this.acabado.escena);
     this.gl.render(this.escena, c);
     // Los rayos salen del sol sólo si está delante de la cámara.
     const p = this.rayos.set(...a.sol).multiplyScalar(100).add(c.position).project(c), frente = Math.max(0, u.uF.value.dot(u.uSol.value));
     p.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, CALIDADES[this.nivel].rayos * frente ** 3 * Math.min(1, a.colorSol[0] * 1.5));
-    this.acabado.dibujar(this.gl, (a.exposicion + (EXPOSICION_CUEVA - a.exposicion) * this.encierro) * (1 + VISTA * this.vista * Math.max(1 - a.dia, this.encierro)), p);
+    this.acabado.dibujar(this.gl, (a.exposicion + (EXPOSICION_CUEVA - a.exposicion) * this.encierro) * (1 + VISTA * this.deNoche * Math.max(1 - a.dia, this.encierro)), p);
+    this.reloj.terminar();
   }
 
   /** Saca lo que no se llega a ver. Bajo tierra no hay niebla que tape, así que ahí se dibuja todo. */
@@ -273,13 +299,13 @@ export class Render {
   }
 
   private ajustar(w: number, h: number): void {
-    const c = CALIDADES[this.nivel], pr = Math.min(devicePixelRatio, 1.5), clave = [w, h, pr, this.resolucion.escala, this.nivel].join();
+    const c = CALIDADES[this.nivel], pr = Math.min(devicePixelRatio, 1.5), clave = [w, h, pr, this.resolucion.escala, this.resolucion.alLimite, this.nivel].join();
     if (clave === this.medida) return;
     this.medida = clave;
     this.gl.setPixelRatio(pr);
     this.gl.setSize(w, h, false);
     const W = w * pr, H = h * pr, k = Math.min(1, Math.sqrt(c.pixeles / (W * H))) * this.resolucion.escala;
-    this.acabado.medir(Math.round(W * k), Math.round(H * k), c.muestras);
+    this.acabado.medir(Math.round(W * k), Math.round(H * k), this.resolucion.alLimite ? 0 : c.muestras);
     this.camara.aspect = w / h;
     this.camara.updateProjectionMatrix();
   }
@@ -332,18 +358,22 @@ export class Render {
     cerca.sort((a, b) => a.d - b.d);
     // El primer lugar queda para lo que se lleva en la mano.
     this.elegidas = [this.deMano, ...cerca.slice(0, LUCES - 1).map((c) => c.l)];
-    comunes.uLuces.value = this.elegidas.length;
   }
   /** Un bloque con luz también alumbra en la mano, un poco menos que puesto. */
   private moverLuces(j: Juego, ojo: Vec3): void {
     const n = j.inventario.actual, luz = j.inventario.cuenta(n) ? j.registro.bloques[n]?.luz : undefined, d = j.jugador.mirada, m = this.deMano;
     m.radio = luz ? luz.radio * 0.9 : 0;
     if (luz) { m.color = luz.color; m.pos = [ojo[0] + d[0] * 0.3, ojo[1] - 0.2, ojo[2] + d[2] * 0.3]; }
-    for (let i = 0; i < LUCES; i++) {
-      const l = this.elegidas[i];
-      this.u.uLuzPos.value[i]!.set(...(l?.pos ?? [0, 0, 0]), l?.radio ?? 0);
-      this.u.uLuzCol.value[i]!.set(...(l?.color ?? [0, 0, 0]));
+    // Cada punto de la pantalla repasa todas las que se mandan: van sólo las que alumbran algo de lo que se ve.
+    const { esfera, cono } = this, c = this.camara;
+    cono.setFromProjectionMatrix(this.ve.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse.copy(c.matrixWorld).invert()));
+    let van = 0;
+    for (const l of this.elegidas) {
+      if (l.radio <= 0 || !cono.intersectsSphere(esfera.set(this.centro.set(...l.pos), l.radio))) continue;
+      this.u.uLuzPos.value[van]!.set(...l.pos, l.radio);
+      this.u.uLuzCol.value[van++]!.set(...l.color);
     }
+    comunes.uLuces.value = van;
   }
 }
 

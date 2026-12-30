@@ -5,7 +5,7 @@ import { bandosDe } from '../bandos/reglas';
 import { fisicoDe } from '../fisico/vivo';
 import { famaDe, NIVELES, precioDe } from '../fama/reglas';
 import { Tienda } from '../propiedades/locales';
-import { telaDe } from './figura';
+import { telaDe, vestir } from './figura';
 import { Pantalla } from './pantalla';
 import { alDia, atuendoDe, estiloDe, lindo, nuevo, TENIR, type Adorno, type Guardado } from './prendas';
 import { ropaDe, type RopaViva } from './viva';
@@ -17,8 +17,8 @@ export default {
   id: 'ropa',
   requiere: ['base'],
   instalar(r) {
-    let g: Guardado = nuevo(), cargado = false, pantalla: Pantalla | null = null;
-    const abrigar = (j: Juego): void => { const s = ropaDe(j)?.traje, { piel, ...t } = s?.puesto ? s.tela() : telaDe(atuendoDe(g), g.aspecto, fisicoDe(j)?.niveles); j.render.abrigar(t, piel); };
+    let g: Guardado = nuevo(), cargado = false, pantalla: Pantalla | null = null, version = 0;
+    const abrigar = (j: Juego): void => { version++; const s = ropaDe(j)?.traje, { piel, ...t } = s?.puesto ? s.tela() : telaDe(atuendoDe(g), g.aspecto, fisicoDe(j)?.niveles); j.render.abrigar(t, piel); };
     const probador = (j: Juego): Pantalla => {
       const { eventos } = j, listo = (): void => { abrigar(j); eventos.emitir('contadores', undefined); j.guardar(); };
       const pagar = (n: number): boolean => { if (!j.creativo && !j.inventario.gastar(r.num(MONEDA), n)) { j.avisar('No te alcanzan las monedas.', 2000); return false; } [988, 1319].forEach((tono, i) => sonar({ tono, dura: 0.18, volumen: 0.07, demora: i * 0.07 })); return true; };
@@ -46,7 +46,7 @@ export default {
         if (!cargado) g = nuevo();
         cargado = false;
         tienda.iniciar(j);
-        j.datos.ropa = { get estilo() { return estiloDe(g).puntos; }, lindo: () => lindo(g), puestas: () => Object.values(g.puesto), traje: null, trajes: null, abrigar: () => { if (typeof document !== 'undefined') abrigar(j); }, abrir: (t) => abrir(j, t), crear: () => probador(j).abrir('nuevo') } satisfies RopaViva;
+        j.datos.ropa = { get estilo() { return estiloDe(g).puntos; }, lindo: () => lindo(g), puestas: () => Object.values(g.puesto), traje: null, trajes: null, get version() { return version; }, figura: () => { const t = ropaDe(j)?.traje; return vestir(atuendoDe(g), g.aspecto, t?.puesto ? t : undefined, fisicoDe(j)?.niveles); }, abrigar: () => { if (typeof document !== 'undefined') abrigar(j); }, abrir: (t) => abrir(j, t), crear: () => probador(j).abrir('nuevo') } satisfies RopaViva;
         if (typeof document !== 'undefined') { abrigar(j); probador(j); j.conEspejo = true; }
       },
       actualizar(j, dt) { tienda.actualizar(j, dt); },

@@ -24,6 +24,7 @@ const AMANECE = 0.02, ANOCHECE = 0.5, SUENO = 0.16;
 
 /** Quien juega, acostado: no se mueve hasta que amanece. */
 class Sueno implements Montura {
+  readonly postura = 'acostado' as const;
   constructor(private cama: Vec3) {}
   llevar(j: Jugador): void { j.pos = [this.cama[0] + 0.5, this.cama[1], this.cama[2] + 0.5]; j.vel = [0, 0, 0]; j.enSuelo = true; }
 }

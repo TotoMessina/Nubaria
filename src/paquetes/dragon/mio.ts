@@ -24,6 +24,8 @@ const cerca = (a: Readonly<Vec3>, b: Readonly<Vec3>): number => Math.hypot(a[0] 
 /** El dragón propio: crece, sigue a quien lo crió y se deja montar. `pie` es donde apoya las patas. No sabe nada de dibujo. */
 export class Mio implements Montura, Pose {
   readonly manos = 'crin' as const;
+  readonly lejos = 9;
+  readonly corrido = [0, 0.4] as const;
   readonly pos: Vec3 = [0, 0, 0];
   readonly vel: Vec3 = [0, 0, 0];
   modo: Pose['modo'] = 'cansado';

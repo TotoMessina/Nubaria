@@ -8,9 +8,16 @@ import { comunes, EPOCA, LAMPARAS, retocar, RUIDO } from './materiales';
 const VECINOS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const;
 const SECO = new THREE.Color('#8a6a2c'), OTONO = new THREE.Color('#a8622a');
 
+/** Metros hasta el centro del trozo desde los que alcanza con la versión simple del pasto y de las ramas. */
+const PASTO_SIMPLE = 26, HOJAS_SIMPLES = 44;
+/** Qué parte de las ramas se dibuja lejos, y cuál echa sombra: la de los bloques de la copa ya tapa casi todo. */
+const RAMAS_LEJOS = 0.8, RAMAS_SOMBRA = 0.4;
+
 /** Ramas de hojas sobre las copas y pasto sobre el suelo, que se mueven con el viento. */
 export class Vegetacion {
   private hoja = materialVerde('hojas', { map: dibujarHojas(), alphaTest: 0.4 }, 'float mece=.05;transformed*=1.-.3*uEpoca.w;', `
+    // Lo que no se ve se saltea antes de hacer las cuentas del color.
+    if(diffuseColor.a<.4)discard;
     diffuseColor.rgb=hojaEpoca(diffuseColor.rgb,vLugar);
     {float arriba=(vec4(normalize(vNormal),0.)*viewMatrix).y;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9)*(.75+.5*vn(vLugar*3.)),nevado(vLugar)*smoothstep(.1,.75,arriba+vn(vLugar*1.7)-.5));}`);
   private pasto = materialVerde('pasto', { vertexColors: true }, 'float mece=position.y*position.y*1.1;transformed*=1.-smoothstep(.7,1.,distance((instanceMatrix*vec4(0,0,0,1)).xyz,cameraPosition)/uPasto);transformed.y*=1.-.45*uEpoca.w;vPunta=position.y;vMata=fract(sin(dot(floor(instanceMatrix[3].xz*16.),vec2(12.9898,78.233)))*4375.5453);', `
@@ -18,8 +25,10 @@ export class Vegetacion {
     // En primavera, algunas matas tienen flores en las puntas.
     if(vMata<.16){vec3 flor=vMata<.05?vec3(.85,.8,.72):vMata<.09?vec3(.85,.58,.06):vMata<.125?vec3(.72,.16,.3):vec3(.3,.2,.68);diffuseColor.rgb=mix(diffuseColor.rgb,flor,uEpoca.x*smoothstep(.27,.3,vPunta));}
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),nevado(vLugar)*(.35+.6*smoothstep(.05,.25,vPunta)));`);
-  private ramo = ramoDeHojas();
-  private mata = mataDePasto();
+  private ramo = ramoDeHojas(3);
+  private ramoSimple = ramoDeHojas(2);
+  private mata = mataDePasto(false);
+  private mataSimple = mataDePasto(true);
   /** `sembrado`: ya se armó su pasto. El de un trozo lejano espera a que uno se acerque, porque no se llega a dibujar. */
   private mallas = new Map<number, { esfera: THREE.Sphere; sembrado: boolean; hojas?: THREE.InstancedMesh; pasto?: THREE.InstancedMesh }>();
   /** Por número de bloque: 1 si le crece pasto encima, 2 si le salen ramas. */
@@ -79,6 +88,9 @@ export class Vegetacion {
     const hojas: number[][] = [];
     // Una rama por cada cara al aire, corrida hacia afuera: así se pierde la forma de cubo.
     this.buscar(m, k, 2, (x, y, z, num) => VECINOS.forEach(([a, b, c], i) => { if (!m.solido(x + a, y + b, z + c)) hojas.push([x, y, z, i, num]); }));
+    // Mezcladas, así con las primeras alcanza para que la copa se vea pareja.
+    const orden = new Map(hojas.map((h) => [h, hash2(h[0]!, h[2]!, h[1]! * 7 + h[3]!)]));
+    hojas.sort((a, b) => orden.get(a)! - orden.get(b)!);
     const h = this.armar(hojas, esfera, this.ramo, this.hoja, (o, c, x, y, z, i) => {
       const a = hash2(x, z, y + i * 64), b = hash2(z, x, y + 99 + i * 64), [dx, dy, dz] = VECINOS[i]!;
       o.position.set(x + 0.5 + dx * 0.42 + (a - 0.5) * 0.4, y + 0.5 + dy * 0.34 + (b - 0.5) * 0.35, z + 0.5 + dz * 0.42 + (hash2(x, z, y + 7 + i) - 0.5) * 0.4);
@@ -87,7 +99,13 @@ export class Vegetacion {
       // El tono cambia de un árbol a otro, y un poco de una rama a otra.
       c.lerp(OTONO, Math.max(0, hash2(x >> 3, z >> 3, 5) - 0.55) * 1.5).multiplyScalar(0.8 + a * 0.45);
     });
-    if (h) h.castShadow = this.echa;
+    if (h) {
+      h.castShadow = this.echa;
+      const total = h.count;
+      h.userData.total = total;
+      h.onBeforeShadow = () => { h.userData.van = h.count; h.count = Math.ceil(total * RAMAS_SOMBRA); };
+      h.onAfterShadow = () => { h.count = h.userData.van as number; };
+    }
     return h;
   }
 
@@ -117,8 +135,13 @@ export class Vegetacion {
     for (const [k, v] of this.mallas) {
       const { esfera, hojas } = v, d = Math.hypot(esfera.center.x - x, esfera.center.z - z);
       if (!v.sembrado && d < pastoHasta + 12) { v.sembrado = true; v.pasto = this.sembrar(m, k, esfera); }
-      if (v.pasto) v.pasto.visible = d < pastoHasta + 12;
-      if (hojas) hojas.visible = d - esfera.radius < hojasHasta;
+      if (v.pasto) { v.pasto.visible = d < pastoHasta + 12; v.pasto.geometry = d < PASTO_SIMPLE ? this.mata : this.mataSimple; }
+      if (hojas) {
+        const lejos = d > HOJAS_SIMPLES, total = hojas.userData.total as number;
+        hojas.visible = d - esfera.radius < hojasHasta;
+        hojas.geometry = lejos ? this.ramoSimple : this.ramo;
+        hojas.count = lejos ? Math.ceil(total * RAMAS_LEJOS) : total;
+      }
     }
   }
 }
@@ -140,21 +163,25 @@ function materialVerde(clave: string, p: THREE.MeshStandardMaterialParameters, m
   ]);
 }
 
-function ramoDeHojas(): THREE.BufferGeometry {
-  const g = mergeGeometries([0, 1, 2].map((i) => new THREE.PlaneGeometry(1.75, 1.75).rotateX((i - 1) * 0.45).rotateY((i / 3) * Math.PI)));
+/** Láminas cruzadas. De lejos alcanza con dos, apenas más grandes. */
+function ramoDeHojas(laminas: 2 | 3): THREE.BufferGeometry {
+  const lado = laminas === 3 ? 1.75 : 1.95;
+  const g = mergeGeometries(Array.from({ length: laminas }, (_, i) => new THREE.PlaneGeometry(lado, lado).rotateX((i - (laminas - 1) / 2) * 0.45).rotateY((i / laminas) * Math.PI)));
   // La luz las toma como una copa redonda y no como láminas.
   const p = g.getAttribute('position'), n = g.getAttribute('normal'), v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).setY(p.getY(i) + 0.55).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
   return g;
 }
 
-function mataDePasto(): THREE.BufferGeometry {
+/** Una mata de ocho hojas. La simple tiene la mitad, más anchas y de un solo triángulo. */
+function mataDePasto(simple: boolean): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], col: number[] = [];
-  for (let i = 0; i < 8; i++) {
-    const a = i * 2.4, r = 0.03 + (i % 4) * 0.055, alto = 0.26 + ((i * 7) % 5) * 0.05, w = 0.013, cx = Math.cos(a), cz = Math.sin(a), abre = 0.05 + (i % 3) * 0.05;
+  for (let i = 0; i < 8; i += simple ? 2 : 1) {
+    const a = i * 2.4, r = 0.03 + (i % 4) * 0.055, alto = 0.26 + ((i * 7) % 5) * 0.05, w = simple ? 0.021 : 0.013, cx = Math.cos(a), cz = Math.sin(a), abre = 0.05 + (i % 3) * 0.05;
     const p = (t: number, s: number): number[] => [cx * (r + abre * t * t) - cz * w * s * (1 - t * 0.5), alto * t, cz * (r + abre * t * t) + cx * w * s * (1 - t * 0.5)];
     const punta = p(1, 0), b = [p(0, -1), p(0, 1), p(0.55, -1), p(0.55, 1)] as const;
-    for (const [v, t] of [[b[0], 0], [b[1], 0], [b[2], 0.55], [b[2], 0.55], [b[1], 0], [b[3], 0.55], [b[2], 0.55], [b[3], 0.55], [punta, 1]] as const) {
+    const caras: readonly (readonly [number[], number])[] = simple ? [[b[0], 0], [b[1], 0], [punta, 1]] : [[b[0], 0], [b[1], 0], [b[2], 0.55], [b[2], 0.55], [b[1], 0], [b[3], 0.55], [b[2], 0.55], [b[3], 0.55], [punta, 1]];
+    for (const [v, t] of caras) {
       pos.push(...v); nor.push(cx * 0.25, 1, cz * 0.25); col.push(0.4 + t * 0.85, 0.4 + t * 0.85, 0.36 + t * 0.6);
     }
   }

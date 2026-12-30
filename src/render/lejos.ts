@@ -5,8 +5,8 @@ import { materialModelo, materialPersona } from './materiales';
 const LEJOS = 26, VUELVE = 23 / 26;
 /** La gente y los animales chicos se simplifican antes: a tantas veces su radio, pero nunca más cerca que `CERCA`. */
 const VECES = 10, CERCA = 10;
-/** Hasta dónde echan sombra las figuras de una sola pieza. */
-const SOMBRA = 34;
+/** Hasta dónde echan sombra las figuras de una sola pieza, y desde dónde la sombra de una completa sale de su versión sencilla: un punto de sombra es más grueso que la diferencia. */
+const SOMBRA = 34, SOMBRA_SIMPLE = 5;
 /** Metros entre un punto y otro de la figura simplificada: desde lejos es más o menos un punto de la pantalla. */
 const PASO = 0.04;
 /** Menos puntos de pantalla que esto, contando cuánto la borra la niebla, no se llega a distinguir. */
@@ -115,6 +115,8 @@ export class Lejos {
   /** Las formas ya simplificadas: todas las gallinas del mismo color usan la misma. */
   private hechas = new Map<string, { forma: THREE.BufferGeometry; usos: number }>();
   private centro = new THREE.Vector3();
+  /** Las que se ven completas pero echan la sombra de la sencilla. */
+  private prestan: Figura[] = [];
 
   constructor(private objetos: THREE.Object3D) {
     // Lo escondido no se ve ni echa sombra: tampoco hace falta ubicarlo.
@@ -136,6 +138,7 @@ export class Lejos {
   actualizar(dt: number, ojo: THREE.Vector3, porMetro: number, niebla: number): void {
     if ((this.espera -= dt) <= 0) { this.espera = REPASO; this.repasar(ojo, porMetro, niebla); }
     let unir = 1;
+    this.prestan.length = 0;
     for (const f of this.figuras.values()) {
       const seVe = this.alaVista(f.raiz), d = this.donde(f).distanceTo(ojo);
       if (seVe) {
@@ -143,16 +146,31 @@ export class Lejos {
         f.lejos = d - (antes ? f.talla : f.radio) > (antes ? desdeDonde(f.talla) : LEJOS) * (f.lejos ? VUELVE : 1);
       }
       // Unir una figura lleva unos milisegundos: una sola por cuadro.
-      if (seVe && f.lejos && !f.unida && f.partes.length >= PIEZAS && unir-- > 0) this.unirla(f);
+      const presta = seVe && !f.lejos && f.viva && d > SOMBRA_SIMPLE && d < SOMBRA && !doblada(f.partes);
+      if (seVe && (f.lejos || presta) && !f.unida && f.partes.length >= PIEZAS && unir-- > 0) this.unirla(f);
       if (!f.unida) continue;
+      if (presta) this.prestan.push(f);
       const { malla, huesos } = f.unida, va = seVe && f.lejos;
       malla.visible = va && seDistingue(f.radio, d, porMetro, niebla);
       for (const p of f.partes) if (va) p.layers.disable(0); else p.layers.enable(0);
-      if (!malla.visible) continue;
+      if (!malla.visible && !presta) continue;
       malla.castShadow = d < SOMBRA;
       malla.boundingSphere!.center.copy(this.centro);
       f.partes.forEach((p, i) => { huesos[i]!.matrixWorld = this.alaVista(p, f.raiz) ? p.matrixWorld : NADA; });
     }
+  }
+
+  /** Rehace las sombras con `dibujar`, cambiando por un momento las figuras completas por las sencillas. A esta altura ya se eligió qué se ve, así que en la imagen no cambia nada. */
+  conSombras(dibujar: () => void): void {
+    const quietas: THREE.Mesh[] = [];
+    for (const { unida, partes } of this.prestan) {
+      if (!unida) continue;
+      unida.malla.visible = true;
+      for (const p of partes) if (p.castShadow) { p.castShadow = false; quietas.push(p); }
+    }
+    dibujar();
+    for (const p of quietas) p.castShadow = true;
+    for (const { unida } of this.prestan) if (unida) unida.malla.visible = false;
   }
 
   private donde(f: Figura): THREE.Vector3 { return f.raiz.parent === this.objetos ? this.centro.copy(f.raiz.position) : this.centro.setFromMatrixPosition(f.raiz.matrixWorld); }
