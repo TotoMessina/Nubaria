@@ -1,5 +1,6 @@
 import { crearAzar, hashTexto } from '../../motor/azar';
-import { ALTO, ANCHO, DESDE, HASTA, type Mundo, type Zona } from '../../motor/mundo';
+import { alejar } from '../../motor/libre';
+import { ALTO, ANCHO, DESDE, type Mundo, type Zona } from '../../motor/mundo';
 import type { ContextoGeneracion, Vec3 } from '../../motor/tipos';
 import type { Corriente } from '../corrientes/trazado';
 import { abandonada } from './abandonada';
@@ -47,20 +48,13 @@ function tierras({ biomas, num }: ContextoGeneracion): Map<number, number> {
 /** Metros desde cada columna hasta la más cercana que tenga algo. */
 function distancias(m: Mundo, corrientes: Corriente[]): Float32Array {
   const d = new Float32Array(ANCHO * ANCHO).fill(999);
-  for (let z = DESDE; z < HASTA; z++) for (let x = DESDE; x < HASTA; x++) for (let y = ALTO - 1; y >= 0; y--) if (m.celdas[m.indice(x, y, z)]) { d[m.columna(x, z)] = 0; break; }
+  for (let c = 0; c < d.length; c++) for (let q = (c * ALTO) / 2, tope = q + ALTO / 2; q < tope; q++) if (m.pares[q]) { d[c] = 0; break; }
   for (const { x, z, radio } of corrientes) for (let c = Math.floor(z - radio); c <= z + radio; c++) for (let a = Math.floor(x - radio); a <= x + radio; a++) if (m.dentro(a, 0, c)) d[m.columna(a, c)] = 0;
-  const pasar = (desde: number, paso: number, l: readonly (readonly [number, number, number])[]) => {
-    for (let n = 0; n < ANCHO * ANCHO; n++) {
-      const i = desde + n * paso, x = i % ANCHO, z = Math.floor(i / ANCHO);
-      for (const [a, c, k] of l) { const X = x + a, Z = z + c; if (X >= 0 && Z >= 0 && X < ANCHO && Z < ANCHO) d[i] = Math.min(d[i]!, d[X + ANCHO * Z]! + k); }
-    }
-  };
-  pasar(0, 1, [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.41], [1, -1, 1.41]]);
-  pasar(ANCHO * ANCHO - 1, -1, [[1, 0, 1], [0, 1, 1], [1, 1, 1.41], [-1, 1, 1.41]]);
+  alejar(d, ANCHO);
   return d;
 }
 function ocupar(d: Float32Array, x: number, z: number): void {
-  for (let c = 0; c < ANCHO; c++) for (let a = 0; a < ANCHO; a++) { const i = a + ANCHO * c; d[i] = Math.min(d[i]!, Math.max(0, Math.hypot(a + DESDE - x, c + DESDE - z) - RADIO)); }
+  for (let c = 0; c < ANCHO; c++) for (let a = 0, i = ANCHO * c; a < ANCHO; a++, i++) { if (!d[i]) continue; d[i] = Math.min(d[i]!, Math.max(0, Math.hypot(a + DESDE - x, c + DESDE - z) - RADIO)); }
 }
 
 interface Orilla { x: number; y: number; z: number }

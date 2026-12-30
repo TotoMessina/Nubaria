@@ -10,7 +10,7 @@ const CARAS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] as const;
 /** Agua: deja ver el fondo de frente y refleja el cielo de costado. Lo que corre lleva espuma. */
 function materialLiquido(def: DefLiquido): THREE.MeshStandardMaterial {
   const brasa = !!def.brillo, clave = brasa ? 'brasa' : 'agua';
-  return retocar(new THREE.MeshStandardMaterial({ color: def.color, transparent: !brasa, opacity: def.opacidad, roughness: brasa ? 0.9 : 0.09, side: THREE.DoubleSide }), clave, comunes, [
+  return retocar(new THREE.MeshStandardMaterial({ color: def.color, transparent: !brasa, opacity: def.opacidad, roughness: brasa ? 0.9 : 0.09, side: THREE.DoubleSide, forceSinglePass: true }), clave, comunes, [
     ['common', '@\nattribute vec4 aCorre;varying vec4 vCorre;varying vec3 vLugar,vCara;'],
     ['begin_vertex', '@\nvCorre=aCorre;vLugar=(modelMatrix*vec4(position,1.)).xyz;vCara=normal;'],
   ], [
@@ -94,6 +94,9 @@ export class DibujoLiquidos {
   readonly objeto = new THREE.Group();
   private mallas = new Map<number, THREE.Mesh[]>();
   private materiales = new Map<DefLiquido, THREE.Material>();
+
+  // Cada malla ya tiene los puntos en su lugar.
+  constructor() { this.objeto.updateMatrixWorld = () => {}; }
 
   vaciar(): void { for (const k of [...this.mallas.keys()]) this.sacar(k); }
   private sacar(k: number): void {

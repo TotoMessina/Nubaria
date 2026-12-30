@@ -1,4 +1,5 @@
 import { RUMBOS } from '../../../motor/formas';
+import { Planilla } from '../../../motor/planilla';
 import type { ContextoGeneracion, Vec3 } from '../../../motor/tipos';
 import { alcanzar } from '../../pueblo/caminos';
 import type { Poblado } from '../../vecindad/trazado';
@@ -42,7 +43,7 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, porque: 
   vaciar();
   const no = (motivo: string): null => { porque(motivo); deshacer(); return null; };
 
-  const piso = new Map<number, number>();
+  const piso = new Planilla();
   /** Altura del suelo, sin contar hongos. Negativo si ahí no hay isla. */
   const suelo = (x: number, z: number): number => {
     if (!m.dentro(x, 0, z)) return -1;

@@ -52,11 +52,15 @@ export const esquina = (k: number): [x: number, z: number] => [DESDE + (k % TROZ
 const SEIS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const;
 /** Radio desde el que una luz protege y cura. Las esquirlas sueltas no llegan. */
 export const LUZ_FUERTE = 8;
+/** Para que el número de una celda que no existe nunca sea positivo. */
+const LEJOS = 1024;
 export interface Luz { pos: Vec3; color: Vec3; radio: number }
 
 /** Grilla de bloques. No sabe nada de dibujo ni del DOM. */
 export class Mundo {
   readonly celdas = new Uint16Array(ANCHO * ANCHO * ALTO);
+  /** Las mismas celdas, de a dos: casi todo el mundo es aire, y así se saltea en la mitad de los pasos. */
+  readonly pares = new Uint32Array(this.celdas.buffer);
   /** Altura del cubo más alto de cada columna (-1 si está vacía). */
   readonly techo = new Int16Array(ANCHO * ANCHO).fill(-1);
   /** Lo mismo, pero sin contar lo que deja pasar la luz: hasta dónde llega el cielo. */
@@ -89,12 +93,15 @@ export class Mundo {
   private min = DESDE;
   private max = HASTA;
 
-  constructor(private registro: Registro) {}
+  constructor(readonly registro: Registro) {}
 
   /** Mientras se genera: lo de afuera de esa zona no existe. Así cada vuelta sale igual que cuando el mundo terminaba ahí. */
   limitar({ desde, hasta }: Zona): void { this.min = desde; this.max = hasta; }
+  /** Desde dónde y hasta dónde existe. */
+  get zona(): [desde: number, hasta: number] { return [this.min, this.max]; }
 
-  indice(x: number, y: number, z: number): number { return x - DESDE + ANCHO * (z - DESDE + ANCHO * y); }
+  /** Cada columna va seguida, de abajo a arriba: casi todo lo que se hace con el mundo recorre columnas. Más arriba o más abajo del mundo no hay celda, y el número no es el de ninguna. */
+  indice(x: number, y: number, z: number): number { return y >= 0 && y < ALTO ? y + ALTO * (x - DESDE + ANCHO * (z - DESDE)) : -1 - (x - DESDE + ANCHO * (z - DESDE + ANCHO * (y + LEJOS))); }
   /** Lugar de una columna en `techo`. */
   columna(x: number, z: number): number { return x - DESDE + ANCHO * (z - DESDE); }
   dentro(x: number, y: number, z: number): boolean { return x >= this.min && y >= 0 && z >= this.min && x < this.max && y < ALTO && z < this.max; }
@@ -113,7 +120,7 @@ export class Mundo {
   /** Sólo líquido, sin nada que viva adentro: se puede construir encima. */
   soloLiquido(x: number, y: number, z: number): boolean { return !!this.registro.bloques[this.get(x, y, z)]?.liquido; }
   canal(x: number, y: number, z: number): DefCanal | undefined { return this.registro.bloques[this.get(x, y, z)]?.canal; }
-  posicion(i: number): Vec3 { return [DESDE + (i % ANCHO), Math.floor(i / (ANCHO * ANCHO)), DESDE + (Math.floor(i / ANCHO) % ANCHO)]; }
+  posicion(i: number): Vec3 { const c = Math.floor(i / ALTO); return [DESDE + (c % ANCHO), i - c * ALTO, DESDE + Math.floor(c / ANCHO)]; }
 
   /** Hasta `max` bloques iguales conectados con una celda, sin alejarse más de `lejos` en cada eje. */
   vecinosIguales([x, y, z]: Vec3, num: number, max: number, lejos = 1): Vec3[] {
@@ -167,13 +174,15 @@ export class Mundo {
   /** Recalcula y devuelve la altura de una columna. */
   cima(x: number, z: number): number {
     if (!this.dentro(x, 0, z)) return -1;
-    let y = ALTO - 1;
-    while (y >= 0 && !this.registro.solidos[this.celdas[this.indice(x, y, z)]!]) y--;
-    this.techo[this.columna(x, z)] = y;
+    const { celdas, pares, registro: { solidos, claros } } = this, k = this.columna(x, z), pie = k * ALTO;
+    let q = (pie + ALTO) / 2 - 1;
+    while (q >= pie / 2 && !pares[q]) q--;
+    let y = q * 2 + 1 - pie;
+    while (y >= 0 && !solidos[celdas[pie + y]!]) y--;
+    this.techo[k] = y;
     let c = y;
-    const { solidos, claros } = this.registro;
-    while (c >= 0 && (!solidos[this.celdas[this.indice(x, c, z)]!] || claros[this.celdas[this.indice(x, c, z)]!])) c--;
-    this.cielo[this.columna(x, z)] = this.techado ? -1 : c;
+    while (c >= 0 && (!solidos[celdas[pie + c]!] || claros[celdas[pie + c]!])) c--;
+    this.cielo[k] = this.techado ? -1 : c;
     return y;
   }
 
@@ -197,8 +206,10 @@ export class Mundo {
     for (let z = DESDE; z < HASTA; z++) for (let x = DESDE; x < HASTA; x++) this.cima(x, z);
     // Casi todo es un cubo común, que no hay que anotar en ningún lado.
     const { bloques, cubos, niveles } = this.registro, comun = Uint8Array.from(bloques, (b, n) => Number(!n || (!!cubos[n] && !niveles[n] && !b?.luz)));
-    for (let y = 0, i = 0; y < ALTO; y++) for (let z = DESDE; z < HASTA; z++) for (let x = DESDE; x < HASTA; x++, i++)
-      if (!comun[this.celdas[i]!]) this.iluminar(i, x, y, z);
+    // Se anotan de abajo a arriba: quien busca en `luces` o en `sueltos` se queda con lo primero que encuentra.
+    const { celdas } = this, pisos: number[][] = Array.from({ length: ALTO }, () => []);
+    for (let q = 0, { pares } = this, n = pares.length; q < n; q++) if (pares[q]) for (let i = q * 2; i < q * 2 + 2; i++) if (!comun[celdas[i]!]) pisos[i % ALTO]!.push(i);
+    for (const piso of pisos) for (const i of piso) { const [x, y, z] = this.posicion(i); this.iluminar(i, x, y, z); }
     for (let k = 0; k < TROZOS * TROZOS; k++) { this.sucios.add(k); this.liquidosSucios.add(k); }
   }
 

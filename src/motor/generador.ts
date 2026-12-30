@@ -8,10 +8,10 @@ const DEL_BORDE = 0x5bd1e995, DEL_ANILLO = 0x1b873593, DEL_CONFIN = 0x2545f491;
 
 /** Lo que se va haciendo: qué etapa viene ahora, y qué parte del total ya está, de 0 a 1. */
 export interface Paso { etapa: string; parte: number }
-type Hecho = Pick<Obra, 'mundo' | 'islas' | 'datos'>;
+export type Hecho = Pick<Obra, 'mundo' | 'islas' | 'datos'>;
 export type Pasos = Generator<Paso, Hecho, void>;
 /** Lo que cuesta cada etapa respecto de una común, para que el avance no engañe. */
-const CUESTA: Readonly<Record<string, number>> = { ciudades: 20, cuevas: 14, granfaro: 9, vecindad: 9, estructuras: 7, liquidos: 5, tejido: 8, 'sin-diamantes': 4 };
+const CUESTA: Readonly<Record<string, number>> = { ciudades: 30, tejido: 10, cuevas: 8, 'sin-diamantes': 5, liquidos: 4, minerales: 3, altura: 3, estructuras: 3, maravillas: 2 };
 
 const cuesta = (e: EtapaGeneracion): number => CUESTA[e.id] ?? 1;
 
@@ -74,6 +74,13 @@ export function* hacer(registro: Registro, semilla: number, f: Forma = 'archipie
   yield* o.vuelta(ZONA_CENTRO, semilla, EN_CENTRO);
   yield* o.vuelta(ZONA_BORDE, semilla ^ DEL_BORDE, EN_BORDE);
   return yield* o.afuera(semilla);
+}
+/** Un mundo sin nada más que lo que hacen las etapas `viva`, que son un instante. Sobre eso se pone la copia guardada (ver `copia.ts`). */
+export function vivos(registro: Registro, semilla: number, f: Forma, lejos: number): Hecho {
+  medir(f);
+  const o = new Obra(registro, lejos, 1, esCosido(f)), pasos = o.vuelta(f === 'tapiz' ? ZONA_TAPIZ : ZONA_COSIDA, semilla, (e) => e.viva && EN_COSIDO(e));
+  if (esCosido(f)) while (!pasos.next().done);
+  return { mundo: o.mundo, islas: o.islas, datos: o.datos };
 }
 /** Todas las etapas de corrido. */
 export function deCorrido(pasos: Pasos): Hecho { for (;;) { const p = pasos.next(); if (p.done) return p.value; } }

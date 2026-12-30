@@ -208,6 +208,8 @@ export interface EtapaGeneracion {
   lejos?: 'no' | 'solo';
   /** En el Mundo Cosido corren todas, de una vuelta. 'no' la deja afuera; 'solo' es una que no corre en ningún otro lado. */
   cosido?: 'no' | 'solo';
+  /** Lo que deja en `datos` tiene funciones, así que no se puede guardar: al traer la copia de un mundo cosido se hace de nuevo. Tiene que ser rápida, y salir igual con sólo las otras que llevan esto. */
+  viva?: true;
   generar(ctx: ContextoGeneracion): void;
 }
 

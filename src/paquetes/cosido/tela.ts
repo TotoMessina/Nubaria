@@ -1,4 +1,4 @@
-import { crearAzar, hashTexto, ruido } from '../../motor/azar';
+import { aMenosDe, crearAzar, hashTexto, Ruido } from '../../motor/azar';
 import { CENTRO, type Forma, forma as deAhora } from '../../motor/mundo';
 import { type Dominio, dominiosDe } from './dominios';
 
@@ -11,6 +11,8 @@ const CORTES = { cosido: [0, 320, 640, 960], tapiz: [0, 304, 544, 784, 1088] } a
 export const MEDIA = 2.6;
 /** Radio de los rasgones, donde entran la mina, los templos y el Gran Faro, y del que rodea a la casa. */
 const RASGON = 37, CASA = 33;
+/** Lo más que se agranda un agujero por lo mellado de su orilla. */
+const MELLA = 1.1;
 /** A qué altura está el llano en todo el mundo. */
 export const LLANO = 26;
 
@@ -30,9 +32,15 @@ export class Tela {
   private readonly cortes: readonly number[];
   private readonly s: number;
   private readonly grilla: Dominio[] = [];
+  /** Las ondas de las fronteras, primero la ancha y después la fina, y lo mellado de los agujeros. */
+  private readonly ondas: Record<1 | 5, readonly [Ruido, Ruido]>;
+  private readonly mellas: Ruido;
   constructor(semilla: number, f: Forma = deAhora) {
     this.s = (semilla ^ hashTexto('tela')) | 0;
     this.trece = f === 'tapiz';
+    const ondas = (k: number) => [new Ruido(this.s + k), new Ruido(this.s + k + 1)] as const;
+    this.ondas = { 1: ondas(1), 5: ondas(5) };
+    this.mellas = new Ruido(this.s + 9);
     this.dominios = dominiosDe(f);
     this.cortes = CORTES[this.trece ? 'tapiz' : 'cosido'];
     this.lado = this.cortes.length - 1;
@@ -52,19 +60,25 @@ export class Tela {
   }
   /** Su lugar en la grilla de este mundo. */
   lugar(d: Dominio): readonly [col: number, fila: number] { return this.trece ? d.en : d.antes ?? d.en; }
-  /** La frontera ondula: se corre el punto y se mira en una grilla derecha. */
-  private corrido(x: number, z: number): [u: number, v: number] {
-    const { s } = this, o = (k: number) => (ruido(x * 0.017, z * 0.017, s + k) - 0.5) * 46 + (ruido(x * 0.08, z * 0.08, s + k + 1) - 0.5) * 9;
-    return [x + o(1) - this.orilla, z + o(5) - this.orilla];
+  /** La frontera ondula: se corre el punto y se mira en una grilla derecha. `eje` es 1 de oeste a este y 5 de norte a sur. */
+  private corre(x: number, z: number, eje: 1 | 5): number {
+    const [ancha, fina] = this.ondas[eje];
+    return (eje === 1 ? x : z) + ((ancha.en(x * 0.017, z * 0.017) - 0.5) * 46 + (fina.en(x * 0.08, z * 0.08) - 0.5) * 9) - this.orilla;
   }
+  private corrido(x: number, z: number): [u: number, v: number] { return [this.corre(x, z, 1), this.corre(x, z, 5)]; }
+  /** En qué paño cae. */
+  private pano(q: number): number { const { cortes } = this, fin = this.lado - 1; let k = 0; while (k < fin && q >= cortes[k + 1]!) k++; return k; }
   en(x: number, z: number): Punto {
-    const [u, v] = this.corrido(x, z), { cortes, lado } = this, fin = cortes[lado]!, en = (q: number) => { let k = 0; while (k < lado - 1 && q >= cortes[k + 1]!) k++; return k; }, dominio = this.grilla[en(u) + lado * en(v)]!, entera = this.trece && dominio.id === 'costura';
+    const u = this.corre(x, z, 1), v = this.corre(x, z, 5), { cortes, lado, casa } = this, fin = cortes[lado]!, dominio = this.grilla[this.pano(u) + lado * this.pano(v)]!, entera = this.trece && dominio.id === 'costura';
     let borde = Math.min(u, v, fin - u, fin - v);
     // Por adentro de La Costura no pasa ninguna.
     for (let k = 1; k < lado; k++) if (!(entera && k === 2)) borde = Math.min(borde, Math.abs(u - cortes[k]!) - MEDIA, Math.abs(v - cortes[k]!) - MEDIA);
-    const mella = 0.92 + 0.16 * ruido(x * 0.12, z * 0.12, this.s + 9);
-    for (const h of this.rasgones) borde = Math.min(borde, Math.hypot(x - h.x, z - h.z) - h.r * mella);
-    return { dominio, borde: Math.min(borde, Math.hypot(x - this.casa.x, z - this.casa.z) - this.casa.r * mella) };
+    // Sólo cuentan los agujeros que quedan más cerca que la orilla: `MELLA` es lo más que se agrandan.
+    let mella = 0;
+    const cuanta = () => mella || (mella = 0.92 + 0.16 * this.mellas.en(x * 0.12, z * 0.12));
+    for (let k = 0, { rasgones } = this, n = rasgones.length; k < n; k++) { const h = rasgones[k]!, dx = x - h.x, dz = z - h.z, r = borde + h.r * MELLA; if (r > 0 && dx * dx + dz * dz < r * r * 1.000001) borde = Math.min(borde, Math.hypot(dx, dz) - h.r * cuanta()); }
+    if (aMenosDe(x - casa.x, z - casa.z, borde + casa.r * MELLA)) borde = Math.min(borde, Math.hypot(x - casa.x, z - casa.z) - casa.r * cuanta());
+    return { dominio, borde };
   }
   /** El medio de un dominio, sin contar las ondas. */
   medio(d: Dominio): [x: number, z: number] { const [a, b] = this.lugar(d), [w, h] = this.mide(d); return [Math.round(this.orilla + this.cortes[a]! + w / 2), Math.round(this.orilla + this.cortes[b]! + h / 2)]; }

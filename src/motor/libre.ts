@@ -16,27 +16,45 @@ export interface Hueco {
 }
 interface Corriente { x: number; z: number; radio: number }
 
+/** Metros hasta la columna más cercana que esté en cero, en una grilla cuadrada. Pasa una vez de ida y otra de vuelta. */
+export function alejar(d: Float32Array, lado: number): void {
+  for (let z = 0, i = 0; z < lado; z++) for (let x = 0; x < lado; x++, i++) {
+    let v = d[i]!;
+    if (!v) continue;
+    if (x) v = Math.min(v, d[i - 1]! + 1);
+    if (z) { v = Math.min(v, d[i - lado]! + 1); if (x) v = Math.min(v, d[i - lado - 1]! + 1.41); if (x < lado - 1) v = Math.min(v, d[i - lado + 1]! + 1.41); }
+    d[i] = v;
+  }
+  for (let z = lado - 1, i = lado * lado - 1; z >= 0; z--) for (let x = lado - 1; x >= 0; x--, i--) {
+    let v = d[i]!;
+    if (!v) continue;
+    if (x < lado - 1) v = Math.min(v, d[i + 1]! + 1);
+    if (z < lado - 1) { v = Math.min(v, d[i + lado]! + 1); if (x < lado - 1) v = Math.min(v, d[i + lado + 1]! + 1.41); if (x) v = Math.min(v, d[i + lado - 1]! + 1.41); }
+    d[i] = v;
+  }
+}
+
 /** Lugares libres de arriba a abajo, del más cercano a casa al más lejano, cada uno con la orilla de donde sale su puente. */
 export function lugaresLibres({ mundo: m, biomas, num, zona: { desde, hasta }, datos, previos }: ContextoGeneracion, { radio, suelo, aire, puente, margen, cuantos }: Hueco): [centro: Vec3, orilla: Vec3 | null][] {
   // En constantes: se leen millones de veces.
-  const lado = ANCHO, area = lado * lado, { celdas } = m;
+  const lado = ANCHO, area = lado * lado, { celdas, pares } = m;
   // Lo más alto de cada columna, y -1 donde no hay nada.
   const alto = new Int16Array(area).fill(-1), d = new Float32Array(area).fill(999), suelos = new Set(biomas.map((b) => num(b.suelo.cima)));
-  for (let y = 0, i = 0; y < ALTO; y++) for (let c = 0; c < area; c++, i++) if (celdas[i]) { alto[c] = y; d[c] = 0; }
+  for (let c = 0; c < area; c++) for (let pie = c * ALTO, q = (pie + ALTO) / 2 - 1; q >= pie / 2; q--) if (pares[q]) { alto[c] = q * 2 - pie + (celdas[q * 2 + 1] ? 1 : 0); d[c] = 0; break; }
   for (const { x, z, radio } of [previos.corrientes, datos.corrientes].flatMap((l) => (l as Corriente[] | undefined) ?? []))
     for (let c = Math.floor(z - radio); c <= z + radio; c++) for (let a = Math.floor(x - radio); a <= x + radio; a++) if (m.dentro(a, 0, c)) d[m.columna(a, c)] = 0;
-  const ida = [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.41], [1, -1, 1.41]] as const;
-  for (const s of [1, -1]) for (let n = 0; n < area; n++) {
-    const i = s > 0 ? n : area - 1 - n, x = i % lado, z = Math.floor(i / lado);
-    for (const [a, c, k] of ida) { const X = x + a * s, Z = z + c * s; if (X >= 0 && Z >= 0 && X < lado && Z < lado) d[i] = Math.min(d[i]!, d[X + lado * Z]! + k); }
-  }
+  alejar(d, lado);
+  // Dónde hay suelo del que pueda salir un puente.
+  const orillas = new Uint8Array(area);
+  for (let c = 0; c < area; c++) if (alto[c]! >= 0 && suelos.has(celdas[c * ALTO + alto[c]!]!)) orillas[c] = 1;
   const orillaDe = (x: number, z: number): Vec3 | null => {
     let mejor = Infinity, o: Vec3 | null = null;
     const R = radio + puente;
     for (let c = Math.max(DESDE, z - R); c <= z + R; c++) for (let a = Math.max(DESDE, x - R); a <= x + R; a++) {
-      if (!m.dentro(a, 0, c)) continue;
-      const y = alto[m.columna(a, c)]!, k = Math.hypot(a - x, c - z);
-      if (y >= 0 && k <= R && k + Math.abs(y - suelo) < mejor && Math.abs(y - suelo) < k - radio - 1 && suelos.has(m.get(a, y, c))) { mejor = k + Math.abs(y - suelo); o = [a, y, c]; }
+      const q = a - DESDE + lado * (c - DESDE);
+      if (!orillas[q] || !m.dentro(a, 0, c)) continue;
+      const y = alto[q]!, k = Math.hypot(a - x, c - z);
+      if (k <= R && k + Math.abs(y - suelo) < mejor && Math.abs(y - suelo) < k - radio - 1) { mejor = k + Math.abs(y - suelo); o = [a, y, c]; }
     }
     return o;
   };

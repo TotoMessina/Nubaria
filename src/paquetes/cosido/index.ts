@@ -54,7 +54,7 @@ export default {
     r.bioma({ id: 'tinta', nombre: 'Tinta', cosido, llano: true, aire: '#ffffff', grados: 18, suelo: { cima: 'tinta:papel', relleno: 'tinta:papel', fondo }, decorar: plantas.tinta });
 
     const si = (id: string) => (r.existe(id) ? r.num(id) : null);
-    r.etapa({ id: 'retazos', orden: 5, cosido: 'solo', generar: repartir });
+    r.etapa({ id: 'retazos', orden: 5, cosido: 'solo', viva: true, generar: repartir });
     r.etapa({ id: 'tejido', orden: 31, cosido: 'solo', generar: (ctx) => tejer(ctx, si('liquidos:agua'), si('escarcha:nieve'), si('horizonte:oro')) });
     r.etapa({ id: 'puntadas', orden: 34, cosido: 'solo', generar: puntadas });
 

@@ -1,5 +1,6 @@
 import { hash2 } from '../../motor/azar';
 import type { Mundo } from '../../motor/mundo';
+import { Planilla } from '../../motor/planilla';
 import type { ContextoGeneracion, Isla, Vec3 } from '../../motor/tipos';
 import type { Corriente } from '../corrientes/trazado';
 import { GENTES } from './gentes';
@@ -39,41 +40,48 @@ const MATERIAL: Record<string, { pared: string; poste: string; techo: string }> 
 /** Va última: todo lo demás ya está en su lugar, así las partidas empezadas no notan más cambio que éste. */
 export function poblar(ctx: ContextoGeneracion, ventanas: boolean): void {
   const lista: Poblado[] = [], previos = (ctx.previos.vecindad as Poblado[] | undefined) ?? [], usadas = new Set<Isla>(), grandes = ctx.islas.filter((I) => (I.tipo === 'grande' || I.tipo === 'comarca') && GENTES[I.bioma!.id] && !GENTES[I.bioma!.id]!.aparte);
+  const tope = cuidados(ctx);
   // Primero uno en cada tierra; si falta alguna, se repite. Si aun así son pocos, se acepta un lugar con más repisa.
   for (const [repite, faltan, hasta] of [[false, FALTAN, PUEBLOS], [true, FALTAN, PUEBLOS], [true, FALTAN * 3, MINIMO]] as const) for (const I of grandes) {
     const bioma = I.bioma!.id, iguales = lista.filter((p) => p.bioma === bioma).length;
     if (lista.length >= hasta || usadas.has(I) || (iguales && !repite)) continue;
-    const nombre = GENTES[bioma]!.nombres[iguales + previos.filter((p) => p.bioma === bioma).length], p = nombre && asentar(ctx, I, nombre, ventanas, faltan);
+    const nombre = GENTES[bioma]!.nombres[iguales + previos.filter((p) => p.bioma === bioma).length], p = nombre && asentar(ctx, I, nombre, ventanas, faltan, tope);
     if (p) { lista.push(p); usadas.add(I); }
   }
   ctx.datos.vecindad = lista;
 }
 
-function asentar(ctx: ContextoGeneracion, I: Isla, nombre: string, ventanas: boolean, repisa: number): Poblado | null {
-  const { mundo: m, num, datos, semilla } = ctx, bioma = I.bioma!, cima = num(bioma.suelo.cima), relleno = num(bioma.suelo.relleno), L = Math.ceil(I.r * 1.2);
-  /* ---- Dónde ---- */
-  const piso = (x: number, z: number) => { let y = m.cima(x, z); while (y >= 0 && m.get(x, y, z) !== cima) y--; return y; };
-  const suelo = new Map<number, number>(), tope = new Map<number, number>();
-  for (let z = I.z - L; z <= I.z + L; z++) for (let x = I.x - L; x <= I.x + L; x++) suelo.set(m.columna(x, z), piso(x, z));
-  // Lo más alto que tocó una ruina o una cueva en cada columna y las de al lado. Eso no se pisa, ni la entrada de las cuevas.
-  const cuidar = (x: number, y: number, z: number, r: number) => { for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const k = m.columna(x + dx, z + dz); tope.set(k, Math.max(tope.get(k) ?? -1, y)); } };
+/** Lo más alto que tocó una ruina o una cueva en cada columna y las de al lado. Eso no se pisa, ni la entrada de las cuevas. */
+function cuidados({ mundo: m, datos }: ContextoGeneracion): Planilla {
+  const tope = new Planilla(), cuidar = (x: number, y: number, z: number, r: number) => { for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const k = m.columna(x + dx, z + dz); if ((tope.get(k) ?? -1) < y) tope.set(k, y); } };
   for (const { antes } of [...((datos.ruinas as Pick<Poblado, 'antes'>[] | undefined) ?? []), ...((datos.cuevas as Pick<Poblado, 'antes'>[] | undefined) ?? [])])
     for (const [c] of antes) cuidar(...m.posicion(c), 1);
   for (const { boca } of (datos.cuevas as { boca: Vec3 }[] | undefined) ?? []) cuidar(...boca, 3);
+  return tope;
+}
+
+function asentar(ctx: ContextoGeneracion, I: Isla, nombre: string, ventanas: boolean, repisa: number, tope: Planilla): Poblado | null {
+  const { mundo: m, num, datos, semilla } = ctx, bioma = I.bioma!, cima = num(bioma.suelo.cima), relleno = num(bioma.suelo.relleno), L = Math.ceil(I.r * 1.2);
+  /* ---- Dónde ---- */
+  const piso = (x: number, z: number) => { let y = m.cima(x, z); while (y >= 0 && m.get(x, y, z) !== cima) y--; return y; };
+  const suelo = new Planilla();
+  for (let z = I.z - L; z <= I.z + L; z++) for (let x = I.x - L; x <= I.x + L; x++) suelo.set(m.columna(x, z), piso(x, z));
   const aires = (datos.corrientes as Corriente[] | undefined) ?? [];
   let mejor: { x: number; z: number; h: number } | null = null, costo = Infinity;
   for (let cz = I.z - BUSCA; cz <= I.z + BUSCA; cz++) for (let cx = I.x - BUSCA; cx <= I.x + BUSCA; cx++) {
     if (aires.some((a) => Math.hypot(a.x - cx, a.z - cz) < RADIO + a.radio)) continue;
-    const alturas: number[] = [], topes: number[] = [];
-    let faltan = 0;
-    disco(RADIO, (dx, dz, d) => {
+    const alturas: number[] = [];
+    let faltan = 0, alto = -1;
+    for (const [dx, dz, firme] of CLARO) {
       const k = m.columna(cx + dx, cz + dz), y = suelo.get(k) ?? -1;
-      if (y >= 3) alturas.push(y); else faltan += d < FIRME ? repisa + 1 : 1;
-      topes.push(tope.get(k) ?? -1);
-    });
-    if (faltan > repisa) continue;
-    const h = [...alturas].sort((a, b) => a - b)[Math.floor(alturas.length / 2)]!;
-    if (topes.some((y) => y > h - 4) || h > 40) continue;
+      if (y >= 3) alturas.push(y); else if ((faltan += firme ? repisa + 1 : 1) > repisa) break;
+      alto = Math.max(alto, tope.get(k) ?? -1);
+      // El piso no pasa de 40, y tiene que quedar más arriba que todo esto.
+      if (alto > 36) break;
+    }
+    if (faltan > repisa || alto > 36) continue;
+    const h = alturas.sort((a, b) => a - b)[Math.floor(alturas.length / 2)]!;
+    if (alto > h - 4 || h > 40) continue;
     const c = alturas.reduce((s, y) => s + Math.abs(y - h), faltan * 6);
     if (c < costo) { costo = c; mejor = { x: cx, z: cz, h }; }
   }
@@ -150,6 +158,10 @@ function disco(r: number, f: (dx: number, dz: number, d: number) => void): void 
   const R = Math.ceil(r);
   for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const d = Math.hypot(dx, dz); if (d <= r) f(dx, dz, d); }
 }
+
+/** Las celdas del claro de un pueblo, y cuáles tienen que ser de tierra firme. */
+const CLARO: [dx: number, dz: number, firme: boolean][] = [];
+disco(RADIO, (dx, dz, d) => CLARO.push([dx, dz, d < FIRME]));
 
 /** Lo que se puede haber picado o cosechado en un lugar sin que cuente como propio. */
 const DE_PASO = 25;

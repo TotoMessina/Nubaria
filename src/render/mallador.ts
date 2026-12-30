@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ALTO, esquina, TROZO, type Mundo } from '../motor/mundo';
+import { ALTO, ANCHO, DESDE, esquina, HASTA, TROZO, type Mundo } from '../motor/mundo';
 import { mallarForma, MEDIOS } from './formas';
 
 /** Bytes por vértice, con x y z contados desde la esquina del trozo: x y z cara | oclusión bloque cielo bordes. El bloque no entra en un byte: sus dos bits altos van con la oclusión (ver `alto`). Bordes: 1 u-, 2 u+, 4 v-, 8 v+, donde el bloque termina al aire. */
@@ -23,13 +23,16 @@ export function mallar(m: Mundo, k: number): Uint8Array<ArrayBuffer> {
     // Al hueco de una escalera o de un techo también le llega el cielo.
     return y > t || (y === t && m.forma(x, y, z)) ? 1 : 0;
   };
+  // Un bloque tapado por los seis lados no tiene nada para mostrar, y son casi todos. En el borde del mundo se mira con cuidado.
+  const { cubos } = m.registro, fila = ALTO * ANCHO, adentro = x0 > DESDE && z0 > DESDE && x0 + TROZO < HASTA && z0 + TROZO < HASTA;
   const formas: number[] = [];
   let n = 0;
   for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) {
     let i = m.indice(x0, y, z);
-    for (let x = x0; x < x0 + TROZO; x++, i++) {
+    for (let x = x0; x < x0 + TROZO; x++, i += ALTO) {
       const num = celdas[i]!;
       if (!num) continue;
+      if (adentro && y > 0 && y < ALTO - 1 && cubos[num] && cubos[celdas[i + 1]!] && cubos[celdas[i - 1]!] && cubos[celdas[i + ALTO]!] && cubos[celdas[i - ALTO]!] && cubos[celdas[i + fila]!] && cubos[celdas[i - fila]!]) continue;
       if (!m.cubo(x, y, z)) { if (m.forma(x, y, z)) mallarForma(m, x, y, z, num, [x - x0, y, z - z0], formas, abierto); continue; }
       for (let cara = 0; cara < 6; cara++) {
         // Los ejes de la cara: d es para donde mira; u y v, los otros dos.

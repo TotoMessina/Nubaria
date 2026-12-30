@@ -13,7 +13,7 @@ export default {
   id: 'archipielago',
   requiere: ['base'],
   instalar(r) {
-    r.etapa({ id: 'isla-central', orden: 0, generar: islaCentral });
+    r.etapa({ id: 'isla-central', orden: 0, viva: true, generar: islaCentral });
     r.etapa({ id: 'islotes', cosido: 'no', orden: 20, generar: islotes });
     r.etapa({ id: 'islas-lejanas', cosido: 'no', orden: 22, borde: 'solo', lejos: 'no', generar: islasLejanas });
     r.etapa({ id: 'islas-del-anillo', cosido: 'no', orden: 23, anillo: 'solo', generar: islasDelAnillo });

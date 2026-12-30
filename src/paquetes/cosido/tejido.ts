@@ -1,4 +1,4 @@
-import { hash2, ruido } from '../../motor/azar';
+import { aMenosDe, hash2, Ruido } from '../../motor/azar';
 import { ALTO, enZona, type Mundo } from '../../motor/mundo';
 import type { ContextoGeneracion, DefBioma, Isla } from '../../motor/tipos';
 import type { Cual, Dominio } from './dominios';
@@ -57,16 +57,19 @@ export function repartir({ islas, azar, semilla, biomas, datos }: ContextoGenera
   const solares = dominios.filter((d) => d.ciudad && !d.suelta).map((d): Solar => { const [x, z] = tela.medio(d); return { dominio: d.id, x, y: LLANO, z }; }), libre = (c: Isla) => solares.every((s) => Math.hypot(s.x - c.x, s.z - c.z) > APARTE);
   comarcas.splice(0, comarcas.length, ...comarcas.filter(libre));
   const deCostura = comarcas.filter((c) => c.bioma);
+  // Lo de cada dominio que no cambia de un punto a otro: su medio, su bioma y los retazos que tiene adentro.
+  const bosque = de('bosque'), fichas = new Map(dominios.map((d) => { const [mx, mz] = tela.medio(d); return [d, { mx, mz, bioma: de(d.bioma), solar: !!d.ciudad && !d.suelta, retazos: retazos.filter((q) => Math.hypot(q.x - mx, q.z - mz) < 70) }] as const; }));
+  const enX = new Ruido(semilla + 61), enZ = new Ruido(semilla + 62);
   const biomaEn = (x: number, z: number, { dominio, borde } = tela.en(x, z)): DefBioma | undefined => {
-    if (casa && Math.hypot(x - casa.x, z - casa.z) < casa.r * 1.25) return casa.bioma;
+    if (casa && aMenosDe(x - casa.x, z - casa.z, casa.r * 1.25)) return casa.bioma;
     if (borde <= 0) return undefined;
     // El límite entre retazos ondula, pero se corta en seco.
-    const a = x + (ruido(x * 0.07, z * 0.07, semilla + 61) - 0.5) * 16, b = z + (ruido(x * 0.07, z * 0.07, semilla + 62) - 0.5) * 16;
-    if (dominio.id === 'costura') { let mejor = casa?.bioma, menos = Infinity; for (const c of deCostura) { const k = Math.hypot(c.x - a, c.z - b); if (k < menos) { menos = k; mejor = c.bioma; } } return mejor; }
-    const [mx, mz] = tela.medio(dominio);
-    if (dominio.ciudad && !dominio.suelta && Math.hypot(mx - a, mz - b) < SOLAR + 6) return de(dominio.bioma);
-    const r = retazos.find((q) => Math.hypot(q.x - mx, q.z - mz) < 70 && Math.hypot(q.x - a, q.z - b) < q.r);
-    return r?.bioma ?? de(dominio.bioma) ?? de('bosque');
+    const a = x + (enX.en(x * 0.07, z * 0.07) - 0.5) * 16, b = z + (enZ.en(x * 0.07, z * 0.07) - 0.5) * 16;
+    if (dominio.id === 'costura') { let mejor = casa?.bioma, menos = Infinity; for (const c of deCostura) if (aMenosDe(c.x - a, c.z - b, menos)) { menos = Math.hypot(c.x - a, c.z - b); mejor = c.bioma; } return mejor; }
+    const f = fichas.get(dominio)!;
+    if (f.solar && aMenosDe(f.mx - a, f.mz - b, SOLAR + 6)) return f.bioma;
+    for (const q of f.retazos) if (aMenosDe(q.x - a, q.z - b, q.r)) return q.bioma ?? f.bioma ?? bosque;
+    return f.bioma ?? bosque;
   };
   for (const c of comarcas) c.bioma ??= biomaEn(c.x, c.z)!;
   // Los pueblos y las ciudades eligen la primera tierra que les sirve: con trece dominios, cada cual tiene la suya.
@@ -77,41 +80,52 @@ export function repartir({ islas, azar, semilla, biomas, datos }: ContextoGenera
   datos.cosido = { tela, solares, biomaEn, dominioEn: (x, z) => { const p = tela.en(x, z); return p.borde > -4 ? p.dominio : undefined; } } satisfies Cosido;
 }
 
+/** Los ruidos con los que se hace el relieve de un dominio. */
+type Ondas = Record<'loma' | 'lomita' | 'monte' | 'filo' | 'mesa' | 'canto' | 'grada' | 'cauce', Ruido>;
+const ondasDe = ([col, fila]: readonly [number, number], s: number): Ondas => { const k = s + col * 7 + fila * 31, r = (n: number) => new Ruido(k + n); return { loma: r(9), lomita: r(10), monte: r(31), filo: r(32), mesa: r(40), canto: r(41), grada: r(50), cauce: r(60) }; };
 /** Cuánto sube el suelo sobre el llano, y si ahí corre agua. */
-function relieve(d: Dominio, [col, fila]: readonly [number, number], x: number, z: number, borde: number, s: number): { sube: number; agua: boolean } {
-  const { loma, monte, mesas, gradas, picos, agua } = d.relieve, orilla = Math.min(1, borde / 16), k = s + col * 7 + fila * 31;
-  let sube = (ruido(x * 0.03, z * 0.03, k + 9) * 0.65 + ruido(x * 0.09, z * 0.09, k + 10) * 0.35) * loma * orilla;
+function relieve(d: Dominio, o: Ondas, x: number, z: number, borde: number): { sube: number; agua: boolean } {
+  const { loma, monte, mesas, gradas, picos, agua } = d.relieve, orilla = Math.min(1, borde / 16);
+  let sube = (o.loma.en(x * 0.03, z * 0.03) * 0.65 + o.lomita.en(x * 0.09, z * 0.09) * 0.35) * loma * orilla;
   if (monte) {
-    const filo = 1 - Math.abs(2 * ruido(x * 0.045, z * 0.045, k + 32) - 1), forma = picos ? filo ** 2.2 : 0.45 + 0.55 * filo;
-    sube += suave((ruido(x * 0.016, z * 0.016, k + 31) - 0.52) / 0.3) * forma * monte * orilla;
+    const filo = 1 - Math.abs(2 * o.filo.en(x * 0.045, z * 0.045) - 1), forma = picos ? filo ** 2.2 : 0.45 + 0.55 * filo;
+    sube += suave((o.monte.en(x * 0.016, z * 0.016) - 0.52) / 0.3) * forma * monte * orilla;
   }
-  if (mesas) { const m = ruido(x * 0.021, z * 0.021, k + 40) + ruido(x * 0.11, z * 0.11, k + 41) * 0.06; sube += (suave((m - 0.58) / 0.025) + suave((m - 0.72) / 0.025)) * mesas * suave((borde - 8) / 8); }
+  if (mesas) { const m = o.mesa.en(x * 0.021, z * 0.021) + o.canto.en(x * 0.11, z * 0.11) * 0.06; sube += (suave((m - 0.58) / 0.025) + suave((m - 0.72) / 0.025)) * mesas * suave((borde - 8) / 8); }
   // Escalones de un bloque: se sube caminando.
-  if (gradas) sube += Math.floor(ruido(x * 0.022, z * 0.022, k + 50) * (gradas + 0.99)) * orilla;
+  if (gradas) sube += Math.floor(o.grada.en(x * 0.022, z * 0.022) * (gradas + 0.99)) * orilla;
   if (!agua) return { sube, agua: false };
-  const cauce = Math.abs(ruido(x * 0.011, z * 0.011, k + 60) - 0.5), corre = cauce < agua && borde > 9;
+  const cauce = Math.abs(o.cauce.en(x * 0.011, z * 0.011) - 0.5), corre = cauce < agua && borde > 9;
   return { sube: sube * suave((cauce - agua) / 0.07), agua: corre };
+}
+
+/** 0 adentro de alguno de esos lugares y 1 lejos de todos, con una subida suave de `sube` metros. */
+function despejado(l: readonly { x: number; z: number }[], x: number, z: number, radio: number, sube: number): number {
+  let k = 1;
+  for (const f of l) if (aMenosDe(f.x - x, f.z - z, radio + sube + 1)) k = Math.min(k, suave((Math.hypot(f.x - x, f.z - z) - radio) / sube));
+  return k;
 }
 
 /** El suelo de todos los dominios. */
 export function tejer({ islas, mundo: m, num, semilla: s, zona, datos }: ContextoGeneracion, agua: number | null, nieve: number | null, oro: number | null): void {
-  const { tela, biomaEn, solares } = datos.cosido as Cosido, faros = islas.filter((i) => i.tipo === 'faro'), esquirla = num('base:esquirla');
-  const suelos = new Map<DefBioma, [cima: number, relleno: number, fondo: number]>();
+  const { tela, biomaEn, solares } = datos.cosido as Cosido, faros = islas.filter((i) => i.tipo === 'faro'), esquirla = num('base:esquirla'), { celdas } = m;
+  const suelos = new Map<DefBioma, [cima: number, relleno: number, fondo: number]>(), ondas = new Map(tela.dominios.map((d) => [d, ondasDe(tela.lugar(d), s)])), hondos = new Ruido(s + 4);
   for (let z = zona.desde; z < zona.hasta; z++) for (let x = zona.desde; x < zona.hasta; x++) {
     const p = tela.en(x, z), { dominio: d, borde } = p, b = borde > 0 && biomaEn(x, z, p);
     if (!b) continue;
     let suelo = suelos.get(b);
     if (!suelo) suelos.set(b, (suelo = [num(b.suelo.cima), num(b.suelo.relleno), num(b.suelo.fondo)]));
-    const [arriba, relleno, piedra] = suelo, q = relieve(d, tela.lugar(d), x, z, borde, s), claro = solares.reduce((k, f) => Math.min(k, suave((Math.hypot(f.x - x, f.z - z) - SOLAR) / 16)), faros.reduce((k, f) => Math.min(k, suave((Math.hypot(f.x - x, f.z - z) - 9) / 14)), 1));
+    const [arriba, relleno, piedra] = suelo, q = relieve(d, ondas.get(d)!, x, z, borde), claro = Math.min(despejado(solares, x, z, SOLAR, 16), despejado(faros, x, z, 9, 14));
     const moja = q.agua && claro > 0.99, cima = moja ? LLANO - 2 : Math.min(CUMBRE, LLANO + Math.round(q.sube * claro)), alto = cima - LLANO + Math.round(hash2(x, z, s + 6) * 2);
     // Las mesas del cañón ya llevan su propia roca, y la nieve sólo cuaja donde hace frío.
     const pelada = alto > ROCA && !d.relieve.mesas, capa = moja ? relleno : pelada && alto > NIEVE && d.id === 'escarcha' && nieve !== null ? nieve : pelada ? piedra : arriba;
-    const fondo = Math.max(2, LLANO - 3 - Math.round(HONDO * suave(borde / 26) ** 0.6 + ruido(x * 0.25, z * 0.25, s + 4) * 4 * Math.min(1, borde / 12)));
+    const fondo = Math.max(2, LLANO - 3 - Math.round(HONDO * suave(borde / 26) ** 0.6 + hondos.en(x * 0.25, z * 0.25) * 4 * Math.min(1, borde / 12)));
+    const pie = m.indice(x, 0, z);
     for (let y = fondo; y <= cima; y++) {
       const v = hash2(x + y * 57, z - y * 31, s + 2);
-      m.poner(x, y, z, y === cima ? capa : y > cima - 3 ? (pelada ? piedra : relleno) : v > 0.988 ? esquirla : oro !== null && v < 0.0016 ? oro : piedra);
+      celdas[pie + y] = (y === cima ? capa : y > cima - 3 ? (pelada ? piedra : relleno) : v > 0.988 ? esquirla : oro !== null && v < 0.0016 ? oro : piedra);
     }
-    if (moja && agua !== null) for (let y = cima + 1; y <= LLANO; y++) m.poner(x, y, z, agua);
+    if (moja && agua !== null) for (let y = cima + 1; y <= LLANO; y++) celdas[pie + y] = agua;
   }
 }
 

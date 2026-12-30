@@ -17,14 +17,18 @@ const COSTADO = 18;
 /** Pares de islas que conviene unir: el recorrido más corto que las toca a todas. Las `unidas` ya tienen el suyo. */
 export function enlaces(islas: readonly Isla[], unidas: readonly Isla[] = []): [Isla, Isla][] {
   const dentro = new Set(unidas.length ? unidas : islas.slice(0, 1)), total = unidas.length + islas.length, pares: [Isla, Isla][] = [];
+  // De cada una que falta, la más cercana entre las que ya están: al sumar una sólo hay que comparar con ella. Si empatan, gana la que entró primero.
+  const cerca = islas.map(() => ({ d: Infinity, a: null as Isla | null, orden: 0 }));
+  let orden = 0;
+  const sumar = (a: Isla) => { orden++; islas.forEach((b, i) => { const c = cerca[i]!, d = dentro.has(b) ? Infinity : Math.hypot(a.x - b.x, a.z - b.z) - a.r - b.r; if (d < c.d) { c.d = d; c.a = a; c.orden = orden; } }); };
+  for (const a of dentro) sumar(a);
   while (dentro.size < total) {
-    let mejor: [Isla, Isla] | null = null, menos = Infinity;
-    for (const a of dentro) for (const b of islas) {
-      const d = dentro.has(b) ? Infinity : Math.hypot(a.x - b.x, a.z - b.z) - a.r - b.r;
-      if (d < menos) { menos = d; mejor = [a, b]; }
-    }
-    dentro.add(mejor![1]);
-    pares.push(mejor!);
+    let k = -1;
+    islas.forEach((b, i) => { const c = cerca[i]!; if (c.a && !dentro.has(b) && (k < 0 || c.d < cerca[k]!.d || (c.d === cerca[k]!.d && c.orden < cerca[k]!.orden))) k = i; });
+    const b = islas[k]!;
+    pares.push([cerca[k]!.a!, b]);
+    dentro.add(b);
+    sumar(b);
   }
   return pares;
 }

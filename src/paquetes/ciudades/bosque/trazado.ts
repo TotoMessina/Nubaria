@@ -1,5 +1,6 @@
 import { RUMBOS } from '../../../motor/formas';
 import { ALTO } from '../../../motor/mundo';
+import { Planilla } from '../../../motor/planilla';
 import type { ContextoGeneracion, Vec3 } from '../../../motor/tipos';
 import type { Poblado } from '../../vecindad/trazado';
 import { PUERTA } from '../partes';
@@ -37,7 +38,7 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, porque: 
   for (const [i, b] of t.antes) o.terreno(...m.posicion(i), b);
   const no = (motivo: string): null => { porque(motivo); for (const [i, b] of o.antes) m.celdas[i] = b; return null; };
 
-  const piso = new Map<number, number>();
+  const piso = new Planilla();
   /** Altura del suelo, sin contar árboles. Negativo si ahí no hay isla. */
   const suelo = (x: number, z: number): number => {
     if (!m.dentro(x, 0, z)) return -1;
@@ -47,13 +48,13 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, porque: 
     return y;
   };
   /** Ahí arriba no se puede poner nada: hay una ruina, una cueva abierta, agua o algo que vuela. */
-  const vedadas = new Map<number, boolean>();
+  const vedadas = new Planilla();
   const vedado = (x: number, z: number): boolean => {
     if (!m.dentro(x, 0, z)) return true;
     const k = m.columna(x, z);
     let v = vedadas.get(k);
-    if (v === undefined) { const y = suelo(x, z); v = (tope.get(k) ?? -1) > (y < 0 ? 20 : y - 2); vedadas.set(k, v); }
-    return v;
+    if (v === undefined) { const y = suelo(x, z); v = (tope.get(k) ?? -1) > (y < 0 ? 20 : y - 2) ? 1 : 0; vedadas.set(k, v); }
+    return v === 1;
   };
 
   /** Lo mismo para algo que pasa por el aire: alcanza con dejarle lugar abajo. */
@@ -153,7 +154,7 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, porque: 
       let mejor: { q: Tablado; via: Puente; c: number } | null = null;
       for (let k = 0; k < 110; k++) {
         const ang = azar() * Math.PI * 2, r = 11 + azar() * 13, lado = azar() < 0.5 ? 1 : -1, x = Math.round(Math.cos(ang) * r), z = Math.round(Math.sin(ang) * r), giro = RUMBOS.reduce((g, [a, b], i) => (a * -x + b * -z > RUMBOS[g]![0] * -x + RUMBOS[g]![1] * -z ? i : g), 0);
-        const p = new Pincel(o, x, 0, z, giro), W = (plano.ancho - 1) / 2, D = plano.fondo, xz = (u: number, v: number): XZ => { const [a, , b] = p.en(u, 0, v); return [a, b]; };
+        const [fx, fz] = RUMBOS[giro]!, [rx, rz] = RUMBOS[(giro + 1) % 4]!, p = new Pincel(o, x, 0, z, giro), W = (plano.ancho - 1) / 2, D = plano.fondo, xz = (u: number, v: number): XZ => { const [a, , b] = p.en(u, 0, v); return [a, b]; };
         const q: Tablado = { n: tablados.length, nivel, y: 0, patio: xz(0, -2), plano, giro, pos: [x, z], celdas: [], casa: [], fuste: [], eje: xz(lado * (W + 2), -1), lado };
         q.patio = [q.patio[0] + 0.5, q.patio[1] + 0.5];
         let bien = true, techo = 0, cielo = 99;
@@ -161,12 +162,12 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, porque: 
           const fuste = Math.abs(u - lado * (W + 2)) + Math.abs(v + 1) <= 1, afuera = Math.abs(u) - W - 1 + Math.max(0, -2 - v, v - D) > 0;
           // Alrededor del tablado queda un paso de aire.
           if (!fuste && Math.abs(u) > W + 2) continue;
-          const c = xz(u, v), [a, b] = c;
-          if (!es(a, b) || uso[en(a, b)] !== LIBRE || roza(X + a, Z + b, base + 4) || (fuste && capas.some((l) => l.uso[en(a, b)] !== LIBRE)) || (fuste && vedado(X + a, Z + b))) { bien = false; break; }
+          const a = x + rx * u - fx * v, b = z + rz * u - fz * v;
+          if (!es(a, b) || uso[en(a, b)] !== LIBRE || roza(X + a, Z + b, base + 4) || (fuste && (capas[0].uso[en(a, b)] !== LIBRE || capas[1].uso[en(a, b)] !== LIBRE)) || (fuste && vedado(X + a, Z + b))) { bien = false; break; }
           const s = suelo(X + a, Z + b);
           if (!nivel) cielo = Math.min(cielo, fondo[en(a, b)]!);
           techo = Math.max(techo, s, (tope.get(m.columna(X + a, Z + b)) ?? -1) - 1, nivel ? tapa[en(a, b)]! - AIRE : 0);
-          if (fuste) { q.fuste.push(c); if (s < 3) bien = false; } else if (v >= -3 && v <= D && !afuera) (v >= 0 && v < D && Math.abs(u) <= W ? q.casa : q.celdas).push(c);
+          if (fuste) { q.fuste.push([a, b]); if (s < 3) bien = false; } else if (v >= -3 && v <= D && !afuera) (v >= 0 && v < D && Math.abs(u) <= W ? q.casa : q.celdas).push([a, b]);
         }
         if (!bien) continue;
         const min = Math.max(techo + AIRE + 1, base - (nivel ? 1 : 3)), max = Math.min(base + (nivel ? 3 : 4), ALTO - 2 - (plano.alto ?? 10), cielo - (plano.alto ?? 4 + (plano.ancho + 3) / 2) - 1);

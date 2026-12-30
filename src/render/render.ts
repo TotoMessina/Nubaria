@@ -4,6 +4,7 @@ import type { Juego } from '../motor/juego';
 import { OJOS } from '../motor/jugador';
 import { encierro } from '../motor/encierro';
 import { esquina, type Luz, TROZO } from '../motor/mundo';
+import { enterrado, HONDO, Regiones } from './regiones';
 import type { Registro } from '../motor/registro';
 import type { Gesto, Vec3 } from '../motor/tipos';
 import { Acabado } from './acabado';
@@ -15,7 +16,7 @@ import type { Tela } from './brazo';
 import { Lejos } from './lejos';
 import { Mano } from './mano';
 import { Cuerpo } from './cuerpo';
-import { esferaDe, geometriaDe, mallar } from './mallador';
+import { esferaDe, mallar } from './mallador';
 import { comunes, LUCES } from './materiales';
 import { Modelos } from './modelos';
 import { Particulas } from './particulas';
@@ -34,9 +35,9 @@ const VISTA = 2.4;
 /** Bajo tierra la vista se acostumbra igual de día que de noche. */
 const EXPOSICION_CUEVA = 1.7;
 /** Al cargar, lo que está más cerca que esto se arma de una vez; el resto, de a poco, sin gastar más que estos milisegundos por cuadro. */
-const DE_UNA = 56, POR_CUADRO = 10;
+const DE_UNA = 56, POR_CUADRO = 4;
 /** Cuántas veces el alcance de la niebla: más allá, el terreno ya tiene el color del aire y no hace falta dibujarlo. */
-const TAPADO = 2.6;
+const TAPADO = 2.3;
 /** `ramas`: si las hojas sueltas de las copas echan sombra, además de los bloques. */
 export const CALIDADES = {
   alta: { sombra: 2048, radio: 44, ramas: true, pasto: 40, muestras: 2, pixeles: 1.6e6, rayos: 1 },
@@ -72,7 +73,6 @@ export class Render {
   private caidos: DibujoCaidos;
   private iconos: Iconos;
   private gl: THREE.WebGLRenderer;
-  private trozos: (THREE.Mesh | undefined)[] = [];
   private contorno = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.006, 1.006, 1.006)), new THREE.LineBasicMaterial({ color: '#000000', transparent: true, opacity: 0.45, fog: false }));
   private solLuz = new THREE.DirectionalLight();
   private cieloLuz = new THREE.HemisphereLight();
@@ -81,6 +81,14 @@ export class Render {
   private rayos = new THREE.Vector3();
   private vegetacion: Vegetacion;
   private terreno: THREE.MeshStandardMaterial;
+  private suelo: Regiones;
+  /** Desde donde se mira no se ve el revés de la tierra ni las cuevas lejanas. */
+  private tapadas = false;
+  /** Quedan trozos a la vista por armar. */
+  private armando = false;
+  /** Los que faltan armar y se llegan a ver, del más cercano al más lejano, y desde dónde se eligieron. */
+  private cola: number[] = [];
+  private colaDesde: [x: number, z: number, alcance: number, sucios: number] = [Infinity, 0, 0, 0];
   private niebla = 0;
   private esperaLuces = 0;
   /** Luces que se mueven, por ejemplo de una criatura. Se vacía al cambiar de mundo. */
@@ -104,11 +112,14 @@ export class Render {
   constructor(lienzo: HTMLCanvasElement, registro: Registro) {
     this.gl = new THREE.WebGLRenderer({ canvas: lienzo, powerPreference: 'high-performance' });
     this.gl.setClearColor(0, 0);
+    // Preguntarle a la placa si cada programa salió bien la hace esperar: sólo mientras se desarrolla.
+    this.gl.debug.checkShaderErrors = import.meta.env.DEV;
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = THREE.PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false;
     this.camara.rotation.order = 'YXZ';
     this.terreno = materialTerreno(registro, hornear(this.gl));
+    this.suelo = new Regiones(this.terreno);
     // Se dibuja después de lo opaco, sólo donde no hay nada adelante.
     const cielo = completa(cieloF, this.u, { depthTest: true, depthFunc: THREE.LessEqualDepth }).malla;
     cielo.renderOrder = 100;
@@ -123,7 +134,7 @@ export class Render {
     this.solLuz.shadow.bias = -0.0004;
     this.solLuz.shadow.normalBias = 0.05;
     this.solLuz.shadow.radius = 2.5;
-    this.escena.add(this.mano.ancla, this.sueltos.objeto, this.liquidos.objeto, this.caidos.objeto, cielo, this.objetos, this.lejos.objeto, this.contorno, this.particulas.objeto, this.solLuz, this.solLuz.target, this.cieloLuz);
+    this.escena.add(this.suelo.objeto, this.mano.ancla, this.sueltos.objeto, this.liquidos.objeto, this.caidos.objeto, cielo, this.objetos, this.lejos.objeto, this.contorno, this.particulas.objeto, this.solLuz, this.solLuz.target, this.cieloLuz);
     this.aplicarCalidad();
   }
 
@@ -165,8 +176,9 @@ export class Render {
     this.lejos.vaciar();
     this.objetos.clear();
     // Lo lejano se arma de a poco: que mientras tanto no se vea el mundo anterior.
-    for (const t of this.trozos) if (t) { this.escena.remove(t); t.geometry.dispose(); }
-    this.trozos.length = 0;
+    this.suelo.vaciar();
+    this.cola = [];
+    this.colaDesde = [Infinity, 0, 0, 0];
     this.vegetacion.vaciar();
     this.liquidos.vaciar();
     this.luces.clear();
@@ -183,13 +195,13 @@ export class Render {
     if (!w || !h) return;
     // Con un menú abierto el mundo no se mueve: se dibuja menos seguido, salvo al abrirlo o cerrarlo.
     if (j.estado === 'juego') { if (!document.hidden) this.resolucion.actualizar(dt, mitad.activo ? TREINTA : undefined); }
-    else if (!(dt = this.compas.tocar(dt, j.estado === this.estado && !j.mundo.sucios.size ? EN_MENU : 0))) return;
+    else if (!(dt = this.compas.tocar(dt, j.estado === this.estado && !this.armando ? EN_MENU : 0))) return;
     this.estado = j.estado;
     comunes.uSeg.value += dt;
     this.ajustar(w, h);
-    this.rehacerSucios(j);
     const lejos = j.visibilidad * this.tiempo.alcance;
     this.niebla = this.niebla ? this.niebla + (lejos - this.niebla) * Math.min(1, dt * 0.6) : lejos;
+    this.rehacerSucios(j, Math.max(lejos, this.niebla) * 1.25 * TAPADO);
 
     const { camara: c, cuerpo, u } = this, { mojado, sumergido } = j.jugador, hondo = sumergido && !mojado!.def.quema ? Math.max(0, mojado!.hondo - OJOS) * (j.dimension?.turbia ?? 1) : -1, cielo = j.dimension?.luz ?? ambiente(j.hora, this.tiempo), a = bajoAgua(this.tinte && !j.dimension ? tenir(cielo, this.tinte) : cielo, hondo, j.dimension?.luz.dia);
     if (j.estado === 'juego') cuerpo.actualizar(j.jugador, dt);
@@ -212,9 +224,9 @@ export class Render {
     this.bruma.far = hondo < 0 ? this.niebla * 1.25 : verEnAgua(hondo);
     this.iluminar(a, ojo);
     this.caidos.actualizar(j.caidos, comunes.uSeg.value, ojo, Math.min(60, this.niebla * 1.25));
-    this.recortar(ojo);
+    this.recortar(j, ojo);
     this.liquidos.actualizar(j.mundo, ojo, this.encierro > 0.02 ? Infinity : this.bruma.far * TAPADO);
-    this.sueltos.actualizar(j.mundo, c, this.bruma.far * 1.3, CALIDADES[this.nivel].radio + 8);
+    this.sueltos.actualizar(j.mundo, c, this.bruma.far * 1.3, CALIDADES[this.nivel].radio + 8, h / (2 * ty), this.encierro > 0.02 ? Infinity : this.bruma.far, this.tapadas);
 
     if ((this.esperaLuces -= dt) <= 0) this.elegirLuces(j);
     this.moverLuces(j, ojo);
@@ -235,13 +247,12 @@ export class Render {
   }
 
   /** Saca lo que no se llega a ver. Bajo tierra no hay niebla que tape, así que ahí se dibuja todo. */
-  private recortar(ojo: Vec3): void {
+  private recortar(j: Juego, ojo: Vec3): void {
     const hasta = this.encierro > 0.02 ? Infinity : this.bruma.far * TAPADO;
-    for (const t of this.trozos) if (t) {
-      const { center: c, radius } = t.geometry.boundingSphere!;
-      t.visible = Math.hypot(c.x - ojo[0], c.z - ojo[2]) - radius < hasta;
-    }
-    this.vegetacion.recortar(ojo[0], ojo[2], hasta);
+    // En una dimensión no hay cielo que diga qué está enterrado. Mirando desde muy abajo se ve el revés de la tierra, salvo adentro de una cueva.
+    this.tapadas = !j.dimension && !j.mundo.techado && !j.mundo.anegado && (ojo[1] > HONDO + 1 || this.encierro > 0.5);
+    this.suelo.actualizar(this.camara.position, hasta, this.tapadas, j.mundo.sucios, !this.armando || this.cuadro % 3 === 0);
+    this.vegetacion.recortar(j.mundo, ojo[0], ojo[2], hasta);
   }
 
   /** Sol o luna con sombras, siguiendo a quien juega, y la luz pareja del cielo. */
@@ -257,7 +268,8 @@ export class Render {
     l.target.position.set(0, 0, 0).addScaledVector(lado, encajar(lado)).addScaledVector(sube, encajar(sube)).addScaledVector(dir, o.dot(dir));
     l.position.copy(l.target.position).addScaledVector(dir, 110);
     l.shadow.camera.up.copy(sube);
-    if (this.cuadro++ % 3 === 0 && l.intensity > 0) this.gl.shadowMap.needsUpdate = true;
+    // Rehacer las sombras es lo más caro de un cuadro: si va justo, se hace más espaciado.
+    if (this.cuadro++ % (this.resolucion.apurado ? 5 : 3) === 0 && l.intensity > 0) this.gl.shadowMap.needsUpdate = true;
   }
 
   private ajustar(w: number, h: number): void {
@@ -272,29 +284,35 @@ export class Render {
     this.camara.updateProjectionMatrix();
   }
 
-  /** Arma los trozos que cambiaron, empezando por los más cercanos. */
-  private rehacerSucios(j: Juego): void {
-    const { sucios } = j.mundo;
+  /** Arma los trozos que cambiaron y se llegan a ver, empezando por los más cercanos. Los demás esperan a que uno se acerque. */
+  private rehacerSucios(j: Juego, alcance: number): void {
+    const { sucios } = j.mundo, [x, , z] = j.jugador.pos, [vx, vz, va, cuantos] = this.colaDesde;
+    this.armando = false;
     if (!sucios.size) return;
-    const [x, , z] = j.jugador.pos, lejos = (k: number) => { const [a, b] = esquina(k); return Math.hypot(a + TROZO / 2 - x, b + TROZO / 2 - z); };
-    const hasta = performance.now() + POR_CUADRO;
-    for (const [k, d] of [...sucios].map((k) => [k, lejos(k)] as const).sort((a, b) => a[1] - b[1])) {
-      if (d > DE_UNA && performance.now() > hasta) break;
+    const lejos = (k: number) => { const [a, b] = esquina(k); return Math.hypot(a + TROZO / 2 - x, b + TROZO / 2 - z); };
+    if (cuantos !== sucios.size || Math.abs(alcance - va) > 4 || Math.hypot(x - vx, z - vz) > 4) {
+      const van: [k: number, d: number][] = [];
+      for (const k of sucios) if (Regiones.lejos(k, x, z) < alcance) van.push([k, lejos(k)]);
+      this.cola = van.sort((a, b) => a[1] - b[1]).map(([k]) => k);
+    }
+    const desde = performance.now();
+    let n = 0;
+    for (const k of this.cola) {
+      if (n && lejos(k) > DE_UNA && performance.now() - desde > POR_CUADRO) break;
       this.rehacer(j, k);
       sucios.delete(k);
+      n++;
     }
+    this.cola.splice(0, n);
+    this.armando = this.cola.length > 0;
+    this.colaDesde = [x, z, alcance, sucios.size];
   }
 
   private rehacer(j: Juego, k: number): void {
-    const viejo = this.trozos[k], donde = esquina(k), datos = mallar(j.mundo, k);
-    if (viejo) { this.escena.remove(viejo); viejo.geometry.dispose(); this.trozos[k] = undefined; }
-    if (!datos.length) return this.vegetacion.sacar(k);
+    const donde = esquina(k), datos = mallar(j.mundo, k);
     const esfera = esferaDe(datos, donde);
-    this.vegetacion.rehacer(j.mundo, k, esfera);
-    const g = geometriaDe(datos, donde), m = new THREE.Mesh(g, this.terreno);
-    g.boundingSphere = esfera;
-    m.castShadow = m.receiveShadow = true;
-    this.escena.add((this.trozos[k] = m));
+    this.suelo.poner(k, datos, esfera, enterrado(j.mundo, k));
+    if (datos.length) this.vegetacion.rehacer(j.mundo, k, esfera); else this.vegetacion.sacar(k);
   }
 
   /** El shader admite 12 luces: usa las más cercanas. */
@@ -302,10 +320,16 @@ export class Render {
     this.esperaLuces = 0.25;
     const [x, y, z] = j.jugador.ojos, ojos = new THREE.Vector3(x, y, z);
     // Las criaturas y objetos de los paquetes también echan sombra.
-    this.objetos.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) { o.receiveShadow = true; o.castShadow = !o.material.transparent && !diminuto(o, ojos); } });
+    this.objetos.traverse((o) => {
+      // Three.js dibuja dos veces lo transparente de doble cara, y cada vez rehace su programa. Con lo que no recibe luz, una alcanza.
+      if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshBasicMaterial && o.material.transparent && o.material.side === THREE.DoubleSide) o.material.forceSinglePass = true;
+      if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) { o.receiveShadow = true; o.castShadow = !o.material.transparent && !diminuto(o, ojos); }
+    });
     this.encierroMeta = j.mundo.techado ? 0 : encierro(j.mundo, [x, y, z]);
-    const cerca = [...j.mundo.luces.values(), ...this.luces]
-      .map((l) => ({ l, d: Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) - l.radio })).filter((c) => c.d < 40).sort((a, b) => a.d - b.d);
+    const cerca: { l: Luz; d: number }[] = [], medir = (l: Luz) => { const d = Math.hypot(l.pos[0] - x, l.pos[1] - y, l.pos[2] - z) - l.radio; if (d < 40) cerca.push({ l, d }); };
+    for (const l of j.mundo.luces.values()) medir(l);
+    for (const l of this.luces) medir(l);
+    cerca.sort((a, b) => a.d - b.d);
     // El primer lugar queda para lo que se lleva en la mano.
     this.elegidas = [this.deMano, ...cerca.slice(0, LUCES - 1).map((c) => c.l)];
     comunes.uLuces.value = this.elegidas.length;

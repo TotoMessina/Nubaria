@@ -6,6 +6,8 @@ import { Eventos } from './eventos';
 import { Experiencia } from './experiencia';
 import { sale, type Dotes } from './dotes';
 import { rayo, rayoEsfera, type Impacto } from './fisica';
+import * as copias from './copia';
+import { proximo } from './taller';
 import * as deposito from './deposito';
 import { generar, generarDimension, generarLejos, hacer, type Paso } from './generador';
 import { aArchivo, alIrse, deArchivo, desempacar, empacar, escribir, leer, VERSION, type Lugar, type Partida } from './guardado';
@@ -171,17 +173,19 @@ export class Juego {
   async continuar(avance?: Avance): Promise<boolean> { const p = leer(this.creativo); await this.preparar(p, avance); this.tocada = !!p; return !!p; }
   /** Como `cargar`, pero haciendo el mundo de a una etapa, así la pantalla llega a mostrar el avance. */
   private async preparar(p: Partida | null, avance?: Avance, f: Forma = 'tapiz', estreno = false): Promise<void> {
-    const lugar: Lugar = p?.archipielago ?? [0, 0], origen = p?.semilla ?? Math.floor(Math.random() * 1e9);
+    const lugar: Lugar = p?.archipielago ?? [0, 0], origen = p?.semilla ?? (f === 'tapiz' ? proximo() : null) ?? Math.floor(Math.random() * 1e9);
     if (capaDe(lugar)) return this.cargar(p, estreno);
     this.armando = true;
     try { await this.armar(p, origen, lugar, p ? p.forma ?? 'archipielago' : f, estreno, avance); } finally { this.armando = false; }
   }
   private async armar(p: Partida | null, origen: number, lugar: Lugar, f: Forma, estreno: boolean, avance?: Avance): Promise<void> {
+    const semilla = semillaDe(origen, lugar), lejos = distancia(lugar), copia = await copias.traer(this.registro, semilla, f, lejos);
+    if (copia) { avance?.({ etapa: 'listo', parte: 1 }); return this.cargar(p, estreno, { origen, forma: f, ...copia }); }
     // Con la página tapada no hay nada que mostrar, y el navegador haría esperar un segundo por vez.
-    const respirar = () => (document.hidden ? null : new Promise((r) => setTimeout(r, 0))), pasos = hacer(this.registro, semillaDe(origen, lugar), f, distancia(lugar));
+    const respirar = () => (document.hidden ? null : new Promise((r) => setTimeout(r, 0))), pasos = hacer(this.registro, semilla, f, lejos);
     for (;;) {
       const q = pasos.next();
-      if (q.done) { avance?.({ etapa: 'listo', parte: 1 }); await respirar(); return this.cargar(p, estreno, { origen, forma: f, ...q.value }); }
+      if (q.done) { avance?.({ etapa: 'listo', parte: 1 }); await respirar(); void copias.dejar(this.registro, semilla, f, lejos, q.value); return this.cargar(p, estreno, { origen, forma: f, ...q.value }); }
       avance?.(q.value);
       await respirar();
     }

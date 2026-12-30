@@ -1,4 +1,6 @@
 import { RUMBOS } from '../../motor/formas';
+import { ALTO } from '../../motor/mundo';
+import { Planilla } from '../../motor/planilla';
 import type { ContextoGeneracion, Isla, Vec3 } from '../../motor/tipos';
 import { alcanzar } from '../pueblo/caminos';
 import { GENTES } from '../vecindad/gentes';
@@ -55,6 +57,7 @@ export interface Sitio {
   num(id: string): number;
 }
 
+const VEDADA = -9;
 interface Lote { plano: Plano; giro: number; /** El medio del frente. */ pos: XZ; y: number; porche: XZ[] }
 
 /** Para las tierras sin pueblos, dónde se podría fundar una ciudad: se ofrecen las que estén libres, primero las que tienen más tierra alrededor. */
@@ -79,7 +82,7 @@ export function asentar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, d: Asen
   vaciar();
   const no = (motivo: string): null => { porque(motivo); deshacer(); return null; };
 
-  const piso = new Map<number, number>();
+  const piso = new Planilla(), miradas = new Planilla();
   /** Altura del suelo, sin contar los cristales. Negativo si ahí no hay isla. */
   const suelo = (x: number, z: number): number => {
     if (!m.dentro(x, 0, z)) return -1;
@@ -89,6 +92,10 @@ export function asentar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, d: Asen
     return y;
   };
   const vedado = (x: number, z: number): boolean => { if (!m.dentro(x, 0, z)) return true; const y = suelo(x, z); return (tope.get(m.columna(x, z)) ?? -1) > (y < 0 ? 20 : y - 2); };
+  /** La altura del suelo, o `VEDADA` si ahí no se puede construir. Todo junto y anotado: se pregunta por la planta entera en cada lugar posible. */
+  const mirar = (x: number, z: number): number => { if (!m.dentro(x, 0, z)) return VEDADA; const k = m.columna(x, z); let v = miradas.get(k); if (v === undefined) miradas.set(k, (v = vedado(x, z) ? VEDADA : suelo(x, z))); return v; };
+  /** Cuántas celdas de la planta hay de cada altura. */
+  const cuantas = new Uint16Array(ALTO);
 
   /* ---- Dónde ---- */
   const sitios: { c: number; pos: Vec3; giro: number }[] = [], L = Math.ceil(isla.r) + 4, paso = ctx.cosido ? 2 : 1; // en el Mundo Cosido entra casi en cualquier lado: alcanza con mirar uno de cada cuatro
@@ -96,15 +103,18 @@ export function asentar(ctx: ContextoGeneracion, t: Poblado, azar: Azar, d: Asen
     // Primero las de los bordes: son las que más fallan, y con una alcanza para descartar.
     const q = new Pincel(o, 0, 0, 0, giro), planta = d.planta.map(([u, v]): [number, number, boolean] => { const [x, , z] = q.en(u, 0, v); return [x, z, d.optativa(u, v)]; }).sort((a, b) => Math.hypot(b[0], b[1]) - Math.hypot(a[0], a[1]));
     for (let z = Math.round(isla.z) - L; z <= isla.z + L; z += paso) for (let x = Math.round(isla.x) - L; x <= isla.x + L; x += paso) {
-      const altos: number[] = [];
-      let asoma = 0, salta = 0, mal = false;
-      for (const [a, b, puede] of planta) { if (vedado(x + a, z + b)) { if (puede) { salta++; continue; } mal = true; break; } const s = suelo(x + a, z + b); if (s < 4) { if (puede) salta++; else if (++asoma > ASOMA) { mal = true; break; } } else altos.push(s); }
+      let asoma = 0, salta = 0, mal = false, n = 0;
+      cuantas.fill(0);
+      for (const [a, b, puede] of planta) { const s = mirar(x + a, z + b); if (s === VEDADA) { if (puede) { salta++; continue; } mal = true; break; } if (s < 4) { if (puede) salta++; else if (++asoma > ASOMA) { mal = true; break; } } else { cuantas[s]!++; n++; } }
       if (mal) continue;
-      const orden = altos.slice().sort((a, b) => a - b), h = orden[altos.length >> 1]!;
+      /** La altura que queda en ese lugar si se ponen todas en fila. */
+      const enFila = (k: number): number => { let y = 0; for (let van = cuantas[0]!; van <= k; van += cuantas[y]!) if (++y >= ALTO) return NaN; return y; };
+      const h = enFila(n >> 1);
+      let lejos = 0;
       // Una punta se recorta y un pozo cuenta como si asomara, pero no tantos.
-      asoma += altos.filter((s) => s < h - CUELGA).length;
-      if (asoma > ASOMA || orden[Math.floor(altos.length * 0.96)]! > h + 7 || h > 44) continue;
-      sitios.push({ c: altos.reduce((n, s) => n + Math.min(8, Math.abs(s - h)), 0) / altos.length + (asoma + salta) * 0.04, pos: [x, h, z], giro });
+      for (let s = 0; s < ALTO; s++) if (cuantas[s]) { if (s < h - CUELGA) asoma += cuantas[s]!; lejos += Math.min(8, Math.abs(s - h)) * cuantas[s]!; }
+      if (asoma > ASOMA || enFila(Math.floor(n * 0.96)) > h + 7 || h > 44) continue;
+      sitios.push({ c: lejos / n + (asoma + salta) * 0.04, pos: [x, h, z], giro });
     }
   }
   if (!sitios.length) return no('no entra lo principal');

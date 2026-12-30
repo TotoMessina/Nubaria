@@ -36,13 +36,16 @@ export class Resolucion {
   /** Mientras dura, no se baja: ya se vio que no servía. */
   private veto = 0;
   private penitencia = 20;
+  /** Va justo: conviene ahorrar en lo que no se nota. No cambia enseguida, para no ir y venir. */
+  apurado = false;
   private prueba: { desde: number; antes: number } | null = null;
 
-  reiniciar(): void { Object.assign(this, { escala: INICIAL, ritmo: 1 / 60, paciencia: 3, sobra: 0, espera: 2, veto: 0, penitencia: 20, prueba: null }); }
+  reiniciar(): void { Object.assign(this, { escala: INICIAL, ritmo: 1 / 60, paciencia: 3, sobra: 0, espera: 2, veto: 0, penitencia: 20, prueba: null, apurado: false }); }
   /** Lo que tardó el cuadro y lo que debería tardar. */
   actualizar(dt: number, meta = 1 / 60): void {
     if (dt <= 0) return;
     this.ritmo += (dt - this.ritmo) * 0.06;
+    if (this.ritmo > meta * 1.12) this.apurado = true; else if (this.ritmo < meta * 1.02) this.apurado = false;
     this.veto -= dt;
     if ((this.espera -= dt) > 0) return;
     const { ritmo, prueba } = this;
@@ -59,13 +62,13 @@ export class Resolucion {
       }
       if (this.escala > prueba.desde && parte > 0.35) { this.escala = prueba.desde; this.espera = Math.max(1, this.veto); return; }
     }
-    const lento = ritmo > meta * 1.23;
+    const lento = ritmo > meta * 1.1;
     if (lento && this.veto <= 0 && this.escala > PISO) {
       // Si subir no funcionó, tarda más en volver a probar.
       this.paciencia = Math.min(60, this.paciencia * 1.6);
       this.probar(Math.max(PISO, this.escala * Math.max(0.8, Math.sqrt((meta * 1.05) / ritmo))));
     } else if (lento && this.veto > 0 && this.escala < 1) this.probar(Math.min(1, this.escala * 1.12));
-    else if (ritmo < meta * 1.07 && this.escala < 1) {
+    else if (ritmo < meta * 1.03 && this.escala < 1) {
       this.sobra += 0.5; this.espera = 0.5;
       if (this.sobra >= this.paciencia) { this.escala = Math.min(1, this.escala * 1.08); this.sobra = 0; }
     } else this.espera = 0.5;

@@ -48,7 +48,12 @@ export function sembrar({ mundo: m, num, semilla, zona, datos }: ContextoGenerac
   const piedra = num('base:pizarra'), hay = MINERALES.map((x) => ({ x, n: num(x.id) }));
   const ajeno = new Set(((datos.vecindad as { obra?: [number, number][] }[] | undefined) ?? []).flatMap((p) => (p.obra ?? []).map(([i]) => i)));
   /** Roca de verdad: con una sola cara al aire como mucho, así no cae en una pared angosta. */
-  const roca = (x: number, y: number, z: number) => m.get(x, y, z) === piedra && !ajeno.has(m.indice(x, y, z)) && LADOS.filter(([a, b, c]) => !m.solido(x + a, y + b, z + c)).length < 2;
+  const roca = (x: number, y: number, z: number) => {
+    if (m.get(x, y, z) !== piedra || ajeno.has(m.indice(x, y, z))) return false;
+    let aire = 0;
+    for (const [a, b, c] of LADOS) if (!m.solido(x + a, y + b, z + c) && ++aire > 1) return false;
+    return true;
+  };
   for (let y = 0; y < ALTO; y += CASILLA) for (let cz = zona.desde; cz < zona.hasta; cz += CASILLA) for (let cx = zona.desde; cx < zona.hasta; cx += CASILLA) {
     if (!enZona(zona, cx, cz)) continue;
     const s = semilla + y * 131, h = hash2(cx, cz, s);

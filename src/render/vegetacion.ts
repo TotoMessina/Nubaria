@@ -20,45 +20,66 @@ export class Vegetacion {
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),nevado(vLugar)*(.35+.6*smoothstep(.05,.25,vPunta)));`);
   private ramo = ramoDeHojas();
   private mata = mataDePasto();
-  private mallas = new Map<number, { hojas?: THREE.InstancedMesh; pasto?: THREE.InstancedMesh }>();
+  /** `sembrado`: ya se armó su pasto. El de un trozo lejano espera a que uno se acerque, porque no se llega a dibujar. */
+  private mallas = new Map<number, { esfera: THREE.Sphere; sembrado: boolean; hojas?: THREE.InstancedMesh; pasto?: THREE.InstancedMesh }>();
+  /** Por número de bloque: 1 si le crece pasto encima, 2 si le salen ramas. */
+  private verdes: Uint8Array;
 
   private echa = true;
+  /** Desde dónde y con qué alcance se eligió lo que se ve. */
+  private desde: [x: number, z: number, hojas: number, pasto: number] = [Infinity, 0, 0, 0];
 
-  constructor(private registro: Registro, private escena: THREE.Scene) {}
+  /** Todo se pone una vez en su lugar y no se mueve más. */
+  private grupo = new THREE.Group();
+
+  constructor(private registro: Registro, escena: THREE.Scene) {
+    this.verdes = Uint8Array.from(registro.bloques, (b) => (b?.follaje ? (b.follaje === 'hierba' ? 1 : 2) : 0));
+    this.grupo.updateMatrixWorld = () => {};
+    escena.add(this.grupo);
+  }
 
   vaciar(): void { for (const k of [...this.mallas.keys()]) this.sacar(k); }
   sacar(k: number): void {
     const v = this.mallas.get(k);
-    for (const x of [v?.hojas, v?.pasto]) if (x) { this.escena.remove(x); x.dispose(); }
+    for (const x of [v?.hojas, v?.pasto]) if (x) { this.grupo.remove(x); x.dispose(); }
     this.mallas.delete(k);
   }
 
   rehacer(m: Mundo, k: number, esfera: THREE.Sphere): void {
     this.sacar(k);
-    const [x0, z0] = esquina(k), hojas: number[][] = [], pasto: number[][] = [];
-    for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) for (let x = x0, celda = m.indice(x0, y, z); x < x0 + TROZO; x++, celda++) {
-      const num = m.celdas[celda]!, f = num && this.registro.bloques[num]?.follaje;
-      if (!f) continue;
-      if (f === 'hierba') { if (!m.solido(x, y + 1, z)) for (let i = 0; i < 3; i++) pasto.push([x, y, z, i, num]); }
-      // Una rama por cada cara al aire, corrida hacia afuera: así se pierde la forma de cubo.
-      else VECINOS.forEach(([a, b, c], i) => { if (!m.solido(x + a, y + b, z + c)) hojas.push([x, y, z, i, num]); });
+    this.mallas.set(k, { esfera, sembrado: false, hojas: this.brotar(m, k, esfera) });
+    this.desde[0] = Infinity;
+  }
+
+  /** Las celdas de un trozo que tienen ramas, o pasto. */
+  private buscar(m: Mundo, k: number, cual: number, ver: (x: number, y: number, z: number, num: number) => void): void {
+    const [x0, z0] = esquina(k), { verdes } = this;
+    for (let y = 0; y < ALTO; y++) for (let z = z0; z < z0 + TROZO; z++) for (let x = x0, celda = m.indice(x0, y, z); x < x0 + TROZO; x++, celda += ALTO) {
+      const num = m.celdas[celda]!;
+      if (verdes[num] === cual) ver(x, y, z, num);
     }
-    const armar = (lista: number[][], g: THREE.BufferGeometry, mat: THREE.Material, poner: (o: THREE.Object3D, c: THREE.Color, x: number, y: number, z: number, i: number) => void) => {
-      if (!lista.length) return undefined;
-      const malla = new THREE.InstancedMesh(g, mat, lista.length), o = new THREE.Object3D(), c = new THREE.Color();
-      lista.forEach(([x, y, z, i, num], n) => {
-        c.set(this.registro.def(num!).arriba);
-        poner(o, c, x!, y!, z!, i!);
-        o.updateMatrix();
-        malla.setMatrixAt(n, o.matrix);
-        malla.setColorAt(n, c);
-      });
-      malla.boundingSphere = esfera;
-      malla.receiveShadow = true;
-      this.escena.add(malla);
-      return malla;
-    };
-    const h = armar(hojas, this.ramo, this.hoja, (o, c, x, y, z, i) => {
+  }
+  private armar(lista: number[][], esfera: THREE.Sphere, g: THREE.BufferGeometry, mat: THREE.Material, poner: (o: THREE.Object3D, c: THREE.Color, x: number, y: number, z: number, i: number) => void): THREE.InstancedMesh | undefined {
+    if (!lista.length) return undefined;
+    const malla = new THREE.InstancedMesh(g, mat, lista.length), o = new THREE.Object3D(), c = new THREE.Color();
+    lista.forEach(([x, y, z, i, num], n) => {
+      c.set(this.registro.def(num!).arriba);
+      poner(o, c, x!, y!, z!, i!);
+      o.updateMatrix();
+      malla.setMatrixAt(n, o.matrix);
+      malla.setColorAt(n, c);
+    });
+    malla.boundingSphere = esfera;
+    malla.receiveShadow = true;
+    this.grupo.add(malla);
+    return malla;
+  }
+
+  private brotar(m: Mundo, k: number, esfera: THREE.Sphere): THREE.InstancedMesh | undefined {
+    const hojas: number[][] = [];
+    // Una rama por cada cara al aire, corrida hacia afuera: así se pierde la forma de cubo.
+    this.buscar(m, k, 2, (x, y, z, num) => VECINOS.forEach(([a, b, c], i) => { if (!m.solido(x + a, y + b, z + c)) hojas.push([x, y, z, i, num]); }));
+    const h = this.armar(hojas, esfera, this.ramo, this.hoja, (o, c, x, y, z, i) => {
       const a = hash2(x, z, y + i * 64), b = hash2(z, x, y + 99 + i * 64), [dx, dy, dz] = VECINOS[i]!;
       o.position.set(x + 0.5 + dx * 0.42 + (a - 0.5) * 0.4, y + 0.5 + dy * 0.34 + (b - 0.5) * 0.35, z + 0.5 + dz * 0.42 + (hash2(x, z, y + 7 + i) - 0.5) * 0.4);
       o.rotation.set((b - 0.5) * 0.7 + dy * 0.9, a * 6.28, 0);
@@ -67,14 +88,19 @@ export class Vegetacion {
       c.lerp(OTONO, Math.max(0, hash2(x >> 3, z >> 3, 5) - 0.55) * 1.5).multiplyScalar(0.8 + a * 0.45);
     });
     if (h) h.castShadow = this.echa;
-    const p = armar(pasto, this.mata, this.pasto, (o, c, x, y, z, i) => {
+    return h;
+  }
+
+  private sembrar(m: Mundo, k: number, esfera: THREE.Sphere): THREE.InstancedMesh | undefined {
+    const pasto: number[][] = [];
+    this.buscar(m, k, 1, (x, y, z, num) => { if (!m.solido(x, y + 1, z)) for (let i = 0; i < 3; i++) pasto.push([x, y, z, i, num]); });
+    return this.armar(pasto, esfera, this.mata, this.pasto, (o, c, x, y, z, i) => {
       const a = hash2(x, z, i + 11), b = hash2(x, z, i + 23), s = hash2(x, z, i + 41);
       o.position.set(x + a, y + 0.98, z + b);
       o.rotation.set(0, s * 6.28, 0);
       o.scale.set(0.8 + s * 0.5, 0.45 + hash2(x >> 2, z >> 2, 3) * 0.5 + s * 0.35, 0.8 + s * 0.5);
       c.lerp(SECO, Math.max(0, a * b * 1.6 - 0.25)).multiplyScalar(1 + s * 0.5);
     });
-    this.mallas.set(k, { hojas: h, pasto: p });
   }
 
   /** Si las ramas echan sombra. */
@@ -84,12 +110,14 @@ export class Vegetacion {
   }
 
   /** Lejos, el pasto no se dibuja; las hojas, hasta `hojasHasta`. */
-  recortar(x: number, z: number, hojasHasta: number): void {
-    for (const { pasto, hojas } of this.mallas.values()) {
-      const esfera = (pasto ?? hojas)?.boundingSphere;
-      if (!esfera) continue;
-      const d = Math.hypot(esfera.center.x - x, esfera.center.z - z);
-      if (pasto) pasto.visible = d < comunes.uPasto.value + 12;
+  recortar(m: Mundo, x: number, z: number, hojasHasta: number): void {
+    const pastoHasta = comunes.uPasto.value, [a, b, h, p] = this.desde;
+    if (h === hojasHasta && p === pastoHasta && Math.hypot(a - x, b - z) < 1) return;
+    this.desde = [x, z, hojasHasta, pastoHasta];
+    for (const [k, v] of this.mallas) {
+      const { esfera, hojas } = v, d = Math.hypot(esfera.center.x - x, esfera.center.z - z);
+      if (!v.sembrado && d < pastoHasta + 12) { v.sembrado = true; v.pasto = this.sembrar(m, k, esfera); }
+      if (v.pasto) v.pasto.visible = d < pastoHasta + 12;
       if (hojas) hojas.visible = d - esfera.radius < hojasHasta;
     }
   }

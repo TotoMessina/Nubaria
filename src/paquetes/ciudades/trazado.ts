@@ -1,6 +1,7 @@
 import { hash2, ruido } from '../../motor/azar';
 import { RUMBOS } from '../../motor/formas';
-import { ALTO, ANCHO, DESDE, type Mundo } from '../../motor/mundo';
+import { ALTO, type Mundo } from '../../motor/mundo';
+import { Planilla } from '../../motor/planilla';
 import type { ContextoGeneracion, Vec3 } from '../../motor/tipos';
 import type { Corriente } from '../corrientes/trazado';
 import type { Poblado } from '../vecindad/trazado';
@@ -25,6 +26,17 @@ const LADOS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const, OCHO = [...LADOS, [1,
 const LIBRE = 0, CASA = 1, CALLE = 2, SENDA = 3, MURO = 4, ADARVE = 5, COSA = 6, ALERO = 7;
 
 interface Lote { x0: number; x1: number; z0: number; z1: number; y: number }
+/** Metros de cada celda al medio, y si es de la plaza. */
+const LEJOS = new Float64Array(N * N), EN_PLAZA = new Uint8Array(N * N);
+for (let dz = -LARGO; dz <= LARGO; dz++) for (let dx = -LARGO; dx <= LARGO; dx++) { const d = Math.hypot(dx, dz); LEJOS[en(dx, dz)] = d; EN_PLAZA[en(dx, dz)] = d <= PLAZA + 0.4 ? 1 : 0; }
+/** Lo mismo que `LADOS` y `OCHO`, en pasos dentro de la planta. Sirven donde no se llega al borde: una ciudad nunca pasa de `RADIO` y un poco. */
+const LADO = [1, -1, N, -N] as const, VUELTA = [1, -1, N, -N, N + 1, 1 - N, N - 1, -N - 1] as const;
+/** Cuántas celdas hay de cada altura, para `media`. Las alturas pueden bajar de cero en lo que queda afuera. */
+const HOLGURA = 64, cuantas = new Uint16Array(HOLGURA + ALTO * 2);
+/** Lado de las tablas de `contar`: una fila y una columna más, en cero. */
+const SUMA = N + 1;
+/** Las celdas que faltan mirar en `alcanza`. */
+const porVer = new Uint16Array(N * N);
 const cadaUna = (f: (dx: number, dz: number, i: number) => void): void => { for (let dz = -LARGO; dz <= LARGO; dz++) for (let dx = -LARGO; dx <= LARGO; dx++) f(dx, dz, en(dx, dz)); };
 /** Pasos de una celda a un rectángulo. */
 const pasos = (l: Lote, x: number, z: number): number => Math.max(l.x0 - x, 0, x - l.x1) + Math.max(l.z0 - z, 0, z - l.z1);
@@ -32,13 +44,25 @@ const entreLotes = (a: Lote, b: Lote): number => Math.max(a.x0 - b.x1, 0, b.x0 -
 
 /** Metros alrededor de un pueblo que se miran al fundar una ciudad: lo que está más lejos no le llega. */
 const ALREDEDORES = 110;
+/** Entre qué columnas está cada lista de celdas. Cada ciudad pregunta por todas, y casi todas le quedan lejos. */
+const cajas = new WeakMap<Celdas, { largo: number; x0: number; x1: number; z0: number; z1: number }>();
+function lejosDe(l: Celdas, m: Mundo, px: number, pz: number): boolean {
+  let c = cajas.get(l);
+  if (c?.largo !== l.length) {
+    c = { largo: l.length, x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+    for (const [i] of l) { const [x, , z] = m.posicion(i); if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (z < c.z0) c.z0 = z; if (z > c.z1) c.z1 = z; }
+    cajas.set(l, c);
+  }
+  return c.x0 - px > ALREDEDORES || px - c.x1 > ALREDEDORES || c.z0 - pz > ALREDEDORES || pz - c.z1 > ALREDEDORES;
+}
+
 /** Lo que ya ocupa un lugar en el mundo: hasta qué altura llega en cada columna, y qué celdas son. Lo hondo no molesta. */
 /** Lo que hicieron otros y no se puede tapar. `aire` es cuánto dejar libre encima de una boca o de un cofre: a una ciudad en el suelo le conviene todo. */
-export function ajeno({ mundo: m, datos, previos }: ContextoGeneracion, propio: Poblado, aire = 99, /** Metros a la redonda de una boca o de un cofre. */ cerca = 4): { tope: Map<number, number>; celdas: Set<number> } {
-  const tope = new Map<number, number>(), celdas = new Set<number>();
+export function ajeno({ mundo: m, datos, previos }: ContextoGeneracion, propio: Poblado, aire = 99, /** Metros a la redonda de una boca o de un cofre. */ cerca = 4): { tope: Planilla; celdas: Set<number> } {
+  const tope = new Planilla(), celdas = new Set<number>();
   const cuidar = (x: number, y: number, z: number, r: number) => { for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (m.dentro(x + dx, 0, z + dz)) { const k = m.columna(x + dx, z + dz); if ((tope.get(k) ?? -1) < y) tope.set(k, y); } };
   const [px, , pz] = propio.centro;
-  const suyas = (l: Celdas | undefined, r: number) => { for (const [i] of l ?? []) { if (Math.abs(DESDE + (i % ANCHO) - px) > ALREDEDORES || Math.abs(DESDE + (Math.floor(i / ANCHO) % ANCHO) - pz) > ALREDEDORES) continue; celdas.add(i); cuidar(...m.posicion(i), r); } };
+  const suyas = (l: Celdas | undefined, r: number) => { if (l?.length && lejosDe(l, m, px, pz)) return; for (const [i] of l ?? []) { const [x, y, z] = m.posicion(i); if (Math.abs(x - px) > ALREDEDORES || Math.abs(z - pz) > ALREDEDORES) continue; celdas.add(i); cuidar(x, y, z, r); } };
   for (const de of [datos, previos]) {
     for (const k of ['ruinas', 'cuevas', 'liquidos', 'leyendas', 'refugios', 'estructuras']) for (const { antes } of (de[k] as { antes?: Celdas }[] | undefined) ?? []) suyas(antes, 1);
     // Los demás pueblos y las ciudades que ya están: dos vecinos no se pisan.
@@ -70,7 +94,7 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
   const no = (motivo: string): null => { porque(motivo); for (const [i, b] of o.antes) m.celdas[i] = b; return null; };
 
   /* ---- Dónde ---- */
-  const piso = new Map<number, number>();
+  const piso = new Planilla();
   const suelto = (x: number, z: number): number => {
     if (!m.dentro(x, 0, z)) return -1;
     const k = m.columna(x, z);
@@ -114,7 +138,7 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
   /* ---- La forma ---- */
   const g = new Int16Array(N * N).fill(-1), forma = new Uint8Array(N * N), vedado = (x: number, z: number) => tapado(x, z, h);
   cadaUna((dx, dz, i) => {
-    const d = Math.hypot(dx, dz), x = X + dx, z = Z + dz, y = suelto(x, z);
+    const d = LEJOS[i]!, x = X + dx, z = Z + dz, y = suelto(x, z);
     g[i] = y < 3 ? -1 : y;
     if (d <= PLAZA + 1) { forma[i] = 1; return; }
     const borde = RADIO + (ruido(x * 0.13, z * 0.13, semilla + 71) - 0.5) * 5;
@@ -124,8 +148,9 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
   for (let k = 0; k < 4; k++) {
     const nueva = forma.slice();
     cadaUna((dx, dz, i) => {
-      if (Math.hypot(dx, dz) <= PLAZA + 1 || Math.max(Math.abs(dx), Math.abs(dz)) >= LARGO - 1) return;
-      const n = OCHO.reduce((s, [a, b]) => s + forma[en(dx + a, dz + b)]!, 0);
+      if (LEJOS[i]! <= PLAZA + 1 || Math.max(Math.abs(dx), Math.abs(dz)) >= LARGO - 1) return;
+      let n = 0;
+      for (const p of VUELTA) n += forma[i + p]!;
       nueva[i] = n >= 5 && !vedado(X + dx, Z + dz) ? 1 : n <= 3 ? 0 : forma[i]!;
     });
     forma.set(nueva);
@@ -143,11 +168,18 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
   const T = new Int16Array(N * N);
   cadaUna((dx, dz, i) => {
     let s = 0, n = 0;
-    for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (es(dx + a, dz + b) && g[en(dx + a, dz + b)]! >= 0) { s += g[en(dx + a, dz + b)]!; n++; }
+    for (let b = Math.max(-2, -LARGO - dz); b <= 2; b++) for (let a = -2; a <= 2; a++) { const j = i + a + b * N; if (unida[j] && g[j]! >= 0) { s += g[j]!; n++; } }
     const sale = Math.max(0, Math.abs(dx) + Math.abs(dz) - PLAZA - 2);
     T[i] = Math.max(h - sale, Math.min(h + sale, n ? Math.round(s / n) : h));
   });
-  for (let k = 0, sigue = true; sigue && k < N; k++) { sigue = false; cadaUna((dx, dz, i) => { for (const [a, b] of LADOS) if (dentro(dx + a, dz + b) && T[i]! > T[en(dx + a, dz + b)]! + 1) { T[i] = T[en(dx + a, dz + b)]! + 1; sigue = true; } }); }
+  for (let k = 0, sigue = true; sigue && k < N; k++) { sigue = false; cadaUna((dx, dz, i) => {
+    let y = T[i]!;
+    if (dx < LARGO) y = Math.min(y, T[i + 1]! + 1);
+    if (dx > -LARGO) y = Math.min(y, T[i - 1]! + 1);
+    if (dz < LARGO) y = Math.min(y, T[i + N]! + 1);
+    if (dz > -LARGO) y = Math.min(y, T[i - N]! + 1);
+    if (y < T[i]!) { T[i] = y; sigue = true; }
+  }); }
   const lotes: Lote[] = [{ x0: -PLAZA, x1: PLAZA, z0: -PLAZA, z1: PLAZA, y: h }], cabe = (l: Lote) => lotes.every((o) => Math.abs(o.y - l.y) <= entreLotes(o, l));
   /** La altura más parecida a la del terreno que se lleva bien con lo que ya está. */
   const nivel = (l: Omit<Lote, 'y'>, y: number, margen = 3): number | null => {
@@ -157,10 +189,13 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
     return baja > sube || Math.abs(q - y) > margen ? null : q;
   };
   const media = (l: Omit<Lote, 'y'>): [y: number, desnivel: number] => {
-    const v: number[] = [];
-    for (let z = l.z0; z <= l.z1; z++) for (let x = l.x0; x <= l.x1; x++) v.push(T[en(x, z)]!);
-    v.sort((a, b) => a - b);
-    return [v[v.length >> 1]!, v.at(-1)! - v[0]!];
+    // Son pocas alturas distintas: se cuentan en vez de ordenarlas.
+    let baja = Infinity, sube = -Infinity, n = 0;
+    for (let z = l.z0; z <= l.z1; z++) for (let i = en(l.x0, z), fin = en(l.x1, z); i <= fin; i++) { const y = T[i]!; cuantas[y + HOLGURA]!++; if (y < baja) baja = y; if (y > sube) sube = y; n++; }
+    let medio = baja;
+    for (let van = cuantas[medio + HOLGURA]!; van <= n >> 1; van += cuantas[medio + HOLGURA]!) medio++;
+    cuantas.fill(0, baja + HOLGURA, sube + HOLGURA + 1);
+    return [medio, sube - baja];
   };
 
   const honda = (l: Lote): number => { let y = -1; for (let z = l.z0; z <= l.z1; z++) for (let x = l.x0; x <= l.x1; x++) y = Math.max(y, tope.get(m.columna(X + x, Z + z)) ?? -1); return y; };
@@ -171,18 +206,31 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
     const W = (ancho - 1) / 2, [fx, fz] = RUMBOS[giro]!, a = x - fx * (fondo - 1), b = z - fz * (fondo - 1);
     return { x0: Math.min(x, a) - (fx ? 0 : W), x1: Math.max(x, a) + (fx ? 0 : W), z0: Math.min(z, b) - (fz ? 0 : W), z1: Math.max(z, b) + (fz ? 0 : W) };
   };
-  const plaza = (x: number, z: number) => Math.hypot(x, z) <= PLAZA + 0.4;
+  const plaza = (x: number, z: number) => EN_PLAZA[en(x, z)] === 1;
   /** Con la vereda del frente, que queda a la altura de la puerta. */
   const conFrente = (l: Omit<Lote, 'y'>, giro: number): Omit<Lote, 'y'> => { const [fx, fz] = RUMBOS[giro]!; return { x0: l.x0 + Math.min(0, fx), x1: l.x1 + Math.max(0, fx), z0: l.z0 + Math.min(0, fz), z1: l.z1 + Math.max(0, fz) }; };
+  /* Para saber si un edificio entra no se mira celda por celda: se cuentan una vez las que no sirven, sumadas desde la esquina, y después alcanza con cuatro cuentas por rectángulo. */
+  const ocupada = new Uint16Array(SUMA * SUMA), cerrada = new Uint16Array(SUMA * SUMA), transitada = new Uint16Array(SUMA * SUMA);
+  const contar = (): void => {
+    for (let z = 0, i = 0; z < N; z++) for (let x = 0, a = 0, b = 0, c = 0; x < N; x++, i++) {
+      const u = uso[i]!, k = (z + 1) * SUMA + x + 1;
+      if (u !== LIBRE || EN_PLAZA[i]) a++;
+      if (!unida[i] || u === MURO || u === CASA) b++;
+      if (u === CALLE || u === SENDA || u === COSA) c++;
+      ocupada[k] = ocupada[k - SUMA]! + a; cerrada[k] = cerrada[k - SUMA]! + b; transitada[k] = transitada[k - SUMA]! + c;
+    }
+  };
+  const hay = (s: Uint16Array, x0: number, x1: number, z0: number, z1: number): boolean => { const a = x0 + LARGO, b = x1 + LARGO + 1, c = (z0 + LARGO) * SUMA, d = (z1 + LARGO + 1) * SUMA; return s[d + b]! - s[c + b]! - s[d + a]! + s[c + a]! > 0; };
+  /** Hay que llamar antes a `contar`. */
   const entra = (l: Omit<Lote, 'y'>, giro: number): boolean => {
     const [fx, fz] = RUMBOS[giro]!;
-    for (let z = l.z0 - 1; z <= l.z1 + 1; z++) for (let x = l.x0 - 1; x <= l.x1 + 1; x++) {
-      if (!es(x, z)) return false;
-      const u = uso[en(x, z)]!, alero = x < l.x0 || x > l.x1 || z < l.z0 || z > l.z1, frente = (fx ? (fx > 0 ? x > l.x1 : x < l.x0) : fz > 0 ? z > l.z1 : z < l.z0);
-      if (u === MURO || u === CASA || (alero ? !frente && (u === CALLE || u === SENDA || u === COSA) : u !== LIBRE || plaza(x, z))) return false;
-    }
-    return true;
+    if (l.x0 <= -LARGO || l.x1 >= LARGO || l.z0 <= -LARGO || l.z1 >= LARGO || !Number.isInteger(l.x0) || !Number.isInteger(l.z0)) return false;
+    if (hay(ocupada, l.x0, l.x1, l.z0, l.z1) || hay(cerrada, l.x0 - 1, l.x1 + 1, l.z0 - 1, l.z1 + 1)) return false;
+    // Por el frente sí puede pasar una calle.
+    return !hay(transitada, fx < 0 ? l.x0 : l.x0 - 1, fx > 0 ? l.x1 : l.x1 + 1, fz < 0 ? l.z0 : l.z0 - 1, fz > 0 ? l.z1 : l.z1 + 1);
   };
+  /** Pasos hasta una calle o la plaza, o 8 si no hay a la vista. */
+  const aLaCalle = (aca: number, x: number, z: number, fx: number, fz: number): number => { for (let k = 1; k <= 5; k++) { const i = aca + (fx + fz * N) * k; if (es(x + fx * k, z + fz * k) && (uso[i] === CALLE || EN_PLAZA[i])) return k; } return 8; };
   const cambios: [number, number][][] = [];
   const ocupar = (l: Lote, x: number, z: number, giro: number) => {
     const [fx, fz] = RUMBOS[giro]!, hechos: [number, number][] = [];
@@ -198,6 +246,7 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
 
   // El salón mira a la plaza, del lado más alto, y se sube a él por una escalinata.
   let lado = -1;
+  contar();
   for (const p of cultura.salones) {
     let mejor: { l: Lote; x: number; z: number; giro: number; malo: number } | null = null;
     for (let giro = 0; giro < 4; giro++) for (let corre = -3; corre <= 3; corre++) for (let aire = 2; aire <= 3; aire++) {
@@ -244,21 +293,31 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
   if (!dique) return 'muelle';
   uso[en(...dique)] = COSA;
 
-  const alcanza = (): Uint8Array => {
-    const v = new Uint8Array(N * N), c: [number, number][] = [[PLAZA - 1, 0], [1 - PLAZA, 0]];
-    for (const [x, z] of c) v[en(x, z)] = 1;
-    for (const [x, z] of c) for (const [a, b] of LADOS) { const i = en(x + a, z + b), u = uso[i]!; if (es(x + a, z + b) && !v[i] && u !== CASA && u !== MURO && u !== ADARVE && u !== COSA && u !== ALERO) { v[i] = 1; c.push([x + a, z + b]); } }
+  /** A dónde se llega a pie desde la plaza. */
+  const pasa = new Uint8Array(8);
+  for (const u of [LIBRE, CALLE, SENDA]) pasa[u] = 1;
+  /** `basta`: se deja de buscar en cuanto se llega a todas esas celdas, que son distintas entre sí. */
+  const alcanza = (v = new Uint8Array(N * N), basta: ReadonlySet<number> | null = null): Uint8Array => {
+    let hay = 0, faltan = basta ? basta.size : Infinity;
+    v.fill(0);
+    for (const x of [PLAZA - 1, 1 - PLAZA]) { v[en(x, 0)] = 1; porVer[hay++] = en(x, 0); if (basta?.has(en(x, 0))) faltan--; }
+    for (let k = 0; k < hay && faltan > 0; k++) for (let l = 0; l < 4; l++) { const i = porVer[k]! + LADO[l]!; if (!v[i] && unida[i] && pasa[uso[i]!]) { v[i] = 1; porVer[hay++] = i; if (basta?.has(i)) faltan--; } }
     return v;
   };
+  const prueba = new Uint8Array(N * N);
   for (const p of cultura.planos) for (let n = 0; n < p.cuantos; n++) {
     const posibles: { l: Lote; x: number; z: number; giro: number; malo: number }[] = [];
+    contar();
     for (const [x, z] of cola) for (let giro = 0; giro < 4; giro++) {
-      if (uso[en(x, z)] !== LIBRE) continue;
-      const [fx, fz] = RUMBOS[giro]!, a = planta(x, z, giro, p.ancho, p.fondo);
-      if ([1, 2].some((k) => { const u = uso[en(x + fx * k, z + fz * k)]; return !es(x + fx * k, z + fz * k) || u === MURO || u === ADARVE || u === CASA || u === COSA || u === ALERO; }) || !entra(a, giro)) continue;
+      const aca = en(x, z);
+      if (uso[aca] !== LIBRE) break;
+      const [fx, fz] = RUMBOS[giro]!, paso = fx + fz * N;
+      if (!unida[aca + paso] || !pasa[uso[aca + paso]!] || !unida[aca + paso * 2] || !pasa[uso[aca + paso * 2]!]) continue;
+      const a = planta(x, z, giro, p.ancho, p.fondo);
+      if (!entra(a, giro)) continue;
       const [y, desnivel] = media(a);
       if (desnivel > 4) continue;
-      const mx = (a.x0 + a.x1) / 2, mz = (a.z0 + a.z1) / 2, calle = [1, 2, 3, 4, 5].find((k) => es(x + fx * k, z + fz * k) && (uso[en(x + fx * k, z + fz * k)] === CALLE || plaza(x + fx * k, z + fz * k))) ?? 8;
+      const mx = (a.x0 + a.x1) / 2, mz = (a.z0 + a.z1) / 2, calle = aLaCalle(aca, x, z, fx, fz);
       // Las casas se juntan: se prefiere el lugar que ya tiene algo al lado.
       let solo = 0;
       for (const [ex, ez] of LADOS) { const u = uso[en(Math.round(mx + ex * (p.ancho / 2 + 2)), Math.round(mz + ez * (p.fondo / 2 + 2)))]; if (u === LIBRE) solo++; }
@@ -272,8 +331,8 @@ export function fundar(ctx: ContextoGeneracion, t: Poblado, cultura: Amurallada,
       if (y === null) continue;
       l.y = y;
       ocupar(l, x, z, giro);
-      const [fx, fz] = RUMBOS[giro]!, v = alcanza();
-      if ([...frentes, [x + fx, z + fz] as [number, number]].every(([a, b]) => v[en(a, b)]) && LADOS.some(([a, b]) => v[en(dique[0] + a, dique[1] + b)])) {
+      const [fx, fz] = RUMBOS[giro]!, puertas = new Set([...frentes, [x + fx, z + fz] as [number, number]].map(([a, b]) => en(a, b))), v = alcanza(prueba, puertas), alDique = () => LADOS.some(([a, b]) => v[en(dique[0] + a, dique[1] + b)]);
+      if ([...puertas].every((i) => v[i]) && (alDique() || (alcanza(prueba), alDique()))) {
         edificios.push({ p, plano: p.id, giro, pos: [x, l.y, z], ancho: p.ancho, fondo: p.fondo });
         frentes.push([x + fx, z + fz]);
         break;

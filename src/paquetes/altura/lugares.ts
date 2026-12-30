@@ -1,4 +1,5 @@
 import type { Mundo } from '../../motor/mundo';
+import { Planilla } from '../../motor/planilla';
 import type { Registro } from '../../motor/registro';
 import type { ContextoGeneracion, Isla, Vec3 } from '../../motor/tipos';
 
@@ -28,7 +29,7 @@ export function poblar(ctx: ContextoGeneracion, r: Pick<Registro, 'existe'>): vo
   const { mundo: m, num, islas, azar, datos } = ctx, refugios: Refugio[] = [], montes: Montana[] = [];
   for (const I of islas) {
     if (I.tipo !== 'vasta') continue;
-    const suelo = natural((id) => r.existe(id), num, I, islas), firme = (x: number, y: number, z: number) => [0, 1, 2, 3].every((k) => suelo.has(m.get(x, y - k, z)));
+    const suelo = natural((id) => r.existe(id), num, I, islas), firme = (x: number, y: number, z: number) => suelo.has(m.get(x, y, z)) && suelo.has(m.get(x, y - 1, z)) && suelo.has(m.get(x, y - 2, z)) && suelo.has(m.get(x, y - 3, z));
     const puntas: Vec3[] = [], R = Math.ceil(I.r), id = `${I.x},${I.z}`;
     for (let z = I.z - R; z <= I.z + R; z++) for (let x = I.x - R; x <= I.x + R; x++) {
       if (!m.dentro(x, 0, z) || Math.hypot(x - I.x, z - I.z) > I.r) continue;
@@ -64,16 +65,20 @@ function cima(m: Mundo, x: number, z: number): number { return m.cima(x, z); }
 /** Cabaña de 5 × 5 con techo a dos aguas, en el lugar más parejo de la ladera. */
 function refugio({ mundo: m, num }: ContextoGeneracion, r: Pick<Registro, 'existe'>, I: Isla, puntas: readonly Vec3[], suelo: ReadonlySet<number>, alta: Vec3): Omit<Refugio, 'id'> | null {
   let mejor: { x: number; y: number; z: number; d: number; malo: number } | null = null;
-  const alto = new Map(puntas.map(([x, y, z]) => [`${x},${z}`, y - 1]));
+  const altos = new Planilla(), alto = (x: number, z: number) => (m.dentro(x, 0, z) ? altos.get(m.columna(x, z)) : undefined);
+  for (const [x, y, z] of puntas) altos.set(m.columna(x, z), y - 1);
   for (const [x, , z] of puntas) {
+    if (Math.hypot(x - alta[0], z - alta[2]) < 6) continue;
     const hs: number[] = [];
-    for (let c = -3; c <= 3 && hs.length >= (c + 3) * 7; c++) for (let a = -3; a <= 3; a++) { const h = alto.get(`${x + a},${z + c}`); if (h !== undefined) hs.push(h); }
-    if (hs.length < 49 || Math.hypot(x - alta[0], z - alta[2]) < 6) continue;
+    let bajo = Infinity, sube = -Infinity;
+    // Al primer hueco, o en cuanto es demasiado desparejo, ya no sirve.
+    for (let c = -3; c <= 3 && hs.length === (c + 3) * 7; c++) for (let a = -3; a <= 3; a++) { const h = alto(x + a, z + c); if (h === undefined) break; bajo = Math.min(bajo, h); sube = Math.max(sube, h); if (sube - bajo > DESPAREJO) break; hs.push(h); }
+    if (hs.length < 49) continue;
     const orden = [...hs].sort((a, b) => a - b), y = orden[24]!, desnivel = orden[48]! - orden[0]!;
     if (desnivel > DESPAREJO || y < I.y + REFUGIO[0] || y > I.y + REFUGIO[1] || y > 54) continue;
     for (let d = 0; d < 4; d++) {
       // Se sale caminando: adelante de la puerta el piso está al mismo nivel, o a un escalón.
-      const [dx, dz] = LADOS[d]!, salida = [3, 4, 5].map((k) => alto.get(`${x + dx * k},${z + dz * k}`) ?? -9);
+      const [dx, dz] = LADOS[d]!, salida = [3, 4, 5].map((k) => alto(x + dx * k, z + dz * k) ?? -9);
       if (salida.some((h) => Math.abs(h - y) > 1)) continue;
       const malo = desnivel + salida.reduce((s, h) => s + Math.abs(h - y), 0) * 0.5;
       if (!mejor || malo < mejor.malo) mejor = { x, y, z, d, malo };
@@ -111,7 +116,7 @@ function refugio({ mundo: m, num }: ContextoGeneracion, r: Pick<Registro, 'exist
   poner(1, 1, -1, CATRE);
   poner(1, 1, 1, ALACENA);
   const c = en(0, 1, 0), e = en(0, 1, 4), a = en(1, 1, 1);
-  return { centro: c, entrada: [e[0], (alto.get(`${e[0]},${e[2]}`) ?? y) + 1, e[2]], alacena: a, antes: [...antes] };
+  return { centro: c, entrada: [e[0], (alto(e[0], e[2]) ?? y) + 1, e[2]], alacena: a, antes: [...antes] };
 }
 const LADOS = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const;
 

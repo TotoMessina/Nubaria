@@ -6,7 +6,7 @@ const hechos = new Map<boolean, THREE.Material>();
 export function materialVidrio(brilla: boolean): THREE.Material {
   let m = hechos.get(brilla);
   if (!m) {
-    const p = { vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide };
+    const p = { vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true };
     hechos.set(brilla, (m = brilla ? new THREE.MeshBasicMaterial(p) : new THREE.MeshStandardMaterial({ ...p, roughness: 0.12 })));
   }
   return m;

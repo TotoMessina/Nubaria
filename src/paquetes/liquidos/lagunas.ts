@@ -1,6 +1,6 @@
 import { crearAzar, hash2, hashTexto } from '../../motor/azar';
 import { Corriente } from '../../motor/liquidos';
-import { ANCHO, type Mundo } from '../../motor/mundo';
+import { ALTO, type Mundo } from '../../motor/mundo';
 import type { Registro } from '../../motor/registro';
 import type { ContextoGeneracion, Isla, Vec3 } from '../../motor/tipos';
 import type { Cueva } from '../cuevas/trazado';
@@ -26,15 +26,23 @@ export function brotar(ctx: ContextoGeneracion, r: Registro, AGUA: string, LAVA:
   // Lo que es de la isla; todo lo demás lo construyó alguien.
   const suelos = r.tierras.flatMap((b) => Object.values(b.suelo)), deBioma = new Set(suelos.map((id) => id.split(':')[0]).filter((p) => p !== 'base'));
   const natural = new Set(r.bloques.flatMap((b) => (b && (['base:tronco', 'base:fronda', 'base:esquirla', ...suelos].includes(b.id) || deBioma.has(b.id.split(':')[0])) ? [b.num] : [])));
+  const ajeno = Uint8Array.from(r.bloques, (_, n) => Number(!!n && !natural.has(n) && r.solidos[n] === 1));
   islas.forEach((I, i) => {
     if (I.r < ISLA_MIN) return;
     // Lo construido en la isla se busca una sola vez: después se prueban muchos lugares.
-    const R = Math.ceil(I.r * 1.2) + LEJOS, obras: [x: number, z: number][] = cuevas.map((c) => [c.boca[0], c.boca[2]]);
-    for (let z = I.z - R; z <= I.z + R; z++) for (let x = I.x - R; x <= I.x + R; x++) for (let y = I.y - 6; y <= I.y + 12; y++) {
-      const b = m.get(x, y, z);
-      if (b && !natural.has(b) && m.solido(x, y, z)) { obras.push([x, z]); break; }
+    const R = Math.ceil(I.r * 1.2) + LEJOS, N = R * 2 + 1, bocas = cuevas.map((c) => [c.boca[0], c.boca[2]] as const), y0 = Math.max(0, Math.ceil(I.y - 6)), y1 = Math.min(ALTO - 1, I.y + 12);
+    /** En cada lugar, cuántas columnas construidas hay desde la primera esquina hasta ahí: con cuatro cuentas se sabe si hay alguna en un cuadrado. */
+    const van = new Uint32Array((N + 1) * (N + 1));
+    for (let v = 0; v < N; v++) for (let u = 0, fila = 0; u < N; u++) {
+      const x = I.x - R + u, z = I.z - R + v;
+      if (m.dentro(x, 0, z)) for (let c = m.indice(x, y0, z), fin = c + y1 - y0; c <= fin; c++) if (ajeno[m.celdas[c]!]) { fila++; break; }
+      van[(v + 1) * (N + 1) + u + 1] = van[v * (N + 1) + u + 1]! + fila;
     }
-    const tranquilo = (x: number, z: number) => !obras.some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - z)) < LEJOS) && !pueblos.some((p) => Math.hypot(p.centro[0] - x, p.centro[2] - z) < LEJOS_DE_PUEBLO);
+    const construido = (x: number, z: number): boolean => {
+      const en = (k: number) => Math.max(0, Math.min(N, k)), a = en(x - LEJOS + 1 - I.x + R), b = en(x + LEJOS - I.x + R), c = en(z - LEJOS + 1 - I.z + R), d = en(z + LEJOS - I.z + R), F = N + 1;
+      return van[d * F + b]! - van[c * F + b]! - van[d * F + a]! + van[c * F + a]! > 0;
+    };
+    const tranquilo = (x: number, z: number) => !construido(x, z) && !bocas.some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - z)) < LEJOS) && !pueblos.some((p) => Math.hypot(p.centro[0] - x, p.centro[2] - z) < LEJOS_DE_PUEBLO);
     const azar = crearAzar(semilla ^ hashTexto(`agua/${i}`));
     if (I.tipo === 'central' || azar() < CON_LAGUNA) for (let t = 0; t < INTENTOS; t++) { const o = laguna(m, I, azar, num, agua, tranquilo, 1 - (0.45 * t) / INTENTOS); if (o) { ojos.push(o); break; } }
     if (azar() < CON_CASCADA) for (let t = 0; t < 40; t++) { const o = cascada(m, I, azar, agua, natural, tranquilo); if (o) { ojos.push(o); break; } }
@@ -53,8 +61,8 @@ function laguna(m: Mundo, I: Isla, azar: () => number, num: (id: string) => numb
   const x0 = Math.round(I.x + Math.cos(a) * q), z0 = Math.round(I.z + Math.sin(a) * q);
   if ((I.tipo === 'central' && Math.hypot(x0 - I.x, z0 - I.z) < LEJOS_DEL_INICIO) || !tranquilo(x0, z0)) return null;
   /** Qué tan adentro está: 0 en el medio, 1 en la orilla. */
-  const orilla = (x: number, z: number) => {
-    const dx = x - x0, dz = z - z0, u = dx * Math.cos(giro) + dz * Math.sin(giro), v = dz * Math.cos(giro) - dx * Math.sin(giro);
+  const cos = Math.cos(giro), sen = Math.sin(giro), orilla = (x: number, z: number) => {
+    const dx = x - x0, dz = z - z0, u = dx * cos + dz * sen, v = dz * cos - dx * sen;
     return Math.hypot(u / 1.25, v / 0.9) / (radio * (0.85 + 0.3 * hash2(x, z, 5)));
   };
   const R = Math.ceil(radio * 1.5) + 1, dentro: [number, number, number][] = [];
@@ -116,7 +124,7 @@ function charco(m: Mundo, c: Cueva, azar: () => number, lava: number, natural: S
   for (const i of sirve) {
     const [x, y, z] = m.posicion(i);
     if (y !== y0 || Math.hypot(x - x0, z - z0) > 2) continue;
-    const k = i - ANCHO * ANCHO;
+    const k = i - 1; // la de abajo
     antes.push([k, m.celdas[k]!]);
     m.celdas[k] = lava;
   }

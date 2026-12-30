@@ -1,5 +1,6 @@
-import { hash2 } from '../../motor/azar';
+import { aMenosDe, hash2 } from '../../motor/azar';
 import { ALTO, type Mundo } from '../../motor/mundo';
+import { Planilla } from '../../motor/planilla';
 import type { ContextoGeneracion, Isla, Vec3 } from '../../motor/tipos';
 import type { Ruina } from '../cofres/ruinas';
 import { CRISTAL, type Cueva } from '../cuevas/trazado';
@@ -249,7 +250,7 @@ function sinPiso({ mundo: m, datos, num }: ContextoGeneracion): void {
 
 /** Alto del suelo de verdad, sin copas ni plantas. Se anota la primera vez: lo que se construya después no cuenta. */
 function pisos(m: Mundo, suelo: ReadonlySet<number>): (x: number, z: number) => number {
-  const ya = new Map<number, number>();
+  const ya = new Planilla();
   return (x, z) => {
     const k = m.columna(x, z);
     let y = ya.get(k);
@@ -265,13 +266,13 @@ function buscar({ mundo: m, datos }: ContextoGeneracion, I: Isla, d: DefMaravill
   // Con trece dominios, tampoco se pisa el lugar que se guarda para una ciudad. Con nueve sí: cambiarlo movería mundos ya empezados.
   const c = datos.cosido as { tela: { trece: boolean }; solares: { x: number; z: number }[] } | undefined, guardados = c?.tela.trece ? c.solares : [];
   let mejor: Vec3 | null = null, menos = Infinity;
-  const L = Math.floor(I.r * 0.62);
-  const pisa = (p: Vec3, x: number, z: number, R = d.radio + MARGEN) => Math.hypot(p[0] - x, p[2] - z) < R, tapa = Math.max(d.radio + MARGEN, d.copa ?? 0);
+  const L = Math.floor(I.r * 0.62), ronda: [a: number, c: number][] = [];
+  for (let c = -d.radio; c <= d.radio; c += 3) for (let a = -d.radio; a <= d.radio; a += 3) if (Math.hypot(a, c) <= d.radio) ronda.push([a, c]);
+  const pisa = (p: Vec3, x: number, z: number, R = d.radio + MARGEN) => aMenosDe(p[0] - x, p[2] - z, R), tapa = Math.max(d.radio + MARGEN, d.copa ?? 0);
   for (let z = I.z - L; z <= I.z + L; z += 3) for (let x = I.x - L; x <= I.x + L; x += 3) {
     const hs: number[] = [];
     let malo = Math.hypot(x - I.x, z - I.z) * 0.06;
-    for (let c = -d.radio; c <= d.radio; c += 3) for (let a = -d.radio; a <= d.radio; a += 3) {
-      if (Math.hypot(a, c) > d.radio) continue;
+    for (const [a, c] of ronda) {
       const y = piso(x + a, z + c);
       if (y < 3) malo += 12; else { hs.push(y); if (m.liquido(x + a, y + 1, z + c)) malo += 5; }
     }
@@ -280,7 +281,10 @@ function buscar({ mundo: m, datos }: ContextoGeneracion, I: Isla, d: DefMaravill
     // Si no entra de alto, queda más hundida: pasa sólo donde la tierra es toda montaña.
     const medio = hs[hs.length >> 1]!, y = Math.min(medio, ALTO - 2 - d.alto);
     malo += (medio - y) * 8;
-    malo += hs.reduce((s, h) => s + Math.abs(h - y), 0) / hs.length * 6 + ruinas.filter((p) => pisa(p, x, z)).length * 40 + (tramos.some((p) => pisa(p, x, z, tapa)) ? 1000 : 0) + (guardados.some((s) => Math.hypot(s.x - x, s.z - z) < d.radio + SOLAR) ? 3000 : 0);
+    const desnivel = hs.reduce((s, h) => s + Math.abs(h - y), 0) / hs.length * 6;
+    // Lo que falta sólo suma: si ya perdió, no hace falta mirarlo.
+    if (malo + desnivel >= menos) continue;
+    malo += desnivel + ruinas.filter((p) => pisa(p, x, z)).length * 40 + (tramos.some((p) => pisa(p, x, z, tapa)) ? 1000 : 0) + (guardados.some((s) => Math.hypot(s.x - x, s.z - z) < d.radio + SOLAR) ? 3000 : 0);
     if (malo < menos) { menos = malo; mejor = [x, y, z]; }
   }
   return mejor;
