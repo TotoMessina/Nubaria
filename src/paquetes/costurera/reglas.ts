@@ -43,14 +43,16 @@ export interface Guardado {
   fallado: boolean;
   /** Días desde que se eligió: de quién es el retazo y qué pleito toca. */
   dias: number;
+  /** Ya se brindó en la fiesta. */
+  brindado: boolean;
 }
-export const nuevo = (): Guardado => ({ fase: 0, hebras: [], sitio: null, eleccion: null, premiados: [], conocida: false, cobrado: false, fallado: false, dias: 0 });
+export const nuevo = (): Guardado => ({ fase: 0, hebras: [], sitio: null, eleccion: null, premiados: [], conocida: false, cobrado: false, fallado: false, dias: 0, brindado: false });
 export function leer(d: unknown): Guardado {
   const x = (d && typeof d === 'object' ? d : {}) as Partial<Guardado>, s = x.sitio, lista = <T>(l: unknown, de: readonly T[]): T[] => (Array.isArray(l) ? de.filter((q) => l.includes(q)) : []);
   const sitio = Array.isArray(s) && s.length === 3 && s.every(Number.isFinite) ? ([...s] as Vec3) : null, eleccion = FINALES.includes(x.eleccion as Final) ? x.eleccion! : null;
   return {
     fase: eleccion || x.fase === 2 ? 2 : x.fase === 1 ? 1 : 0, hebras: lista(x.hebras, SENORES), sitio, eleccion, premiados: lista(x.premiados, FINALES),
-    conocida: !!x.conocida || !!eleccion, cobrado: !!x.cobrado, fallado: !!x.fallado, dias: Number.isFinite(x.dias) ? Math.max(0, Math.floor(x.dias!)) : 0,
+    conocida: !!x.conocida || !!eleccion, cobrado: !!x.cobrado, fallado: !!x.fallado, dias: Number.isFinite(x.dias) ? Math.max(0, Math.floor(x.dias!)) : 0, brindado: !!x.brindado && !!eleccion,
   };
 }
 export function amanecer(g: Guardado): void { g.cobrado = g.fallado = false; if (g.eleccion) g.dias++; }
@@ -76,6 +78,8 @@ export interface CostureraViva {
   readonly fase: 0 | 1 | 2;
   /** Dónde está la aguja, si ya cayó. */
   readonly sitio: Readonly<Vec3> | null;
+  /** Hay fiesta alrededor de la aguja: Retal, los señores y quien tiene lugar están ahí. */
+  readonly deFiesta: boolean;
   /** Se sale a juntar hebras. */
   empezar(): void;
   /** Suma la hebra de ese dominio. False si ya estaba, o si ya no hace falta. */

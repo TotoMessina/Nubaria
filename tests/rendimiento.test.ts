@@ -111,6 +111,18 @@ describe('figuras lejanas', () => {
     expect(q.getAttribute('materia').count).toBe(q.getAttribute('position').count);
   });
 
+  it('entre mucha gente van completos los ocho más cercanos, y con poca gente todos', () => {
+    const objetos = new THREE.Group(), l = new Lejos(objetos), ojo = new THREE.Vector3(), gente = Array.from({ length: 14 }, (_, i) => { const p = persona().objeto; p.position.set((i % 7) - 3, 0, -11 - i * 0.2); objetos.add(p); return p; });
+    const pasar = () => { objetos.updateMatrixWorld(true); for (let i = 0; i < 20; i++) l.actualizar(0.3, ojo, 640, 73); }, completa = (o: THREE.Object3D) => mallas(o).filter(seUne).every(seDibuja);
+    pasar();
+    expect(gente.map(completa)).toEqual(gente.map((_, i) => i < 8));
+    // Un paso de diferencia no hace que se turnen.
+    gente[8]!.position.z = -11.8; pasar(); expect(completa(gente[8]!)).toBe(false);
+    for (const p of gente.slice(4, 8)) objetos.remove(p);
+    pasar(); expect(gente.slice(8, 12).every(completa)).toBe(true);
+    objetos.remove(...gente.slice(12)); pasar(); expect([...gente.slice(0, 4), ...gente.slice(8, 12)].every(completa)).toBe(true);
+  });
+
   it('quien está sentado sigue completo a la distancia en que uno parado ya es sencillo', () => {
     const { l, p, a } = armar();
     a(-22);

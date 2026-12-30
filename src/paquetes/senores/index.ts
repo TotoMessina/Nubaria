@@ -15,6 +15,7 @@ import { claveDe, type Poblado } from '../vecindad/trazado';
 import { Arco } from './dibujo';
 import { armar, MOLESTA, RECIBE, tituloDe, VALE } from './encargos';
 import { aDe, abrirPaso, amanecer, amigoDe, charlas, colorDe, comoDe, conDe, DEJAR, DONES, enFrase, FARO, hayTregua, jurar, leer, mover, nivelDe, nombreDe, nuevo, PACES, pacesDe, pactarTregua, precioCon, pueden, RIVALIDADES, rivalDe, romper, siguiente, TODOS, TRAE, TRAICION, TRAIDO, trabaDe, TREGUA, type SenoresVivos } from './reglas';
+import { costureraDe } from '../costurera/reglas';
 import { genteDe } from './ropa';
 import { VOCES } from './textos';
 import { trazar, type Trazado, USA } from './trazado';
@@ -175,6 +176,9 @@ export default {
     /* ---- Quien está en su sede ---- */
     const sacar = (j: Juego): void => { if (!sede) return; sede.cuerpo.liberar(); j.interactuables.delete(sede.charla); sede = null; };
     const ver = (j: Juego, dt: number): void => {
+      const afuera = costureraDe(j)?.deFiesta;
+      if (afuera && sede) sacar(j);
+      if (afuera) return;
       if (sede) { sede.cuerpo.actualizar(dt, 0, true); if (plano(sede.cuerpo.pos, j.jugador.pos) > SE_VE + 12) sacar(j); return; }
       const hay = solos(j).find(([, p]) => plano(p, j.jugador.pos) < SE_VE), gente = hay && genteDe(hay[0]);
       if (!hay || !gente) return;

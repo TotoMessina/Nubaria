@@ -12,6 +12,8 @@ type Quien = { -readonly [k in keyof Visible]: Visible[k] } & { cuerpo: { pos: V
 /** Uno de la guardia, o quien venga con otra ropa: camina por donde le digan, vestido como en su ciudad. */
 export class Guardia {
   readonly a: Andador;
+  /** Mientras está quieto, baila. */
+  baila = false;
   private readonly visible: Quien;
   private readonly figura: FiguraPoblador;
   private mano: THREE.Object3D | null = null;
@@ -39,7 +41,7 @@ export class Guardia {
     this.a.avanzar(dt, rapidez);
     const v = this.visible;
     v.cuerpo.pos = this.a.pos; v.cuerpo.rumbo = this.a.rumbo; v.rapidez = this.a.rapidez;
-    this.figura.actualizar(v, atento ? this.j.jugador.ojos : [1e4, 0, 1e4], this.j.esNoche, dt);
+    this.figura.actualizar(v, atento ? this.j.jugador.ojos : [1e4, 0, 1e4], this.j.esNoche, dt, this.baila);
   }
   liberar(): void { this.mano?.removeFromParent(); this.j.render.objetos.remove(this.figura.objeto); this.figura.liberar(); }
 }

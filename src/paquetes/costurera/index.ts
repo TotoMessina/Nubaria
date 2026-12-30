@@ -22,6 +22,12 @@ import { nadieDe } from '../nadie/reglas';
 import { ANTE_ELLA, ELLA_DICE } from '../nadie/textos';
 import { buscar, type Claro, medir, pieCerca } from './claro';
 import { Aguja, alfiletero, alfileteroChico, tonoDe } from './dibujo';
+import { Fiesta, sueltos } from './fiesta';
+import { ANFITRIONA, BRINDIS, COSIDO, delVecino, DESPUES, LIBRO, recuerdo as recuerdoDe, RETAL, VECINOS, YA } from './recuerdos';
+import { vidaDe } from './repaso';
+import { Libro } from './libro';
+import { aperturaDe, CERRADO } from '../comienzo/apertura-reglas';
+import { vecinosDe } from '../habitantes/vecino';
 import { AGRADECE, amanecer, type CostureraViva, DONES, elegir, FALLO, type Final, FINALES, leer, nuevo, PARTIR, pleitoDe, QUIERE, RETAZO, retazoDe, SENORES, TRIBUTO, votos } from './reglas';
 import { CUENTA, HEBRA, LLEGA, OPINA, RELATO } from './textos';
 
@@ -29,6 +35,7 @@ const MONEDA = 'base:moneda', ORO = 'costurera:hilo-oro', RECUERDO = 'costurera:
 /** Metros a los que se arma el claro, a los que se desarma y a los que se deja una ceremonia por la mitad. */
 const SE_VE = 85, SE_VA = 105, DEJA = 26;
 /** Metros a los que se toca una hebra y a los que se cruza una puerta, y segundos que dura el final. */
+const FIESTA = { deja: 60, premio: [['feria:cohete', 6, 'cohetes'], ['feria:farolito-amarillo', 3, 'farolitos de papel']] as const } as const;
 const TOCA = 1.7, CRUZA = 0.85, SALE = 1.8, CIERRE = 5;
 type Opciones = Dialogo['opciones'];
 const monedas = (n: number) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`, plano = (a: Readonly<Vec3>, b: Readonly<Vec3>) => Math.hypot(a[0] - b[0], a[2] - b[2]), medio = (p: Readonly<Vec3>): Vec3 => [p[0] + 0.5, p[1], p[2] + 0.5];
@@ -42,8 +49,10 @@ export default {
   // Sin pedir `senores`, como las fronteras: lo haría instalarse antes que los bloques que usa.
   requiere: ['base', 'cosido'],
   instalar(r) {
-    let g = nuevo(), cargado = false, antes = 0, mide = 0, juego: Juego | null = null, tarjeta: Tarjeta | null = null, arcos: number[] = [], pisa = false, reunidos = false, llega = false;
-    let escena: { claro: Claro; aguja: Aguja; ella: Guardia; senores: { d: Cual; cuerpo: Guardia }[]; puertas: { d: Cual; arco: Arco }[]; /** El retazo que faltaba, si se lo cosió. */ invitado: Guardia | null; charlas: Interactuable[] } | null = null;
+    let g = nuevo(), cargado = false, antes = 0, mide = 0, juego: Juego | null = null, tarjeta: Tarjeta | null = null, arcos: number[] = [], pisa = false, reunidos = false, llega = false, deFiesta = false, fiesta: Fiesta | null = null, libro: Libro | null = null;
+    /** Los que vinieron a la fiesta, sin contar a la Costurera. `baila`: ya contó lo suyo. */
+    let vienen: { id: string; baila(): void }[] = [];
+    let escena: { claro: Claro; aguja: Aguja; ella: Guardia; senores: { d: Cual; cuerpo: Guardia }[]; puertas: { d: Cual; arco: Arco }[]; /** El retazo que faltaba, si se lo cosió. */ invitado: Guardia | null; retal: Guardia | null; charlas: Interactuable[] } | null = null;
     /** Lo que se está haciendo: las hebras que ya se tocaron y, con todas, los segundos que faltan para el final. */
     let rito: { cual: Final; hechas: Set<number>; cierra: number; chispa: number } | null = null;
 
@@ -70,7 +79,9 @@ export default {
     };
     const desarmar = (j: Juego): void => {
       if (!escena) return;
-      escena.aguja.liberar(); escena.ella.liberar(); escena.invitado?.liberar();
+      escena.aguja.liberar(); escena.ella.liberar(); escena.invitado?.liberar(); escena.retal?.liberar();
+      fiesta?.liberar(); fiesta = null; vienen = [];
+      for (const v of vecinosDe(j)?.lista() ?? []) vecinosDe(j)!.invitar(v.id, null);
       for (const s of escena.senores) s.cuerpo.liberar();
       for (const p of escena.puertas) p.arco.liberar();
       for (const c of escena.charlas) j.interactuables.delete(c);
@@ -89,11 +100,11 @@ export default {
         j.avisar('Donde estaba la aguja ya no hay lugar. La Costurera se corrió un poco: mirá el mapa.', 5000); j.guardar();
         return;
       }
-      const { centro, puestos, suya: pie } = claro, l = hay(j), aguja = new Aguja(centro, g.eleccion, llega), ella = new Guardia(j, { cultura: '' }, 733, medio(pie), suya.roles[0], suya), asamblea = !g.eleccion || reunidos;
+      const { centro, puestos, suya: pie } = claro, l = hay(j), aguja = new Aguja(centro, g.eleccion, llega), ella = new Guardia(j, { cultura: '' }, 733, medio(pie), suya.roles[0], suya), asamblea = !g.eleccion || reunidos || deFiesta;
       llega = false;
       j.render.objetos.add(aguja.objeto);
       ella.soltarFarol(); ella.mirar([centro[0] + 0.5, 0, centro[2] + 12]);
-      escena = { claro, aguja, ella, senores: [], puertas: [], invitado: null, charlas: [] };
+      escena = { claro, aguja, ella, senores: [], puertas: [], invitado: null, retal: null, charlas: [] };
       const oir = (quien: Guardia, nombre: string, hace: (q: Juego) => void): void => { const c: Interactuable = { radio: 0.75, nombre, rotulo: `Hablar con ${nombre}`, centro: () => [quien.pos[0], quien.pos[1] + 1, quien.pos[2]], alUsar: (q) => { quien.mirar(q.jugador.pos); if (!q.creativo) hace(q); } }; j.interactuables.add(c); escena!.charlas.push(c); };
       oir(ella, ELLA, hablar);
       const retazo = nadieDe(j)?.nombre, al = !g.eleccion && retazo ? pieCerca(j.mundo, [pie[0] + 2, pie[1], pie[2]]) : null;
@@ -107,15 +118,93 @@ export default {
           const ciudad = DOMINIOS.find((x) => x.id === d)!.ciudad, gente = genteDe(d), rol = ciudad ? CULTURAS[ciudad]?.roles.find((x) => x.id === 'custodia') : undefined, cuerpo = gente ? new Guardia(j, { cultura: '' }, 300 + SENORES.indexOf(d), medio(puestos[i]!), gente.roles[0], gente) : new Guardia(j, { cultura: ciudad! }, 300 + SENORES.indexOf(d), medio(puestos[i]!), rol);
           cuerpo.soltarFarol(); cuerpo.mirar(medio(centro));
           escena!.senores.push({ d, cuerpo });
-          oir(cuerpo, s.nombre(d), (q) => opinar(q, d));
+          oir(cuerpo, s.nombre(d), (q) => (fiesta ? contar(q, d) : opinar(q, d)));
         });
-        aguja.tender(l.map((_, i) => { const p = medio(puestos[i]!); return [p[0], p[1] + 1.05, p[2]] as Vec3; }), l.map(colorDe));
+        if (deFiesta) recibir(j, oir);
+        else aguja.tender(l.map((_, i) => { const p = medio(puestos[i]!); return [p[0], p[1] + 1.05, p[2]] as Vec3; }), l.map(colorDe));
       } else if (g.eleccion === 'descoser') l.forEach((d, i) => {
         const p = puestos[i]!, arco = new Arco(p, centro, colorDe(d), true), c: Interactuable = { radio: 1.2, nombre: `Puerta ${aDe(d)}`, rotulo: `Puerta ${aDe(d)}`, centro: () => [p[0] + 0.5, p[1] + 1.3, p[2] + 0.5], alUsar: (q) => cruzar(q, d) };
         j.render.objetos.add(arco.objeto); j.interactuables.add(c);
         escena!.puertas.push({ d, arco }); escena!.charlas.push(c);
       });
       pisa = true;
+    };
+
+    /* ---- La fiesta ---- */
+    /** Los que no son señores: Retal, quien ahora tiene nombre, los vecinos a los que se ayudó, la música y la comida. */
+    const recibir = (j: Juego, oir: (quien: Guardia, nombre: string, hace: (q: Juego) => void) => void): void => {
+      const e = escena!, f = g.eleccion!, s = senoresDe(j)!, alMedio = medio(e.claro.centro), nombre = nadieDe(j)?.destino === 'cosido' ? nadieDe(j)!.nombre : null, encargos = j.datos.encargos as { hecho(id: string): boolean } | undefined;
+      const vecinos = (vecinosDe(j)?.lista() ?? []).flatMap((v) => { const dice = delVecino(v.id, (m) => !!encargos?.hecho(m), aperturaDe(j)?.paso === CERRADO); return dice ? [{ ...v, dice }] : []; });
+      const l = sueltos(j.mundo, e.claro, 5 + vecinos.length), musico = l.shift(), de = genteDe('costura');
+      const llega = (id: string, quien: Guardia, como: string, oficio: string, color: Dialogo['color'], dice: readonly string[]): Guardia => {
+        quien.soltarFarol(); quien.mirar(alMedio);
+        vienen.push({ id, baila: () => { quien.baila = true; } });
+        oir(quien, como, (q) => escuchar(q, id, como, oficio, color, dice));
+        return quien;
+      };
+      for (const { d, cuerpo } of e.senores) vienen.push({ id: d, baila: () => { cuerpo.baila = true; } });
+      const alRetal = de && s.sitio('costura') ? l.shift() : undefined, alNadie = nombre ? l.shift() : undefined;
+      if (alRetal) e.retal = llega('costura', new Guardia(j, { cultura: '' }, 312, medio(alRetal), de!.roles[0], de!), s.nombre('costura'), VOCES.costura.titulo, colorDe('costura'), RETAL[f]);
+      if (alNadie) e.invitado = llega('nadie', new Guardia(j, { cultura: '' }, 611, medio(alNadie), CON_LUGAR.roles[0], CON_LUGAR), nombre!, 'con lugar en la mesa', LILA, COSIDO(nombre!));
+      for (const v of vecinos) {
+        const lugar = l.shift(), { oficio, color } = VECINOS[v.id]!;
+        if (!lugar) break;
+        vienen.push({ id: v.id, baila: () => vecinosDe(j)?.bailar(v.id) });
+        vecinosDe(j)!.invitar(v.id, { lugar: medio(lugar), habla: (q) => escuchar(q, v.id, v.nombre, oficio, color, v.dice) });
+      }
+      fiesta = new Fiesta(j, e.claro, musico ? [musico, ...l.slice(0, 2)] : [], e.aguja.ojo, () => j.hablar({ nombre: 'Trina Laúd', oficio: 'Juglara', color: '#d9a441', parrafos: [`«Ahora suena “${fiesta!.orquesta.tonada.nombre}”. Si alguien pregunta, la compuse yo.»`], opciones: [{ texto: 'Que siga' }, { texto: 'Tocá otra', accion: () => fiesta?.orquesta.cambiar() }] }));
+    };
+    const cuantos = (): number => vienen.filter((v) => fiesta?.oidos.has(v.id)).length;
+    /** Alguien cuenta lo que recuerda. La primera vez se suma a la cuenta, y después sale a bailar. */
+    const escuchar = (j: Juego, id: string, nombre: string, oficio: string, color: Dialogo['color'], dice: readonly string[]): void => {
+      if (!fiesta) return;
+      const todo = (): void => {
+        const nueva = !fiesta?.oidos.has(id);
+        j.hablar({ nombre, oficio, color, parrafos: [...dice], opciones: [{ texto: nueva ? 'Yo también me acuerdo' : 'Linda historia', accion: () => {
+          if (!fiesta) return;
+          fiesta.oidos.add(id); vienen.find((v) => v.id === id)?.baila();
+          if (!nueva) return;
+          acorde(523, 659, 784);
+          if (cuantos() === vienen.length && !fiesta.brindado) j.avisar('Ya los escuchaste a todos. La Costurera te espera con la copa en la mano.', 5000);
+        } }] });
+      };
+      if (!fiesta.oidos.has(id)) return todo();
+      j.hablar({ nombre, oficio, color, parrafos: [YA[Math.floor(Math.random() * YA.length)]!], opciones: [{ texto: 'Seguí, seguí' }, { texto: 'Contámelo otra vez', accion: todo }] });
+    };
+    const contar = (j: Juego, d: Cual): void => {
+      const s = senoresDe(j)!;
+      escuchar(j, d, s.nombre(d), VOCES[d].titulo, colorDe(d), recuerdoDe(d, SENORES.indexOf(d), { historia: (relatosDe(j)?.hechas() as readonly Cual[] | undefined)?.includes(d) ?? false, final: g.eleccion!, nivel: s.nivel(d) }));
+    };
+    const festejar = (j: Juego): void => {
+      if (!g.eleccion || rito || deFiesta || !escena) return;
+      deFiesta = true;
+      desarmar(j); montar(j);
+      if (!fiesta) { deFiesta = false; return; }
+      fiesta.salva(); acorde(392, 523, 659, 784);
+      j.avisar(`Vinieron ${vienen.length}, y cada uno se trajo un recuerdo tuyo. Escuchá a quien quieras.`, 6000);
+    };
+    const guardarTodo = (j: Juego, dice: string): void => { deFiesta = false; tarjeta?.pintar(null); desarmar(j); montar(j); j.avisar(dice, 4500); };
+    const abrirLibro = (j: Juego): void => { (libro ??= new Libro(j)).abrir(vidaDe(j, g.eleccion)); };
+    const brindar = (j: Juego): void => {
+      if (!fiesta || !g.eleccion) return;
+      const primera = !g.brindado, da = primera ? FIESTA.premio.filter(([id]) => r.existe(id)) : [];
+      fiesta.brindado = g.brindado = true;
+      tarjeta?.pintar(null);
+      for (const [id, k] of da) j.inventario.sumar(r.num(id), k);
+      if (primera) { j.eventos.emitir('experiencia', { puntos: 40 }); j.eventos.emitir('hazana', { id: 'costurera:fiesta' }); }
+      for (const v of vienen) v.baila();
+      escena!.ella.baila = true;
+      for (const { cuerpo } of escena!.senores) cuerpo.reaccionar('rie');
+      fiesta.salva(); acorde(262, 330, 392, 523, 659, 784);
+      j.eventos.emitir('contadores', undefined); j.guardar();
+      pinta(j, 'levanta la copa', [BRINDIS[g.eleccion], 'Todos levantan lo que tienen en la mano. Alguien levanta una empanada.', LIBRO, da.length ? `Te llevás ${juntar(da.map(([, k, que]) => `${k} ${que}`))}, que sobraron.` : ''], [{ texto: 'Abrir el libro', accion: () => abrirLibro(j) }, { texto: 'Después lo miro' }]);
+    };
+    const atender = (j: Juego): void => {
+      const f = fiesta!, van = cuantos(), sigo = { texto: 'Sigo dando vueltas' }, brinda = { texto: 'Brindar', accion: () => brindar(j) };
+      pinta(j, 'quien hace la fiesta', f.brindado ? [DESPUES[Math.floor(Math.random() * DESPUES.length)]!] : [...ANFITRIONA, van ? `Escuchaste ${van} de ${vienen.length} recuerdos.` : ''], [
+        ...(f.brindado ? [sigo, { texto: 'Abrir el libro', accion: () => abrirLibro(j) }] : van === vienen.length ? [brinda, sigo] : [sigo, brinda]),
+        { texto: 'Que se vayan a dormir', accion: () => guardarTodo(j, 'Se fueron de a uno, prometiendo volver. La Costurera barre la guirnalda y tararea.') },
+      ]);
     };
 
     /* ---- Las puertas ---- */
@@ -179,6 +268,7 @@ export default {
       const s = senoresDe(j);
       if (!s) return;
       if (rito) return pinta(j, 'sostiene el nudo', [rito.cierra ? '«Shh. Mirá.»' : `«${CUENTA[rito.cual].hace} Sin apuro.»`], [{ texto: 'Sigo' }, ...(rito.cierra ? [] : [{ texto: 'Esperá, quiero pensarlo mejor', accion: () => { soltar(j); hablar(j); } }])]);
+      if (fiesta) return atender(j);
       const f = g.eleccion, caminos = FINALES.filter((x) => x !== f).map((x) => ({ texto: CUENTA[x].nombre, accion: () => proponer(j, x) }));
       if (!f) {
         const primera = !g.conocida;
@@ -188,6 +278,8 @@ export default {
       const l = hay(j).filter((d) => s.nivel(d) >= 1), don = DONES[f], ya = g.cobrado ? { apagada: 'Ya lo recibiste. Mañana hay más' } : {}, d = retazoDe(g, todos(j));
       pinta(j, CUENTA[f].nombre.toLowerCase(), [`«${CUENTA[f].saluda}»`, `Tenés el don ${don.nombre}: ${don.que}.`], [
         { texto: 'Hasta luego' },
+        { texto: g.brindado ? 'Hacer otra fiesta' : 'Hacer una fiesta con todos', accion: () => festejar(j) },
+        ...(g.brindado ? [{ texto: 'Mirar el libro de tu historia', accion: () => abrirLibro(j) }] : []),
         ...(f === 'dejar' ? [{ texto: 'Recibir el retazo de hoy', ...ya, accion: () => {
           if (g.cobrado) return;
           g.cobrado = true;
@@ -260,7 +352,7 @@ export default {
       desarmar(j); montar(j);
       j.eventos.emitir('contadores', undefined); j.guardar();
       const don = DONES[f];
-      pinta(j, CUENTA[f].nombre.toLowerCase(), [...CUENTA[f].epilogo, `Tenés el don ${don.nombre}: ${don.que}.`, paga ? `Entre todos juntaron ${monedas(paga)}.${recuerdo ? ' La Costurera te da su alfiletero.' : ''}` : '', estrena && l.length ? `Se lo agradecen ${juntar(l.map(enFrase))}.` : ''], [{ texto: recuerdo ? 'Fin. Y a seguir' : 'Que así sea' }]);
+      pinta(j, CUENTA[f].nombre.toLowerCase(), [...CUENTA[f].epilogo, `Tenés el don ${don.nombre}: ${don.que}.`, paga ? `Entre todos juntaron ${monedas(paga)}.${recuerdo ? ' La Costurera te da su alfiletero.' : ''}` : '', estrena && l.length ? `Se lo agradecen ${juntar(l.map(enFrase))}.` : ''], recuerdo ? [{ texto: 'Que empiece la fiesta', accion: () => festejar(j) }, { texto: 'Fin. Y a seguir' }] : [{ texto: 'Que así sea' }]);
     };
     const oficiar = (j: Juego, dt: number): void => {
       const e = escena!, q = rito!, p = j.jugador.pos, tono = tonoDe(q.cual), total = e.senores.length;
@@ -287,7 +379,7 @@ export default {
       if (!q.cierra) tarjeta?.pintar({ titulo: CUENTA[q.cual].hace.replace(/\.$/, ''), grande: `${q.hechas.size} de ${total}`, parte: q.hechas.size / total, apura: false });
     };
 
-    r.nota({ id: 'costurera', renglones: (j) => { if (!cosido(j) || g.eleccion || !g.fase || !senoresDe(j)) return []; const [a, n] = senoresDe(j)!.pasos(), l = hay(j), k = l.length - faltan(j).length; return [g.fase === 2 ? { titulo: 'La Costurera espera', detalle: 'al lado de su aguja, en La Costura', listo: false } : { titulo: 'Las hebras', detalle: `${k} de ${l.length}, y ${a} de ${n} faros${k === l.length && a === n ? '. Llevaselas a Retal' : ''}`, listo: k === l.length && a === n }]; } });
+    r.nota({ id: 'costurera', renglones: (j) => { if (!cosido(j) || !g.fase || !senoresDe(j)) return []; if (g.eleccion) return g.brindado || fiesta ? [] : [{ titulo: 'La fiesta de La Costura', detalle: 'cuando quieras, hablá con la Costurera', listo: false }]; const [a, n] = senoresDe(j)!.pasos(), l = hay(j), k = l.length - faltan(j).length; return [g.fase === 2 ? { titulo: 'La Costurera espera', detalle: 'al lado de su aguja, en La Costura', listo: false } : { titulo: 'Las hebras', detalle: `${k} de ${l.length}, y ${a} de ${n} faros${k === l.length && a === n ? '. Llevaselas a Retal' : ''}`, listo: k === l.length && a === n }]; } });
     r.lugar({ id: 'costurera', lista: (j) => { const l = cosido(j) ? lugar() : null; return l ? [l] : []; } });
     r.ficha({ id: 'costurera', cosido: true, capitulo: 'Viajes', nombre: 'La Costurera', objeto: RECUERDO, detalle: 'Cosió los pedazos de los mundos antes de que la bruma se los comiera, y sostuvo el nudo hasta que alguien le dijo que ya estaba. Con ella se puede descoser el mundo, dejarlo como está o gobernarlo, y también cambiar de idea.', pista: 'Preguntale a Retal, en La Costura, quién cosió el mundo.' });
 
@@ -299,13 +391,14 @@ export default {
         if (!cargado) g = nuevo();
         cargado = false;
         // Lo dibujado se fue con el mundo anterior.
-        escena = null; rito = null; reunidos = false; llega = false; pisa = true;
+        escena = null; rito = null; reunidos = false; llega = false; pisa = true; deFiesta = false; vienen = [];
+        fiesta?.liberar(); fiesta = null;
         juego = j; antes = j.hora; mide = 0;
         tarjeta ??= new Tarjeta();
         tarjeta.pintar(null);
         if (!cosido(j)) { delete j.datos.costurera; arcos = []; return; }
         j.datos.costurera = {
-          get eleccion() { return j.creativo ? null : g.eleccion; }, get fase() { return g.fase; }, get sitio() { return g.sitio; },
+          get eleccion() { return j.creativo ? null : g.eleccion; }, get fase() { return g.fase; }, get sitio() { return g.sitio; }, get deFiesta() { return !!fiesta; },
           empezar() { g.fase ||= 1; },
           dar(d) { if (g.fase === 2 || g.hebras.includes(d) || !SENORES.includes(d)) return false; g.hebras.push(d); return true; },
         } satisfies CostureraViva;
@@ -316,7 +409,7 @@ export default {
       actualizar(j, dt) {
         const nace = j.hora < antes - 0.5;
         antes = j.hora;
-        if (!cosido(j)) { desarmar(j); return; }
+        if (!cosido(j)) { deFiesta = false; desarmar(j); return; }
         if (nace) amanecer(g);
         if (!escena) { if (g.fase === 2 && g.sitio && !j.creativo && (mide -= dt) <= 0) { mide = 0.5; if (plano(g.sitio, j.jugador.pos) < SE_VE) montar(j); } return; }
         const e = escena, p = j.jugador.pos;
@@ -325,10 +418,17 @@ export default {
           for (let i = 0; i < 3; i++) j.render.particulas.estallar([x, y + i * 0.4, z], { arriba: '#8a6a48', lado: '#6f5338' }, 40);
           sonar({ tono: 90, hasta: 40, dura: 0.7, onda: 'sine', volumen: 0.16 }); acorde(784, 1175);
         }
-        e.ella.actualizar(dt, 0, true); e.invitado?.actualizar(dt, 0, true);
+        e.ella.actualizar(dt, 0, true); e.invitado?.actualizar(dt, 0, true); e.retal?.actualizar(dt, 0, true);
         for (const s of e.senores) s.cuerpo.actualizar(dt, 0, true);
         for (const { arco } of e.puertas) arco.actualizar(dt);
         if (rito) { oficiar(j, dt); return; }
+        if (fiesta) {
+          fiesta.actualizar(dt);
+          const van = cuantos();
+          if (j.creativo || plano(e.claro.centro, p) > FIESTA.deja) return guardarTodo(j, 'Te fuiste, y la fiesta siguió un rato más. Cuando quieras, hacen otra.');
+          tarjeta?.pintar(fiesta.brindado ? null : { titulo: 'Recuerdos', grande: `${van} de ${vienen.length}`, parte: van / vienen.length, apura: false });
+          return;
+        }
         if (plano(e.claro.centro, p) > SE_VA) { desarmar(j); return; }
         const cerca = (a: Arco) => (Math.abs(a.pos[1] - p[1]) < 1.8 ? plano(medio(a.pos), p) : 99), en = e.puertas.find(({ arco }) => cerca(arco) < (pisa ? SALE : CRUZA));
         if (!en) pisa = false; else if (!pisa && !j.jugador.montura) cruzar(j, en.d);

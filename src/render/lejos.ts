@@ -5,6 +5,8 @@ import { materialModelo, materialPersona } from './materiales';
 const LEJOS = 26, VUELVE = 23 / 26;
 /** La gente y los animales chicos se simplifican antes: a tantas veces su radio, pero nunca más cerca que `CERCA`. */
 const VECES = 10, CERCA = 10;
+/** Entre mucha gente, los más cercanos van completos y los demás se simplifican desde `APRETADOS` metros. Quien ya va completo tiene unos metros a favor, para que no cambien a cada rato. */
+const COMPLETOS = 8, APRETADOS = 7.5, VENTAJA = 1.5;
 /** Hasta dónde echan sombra las figuras de una sola pieza, y desde dónde la sombra de una completa sale de su versión sencilla: un punto de sombra es más grueso que la diferencia. */
 const SOMBRA = 34, SOMBRA_SIMPLE = 5;
 /** Metros entre un punto y otro de la figura simplificada: desde lejos es más o menos un punto de la pantalla. */
@@ -102,6 +104,8 @@ interface Figura {
   lejos: boolean;
   /** Si es gente o un animal, que traen su material punto por punto. */
   viva: boolean;
+  /** Hay mucha gente, y no es de los más cercanos. */
+  sobra: boolean;
   unida: { clave: string; malla: THREE.SkinnedMesh; huesos: { matrixWorld: THREE.Matrix4 }[] } | null;
 }
 
@@ -143,7 +147,7 @@ export class Lejos {
       const seVe = this.alaVista(f.raiz), d = this.donde(f).distanceTo(ojo);
       if (seVe) {
         const antes = f.viva && !doblada(f.partes);
-        f.lejos = d - (antes ? f.talla : f.radio) > (antes ? desdeDonde(f.talla) : LEJOS) * (f.lejos ? VUELVE : 1);
+        f.lejos = d - (antes ? f.talla : f.radio) > (antes ? (f.sobra ? Math.min(APRETADOS, desdeDonde(f.talla)) : desdeDonde(f.talla)) : LEJOS) * (f.lejos ? VUELVE : 1);
       }
       // Unir una figura lleva unos milisegundos: una sola por cuadro.
       const presta = seVe && !f.lejos && f.viva && d > SOMBRA_SIMPLE && d < SOMBRA && !doblada(f.partes);
@@ -202,6 +206,7 @@ export class Lejos {
     const hay = new Set<THREE.Object3D>();
     for (const o of this.objetos.children) if (o.visible) this.mirar(o, hay); else for (const r of this.figuras.keys()) if (this.dentro(r, o)) hay.add(r);
     for (const [r, f] of this.figuras) if (!hay.has(r)) { this.soltar(f); this.figuras.delete(r); }
+    this.contar(ojo);
     // De lo que no se une, lo muy chico para la distancia tampoco se dibuja.
     for (const f of this.figuras.values()) {
       const unidas = new Set<THREE.Mesh>(f.unida ? f.partes : []);
@@ -212,6 +217,16 @@ export class Lejos {
         if (chica) m.layers.disable(0); else m.layers.enable(0);
       }
     }
+  }
+  /** Elige quiénes van completos cuando hay mucha gente cerca. */
+  private contar(ojo: THREE.Vector3): void {
+    const l: { f: Figura; d: number }[] = [];
+    for (const f of this.figuras.values()) {
+      if (!f.viva || !this.alaVista(f.raiz)) { f.sobra = false; continue; }
+      const d = this.donde(f).distanceTo(ojo) - (f.sobra ? 0 : VENTAJA);
+      if (d < LEJOS) l.push({ f, d }); else f.sobra = false;
+    }
+    l.sort((a, b) => a.d - b.d).forEach(({ f }, i) => { f.sobra = i >= COMPLETOS; });
   }
   private dentro(o: THREE.Object3D, de: THREE.Object3D): boolean { for (let x: THREE.Object3D | null = o; x; x = x.parent) if (x === de) return true; return false; }
 
@@ -238,6 +253,6 @@ export class Lejos {
     if (vieja?.firma === firma) { vieja.radio = Math.max(vieja.radio, radio); vieja.talla = Math.max(vieja.talla, talla); return; }
     if (vieja) this.soltar(vieja);
     const partes = todas.filter(seUne);
-    this.figuras.set(raiz, { raiz, todas, partes, viva: deMateria(partes), firma, radio, talla, lejos: vieja?.lejos ?? false, unida: null });
+    this.figuras.set(raiz, { raiz, todas, partes, viva: deMateria(partes), firma, radio, talla, lejos: vieja?.lejos ?? false, sobra: vieja?.sobra ?? false, unida: null });
   }
 }

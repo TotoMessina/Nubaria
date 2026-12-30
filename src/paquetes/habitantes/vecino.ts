@@ -9,6 +9,16 @@ import type { Personaje } from './personajes';
 /** Lo que corre cuando la apura algo, en metros por segundo, y los lugares que mira para llegar. */
 const HILO = 26, CORRE = 4.2, MIRA = 6000;
 
+/** Lo que comparten con otros paquetes, en `juego.datos.vecinos`. */
+export interface VecinosVivos {
+  /** Quiénes hay en este mundo. */
+  lista(): readonly { id: string; nombre: string }[];
+  /** Los lleva a otro lado, donde contestan otra cosa. Con null, vuelven a su casa. */
+  invitar(id: string, a: { lugar: Vec3; habla(j: Juego): void } | null): void;
+  bailar(id: string): void;
+}
+export const vecinosDe = (j: Juego): VecinosVivos | undefined => j.datos.vecinos as VecinosVivos | undefined;
+
 /** Alguien que vive en una isla. Lleva una lámpara: brilla más cuando tiene algo para decir. */
 export class Vecino implements Interactuable {
   readonly cuerpo = new THREE.Group();
@@ -18,6 +28,8 @@ export class Vecino implements Interactuable {
   readonly persona: Trato;
   /** Tiene una misión nueva o una para entregar. */
   llama = false;
+  /** Está en una fiesta, y le toca bailar. */
+  baila = false;
   private figura: Persona;
   private hilo: THREE.Mesh;
   private seg = Math.random() * 9;
@@ -85,6 +97,7 @@ export class Vecino implements Interactuable {
     this.figura.animar(dt, falta, cerca ? Math.atan2(p.y + 1.55 - y, lejos) : 0, this.llama);
     this.figura.caminar(dt, corre ? CORRE : 0, corre ? 1 : 0);
     this.figura.plantarse(!corre, dt);
+    if (this.baila && !corre) this.figura.bailar();
     this.figura.sentir(dt);
     this.hilo.visible = this.llama;
   }

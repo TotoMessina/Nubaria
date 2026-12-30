@@ -85,6 +85,8 @@ export interface FamaViva {
   extra(n: number): number;
   /** Lo que ayuda a caerle bien a la gente, de 0 a 1. */
   readonly encanto: number;
+  /** Pasó alguna vez: algo de lo que cuenta una sola vez, o algún motivo que ya sumó. */
+  hizo(que: string): boolean;
   /** Para mostrar en carteles y tiendas. */
   resumen(): string;
 }

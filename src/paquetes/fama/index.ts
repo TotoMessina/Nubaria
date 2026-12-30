@@ -73,7 +73,7 @@ export default {
         cargado = false;
         juego = j; antes = j.hora; reloj = 1; espera = 8; festejo = 0;
         saludaron.clear(); firmo.clear();
-        j.datos.fama = { get puntos() { return puntos(); }, get nivel() { return nivel(); }, precio: (n) => precioCon(n, nivel()), extra: (n) => extraCon(n, nivel()), get encanto() { return nivel() * CAE_BIEN; }, resumen: () => resumen(puntos(), nivel()) } satisfies FamaViva;
+        j.datos.fama = { get puntos() { return puntos(); }, get nivel() { return nivel(); }, hizo: (q) => g.unicas.includes(q) || (g.por[q as Por] ?? 0) > 0, precio: (n) => precioCon(n, nivel()), extra: (n) => extraCon(n, nivel()), get encanto() { return nivel() * CAE_BIEN; }, resumen: () => resumen(puntos(), nivel()) } satisfies FamaViva;
         if (oyendo) return;
         oyendo = true;
         const { eventos: e } = j;

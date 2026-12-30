@@ -279,7 +279,7 @@ export interface Paquete {
   instalar(registro: Registro): void;
 }
 
-export type Estado = 'menu' | 'juego' | 'taller' | 'mapa' | 'guia' | 'habilidades' | 'deseos' | 'ropero' | 'caido' | 'dialogo';
+export type Estado = 'menu' | 'juego' | 'taller' | 'mapa' | 'guia' | 'habilidades' | 'deseos' | 'ropero' | 'repaso' | 'caido' | 'dialogo';
 
 /** Lo que hacen las manos: comer lo que se lleva, ofrecerlo o acariciar. */
 export type Gesto = 'come' | 'da' | 'acaricia';

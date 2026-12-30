@@ -96,7 +96,7 @@ export default {
     const charla = (nombre: () => string, rotulo: string, centro: () => Vec3, hace: (j: Juego) => void, radio = 0.8): Interactuable => e!.escena.charla({ radio, get nombre() { return nombre(); }, rotulo, centro, alUsar: hace });
     const alto = (q: Guardia): Vec3 => [q.pos[0], q.pos[1] + 1.15, q.pos[2]];
     const armar = (j: Juego, l: Vec3[]): void => {
-      const s = g.sitio!, escena = new Escena(j), cosida = g.paso === HECHO && g.destino === 'cosido', c = costureraDe(j), enRonda = c?.fase === 2 && !c.eleccion;
+      const s = g.sitio!, escena = new Escena(j), cosida = g.paso === HECHO && g.destino === 'cosido', c = costureraDe(j), enRonda = c?.fase === 2 && (!c.eleccion || c.deFiesta);
       const quien = g.paso === CORRE ? figura(j, l[deja]!) : g.paso < HECHO ? figura(j, [s[0] + 2, s[1], s[2]]) : cosida && !enRonda ? figura(j, [s[0] + 3, s[1], s[2]], true) : null;
       e = { escena, paso: g.paso, quien, agujero: g.paso < HECHO ? new Agujero(s) : null, cicatriz: g.paso < HECHO ? null : cicatriz(puntadasDe(s), colores(j)) };
       escena.poner((e.agujero ?? e.cicatriz!).objeto);
@@ -241,7 +241,7 @@ export default {
         if (!g.paso || !g.sitio) return;
         if (!ruta) { if ((busca -= dt) > 0) return; busca = 3; if (plano(g.sitio, j.jugador.pos) > 190 || !camino(j)) return; seguir(j); }
         const l = ruta!, u = j.jugador.pos, foco = g.paso === CORRE ? e?.quien?.pos ?? l[deja]! : g.sitio, d = plano(foco, u);
-        const c = costureraDe(j), enRonda = c?.fase === 2 && !c.eleccion;
+        const c = costureraDe(j), enRonda = c?.fase === 2 && (!c.eleccion || c.deFiesta);
         if (e && (e.paso !== g.paso || d > SE_VA || (g.paso === HECHO && g.destino === 'cosido' && !!e.quien === enRonda))) desarmar();
         if (!e) { if (d > SE_VE) return; if (g.paso === DUELO && g.ronda >= RONDAS.length) g.paso = DECIDE; armar(j, l); }
         if (g.paso === CORRE) { e!.agujero!.actualizar(dt, 1); return perseguir(j, dt, l); }

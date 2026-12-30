@@ -5,7 +5,7 @@ import { Misiones, type Avance } from './misiones';
 import type { Mision, Personaje } from './personajes';
 import { aperturaDe, CERRADO } from '../comienzo/apertura-reglas';
 import { construir } from './refugio';
-import { Vecino } from './vecino';
+import { Vecino, type VecinosVivos } from './vecino';
 
 /** Bajada al planear con el manto de Pipa. */
 const CON_MANTO = 1.2, MANTO = 'pipa-manto';
@@ -18,6 +18,8 @@ export default {
   requiere: ['base', 'archipielago'],
   instalar(r) {
     let misiones: Misiones | null = null, guardado: Record<string, Avance> = {}, vecinos: Vecino[] = [], espera = 0, oyendo = false;
+    /** Los que están de visita en otro lado. */
+    const visita = new Map<string, { lugar: Vec3; habla(j: Juego): void }>();
 
     r.etapa({
       id: 'refugios', orden: 65,
@@ -95,9 +97,21 @@ export default {
         const ms = (misiones = new Misiones(r, guardado));
         j.datos.encargos = { hecho: (id: string) => ms.hecha(id), aceptado: (id: string) => ms.gente.some((p) => ms.aceptada(p) && ms.actual(p)?.id === id) };
         guardado = {};
+        visita.clear();
+        j.datos.vecinos = {
+          lista: () => vecinos.map(({ p }) => ({ id: p.id, nombre: p.nombre })),
+          invitar(id, a) {
+            const c = vecinos.find((q) => q.p.id === id);
+            if (!c || (!a && !visita.has(id))) return;
+            c.baila = false;
+            if (a) visita.set(id, a); else visita.delete(id);
+            c.ir(j, a?.lugar ?? null, true);
+          },
+          bailar(id) { const c = vecinos.find((q) => q.p.id === id); if (c && visita.has(id)) c.baila = true; },
+        } satisfies VecinosVivos;
         if (misiones.hecha(MANTO)) j.jugador.caidaPlaneo = CON_MANTO;
         const lugares = (j.datos.habitantes as Record<string, Vec3> | undefined) ?? {};
-        vecinos = misiones.gente.filter((p) => lugares[p.id]).map((p) => new Vecino(p, lugares[p.id]!, (juego) => hablar(juego, p)));
+        vecinos = misiones.gente.filter((p) => lugares[p.id]).map((p) => new Vecino(p, lugares[p.id]!, (juego) => (visita.get(p.id)?.habla ?? ((q: Juego) => hablar(q, p)))(juego)));
         for (const c of vecinos) { c.acomodar(j); j.render.objetos.add(c.cuerpo); j.interactuables.add(c); }
         refrescar(j);
         if (oyendo) return;
@@ -108,7 +122,7 @@ export default {
       actualizar(j, dt) {
         const tila = vecinos.find((c) => c.p.id === 'tila'), viva = aperturaDe(j);
         // En la escena del principio, Tila viene corriendo.
-        if (tila) tila.ir(j, viva?.tila ?? null, viva?.retoma);
+        if (tila && !visita.has('tila')) tila.ir(j, viva?.tila ?? null, viva?.retoma);
         for (const c of vecinos) c.actualizar(j, dt);
         if ((espera -= dt) <= 0) { espera = 0.5; refrescar(j); }
       },
