@@ -5,6 +5,7 @@ import { como, otroComo } from '../../../render/materias';
 import { bola, pieza, torno, tubo, type Tres } from '../../../render/piezas';
 import { CABEZA, oscurecer, pantalon, pecho, prenda, type Ropa } from '../../habitantes/persona';
 import type { Personaje } from '../../habitantes/personajes';
+import { delRopero } from '../../habitantes/vestuario';
 import { juntar } from '../escarcha/ropa';
 import type { Cultura, Rol } from '../tipos';
 
@@ -18,6 +19,11 @@ const TRAJES: Record<string, Traje> = {
   custodia: { ropa: '#e6ecf5', luz: CELESTE, cabeza: 'halo', campana: true }, mercader: { ropa: '#c07a3a', luz: AMBAR, cabeza: 'domo', mochila: true }, tabernera: { ropa: '#a83a8a', luz: ROSA, cabeza: 'aleta', campana: true }, centinela: { ropa: '#39465e', luz: '#ff5a5a', cabeza: 'aleta', blindaje: true },
   mecanica: { ropa: '#d8a02a', luz: AMBAR, cabeza: 'antenas', mochila: true }, locutor: { ropa: '#5a3fa0', luz: ROSA, cabeza: 'pantalla' }, jardinera: { ropa: '#4f8f5a', luz: LIMA, cabeza: 'domo', hojas: true, campana: true }, pantalla: { ropa: '#2f6f8a', luz: CELESTE, cabeza: 'pantalla' },
   chispa: { ropa: '#e8c83a', luz: CELESTE, cabeza: 'antenas' }, vecino: { ropa: '#58657c', luz: CELESTE, cabeza: 'antenas' }, vecina: { ropa: '#3f9aa8', luz: LIMA, cabeza: 'domo', campana: true },
+};
+/** Otras carcasas para los que no tienen un oficio a la vista. */
+const OTROS: Record<string, readonly Traje[]> = {
+  vecino: [{ ropa: '#7a4f3a', luz: AMBAR, cabeza: 'domo', mochila: true }, { ropa: '#3f6a5a', luz: LIMA, cabeza: 'pantalla' }, { ropa: '#6a6f7c', luz: ROSA, cabeza: 'aleta' }],
+  vecina: [{ ropa: '#8a5aa8', luz: CELESTE, cabeza: 'antenas', campana: true }, { ropa: '#c0a04a', luz: ROSA, cabeza: 'pantalla', campana: true }, { ropa: '#4a6fa8', luz: AMBAR, cabeza: 'aleta', hojas: true }],
 };
 
 /** Una franja que rodea la cara por delante, de una altura a otra, `g` metros más afuera. */
@@ -57,6 +63,6 @@ function vestir(p: Personaje, t: Traje): Ropa {
   return { tela: 'loza', cabeza: cabeza(t.cabeza, p.piel, t), ropa, piernas, manga: t.blindaje ? t.ropa : p.piel, puno: OSCURO };
 }
 export const aspecto: Cultura['aspecto'] = (rol: Rol, n: number) => {
-  const t = TRAJES[rol.id] ?? TRAJES[rol.ella ? 'vecina' : 'vecino']!, metal = METAL[n % METAL.length]!;
+  const t = delRopero(TRAJES, OTROS, rol, n), metal = METAL[n % METAL.length]!;
   return { id: rol.id, nombre: '', cara: null, bioma: 'voltaje', ropa: t.ropa, piel: metal, pelo: metal, ojos: OSCURO, llama: t.luz, voz: 0, techo: '', misiones: [], despedida: [], pinta: (p) => vestir(p, t) };
 };

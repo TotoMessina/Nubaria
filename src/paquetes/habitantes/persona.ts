@@ -9,6 +9,7 @@ import { acomodar, CABEZA, esculpir, senas } from './cara';
 import type { Personaje } from './personajes';
 import { deTexto, rasgosDe } from './rasgos';
 import { Semblante, type Expresion } from './semblante';
+import { vestirVecino } from './vestuario';
 import { ANTEBRAZO, CODO, mangas, mano, Molde, partir, queAbre, talleDe } from './talle';
 
 type G = THREE.BufferGeometry;
@@ -378,6 +379,8 @@ export const bufanda = (color: Color): G[] => [
 export const boton = (y: number, z: number, x = 0) => piel(en(esfera(0.009, 8), [x, y, z], [1, 1, 0.4]), '#e9dcc0', 0);
 
 export const PINTAS: Record<Personaje['pinta'], (p: Personaje) => Ropa> = {
+  /** Lo que le tocó del ropero, según su semilla. */
+  vecindad: (p) => vestirVecino(p),
   /** Saco de lana abierto sobre camisa clara, pollera larga y rodete. */
   pollera: (p) => ({
     tela: 'lana',

@@ -20,9 +20,13 @@ export const azarDe = (semilla: number) => { let s = (semilla ^ 0x5bd1e995) >>> 
 /** Canas: claro y casi sin color. */
 export function canas(pelo: string): boolean { const [r, g, b] = [1, 3, 5].map((i) => parseInt(pelo.slice(i, i + 2), 16)) as [number, number, number]; return Math.min(r, g, b) > 120 && Math.max(r, g, b) - Math.min(r, g, b) < 28; }
 
+type Quien = Pick<Personaje, 'id' | 'nombre' | 'piel' | 'pelo' | 'ojos' | 'cejas' | 'semilla' | 'ella' | 'nino'>;
+const suyo = (p: Quien) => azarDe(deTexto(`${p.id}:${p.nombre}:${p.semilla ?? `${p.piel}${p.pelo}${p.ojos}`}`));
+/** Si le tocó una cara suave: el mismo número que saca `rasgosDe`, para que el pelo y la ropa vayan con ella. */
+export function esSuave(p: Quien): boolean { if (p.ella !== undefined) return p.ella; const azar = suyo(p); azar(); azar(); azar(); return azar() < 0.5; }
 /** La cara de alguien, siempre igual para la misma persona. */
-export function rasgosDe(p: Pick<Personaje, 'id' | 'nombre' | 'piel' | 'pelo' | 'ojos' | 'cejas' | 'semilla' | 'ella' | 'nino'>): Rasgos {
-  const azar = azarDe(deTexto(`${p.id}:${p.nombre}:${p.semilla ?? `${p.piel}${p.pelo}${p.ojos}`}`)), en = (a: number, b: number) => a + (b - a) * azar();
+export function rasgosDe(p: Quien): Rasgos {
+  const azar = suyo(p), en = (a: number, b: number) => a + (b - a) * azar();
   // Dos formas mezcladas: una manda y la otra la corre un poco.
   const a = LISTA[Math.floor(azar() * LISTA.length)]!, b = LISTA[Math.floor(azar() * LISTA.length)]!, t = azar() * 0.4, mezcla = (k: (f: Forma) => number, vario: number) => (k(a) + (k(b) - k(a)) * t) * en(1 - vario, 1 + vario);
   const suave = p.ella ?? azar() < 0.5, edad = canas(p.pelo) ? en(0.7, 1) : azar() < 0.22 ? en(0.25, 0.5) : 0, nariz = LISTA[Math.floor(azar() * LISTA.length)]!.nariz;

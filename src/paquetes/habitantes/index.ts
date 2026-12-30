@@ -8,7 +8,7 @@ import { Vecino } from './vecino';
 
 /** Bajada al planear con el manto de Pipa. */
 const CON_MANTO = 1.2, MANTO = 'pipa-manto';
-const OFICIO: Record<Personaje['pinta'], string> = { pollera: 'Dulces y lámparas', farero: 'Cuidado de faros', mameluco: 'Inventos', tapado: 'Cristales y canciones' };
+const OFICIO: Record<Personaje['pinta'], string> = { pollera: 'Dulces y lámparas', farero: 'Cuidado de faros', mameluco: 'Inventos', tapado: 'Cristales y canciones', vecindad: 'Vecindad' };
 /** Lo que se agrega cuando un encargo necesita algo que ya no sale. */
 const EN_CALMA = 'Claro que, con las noches en calma, no va a salir ninguno. Tocá un faro encendido y pedile al Hondo que vuelvan.';
 

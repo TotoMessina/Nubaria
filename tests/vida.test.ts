@@ -7,6 +7,7 @@ import type { Dialogo, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
 import { PRECIOS } from '../src/paquetes/pueblo/economia';
 import { ANILLO, Familia } from '../src/paquetes/pueblo/familia';
+import { conjuntoDe } from '../src/paquetes/habitantes/vestuario';
 import { alguienNuevo, aspecto, otroNombreDe, type Datos } from '../src/paquetes/pueblo/gente';
 import type { Pueblo } from '../src/paquetes/pueblo/pueblo';
 import { leerReino, reinoNuevo, type DatosPueblo } from '../src/paquetes/pueblo/reino';
@@ -52,7 +53,8 @@ describe('familia', () => {
     for (let i = 1; i < 30; i++) {
       const de = persona(i), cria = persona(99, { semilla: semillaDeCria(de.semilla, Math.random), hijo: true, edad: 0 }), [x, y] = [aspecto(de), aspecto(cria)];
       expect([y.piel, y.pelo]).toEqual([x.piel, x.pelo]);
-      expect(['pollera', 'mameluco']).toContain(y.pinta);
+      // Ropa de chicos: sin barba y sin nada encima.
+      expect(conjuntoDe(y)).toMatchObject({ barba: null, encima: null });
     }
     const t = [0, 1, CRECE].map((edad) => talla(persona(1, { edad })));
     expect(t[0]! < t[1]! && t[1]! < t[2]! && t[2]! < 1).toBe(true);

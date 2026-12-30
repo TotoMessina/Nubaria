@@ -7,12 +7,15 @@ import { como } from '../../../render/materias';
 import { lamina, pieza, torno, tubo, vuelta } from '../../../render/piezas';
 import { frente, oscurecer, pantalon, pecho, pelo, prenda, type Ropa } from '../../habitantes/persona';
 import type { Personaje } from '../../habitantes/personajes';
+import { accesorio, arreglo, delRopero, detalles, type Variante } from '../../habitantes/vestuario';
 import { juntar } from '../escarcha/ropa';
 import type { Cultura, Rol } from '../tipos';
 
 type G = THREE.BufferGeometry;
 type Cabeza = 'flores' | 'punta' | 'paja' | 'pluma' | 'ramas' | 'rodete' | 'vincha';
-interface Traje { ropa: Color; bajo: Color; cabeza: Cabeza; /** Capa hecha de hojas cosidas. */ hojas?: Color; delantal?: Color; arco?: true; falda?: true; barba?: number; pelo?: Color }
+/** Con lo que deja la espalda despejada, puede asomar el pelo. */
+const DESPEJADAS: readonly Cabeza[] = ['flores', 'paja', 'pluma', 'ramas'];
+interface Traje extends Variante { ropa: Color; bajo: Color; /** `peinado`: el suyo, a la vista. */ cabeza: Cabeza | 'peinado'; /** Capa hecha de hojas cosidas. */ hojas?: Color; delantal?: Color; arco?: true; falda?: true; barba?: number; pelo?: Color }
 
 const PIEL: Color[] = ['#8a5a3a', '#c08a64', '#6b452e', '#dcaa88', '#a5714a', '#4f3323'], PELO: Color[] = ['#3a251a', '#6b3f22', '#1f1712', '#8f5a2c', '#a8602e', '#54402c'], OJOS: Color[] = ['#5a7a4a', '#3a2314', '#7a5a2a', '#4f6f5a'];
 const CUERO = como('cuero', '#7a5535'), ORO = como('metal', '#d1a24c'), HOJA = '#5f8a45', CREMA = '#eadfc2', PASTO = '#d9bd74';
@@ -23,6 +26,12 @@ const TRAJES: Record<string, Traje> = {
   guardia: { ropa: '#4f6f42', bajo: '#4a4230', cabeza: 'punta', hojas: '#3f5f34', arco: true }, tejedora: { ropa: '#d2a64f', bajo: '#8a5f34', cabeza: 'flores', falda: true }, jardinero: { ropa: '#a3b072', bajo: '#6b5a3c', cabeza: 'paja', delantal: '#8a6a45' },
   apicultora: { ropa: '#e3b04a', bajo: '#6a5030', cabeza: 'paja', falda: true }, vigia: { ropa: '#7fa0a0', bajo: '#4a5a52', cabeza: 'pluma', hojas: '#6f8f45' }, puentera: { ropa: '#b0603c', bajo: '#54503a', cabeza: 'vincha', arco: true },
   nina: { ropa: '#e0925a', bajo: '#8c9a5a', cabeza: 'flores', falda: true }, nino: { ropa: '#7fa24a', bajo: '#6b5a3c', cabeza: 'pluma' }, vecino: { ropa: '#9a7f4a', bajo: '#4f5a3a', cabeza: 'vincha', barba: 0.08 }, vecina: { ropa: '#a86a7a', bajo: '#6a4a52', cabeza: 'rodete', falda: true },
+};
+/** Otros trajes para los que no tienen un oficio a la vista: así dos vecinos rara vez van iguales. */
+const OTROS: Record<string, readonly Traje[]> = {
+  vecina: [{ ropa: '#6f8a7a', bajo: '#4a5a44', cabeza: 'paja', falda: true, extra: 'chal', tonoExtra: '#c9824a' }, { ropa: '#c08a4a', bajo: '#6a5030', cabeza: 'peinado', gorro: 'panuelo', falda: true, delantal: CREMA }, { ropa: '#7a6a9a', bajo: '#4f4660', cabeza: 'peinado', falda: true, extra: 'collar', tonoExtra: '#c8543a' }],
+  vecino: [{ ropa: '#6a7f8a', bajo: '#4a4230', cabeza: 'paja', extra: 'herramientas' }, { ropa: '#a8603c', bajo: '#54503a', cabeza: 'peinado', extra: 'panuelo', tonoExtra: '#5f8a45', barba: 0.04 }, { ropa: '#5f7a4a', bajo: '#4a3f30', cabeza: 'punta', hojas: '#8a6a3a' }],
+  nina: [{ ropa: '#c96a7a', bajo: '#6a5a3c', cabeza: 'peinado', falda: true }, { ropa: '#5f9a8a', bajo: '#8c9a5a', cabeza: 'punta', falda: true }], nino: [{ ropa: '#c08a3a', bajo: '#5d5138', cabeza: 'peinado', extra: 'panuelo', tonoExtra: '#c8543a' }, { ropa: '#6a8aa0', bajo: '#5a4a34', cabeza: 'punta' }],
 };
 const hoja = (pos: [number, number, number], giro: [number, number, number], tono: Color, largo: number) => pieza(lamina(largo, largo * 0.45, 0.2, 0.3), tono, pos, [1, 1, 1], giro);
 
@@ -65,10 +74,11 @@ function vestir(p: Personaje, t: Traje): Ropa {
   const piernas = patas.map((g, i) => juntar(g, vendas[i]!));
   // Falda de dos capas, con el borde en puntas.
   if (t.falda) piernas.unshift(piel(en(paño(12, 80, (u, v) => { const a = v * Math.PI * 2, r = (0.158 + 0.095 * u ** 0.8) * (1 + Math.cos(a * 11) * 0.05 * u); return [Math.cos(a) * r, -u * (0.54 + Math.abs(Math.sin(a * 5)) * 0.05), Math.sin(a) * r * 0.8]; }), [0, 0.95, 0]), (_x, y) => (y > 0.72 ? sombra : y > 0.695 ? CREMA : t.bajo), 0.08));
-  return { tela: 'lino', cabeza: [...cabeza(t.cabeza, p.pelo, t.hojas ?? (t.cabeza === 'vincha' ? '#c8543a' : t.ropa)), ...(t.barba ? [barba(p.pelo, t.barba)] : [])], ropa, piernas, manga: t.ropa, puno: CREMA };
+  if (t.extra) ropa.push(...accesorio(t.extra, t.tonoExtra ?? CUERO, 0.017, !!t.falda));
+  return { tela: 'lino', cabeza: [...(t.cabeza === 'peinado' ? arreglo(p, t.gorro, t.hojas ?? t.ropa) : [...cabeza(t.cabeza, p.pelo, t.hojas ?? (t.cabeza === 'vincha' ? '#c8543a' : t.ropa)), ...detalles(p, DESPEJADAS.includes(t.cabeza))]), ...(t.barba ? [barba(p.pelo, t.barba)] : [])], ropa, piernas, manga: t.ropa, puno: CREMA };
 }
 
 export const aspecto: Cultura['aspecto'] = (rol: Rol, n: number) => {
-  const t = TRAJES[rol.id] ?? TRAJES.vecino!;
+  const t = delRopero(TRAJES, OTROS, rol, n);
   return { id: rol.id, nombre: '', semilla: n, ella: !!rol.ella, nino: !!rol.nino, bioma: 'bosque', ropa: t.ropa, piel: PIEL[n % PIEL.length]!, pelo: t.pelo ?? PELO[(n >> 3) % PELO.length]!, ojos: OJOS[(n >> 6) % OJOS.length]!, llama: '#ffc46a', voz: 0, techo: '', misiones: [], despedida: [], pinta: (p) => vestir(p, t) };
 };

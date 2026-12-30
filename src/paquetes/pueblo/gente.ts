@@ -55,7 +55,6 @@ const ROPA: Color[] = ['#5b6f8c', '#8a4a45', '#6b7d4f', '#8c6a3f', '#5f4d78', '#
 const PIEL: Color[] = ['#e0b394', '#d6a07c', '#bd8560', '#9a6643', '#7d5136', '#5d3a27'];
 const PELO: Color[] = ['#1d1512', '#3a251a', '#5b3722', '#8a5a33', '#b98a4e', '#7a2f1d', '#8f8b86'];
 const OJOS: Color[] = ['#3a2314', '#5a7a4a', '#5f8fae', '#4a2d1a'];
-const PINTAS: Personaje['pinta'][] = ['pollera', 'mameluco', 'tapado', 'farero'];
 
 export const oficioDe = (d: Datos): Oficio => OFICIOS.find((o) => o.id === d.oficio) ?? OFICIOS[0]!;
 /** Lo que trae de regalo, según qué paquetes haya. */
@@ -78,5 +77,5 @@ export function otroNombreDe(desde: string, usados: readonly string[]): string {
 /** Cómo se ve: siempre igual para la misma semilla. */
 export function aspecto(d: Datos): Personaje {
   const s = d.semilla, de = <T>(l: readonly T[], k: number) => l[Math.floor(s / k) % l.length]!;
-  return { id: `pueblo-${d.id}`, nombre: d.nombre, semilla: s, nino: d.edad !== undefined, bioma: '', ropa: de(ROPA, 1), piel: de(PIEL, 8), pelo: de(PELO, 48), ojos: de(OJOS, 336), pinta: PINTAS[(d.id + s) % (d.hijo ? 2 : 4)]!, llama: '#ffd9a0', voz: 280 + (s % 13) * 24, techo: '', misiones: [], despedida: [] };
+  return { id: `pueblo-${d.id}`, nombre: d.nombre, semilla: s, nino: d.edad !== undefined, bioma: '', ropa: de(ROPA, 1), piel: de(PIEL, 8), pelo: de(PELO, 48), ojos: de(OJOS, 336), pinta: 'vecindad', llama: '#ffd9a0', voz: 280 + (s % 13) * 24, techo: '', misiones: [], despedida: [] };
 }

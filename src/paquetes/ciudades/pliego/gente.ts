@@ -28,4 +28,9 @@ export const aspecto = vestuario('tinta', {
   mercader: { ropa: G, otra: P, bajo: T, filo: T, cabeza: 'galera' }, tabernera: { ropa: T, otra: T, bajo: T, filo: P, cabeza: 'suelto', falda: true, delantal: P }, trazo: { ropa: T, otra: T, bajo: T, filo: P, cabeza: 'papel' }, imprentero: { ropa: P, otra: P, bajo: O, filo: T, cabeza: 'papel', delantal: T, barba: 0.06 },
   correctora: { ropa: O, otra: O, bajo: T, filo: P, cabeza: 'trenzas', falda: true, cuello: true }, tintorero: { ropa: O, otra: T, bajo: T, filo: G, cabeza: 'suelto', delantal: G }, vigia: { ropa: P, otra: G, bajo: T, filo: T, cabeza: 'capucha', capa: G }, nina: { ropa: P, otra: P, bajo: T, filo: T, cabeza: 'trenzas', falda: true, rayas: true },
   vecina: { ropa: G, otra: G, bajo: T, filo: T, cabeza: 'suelto', falda: true, capa: P }, nino: { ropa: P, otra: T, bajo: O, filo: T, cabeza: 'papel', rayas: true }, vecino: { ropa: P, otra: P, bajo: G, filo: T, cabeza: 'galera', barba: 0.09, capa: T },
+}, {
+  // Otros trajes para los que no tienen un oficio a la vista.
+  vecina: [{ ropa: P, otra: P, bajo: T, filo: T, cabeza: 'peinado', falda: true, rayas: true, extra: 'panuelo', tonoExtra: G }, { ropa: O, otra: O, bajo: T, filo: P, cabeza: 'peinado', gorro: 'vincha', falda: true }, { ropa: P, otra: P, bajo: T, filo: G, cabeza: 'rodete', falda: true }],
+  vecino: [{ ropa: T, otra: P, bajo: T, filo: G, cabeza: 'peinado', extra: 'panuelo', tonoExtra: P }, { ropa: G, otra: G, bajo: O, filo: T, cabeza: 'peinado', gorro: 'boina', rayas: true }, { ropa: P, otra: G, bajo: T, filo: T, cabeza: 'papel', extra: 'panuelo', tonoExtra: O }],
+  nina: [{ ropa: G, otra: G, bajo: T, filo: P, cabeza: 'peinado', falda: true }], nino: [{ ropa: O, otra: P, bajo: T, filo: T, cabeza: 'peinado', gorro: 'boina' }, { ropa: P, otra: P, bajo: T, filo: T, cabeza: 'peinado', rayas: true }],
 }, { piel: ['#fbf9f3', '#f0ede4', '#e2dfd6', '#d2cfc8'], pelo: [T, '#38373c', G, '#e8e5dc'], ojos: T });

@@ -228,11 +228,12 @@ export function moño(pelo: string, en: readonly [number, number, number], r: nu
   return m.pieza(liso(new THREE.SphereGeometry(r * 0.88, 10, 7).scale(...tam).translate(...en), c.clone().multiplyScalar(0.5)));
 }
 /** Una trenza que sigue esos puntos: gajos que se cruzan de un lado al otro. `r` es el grueso en cada uno. */
-function trenzada(puntos: THREE.Vector3[], r: (i: number) => number, pelo: string): G {
+function trenzada(puntos: THREE.Vector3[], r: (i: number) => number, pelo: string, afuera?: (p: THREE.Vector3) => THREE.Vector3): G {
   const c = new THREE.Color(pelo), m = new Madeja(c), t = V(0, 0, 0), n = V(0, 0, 0), b = V(0, 0, 0);
   puntos.forEach((p, i) => {
     t.copy(puntos[Math.min(puntos.length - 1, i + 1)]!).sub(puntos[Math.max(0, i - 1)]!).normalize();
-    n.set(p.x * 3, 0, 0.1).addScaledVector(t, -(p.x * 3 * t.x + 0.1 * t.z)).normalize();
+    if (afuera) n.copy(afuera(p)); else n.set(p.x * 3, 0, 0.1);
+    n.addScaledVector(t, -n.dot(t)).normalize();
     b.crossVectors(t, n);
     const q = r(i), paso1 = (x: number, y: number, z: number) => p.clone().addScaledVector(b, x * q).addScaledVector(t, y * q).addScaledVector(n, z * q);
     // Por adelante y por atrás, así se ve bien de los dos lados.
@@ -250,6 +251,37 @@ export const trenzasLargas = (pelo: string): G[] => [1, -1].map((k) => {
   const camino = new THREE.CatmullRomCurve3([[0.074, 0.075, -0.035], [0.094, 0.005, -0.012], [0.104, -0.045, 0.04], [0.1, -0.095, 0.1], [0.092, -0.17, 0.142], [0.086, -0.25, 0.15]].map(([x, y, z]) => V(x! * k, y!, z!)));
   return trenzada(Array.from({ length: 14 }, (_, i) => camino.getPointAt(i / 13)), (i) => 0.02 - i * 0.0006, pelo);
 });
+/** Una sola, de la nuca a media espalda. */
+export const espiga = (pelo: string): G => trenzada(Array.from({ length: 11 }, (_, i) => V(Math.sin(i * 1.5) * 0.002, 0.085 - i * 0.029, -0.112 - Math.min(i, 4) * 0.012 - Math.max(0, i - 4) * 0.003)), (i) => 0.024 - i * 0.0011, pelo);
+/** Una trenza que da la vuelta a la cabeza, como una corona. */
+export const coronaTrenzada = (pelo: string): G => trenzada(Array.from({ length: 25 }, (_, i) => { const a = Math.PI + (i / 24) * Math.PI * 2, c = Math.cos(a); return sobre(a, 0.2 - (1 - c) * 0.012, 0.012); }), () => 0.0165, pelo, (p) => V(p.x, 0.03, p.z + 0.006));
+/** Dos atadas a los costados, que rebotan. */
+export function coletas(pelo: string, alto = 0.15): G {
+  const m = new Madeja(new THREE.Color(pelo));
+  for (const k of [-1, 1]) for (let i = 0; i < 11; i++) {
+    const f = (i / 11) * Math.PI * 2, q = azar(i, 131 + k), x = Math.cos(f), z = Math.sin(f), d = i % 2 ? 0.65 : 1;
+    m.curva([V(k * 0.086, alto + x * 0.006, -0.045 + z * 0.008), V(k * (0.112 + x * 0.008), alto + 0.012 + x * 0.012, -0.05 + z * 0.016), V(k * (0.135 + x * 0.024 * d), alto - 0.055, -0.048 + z * 0.026 * d), V(k * (0.128 + x * 0.02 * d), alto - 0.125, -0.036 + z * 0.02 * d), V(k * 0.12, alto - 0.18 - q * 0.03, -0.022 + z * 0.006)], { ancho: 0.0115, alto: 0.0055, raiz: 0.55, tono: 0.82 + q * 0.4, tramos: 8, centro: V(k * 0.125, alto - 0.06, -0.045), simple: true });
+  }
+  return m.pieza();
+}
+/** Corto a los costados y peinado hacia arriba adelante. */
+export function jopo(pelo: string): G[] {
+  const m = new Madeja(new THREE.Color(pelo));
+  for (let fila = 0; fila < 3; fila++) for (let i = 0; i < 11; i++) {
+    const a = ((i + 0.5 * (fila % 2)) / 10 - 0.5) * 1.75, k = azar(i, 133 + fila), y = 0.186 - Math.abs(a) * 0.012 + fila * 0.018, alto = 0.024 - fila * 0.004 - Math.abs(a) * 0.009 + k * 0.006;
+    m.curva([sobre(a, y, 0.002), sobre(a * 0.97, y + 0.02, alto), sobre(a * 0.9, Math.min(0.247, y + 0.05), alto + 0.008), V(Math.sin(a) * 0.055, 0.268 + alto * 0.5, 0.012 - fila * 0.012), V(Math.sin(a) * 0.045, 0.262, -0.052 - fila * 0.01 - k * 0.012)], { ancho: 0.0135, alto: 0.006, raiz: 0.55, punta: 0.1, tono: 0.84 + k * 0.38, tramos: 8, simple: true });
+  }
+  return [melena(pelo, (a) => 0.196 - 0.108 * paso(0.95, 1.7, a) - 0.066 * paso(1.9, 2.7, a), 0.008), m.pieza()];
+}
+/** Sólo por los costados y atrás: arriba no le queda nada. */
+export function calva(pelo: string): G {
+  const m = new Madeja(new THREE.Color(pelo));
+  for (let capa = 0; capa < 2; capa++) for (let i = 0; i < 25; i++) {
+    const a = 1.22 + ((i + capa * 0.5) / 25) * (Math.PI * 2 - 2.44), k = azar(i, 135 + capa), y = 0.172 - capa * 0.024 + k * 0.01, fin = mezcla(0.088, 0.038, paso(1.4, 2.4, vuelta(a))) + k * 0.012;
+    m.curva([caida(a, y, 0.002), caida(a + 0.03, mezcla(y, fin, 0.35), 0.0085 + capa * 0.003), caida(a - 0.02, mezcla(y, fin, 0.7), 0.0095 + capa * 0.003), caida(a, fin, 0.008, k * 0.006)], { ancho: 0.0125, alto: 0.005, raiz: 0.5, tono: 0.84 + k * 0.34, tramos: 5, simple: true });
+  }
+  return m.pieza();
+}
 /** Atada arriba y suelta hasta la nuca. */
 export function cola(pelo: string): G {
   const m = new Madeja(new THREE.Color(pelo));

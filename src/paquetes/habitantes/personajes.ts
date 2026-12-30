@@ -49,7 +49,7 @@ export interface Personaje {
   /** Color de su lámpara y de su nombre al hablar. */
   llama: Color;
   /** Cómo se viste. Cada una está en `persona.ts`. */
-  pinta: 'pollera' | 'farero' | 'mameluco' | 'tapado';
+  pinta: 'pollera' | 'farero' | 'mameluco' | 'tapado' | 'vecindad';
   /** Tono de la voz, en Hz. */
   voz: number;
   /** De qué se hace el techo de su refugio. */
