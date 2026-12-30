@@ -19,6 +19,8 @@ export class Brujula {
   private marcas = new Map<string, HTMLElement>();
   private reloj = 0;
   private nuevos: string[] = [];
+  /** Lo anotado desde la última vez que se abrió el cuaderno. */
+  private sinVer = 0;
 
   constructor(hud: HTMLElement) {
     this.tira.id = 'brujula';
@@ -35,8 +37,16 @@ export class Brujula {
     hud.append(this.tira, this.hallazgo);
   }
 
-  /** Avisa que se sumó algo al cuaderno. Si el cartel sigue puesto, se agrega a lo que ya decía. */
-  anotar(nombres: string[]): void {
+  /** Al abrir el cuaderno, lo nuevo deja de serlo. */
+  leido(): void { this.sinVer = 0; this.contar(); }
+  private contar(): void { const e = document.getElementById('sin-ver'); if (e) e.textContent = this.sinVer ? `+${this.sinVer}` : ''; }
+  mostrar(si: boolean): void { this.tira.hidden = !si; }
+
+  /** Avisa que se sumó algo al cuaderno: con un número al lado de la tecla, y salvo `callado` también con un cartel. Si el cartel sigue puesto, se agrega a lo que ya decía. */
+  anotar(nombres: string[], callado = false): void {
+    this.sinVer += nombres.length;
+    this.contar();
+    if (callado) return;
     this.nuevos.push(...nombres);
     this.hallazgo.textContent = resumen(this.nuevos);
     this.hallazgo.classList.add('on');
@@ -50,8 +60,6 @@ export class Brujula {
       e.style.left = `${50 + Math.max(-0.94, Math.min(0.94, d)) * 50}%`;
       e.style.opacity = fuera ? (pegado ? '0.6' : '0') : String(pegado ? 1 : Math.min(1, (0.94 - Math.abs(d)) * 5));
     };
-    // Una raya cada dieciseisavo de cuarto de vuelta, y siempre una debajo de cada letra.
-    this.tira.style.setProperty('--gira', String(desvio(0, yaw) / ABRE));
     this.letras.forEach((e, i) => poner(e, (i / 8) * Math.PI * 2, false));
     const casa = lugares.find((l) => l.id === 'casa') ?? lugares.find((l) => l.id === 'regreso');
     const van = lugares.filter((l) => l === casa || l.id === meta), quedan = new Set(this.marcas.keys());

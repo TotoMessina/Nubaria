@@ -38,7 +38,7 @@ export function biomaActual(j: Juego): DefBioma | undefined {
 /** Avisa al pisar un bioma por primera vez, los cuenta y tiñe el aire. */
 export function descubrimientos(r: Registro): void {
   let vistos = new Set<string>(), espera = 0, cargado = false;
-  r.contador({ id: 'biomas', etiqueta: 'biomas', color: '#ffa08a', valor: () => `${r.biomas.filter((b) => vistos.has(b.id)).length}/${r.biomas.length}` });
+  r.contador({ id: 'biomas', discreto: true, etiqueta: 'biomas', color: '#ffa08a', valor: () => `${r.biomas.filter((b) => vistos.has(b.id)).length}/${r.biomas.length}` });
   r.sistema({
     id: 'descubrimientos',
     cargar(_, datos) { vistos = new Set((datos as string[]).filter((id) => r.tierras.some((b) => b.id === id))); cargado = true; },

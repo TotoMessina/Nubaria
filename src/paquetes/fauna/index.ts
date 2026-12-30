@@ -58,7 +58,7 @@ export default {
     const enMano = (j: Juego) => { const n = j.inventario.actual; return j.inventario.cuenta(n) > 0 ? r.def(n).id : ''; };
     /** Lugares que se quedaron sin animales, y cuánto falta para que vuelva a haber. */
     const vacios = new Map<string, number>();
-    const presentar = (j: Juego, cual: string, texto: string) => { if (!vistos.has(cual)) { vistos.add(cual); j.avisar(texto, 6000); } };
+    const presentar = (j: Juego, cual: string, texto: string) => { if (!vistos.has(cual) && j.aconsejar(texto, 6000)) vistos.add(cual); };
     const corazones = (j: Juego, [x, y, z]: Vec3) => j.render.particulas.estallar([x - 0.5, y - 0.1, z - 0.5], { arriba: '#ff9f9a', lado: '#ffd9cf' }, 10);
     const dist = (j: Juego, p: readonly number[]) => lejos(p, j.jugador.pos);
 

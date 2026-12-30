@@ -275,7 +275,7 @@ export default {
           revisa = REVISA;
           const vidrio = r.num(VIDRIO), hay = [...m.sueltos.values()].includes(vidrio);
           dentro = hay ? bajoVidrio(m, [...m.sueltos].flatMap(([i, n]) => (etapas.has(n) ? [i] : [])), (n) => n === vidrio) : new Set();
-          if (dentro.size && [...dentro].some((i) => lejos(m.posicion(i), pos) < 3)) contar(j, 'invernadero', 'Es un invernadero: acá todo crece más rápido, también de noche. Eso sí, la lluvia no entra.');
+          if (dentro.size && [...dentro].some((i) => lejos(m.posicion(i), pos) < 3) && !vistos.has('invernadero') && j.aconsejar('Es un invernadero: acá todo crece más rápido, también de noche. Eso sí, la lluvia no entra.', 7500)) vistos.add('invernadero');
         }
         if ((pasta -= dt) <= 0) {
           pasta = PASTA;

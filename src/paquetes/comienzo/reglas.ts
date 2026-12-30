@@ -161,17 +161,19 @@ export function avanzar(g: Guardado, l: readonly Paso[], v: Vista): Paso[] {
 export const NOCHES = 2;
 export const hayTregua = (g: Guardado): boolean => !g.fin && !g.hechos.includes('casa') && g.noches < NOCHES;
 
-/** Lo que aparece recién cuando hace falta, y después de qué paso. */
-const HASTA: Readonly<Record<string, string>> = {
-  'nota:deseos': 'casa', necesidades: 'casa', 'nota:relatos': RETAL,
-  'contador:biomas': 'vecino', 'contador:faros': 'vecino', 'contador:estacion': 'vecino',
+/** Lo que aparece recién cuando hace falta, y después de cualquiera de qué pasos. */
+const HASTA: Readonly<Record<string, readonly string[]>> = {
+  'nota:deseos': ['casa'], necesidades: ['casa'], 'nota:relatos': [RETAL],
+  'contador:biomas': ['vecino'], 'contador:faros': ['vecino'], 'contador:estacion': ['vecino'], 'contador:clima': ['casa'],
+  // La brújula, recién cuando hay algo que señalar; y cada tecla, cuando ya hay para qué usarla.
+  brujula: ['coser', 'pico'], 'ayuda:mapa': ['coser', 'pico'], 'ayuda:mochila': ['coser', 'troncos'], 'ayuda:habilidades': ['pico'], 'ayuda:tirar': ['casa'],
 };
 /** Estos esperan a que haya algo que contar. */
 const CUENTAN: readonly string[] = ['contador:monedas', 'contador:cofres', 'contador:cuevas'];
 /** ¿Todavía no se muestra? `valor` es lo que diría el contador. */
 export function velado(g: Guardado, que: string, valor: () => string | number): boolean {
   if (g.fin) return false;
-  const paso = HASTA[que];
-  if (paso) return !g.hechos.includes(paso);
+  const pasos = HASTA[que];
+  if (pasos) return !pasos.some((p) => g.hechos.includes(p));
   return CUENTAN.includes(que) && !(parseInt(String(valor()), 10) > 0);
 }

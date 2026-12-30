@@ -1,3 +1,4 @@
+import { Calma } from './calma';
 import { Render } from '../render/render';
 import { Ajuste } from './ajustes';
 import { Caidos } from './caidos';
@@ -101,6 +102,8 @@ export class Juego {
   /** Lo que en pantalla espera a hacer falta: `nota:deseos`, `contador:cuevas`, `necesidades`… */
   velo: ((que: string) => boolean) | null = null;
   velado(que: string): boolean { return !!this.velo?.(que); }
+  /** De a una cosa por vez: quién puede hablar ahora. */
+  readonly calma = new Calma();
   estado: Estado = 'menu';
   blanco: Impacto | null = null;
   /** Avance de lo que se está picando, de 0 a 1. */
@@ -339,6 +342,7 @@ export class Juego {
     this.lluvia = 0;
     this.nocheEnCalma = this.tregua = false;
     this.velo = null;
+    this.calma.limpiar();
     this.blanco = null;
     this.render.nuevoMundo();
     this.guardado = {};
@@ -402,7 +406,13 @@ export class Juego {
     if (estado === 'juego') { this.tocada = true; activarSonido(); } else this.guardar();
     this.eventos.emitir('estado', estado);
   }
-  avisar(texto: string, ms = 3200): void { this.eventos.emitir('aviso', { texto, ms }); }
+  avisar(texto: string, ms = 3200): void { this.calma.dicho(ms); this.eventos.emitir('aviso', { texto, ms }); }
+  /** Algo para enseñar o contar de paso. Si no es momento no lo dice y devuelve false: que se intente la próxima vez. */
+  aconsejar(texto: string, ms = 6000): boolean {
+    if (!this.calma.consejo(ms)) return false;
+    this.eventos.emitir('aviso', { texto, ms });
+    return true;
+  }
 
   /** De noche salen cosas. */
   get esNoche(): boolean { return Math.sin(this.hora * Math.PI * 2) < -0.08; }
@@ -612,6 +622,7 @@ export class Juego {
   }
   actualizar(dt: number): void {
     const { jugador: j, entrada: e } = this;
+    this.calma.pasar(dt);
     this.hora = (this.hora + dt / DURACION_DIA) % 1;
     j.girar(e.giro * dt * 2, e.cabeceo * dt * 1.6);
     j.mover(this.mundo, this.registro, e, dt);

@@ -39,7 +39,7 @@ export default {
       if (estrena) for (const x of l) if (x.propio) b.explorar(x.pos[0], x.pos[2]);
       const nuevas = hallazgos(j, fichas, b.fichas);
       for (const f of nuevas) b.fichas.add(f.id);
-      if (nuevas.length && !estrena) brujula?.anotar(nuevas.map((f) => f.nombre));
+      if (nuevas.length && !estrena) brujula?.anotar(nuevas.map((f) => f.nombre), !j.calma.hay);
       estrena = false;
       lugares = conocidos(j);
     };
@@ -63,12 +63,14 @@ export default {
           sigue: () => (b.meta ? conocidos(j).find((l) => l.id === b.meta) ?? null : null),
         } satisfies PuenteMapa;
         if (typeof document === 'undefined') return;
-        brujula ??= new Brujula(document.getElementById('hud')!);
+        if (!brujula) { brujula = new Brujula(document.getElementById('hud')!); j.eventos.on('estado', (e) => { if (e === 'mapa') brujula!.leido(); }); }
+        brujula.leido();
         pantalla ??= new Pantalla(j, () => ({ bitacora: b, fichas, lugares: conocidos(j) }));
         brujula.actualizar(j.jugador, [], null);
       },
       actualizar(j, dt) {
         if ((espera -= dt) <= 0) { espera = CADA; mirar(j); }
+        brujula?.mostrar(!j.velado('brujula'));
         brujula?.actualizar(j.jugador, lugares, b.meta);
       },
     });

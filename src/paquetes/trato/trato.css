@@ -10,10 +10,9 @@
 .rueda #avance{top:calc(50% - 14px)}.rueda #avance span{color:#ff8fa6;font-size:16px}
 .rueda #dicho{top:calc(50% + 28px);max-height:none;overflow:visible}.rueda #dicho p{margin:2px 0;font-size:14px;line-height:1.3}
 .rueda #opciones{position:absolute;inset:0;max-height:none;margin:0;padding:0;overflow:visible;display:block;pointer-events:none}
-.rueda #opciones button{position:absolute;left:50%;top:50%;width:var(--b);height:var(--b);margin:calc(var(--b)/-2);padding:4px;border-radius:50%;font-size:13px;line-height:1.1;pointer-events:auto;transform:rotate(calc(var(--i)*360deg/var(--n))) translateY(calc(-1*var(--r))) rotate(calc(var(--i)*-360deg/var(--n)));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 0 0 3px var(--cobre),0 0 0 5px var(--oscura),0 6px 16px #150d2480}
+.rueda #opciones button{position:absolute;left:50%;top:50%;width:var(--b);height:var(--b);margin:calc(var(--b)/-2);padding:4px;border-radius:50%;font-size:13px;line-height:1.1;pointer-events:auto;transform:rotate(calc(var(--i)*360deg/var(--n))) translateY(calc(-1*var(--r))) rotate(calc(var(--i)*-360deg/var(--n)));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 0 0 3px #a8733f,0 0 0 5px var(--oscura),0 6px 16px #150d2480}
 .rueda #opciones button b{font-size:26px;line-height:1;font-weight:normal}
-.rueda #opciones button:hover:not(:disabled){background:var(--luz-faro);color:#2b1f45}
-.rueda #opciones button:disabled{background:var(--apagado);color:var(--gris);cursor:default}.rueda #opciones button:disabled b{opacity:.4}
+.rueda #opciones button:hover:not(:disabled){background:var(--luz-faro);color:#3a2412}
+.rueda #opciones button:disabled{background:#4d3524;color:#cdb898;cursor:default}.rueda #opciones button:disabled b{opacity:.4}
 .rueda #opciones small{font-size:12px}
 @media (max-height:560px),(max-width:560px){.rueda #dicho p+p,.rueda #oficio{display:none}.rueda #opciones button{font-size:11px}.rueda #opciones button b{font-size:18px}}
-#dialogo .ventana.rueda{outline:0}.rueda #charla::before{outline:1px dashed var(--crema);outline-offset:-4px}

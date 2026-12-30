@@ -48,7 +48,7 @@ export default {
     let g = nuevo(), cargado = false, antes = 0, reloj = 0, vivos = new Map<string, Vivos>(), montes: Montana[] = [], refugios: Refugio[] = [], trepa = 0, siesta: Siesta | null = null;
     /** Segundos hasta que cada cabra tenga vellón otra vez: `montaña/número`. */
     let pelo = new Map<string, number>();
-    const contar = (j: Juego, cual: string, texto: string) => { if (g.vistos.includes(cual)) return; g.vistos.push(cual); j.avisar(texto, 8000); };
+    const contar = (j: Juego, cual: string, texto: string) => { if (g.vistos.includes(cual)) return; if (cual !== 'cabra') j.avisar(texto, 8000); else if (!j.aconsejar(texto, 8000)) return; g.vistos.push(cual); };
     const enMano = (j: Juego) => { const n = j.inventario.actual; return n && j.inventario.cuenta(n) > 0 ? r.def(n).id : ''; };
     const receta = (da: string, cantidad: number, pide: Record<string, number>) => r.recetaSiHay({ da, cantidad, pide });
     const chillar = (d: number) => { const volumen = 0.09 / (1 + d / 14); if (volumen > 0.006) for (let i = 0; i < 4; i++) sonar({ tono: 1900 - i * 90, hasta: 1350 - i * 80, dura: 0.16, onda: 'triangle', volumen: volumen * (1 - i * 0.15), demora: i * 0.15 }); };

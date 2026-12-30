@@ -125,8 +125,10 @@ describe('lo que espera', () => {
     expect(velado(g, 'contador:cofres', () => '1/104')).toBe(false);
     expect(velado(g, 'contador:monedas', () => 5)).toBe(false);
     // Lo que avisa de algo que está pasando nunca se tapa.
-    for (const q of ['contador:clima', 'contador:frio', 'contador:aire', 'nota:pueblo']) expect(velado(g, q, () => '')).toBe(false);
+    for (const q of ['contador:calor', 'contador:frio', 'contador:aire', 'nota:pueblo']) expect(velado(g, q, () => '')).toBe(false);
+    expect(velado(g, 'contador:clima', () => 'Despejado 24°')).toBe(true);
     g.hechos.push('casa');
+    expect(velado(g, 'contador:clima', () => 'Despejado 24°')).toBe(false);
     expect(velado(g, 'nota:deseos', () => '')).toBe(false);
     expect(velado(g, 'necesidades', () => '')).toBe(false);
   });

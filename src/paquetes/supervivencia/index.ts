@@ -78,7 +78,7 @@ export default {
       ...MINERALES.map((m) => ({ id: m.id.split(':')[1]!, capitulo: 'Minerales', nombre: m.nombre, objeto: m.suelta, detalle: `Aparece desde los ${m.desde} bloques de profundidad, y es más común cerca de los ${m.mejor}.`, pista: `Está enterrado en la piedra. ${m.detalle}.` })),
     );
 
-    const presentar = (j: Juego, cual: string, texto: string, ms = 7000) => { if (!vistos.has(cual)) { vistos.add(cual); j.avisar(texto, ms); } };
+    const presentar = (j: Juego, cual: string, texto: string, ms = 7000) => { if (vistos.has(cual)) return; if (cual !== 'desgaste') j.avisar(texto, ms); else if (!j.aconsejar(texto, ms)) return; vistos.add(cual); };
     const polvo = (j: Juego, a: Monstruo, n: number) => { const [x, y, z] = a.centro; j.render.particulas.estallar([x - 0.5, y - 0.5, z - 0.5], COLORES[a.clase], n); };
 
     /* ---- Monstruos ---- */

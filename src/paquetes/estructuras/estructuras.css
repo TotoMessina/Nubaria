@@ -1,4 +1,4 @@
 #jefe { position: fixed; left: 50%; top: 192px; transform: translateX(-50%); width: min(420px, 70vw); text-align: center; pointer-events: none; z-index: 6; color: var(--papel); text-shadow: 0 1px 3px #1d1a38, 0 0 5px #1d1a38cc; font-size: 14px; }
 #jefe[hidden] { display: none; }
-#jefe div { height: 12px; margin-top: 5px; border: 2px solid var(--oscura); border-radius: 6px; background: var(--pozo); overflow: hidden; }
+#jefe div { height: 12px; margin-top: 5px; border: 2px solid var(--oscura); border-radius: 6px; background: #4a3428; overflow: hidden; }
 #jefe i { display: block; height: 100%; background: linear-gradient(#e2604c, #a8322a); transition: width .2s; }

@@ -1,11 +1,11 @@
 #deseos{background:var(--velo)}
 #deseos .panel{display:block;width:min(940px,100%)}
 #deseos header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-right:46px}
-#deseos .estrellas{padding:3px 10px;border-radius:8px;background:var(--oscura);color:var(--ambar);font-size:15px}
+#deseos .estrellas{padding:3px 10px;border-radius:8px;background:#2e1d12;color:var(--ambar);font-size:15px}
 #deseos button{border:2px solid var(--oscura);border-radius:9px;background:var(--boton);color:var(--tinta);box-shadow:var(--alza);font-size:14px;padding:6px 12px}
 #deseos button:not(:disabled):hover{background:var(--boton-h)}
 #deseos button:focus-visible{outline:3px solid var(--agua);outline-offset:0}
-#deseos button:disabled{background:var(--apagado);color:var(--gris);cursor:default}
+#deseos button:disabled{background:#5c4230;color:#c9b193;cursor:default}
 #deseos .cerrar{position:absolute;top:14px;right:14px;width:34px;height:34px;padding:0;border-radius:50%;font-size:22px;line-height:1}
 #deseos .columnas{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:12px;margin-top:12px}
 #deseos section{display:flex;flex-direction:column;gap:9px;padding:12px;background:var(--fondo);border:2px solid var(--oscura);border-radius:10px}
@@ -14,12 +14,12 @@
 #deseos .tarjeta{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;padding:9px 11px;border:2px solid var(--oscura);border-radius:9px;background:#0003}
 #deseos .tarjeta b{font-size:16px}#deseos .vale{color:var(--ambar);letter-spacing:1px}
 #deseos .tarjeta .barra,#deseos .tarjeta small{grid-column:1}#deseos .tarjeta .cambiar{grid-column:2;grid-row:2/span 2;padding:4px 10px;font-size:13px}
-#deseos .barra{display:block;height:9px;border:1px solid var(--oscura);border-radius:5px;background:var(--hilo) 0/var(--v) 100% no-repeat,linear-gradient(var(--ambar) 0 0) 0/var(--v) 100% no-repeat var(--pozo)}
+#deseos .barra{display:block;height:9px;border:1px solid var(--oscura);border-radius:5px;background:linear-gradient(var(--ambar) 0 0) 0/var(--v) 100% no-repeat #1d110a}
 #deseos .lista{color:#c4eab0}#deseos .tarjeta.lista b,#deseos li.lista span{text-decoration:line-through;text-decoration-thickness:1px}
 #deseos .gusto{white-space:nowrap}
 #deseos .mimo{display:flex;align-items:center;gap:10px;margin-top:auto}
 #deseos ol{display:grid;gap:7px;margin:0;padding-left:26px;font-size:15px}
-#deseos li{padding:5px 8px;border-radius:7px;color:#cfc5e6}#deseos li.lista{color:#c4eab0}#deseos li.ahora{background:#0004;color:var(--tinta);font-weight:bold}
+#deseos li{padding:5px 8px;border-radius:7px;color:#d9c4a4}#deseos li.lista{color:#c4eab0}#deseos li.ahora{background:#0004;color:var(--tinta);font-weight:bold}
 #deseos li .barra{margin:6px 0 3px}#deseos li small{font-weight:normal}
 #deseos .otro{align-self:flex-start;margin-top:auto}
 #deseos .lista-suenos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}

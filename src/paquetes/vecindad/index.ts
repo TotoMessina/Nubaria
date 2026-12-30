@@ -52,7 +52,7 @@ export default {
     // Después de las cuevas: no mueve nada de lo que ya estaba.
     r.etapa({ id: 'vecindad', orden: 98, anillo: 'tambien', borde: 'solo', generar: (ctx) => poblar(ctx, r.existe('muebles:ventana')) });
     const conocidos = () => vecinos.filter((v) => v.e.conocido);
-    r.contador({ id: 'vecindad', etiqueta: 'pueblos amigos', color: CELESTE, valor: () => (conocidos().length ? `${vecinos.filter((v) => v.corazones >= AMIGO).length}/${vecinos.length}` : '') });
+    r.contador({ id: 'vecindad', discreto: true, etiqueta: 'pueblos amigos', color: CELESTE, valor: () => (conocidos().length ? `${vecinos.filter((v) => v.corazones >= AMIGO).length}/${vecinos.length}` : '') });
     r.lugar({ id: 'vecindad', lista: () => vecinos.map((v) => ({
       id: `vecindad:${clave(v.t)}`, nombre: v.t.nombre, detalle: v.e.conocido ? `Pueblo vecino ${dibujados(v.corazones)}` : 'Un pueblo que todavía no visitaste', pos: v.t.centro, signo: 'pueblo', color: CELESTE, ...(v.e.conocido ? { propio: true } : {}),
     })) });

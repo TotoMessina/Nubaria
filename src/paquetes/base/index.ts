@@ -29,7 +29,7 @@ export default {
     r.receta({ da: 'base:nubita', cantidad: 2, pide: { 'base:fronda': 3 } });
     r.recetaSiHay({ da: 'base:lampara', cantidad: 2, pide: { 'maquinas:carbon': 1, 'base:pizarra': 1 } });
 
-    r.contador({ id: 'monedas', etiqueta: 'monedas', color: '#f0c65a', valor: (j) => j.inventario.cuentaDe('base:moneda') });
+    r.contador({ id: 'monedas', discreto: true, etiqueta: 'monedas', color: '#f0c65a', valor: (j) => j.inventario.cuentaDe('base:moneda') });
     r.darAlInicio('base:tabla', 24);
   },
 } satisfies Paquete;

@@ -160,7 +160,7 @@ export default {
         if (!j.dimension && j.hora > PUESTA[0] && j.hora < PUESTA[1] && j.mundo.dentro(x, y, z) && j.mundo.cielo[j.mundo.columna(x, z)]! < y) hecho(j, { que: 'atardecer', k: 0.5 });
         if (!g.hoy.length) amanecer(j);
         mirarSueno(j);
-        if (espera > 0 && !j.velado('nota:deseos') && (espera -= 0.5) <= 0) { g.visto = true; decir(`Cada día vas a tener ganas de hacer algo: lo ves arriba a la izquierda. Con ${j.entrada.mapa.nombre('deseos')} elegís además un sueño grande.`, [523, 784], 8000); }
+        if (espera > 0 && !j.velado('nota:deseos') && (espera -= 0.5) <= 0) { if (!j.calma.hay) espera = 5; else { g.visto = true; decir(`Cada día vas a tener ganas de hacer algo: lo ves arriba a la izquierda. Con ${j.entrada.mapa.nombre('deseos')} elegís además un sueño grande.`, [523, 784], 8000); } }
       },
     });
   },

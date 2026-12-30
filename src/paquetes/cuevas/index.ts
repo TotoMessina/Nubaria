@@ -42,7 +42,7 @@ export default {
     let aranas: VivaArana[] = [], triton: (VivoTriton & { cueva: Cueva }) | null = null, espera = 0, gota = GOTEO;
     const llamadores = new Map<string, Interactuable>();
     const cerrado = (j: Juego, c: Cueva) => j.esBloque(c.cofre, COFRE);
-    const presentar = (j: Juego, cual: string, texto: string, ms = 6000) => { if (!vistos.has(cual)) { vistos.add(cual); j.avisar(texto, ms); } };
+    const presentar = (j: Juego, cual: string, texto: string, ms = 6000) => { if (!vistos.has(cual) && j.aconsejar(texto, ms)) vistos.add(cual); };
     const lejos = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 
     const abrir = (j: Juego, pos: Vec3): boolean => {
@@ -74,7 +74,7 @@ export default {
 
     // Después de todo lo demás: así, tapar las cuevas deja el mundo exactamente como era sin ellas.
     r.etapa({ id: 'cuevas', orden: 95, anillo: 'tambien', confin: 'tambien', borde: 'tambien', generar: cavarCuevas });
-    r.contador({ id: 'cuevas', etiqueta: 'cuevas', color: '#b7a6f2', valor: (j) => (cuevas.length ? `${cuevas.filter((c) => !cerrado(j, c)).length}/${cuevas.length}` : '–') });
+    r.contador({ id: 'cuevas', discreto: true, etiqueta: 'cuevas', color: '#b7a6f2', valor: (j) => (cuevas.length ? `${cuevas.filter((c) => !cerrado(j, c)).length}/${cuevas.length}` : '–') });
 
     const sacarArana = (j: Juego, a: VivaArana) => { j.render.objetos.remove(a.figura.objeto); a.figura.liberar(); j.golpeables.delete(a.blanco); };
     const nuevaArana = (j: Juego, nido: Vec3): VivaArana => {
@@ -165,7 +165,8 @@ export default {
           const s = a.actualizar(m, { pos, aSalvo }, dt);
           b.figura.actualizar(a, dt);
           if (s === 'despierta') {
-            presentar(j, 'arana', 'Una araña de cueva. Cuando levanta las patas, corréte de costado: salta derecho. Le teme a las lámparas.');
+            if (!vistos.has('arana')) j.avisar('Una araña de cueva. Cuando levanta las patas, corréte de costado: salta derecho. Le teme a las lámparas.', 6000);
+            vistos.add('arana');
             [0, 0.07, 0.14, 0.21].forEach((demora) => sonar({ tono: 1900, hasta: 1500, dura: 0.03, onda: 'square', volumen: 0.025, demora }));
           } else if (s === 'avisa') sonar({ tono: 300, hasta: 720, dura: 0.5, onda: 'sawtooth', volumen: 0.035 });
           else if (s === 'golpea') {

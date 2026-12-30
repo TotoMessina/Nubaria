@@ -1,5 +1,5 @@
-/** Hasta cuántos milisegundos se toma como respuesta a algo que se acaba de hacer: esa no espera. */
-const CORTO = 3500;
+import { CORTO } from '../motor/calma';
+
 /** Cuántos esperan como mucho, y cuánto antes de que ya no vengan a cuento. */
 const ESPERAN = 5, VENCE = 25_000;
 /** Lo que se tarda en leer un texto, en milisegundos. */

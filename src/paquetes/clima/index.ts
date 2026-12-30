@@ -25,7 +25,7 @@ export default {
     r.bloque({ id: PARARRAYOS, nombre: 'Pararrayos', detalle: 'Los rayos caen en él y no en tu casa', arriba: '#c9b27a', lado: '#7b828c', textura: 'liso', pisada: 'dura', dureza: 0.6, brillo: 0.3, luz: { color: [0.5, 0.45, 0.25], radio: 3 } });
     r.recetaSiHay({ da: PARARRAYOS, cantidad: 1, pide: { 'base:ladrillo': 2, 'maquinas:lingote-cobre': 2 } });
     r.contador({
-      id: 'clima', etiqueta: '', color: '#cfe6f5',
+      id: 'clima', etiqueta: '', color: '#cfe6f5', discreto: () => pron.actual,
       valor: (j) => {
         const t = j.datos.temperatura as { grados: number } | undefined;
         return `${(pron.actual === 'lluvia' && queCae(biomaActual(j))?.nombre) || pron.def.nombre}${t ? ` ${Math.round(t.grados)}°` : ''}`;
@@ -71,7 +71,7 @@ export default {
       },
       actualizar(j, dt) {
         seg += dt;
-        if (pron.avanzar(dt)) { j.avisar(pron.def.aviso, 4500); espera = 4; }
+        if (pron.avanzar(dt)) { j.aconsejar(pron.def.aviso, 4500); espera = 4; }
         const { ahora, def } = pron, { tiempo } = j.render, que = queCae(biomaActual(j)), [x, y, z] = j.jugador.pos;
 
         const rafaga = ahora.viento * (0.75 + 0.25 * Math.sin(seg * 0.9) * Math.sin(seg * 0.37));

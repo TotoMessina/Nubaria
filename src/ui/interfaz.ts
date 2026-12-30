@@ -8,12 +8,13 @@ import { CUERPO, type Dialogo, type Pieza, type Trato } from '../motor/tipos';
 import { clicEn, mandarA, traerDe, type Boton, type Hueco } from '../motor/ventana';
 import { mitad } from '../render/ritmo';
 import { Fila } from './avisos';
+import { Discretos, todoALaVista } from './discreto';
 import { $, CLASES, clase, nodo } from './nodos';
 import { Recetas } from './recetas';
 
 /** Corazón de cuadraditos. Se vacía de arriba hacia abajo. */
 const CORAZON = 'M15 27C9 22 2 17 2 10.5A6.7 6.7 0 0 1 15 7.5A6.7 6.7 0 0 1 28 10.5C28 17 21 22 15 27Z';
-const corazon = (clase: string) => `<svg class="${clase}" viewBox="0 0 30 30"><path class="forma" d="${CORAZON}"/>${clase === 'lleno' ? `<path class="pespunte" d="${CORAZON}" transform="translate(15 15.5) scale(.7) translate(-15 -15.5)"/><path class="brillo" d="M7 11.5A3 3 0 0 1 9.5 8"/>` : ''}</svg>`;
+const corazon = (clase: string) => `<svg class="${clase}" viewBox="0 0 30 30"><path class="forma" d="${CORAZON}"/>${clase === 'lleno' ? '<path class="brillo" d="M7 11.5A3 3 0 0 1 9.5 8"/>' : ''}</svg>`;
 
 const LUGARES_CUERPO = { cabeza: 'Cabeza', torso: 'Torso', piernas: 'Piernas', pies: 'Pies', escudo: 'Escudo' } as const;
 /** Milisegundos entre dos clics para que cuenten como doble. */
@@ -34,6 +35,9 @@ const enPalabras = (etapa: string, parte: number): string => (etapa === 'listo' 
 export class Interfaz {
   private reloj = 0;
   private avisos = new Fila();
+  private discretos = new Discretos();
+  /** Cuándo hay que volver a dibujar para guardar lo que ya se vio. */
+  private guardar = 0;
   private pendiente = true;
   /** La casilla bajo el mouse o con el foco, o -1. `enLista` es lo apuntado del buscador o de una receta. */
   private encima = -1;
@@ -50,7 +54,7 @@ export class Interfaz {
     eventos.on('inventario', () => { this.pendiente = true; });
     eventos.on('contadores', () => { this.pendiente = true; });
     eventos.on('bloque:poner', () => { this.pendiente = true; });
-    eventos.on('mundo:listo', () => { this.pendiente = true; });
+    eventos.on('mundo:listo', () => { this.pendiente = true; this.discretos.limpiar(); });
     eventos.on('aviso', ({ texto, ms }) => this.avisar(texto, ms));
     eventos.on('estado', () => this.mostrar());
     eventos.on('salud', () => { this.pendiente = true; });
@@ -95,6 +99,7 @@ export class Interfaz {
     this.deslizador('volumen', volumenGeneral, ' %', aplicarVolumen);
     const { entrada } = juego;
     this.interruptor('treinta', mitad, 'Cuadros por segundo', 'los de la pantalla', '30');
+    this.interruptor('indicadores', todoALaVista, 'Indicadores', 'los justos', 'todos', () => { this.pendiente = true; });
     this.interruptor('invertir', entrada.invertir, 'Mouse vertical', 'normal', 'invertido');
     this.interruptor('fov-fijo', juego.render.visionFija, 'FOV al correr', 'se abre', 'fijo');
     // Al cambiar de modo se empieza sin nada activado.
@@ -314,12 +319,14 @@ export class Interfaz {
       $('mirado').replaceChildren(...(m ? [...(m.num ? [this.icono(m.num)] : []), nodo('span', '', m.nombre)] : []));
     }
     this.seguirVentana();
+    if (this.guardar && performance.now() >= this.guardar) this.pendiente = true;
     if (!this.pendiente) return;
     this.pendiente = false;
     this.pintarBarra();
     this.pintarVida();
     this.pintarArmadura();
     this.pintarNivel();
+    this.pintarSerenos();
     if (this.juego.estado === 'taller') this.pintarTaller();
   }
 
@@ -483,11 +490,27 @@ export class Interfaz {
         nodo('span', 'n', b?.nombre ?? ''), nodo('span', 'c', this.numero(c)), this.icono(c.num), ...this.uso(c.num, c.gasto));
     }));
     $('notas').replaceChildren(...registro.notas.filter((n) => !this.juego.velado(`nota:${n.id}`)).flatMap((n) => n.renglones(this.juego)).map((n) => nodo('div', n.listo ? 'listo' : '', nodo('b', '', n.titulo), ` ${n.detalle}`)));
-    $('metas').replaceChildren(...registro.contadores.filter((c) => c.valor(this.juego) !== '' && !this.juego.velado(`contador:${c.id}`)).map((c) => {
+    $('metas').replaceChildren(...registro.contadores.filter((c) => c.valor(this.juego) !== '' && !this.juego.velado(`contador:${c.id}`)
+      && (!c.discreto || this.aLaVista(`contador:${c.id}`, c.discreto === true ? String(c.valor(this.juego)) : c.discreto(this.juego)))).map((c) => {
       const valor = nodo('b', '', String(c.valor(this.juego)));
       valor.style.color = c.color;
       return nodo('span', '', valor, ` ${c.etiqueta}`);
     }));
+  }
+
+  /** ¿Va a la vista, o alcanza con que se asome cuando cambia? */
+  private aLaVista(id: string, valor: string): boolean {
+    const novedad = this.discretos.ver(id, valor, performance.now());
+    return novedad || !!todoALaVista.valor || this.juego.estado !== 'juego' || this.juego.creativo;
+  }
+  /** Los corazones llenos, la experiencia que no cambia y las teclas que todavía no sirven no piden atención. */
+  private pintarSerenos(): void {
+    const { salud, experiencia: e, inventario } = this.juego, hud = $('hud').classList, vida = this.aLaVista('vida', `${salud.vida}/${salud.max}/${inventario.defensa}`);
+    hud.toggle('serena', !vida && salud.vida >= salud.max);
+    hud.toggle('sin-novedad', !this.aLaVista('nivel', `${e.nivel}/${e.puntos}`));
+    hud.toggle('misma-mano', !this.aLaVista('mano', `${inventario.elegido}/${inventario.actual}`));
+    for (const t of document.querySelectorAll<HTMLElement>('[data-ayuda]')) t.classList.toggle('velada', this.juego.velado(`ayuda:${t.dataset.ayuda}`));
+    this.guardar = this.discretos.proximo(performance.now());
   }
 
   /** La cantidad, si hay más de uno. */

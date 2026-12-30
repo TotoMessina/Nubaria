@@ -266,7 +266,11 @@ export interface Mando {
 }
 
 /** Si `valor` da un texto vacío, no se muestra. */
-export interface Contador { id: string; etiqueta: string; color: Color; valor(juego: Juego): string | number }
+export interface Contador {
+  id: string; etiqueta: string; color: Color; valor(juego: Juego): string | number;
+  /** No hace falta mirarlo siempre: se asoma cuando cambia y con una ventana abierta. Con una función, cuando cambia lo que ella dice. */
+  discreto?: true | ((juego: Juego) => string);
+}
 
 export interface Paquete {
   id: string;

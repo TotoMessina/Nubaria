@@ -131,7 +131,7 @@ export default {
           j.avisar(vacia ? `${cual.vacia}: caminás y trabajás más lento. ${cual.baja.split('. ').slice(1).join('. ')}` : cual.baja, vacia ? 6500 : 5000);
           [440, 330].forEach((tono, i) => sonar({ tono, dura: 0.25, onda: 'triangle', volumen: 0.05, demora: i * 0.14 }));
         }
-        if (espera > 0 && !guardada && (espera -= dt) <= 0) { visto = true; j.avisar('Abajo a la izquierda ves cómo estás. Con buen ánimo rendís más; si algo se vacía, andás más lento.', 8000); }
+        if (espera > 0 && !guardada && (espera -= dt) <= 0) { if (j.aconsejar('Abajo a la izquierda ves cómo estás. Con buen ánimo rendís más; si algo se vacía, andás más lento.', 8000)) visto = true; else espera = 5; }
         if (mira || avisos.length) aplicar(j);
       },
     });

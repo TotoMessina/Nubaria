@@ -69,7 +69,7 @@ export default {
 
     /* ---- Encontrarlas ---- */
     const def = (id: string) => MARAVILLAS.find((d) => d.id === id)!;
-    r.contador({ id: 'maravillas', etiqueta: 'maravillas', color: DORADO, valor: () => (g.vistas.length ? `${g.vistas.length}/${maravillas.length}` : '') });
+    r.contador({ id: 'maravillas', discreto: true, etiqueta: 'maravillas', color: DORADO, valor: () => (g.vistas.length ? `${g.vistas.length}/${maravillas.length}` : '') });
     r.lugar({ id: 'maravillas', lista: () => maravillas.map((m) => ({ id: `maravilla:${m.id}`, nombre: def(m.id).nombre, detalle: g.vistas.includes(m.id) ? def(m.id).al : 'Una maravilla de los confines. Acercate a verla', pos: m.centro, signo: 'maravilla', color: DORADO, cerca: m.radio + ASOMA })) });
     r.sistema({
       id: 'confines',

@@ -76,7 +76,7 @@ export default {
     };
 
     r.nota({ id: 'horizonte', renglones: (j) => (j.distancia ? [{ titulo: `${nombre(j, j.archipielago)}:`, detalle: `a ${j.distancia === 1 ? 'un archipiélago' : `${j.distancia} archipiélagos`} de casa, al ${rumboDe(j.archipielago)}`, listo: false }] : []) });
-    r.contador({ id: 'horizonte', etiqueta: 'archipiélagos', color: AZUL, valor: () => (visitados.size > 1 ? visitados.size : '') });
+    r.contador({ id: 'horizonte', discreto: true, etiqueta: 'archipiélagos', color: AZUL, valor: () => (visitados.size > 1 ? visitados.size : '') });
     r.ficha({ id: BENGALA, capitulo: 'Viajes', nombre: 'Otros archipiélagos', objeto: BENGALA, detalle: 'Llevando el barco hasta el final de las islas se cruza a otro archipiélago. Cada uno queda como lo dejaste. La bengala te trae de vuelta.', pista: 'Hacé una bengala antes de navegar lejos.' });
     r.sistema({
       id: 'horizonte',

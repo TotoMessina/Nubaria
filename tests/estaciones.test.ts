@@ -122,7 +122,7 @@ describe('el hielo', () => {
 });
 
 it('en el juego: pasa de estación al amanecer, congela, guarda y otra partida empieza en primavera', () => {
-  const m = laguna(), avisos: string[] = [], j = { mundo: m, hora: 0.9, datos: {}, jugador: { pos: [35, 11, 35] }, eventos: { emitir() {}, on() {} }, avisar: (t: string) => avisos.push(t) } as unknown as Juego, q = s('estaciones'), h = s('hielo');
+  const m = laguna(), avisos: string[] = [], j = { mundo: m, hora: 0.9, datos: {}, jugador: { pos: [35, 11, 35] }, eventos: { emitir() {}, on() {} }, avisar: (t: string) => avisos.push(t), aconsejar: (t: string) => !!avisos.push(t) } as unknown as Juego, q = s('estaciones'), h = s('hielo');
   const andar = (seg: number) => { for (let t = 0; t < seg; t += 0.1) { q.actualizar!(j, 0.1); h.actualizar!(j, 0.1); } };
   q.cargar!(j, { dia: DURA * 3 - 1 }); q.iniciar!(j); h.iniciar!(j);
   expect([(j.datos.estacion as { actual: string }).actual, comunes.uEpoca.value.toArray()]).toEqual(['otono', [0, 0, 1, 0]]);

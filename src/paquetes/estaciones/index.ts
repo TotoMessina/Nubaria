@@ -28,7 +28,7 @@ export default {
     const pintar = (k: number): void => { const meta = paisaje(ahora()), v = vista.toArray(); vista.fromArray(v.map((x, i) => x + (meta[i]! - x) * k)); };
 
     r.bloque({ id: HIELO, nombre: 'Hielo de laguna', detalle: 'El agua de las lagunas en invierno. Si lo rompés, abajo hay agua', pisada: 'cristal', arriba: '#a9cbdc', lado: '#93bbd0', textura: 'hielo', dureza: 0.6, agarre: 0.12, colocable: false, suelta: {} });
-    r.contador({ id: 'estacion', etiqueta: '', color: '#f3e6c0', valor: () => DEF[ahora()].nombre });
+    r.contador({ id: 'estacion', discreto: true, etiqueta: '', color: '#f3e6c0', valor: () => DEF[ahora()].nombre });
     r.mando({ id: 'estacion', rotulo: 'Estación', opciones: ESTACIONES.map((e) => ({
       nombre: DEF[e].nombre,
       elegida: () => ahora() === e,
@@ -64,7 +64,7 @@ export default {
         }
         antes = j.hora;
         if (anuncio > 0 && (anuncio -= dt) <= 0) {
-          j.avisar(DEF[ahora()].aviso, 9000);
+          j.aconsejar(DEF[ahora()].aviso, 9000);
           [523, 659, 784].forEach((tono, i) => sonar({ tono, dura: 0.7, onda: 'triangle', volumen: 0.06, demora: i * 0.18 }));
         }
         pintar(1 - Math.exp(-dt / CAMBIA * 3));

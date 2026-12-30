@@ -1,9 +1,9 @@
-#auxilio{order:2;width:200px;padding:8px 12px 10px;border:2px solid #e2604c;border-radius:10px;background:#2d2644e6;color:var(--papel);pointer-events:none}
+#auxilio{order:2;width:200px;padding:8px 12px 10px;border:2px solid #e2604c;border-radius:10px;background:#3a271be6;color:var(--papel);pointer-events:none}
 #auxilio[hidden]{display:none}
 #auxilio span{display:block;font-size:15px;font-weight:bold;color:#ffd0a8}
 #auxilio b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
 #auxilio small{display:block;margin-top:5px;font-size:13px}
-#auxilio div{height:7px;margin-top:4px;border-radius:5px;background:var(--oscura);overflow:hidden}
+#auxilio div{height:7px;margin-top:4px;border-radius:5px;background:#21150e;overflow:hidden}
 #auxilio i{display:block;height:100%;background:var(--ambar)}
 #auxilio.apura b{color:#ff8a6b}#auxilio.apura i{background:#e2604c}
 /* Mientras tanto, los primeros pasos esperan. */

@@ -2,7 +2,7 @@ import { ANCHO, DESDE, type Mundo } from '../../motor/mundo';
 import type { Registro } from '../../motor/registro';
 import { CELDA, type Bitacora } from './bitacora';
 
-const BRUMA = [236, 226, 204] as const;
+const BRUMA = [203, 214, 226] as const;
 
 /** Dibuja el mundo desde arriba, un punto por bloque, sólo donde ya se anduvo. `datos` es RGBA, de ANCHO × ANCHO. */
 export function pintar(m: Mundo, r: Registro, b: Bitacora, datos: Uint8ClampedArray): void {

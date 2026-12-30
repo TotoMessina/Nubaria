@@ -45,7 +45,8 @@ export default {
       if (b.charla) j.interactuables.delete(b.charla);
     };
     /** Explica cada criatura una sola vez por partida. */
-    const presentar = (j: Juego, cual: string, texto: string) => { if (!vistos.has(cual)) { vistos.add(cual); j.avisar(texto, 7000); } };
+    /** El jabalí se avisa siempre: embiste. Los demás esperan a que haya calma. */
+    const presentar = (j: Juego, cual: string, texto: string) => { if (vistos.has(cual)) return; if (cual === 'topon') j.avisar(texto, 7000); else if (!j.aconsejar(texto, 7000)) return; vistos.add(cual); };
     const regar = (j: Juego, [x, y, z]: Vec3, cosas: [id: string, cantidad: number][]) => cosas.filter(([id, k]) => k > 0 && r.existe(id)).forEach(([id, k], i) => {
       const a = i * 2.4 + Math.random();
       j.caidos.soltar(r.num(id), k, [x, y, z], [Math.cos(a) * 1.6, 3.5, Math.sin(a) * 1.6]);

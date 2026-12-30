@@ -14,6 +14,8 @@ import { actual, avanzar, ENCARGO, ESTANDARTE, hayTregua, LANA, leer, nuevo, pas
 
 /** Segundos entre las veces que se mira cómo va, y monedas al terminar: justo lo que pide el primer faro. */
 const CADA = 0.4, MONEDAS = 20;
+/** Segundos en que un paso recién empezado no se mezcla con consejos de otra cosa. */
+const NUEVO = 25;
 const MONEDA = 'base:moneda', DUENIA = 'persona:tila';
 interface Reino { miCama: Vec3 | null; pueblos: readonly { gente: readonly unknown[] }[] }
 interface Encargos { hecho(id: string): boolean; aceptado(id: string): boolean }
@@ -23,7 +25,7 @@ export default {
   id: 'comienzo',
   requiere: ['base'],
   instalar(r) {
-    let g: Guardado = terminado(), cargado = false, oyendo = false, juego: Juego | null = null, pasos: Paso[] = [], espera = 0, eraNoche = false, marcado = '', estrena = false;
+    let g: Guardado = terminado(), cargado = false, oyendo = false, juego: Juego | null = null, pasos: Paso[] = [], espera = 0, eraNoche = false, marcado = '', estrena = false, reciente = 0;
     let escena: EscenaInicial | null = null;
     let cartel: Cartel | null = null, libro: Libro | null = null;
 
@@ -64,6 +66,7 @@ export default {
     };
     const cerrar = (j: Juego): void => {
       g.fin = true;
+      j.calma.ocupada = false;
       // Si se saltea en el medio, el agujero no queda abierto.
       if (g.apertura && g.apertura.paso < CERRADO) { g.apertura = null; escena?.limpiar(); escena = null; }
       j.tregua = false;
@@ -110,6 +113,8 @@ export default {
         j.datos.apertura = { get paso() { return g.apertura?.paso ?? CERRADO + 1; }, dice: () => escena?.dice() ?? null, get tila() { return escena?.tila ?? null; }, get retoma() { return !!escena?.retoma && g.apertura!.paso < CERRADO; } } satisfies AperturaViva;
         ordenar(j);
         espera = 0;
+        reciente = NUEVO;
+        j.calma.ocupada = !g.fin && !j.creativo;
         eraNoche = j.esNoche;
         marcado = '';
         j.guiado = true;
@@ -133,6 +138,8 @@ export default {
           escena.actualizar(dt);
         } else if (escena) { escena.limpiar(); escena = null; }
         if (g.fin || j.creativo) return;
+        reciente -= dt;
+        j.calma.ocupada = reciente > 0 || (g.apertura?.paso ?? CERRADO) < CERRADO;
         if (j.esNoche !== eraNoche) {
           eraNoche = j.esNoche;
           if (eraNoche && j.tregua) j.avisar('Se hace de noche. Por ahora es tranquila, pero más adelante salen murciélagos y monstruos: conviene tener una casa con luz.', 7000);
@@ -151,7 +158,7 @@ export default {
           return cerrar(j);
         }
         pintar(j);
-        if (nuevos.length) { j.eventos.emitir('contadores', undefined); j.guardar(); }
+        if (nuevos.length) { reciente = NUEVO; j.eventos.emitir('contadores', undefined); j.guardar(); }
       },
     });
   },

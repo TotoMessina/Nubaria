@@ -23,8 +23,6 @@ vec3 vor(vec2 u,int r,int s,out vec2 d){u*=float(r);ivec2 i=ivec2(floor(u));vec2
     if(l<m.x){m=vec3(l,m.x,al(c,s+2));d=p;}else if(l<m.y)m.y=l;}return m;}
 /** Un tejido de hilos que pasan uno por encima del otro. Devuelve lo que sobresale, de 0 a 1. */
 float trama(vec2 u,float n){vec2 w=u*n,k=floor(w),f=(fract(w)-.5)*2.;bool va=mod(k.x+k.y,2.)<1.;float a=va?f.y:f.x,b=va?f.x:f.y;return (1.-a*a)*(.62+.38*(1.-b*b));}
-/** Puntada corrida: a a lo ancho del hilo, de -1 a 1, y b a lo largo, en puntadas. */
-float puntada(float a,float b){float l=abs(fract(b)-.5)/.33;return smoothstep(1.,.55,length(vec2(a,pow(min(l,1.),4.)))) ;}
 void mat(int k,vec2 u,out vec3 c,out float h,out float ru){
   float f=fbm(u,ivec2(6),6,k*31),g=nz(u,ivec2(170),k*31+9);vec2 d;ru=.85;
   ${caso('hierba', `float b=nz(u+f*.03,ivec2(96),40),e=smoothstep(.55,.72,fbm(u,ivec2(5),5,41));
@@ -36,11 +34,9 @@ void mat(int k,vec2 u,out vec3 c,out float h,out float ru){
     c=mix(c*mix(1.,.72,step(.8,v.z)*smoothstep(.5,.42,v.x)),vec3(1.,1.1,1.22)*(.78+.5*luz+.3*f),p);h=mix(f*.45+gr*.24+w.z*.14,.72+luz*.35,p)+g*.05;ru=mix(.95,.75,p);`)}
   ${caso('roca', `float e=fbm(u+f*.03,ivec2(3,11),6,60);vec2 q2;vec3 v=vor(u+(f-.5)*.1,5,61,d),w=vor(u+(f-.5)*.14,12,64,q2);
     // Cada piedra está partida en un plano apenas inclinado, con el canto gastado.
-    vec2 n=vec2(al(ivec2(v.z*9999.),66),al(ivec2(v.z*9999.),67))-.5;float a=v.y-v.x,gr=smoothstep(.0,.075,a),pl=dot(d,n),fi=0.;
-    // Un acolchado: cada piedra es un parche, con su pespunte por adentro del borde.
-    float ps=puntada((a-.17)/.034,atan(d.y,d.x)/6.2832*17.);
-    c=vec3(.66+.5*e)*mix(.45,1.,gr)*(.74+.5*v.z)*(1.+pl*.2);c=mix(c,vec3(1.75,1.68,1.5),ps*.85);
-    c*=mix(vec3(1),vec3(1.1,1.,.84),smoothstep(.5,.75,f));c*=.93+.14*g;h=e*.2+gr*.3+pl*.25+v.z*.1+ps*.2;ru=.9;`)}
+    vec2 n=vec2(al(ivec2(v.z*9999.),66),al(ivec2(v.z*9999.),67))-.5;float a=v.y-v.x,gr=smoothstep(.0,.075,a),pl=dot(d,n),fi=1.-smoothstep(.0,.045,w.y-w.x);
+    c=vec3(.56+.74*e)*mix(.4,1.,gr)*(.84+.3*v.z)*(1.+pl*.34)*(1.-.2*fi*step(.45,w.z));c*=1.+.2*gr*smoothstep(.24,.09,a);
+    c*=mix(vec3(1),vec3(1.1,1.,.84),smoothstep(.5,.75,f));c*=.93+.14*g;h=e*.4+gr*.26+pl*.5+v.z*.15-fi*.05;ru=.78;`)}
   ${caso('corteza', `float w=fbm(u,ivec2(5,4),4,70),r=abs(nz(vec2(u.x+w*.07,u.y),ivec2(20,3),71)*2.-1.),r2=abs(nz(vec2(u.x+w*.05,u.y),ivec2(46,8),72)*2.-1.);
     float e=smoothstep(.0,.07,abs(nz(vec2(u.x+f*.03,u.y+w*.07),ivec2(13,13),73)-.5)),l=smoothstep(.03,.42,r);l*=.82+.18*e;float m=l*.76+smoothstep(.0,.45,r2)*.24;
     c=mix(vec3(.3,.25,.22),vec3(1.2,1.15,1.08),m)*(.74+.46*f);c*=1.+.16*smoothstep(.35,.6,r)*g;h=m*.85+g*.08;ru=.95;`)}
@@ -58,13 +54,13 @@ void mat(int k,vec2 u,out vec3 c,out float h,out float ru){
     float s=smoothstep(.0,.05,bo)*smoothstep(.0,.004,ju),bi=smoothstep(.03,.16,bo),v=fbm(vec2(u.x+z,u.y+z),ivec2(4,72),4,91),n=fbm(vec2(u.x+z,u.y),ivec2(3,16),3,92);
     // Un nudo en algunas tablas y dos clavos en cada punta.
     float kr=length(vec2((fract(u.x+al(ivec2(fi,5),97))-.5)*.55,(t-.5+(al(ivec2(fi,6),97)-.5)*.4)*.125)),kn=step(.4,al(ivec2(fi,7),97)),an=(.5+.5*sin(kr*900.+v*5.))*smoothstep(.04,.012,kr)*kn;
-    float cl=0.,pe=puntada((bo-.17)/.05,u.x*20.+z)*smoothstep(.01,.02,ju);
+    float cl=smoothstep(.0068,.0048,length(vec2(ju-.019,(abs(t-.5)-.25)*.125)));
     c=vec3(.64+.66*v)*(.8+.38*z)*mix(.22,1.,s)*mix(.86,1.,bi);c*=mix(vec3(1),vec3(.8,.7,.6),smoothstep(.6,.8,n));c*=1.-.3*an-.5*kn*smoothstep(.011,.006,kr);
-    c=mix(c,vec3(1.7,1.6,1.4),pe*.8);h=s*.5+bi*.12+v*.12+pe*.16;ru=.85;`)}
+    c=mix(c,vec3(.3,.32,.36)*(.8+.5*g),cl);h=s*.5+bi*.12+v*.2+cl*.14-an*.05;ru=mix(.72,.4,cl);`)}
   ${caso('ladrillo', `vec2 p=vec2(u.x*4.,u.y*8.);p.x+=.5*mod(floor(p.y),2.);ivec2 i=da(ivec2(floor(p)),ivec2(4,8));vec2 t=fract(p);t=min(t,1.-t)*vec2(.5,.25);
     // Cantos comidos y cada ladrillo cocido distinto. La junta queda baja: el terreno la pinta de su color.
     float e=min(t.x,t.y)+(fbm(u,ivec2(26),3,96)-.55)*.03,s=smoothstep(.007,.02,e),bi=smoothstep(.015,.05,e),z=al(i,95),po=step(.86,nz(u,ivec2(74),98));
-    c=mix(vec3(.8+.4*g),vec3(.66+.52*f)*(.7+.56*z)*(.92+.16*g)*mix(.84,1.,bi)*(1.-.28*po)*mix(vec3(1),vec3(1.12,.94,.84),al(i,99)),s);float pq=puntada((e-.034)/.0075,(t.x*1.<t.y?p.y*5.:p.x*9.));c=mix(c,vec3(1.8,1.7,1.45),pq*.8);h=pq*.12+mix(.1+.14*g,.62+f*.16+bi*.12+z*.06-po*.08,s);ru=.9;`)}
+    c=mix(vec3(.8+.4*g),vec3(.66+.52*f)*(.7+.56*z)*(.92+.16*g)*mix(.84,1.,bi)*(1.-.28*po)*mix(vec3(1),vec3(1.12,.94,.84),al(i,99)),s);h=mix(.1+.14*g,.62+f*.16+bi*.12+z*.06-po*.08,s);ru=.9;`)}
   ${caso('nieve', `c=vec3(.95+.07*f)*mix(vec3(.94,.97,1.04),vec3(1),f);h=fbm(u,ivec2(3),5,100)*.75+g*.04;ru=.8-.55*step(.985,al(ivec2(u*512.),101));`)}
   ${caso('hielo', `vec3 v=vor(u+(f-.5)*.16,4,105,d),w=vor(u+(f-.5)*.1,9,108,d);float r=1.-smoothstep(.0,.035,v.y-v.x),r2=1.-smoothstep(.0,.03,w.y-w.x);
     c=mix(vec3(.62,.78,.9)+.5*f,vec3(1.5),r*.55+r2*.18);h=.5-r*.12+f*.12;ru=.08+.22*f+r*.3;`)}
@@ -88,7 +84,6 @@ void mat(int k,vec2 u,out vec3 c,out float h,out float ru){
     vec2 q3;vec3 y=vor(u+(f-.5)*.05,7,160,q3);vec2 ka=vec2(al(ivec2(y.z*9999.),162),al(ivec2(y.z*9999.),163))-.5;
     float va=step(.45,y.z),gd=.38+.24*fract(y.z*37.),bo=y.y-y.x,p=va*smoothstep(.1,.15,bo)*smoothstep(gd,gd-.05,y.x),ca=dot(q3,ka+vec2(.25,-.6));
     vec3 ro=vec3(.56+.74*e)*mix(.45,1.,gr)*(.86+.26*v.z)*(1.+pl*.3)*(.93+.14*g)*mix(1.,.5,va*smoothstep(gd+.13,gd,y.x));
-    ro=mix(ro,vec3(1.75,1.68,1.5),.85*puntada((a-.17)/.034,atan(d.y,d.x)/6.2832*17.));
     c=mix(ro,vec3(.86+ca*1.1+.22*(g-.5))+.55*smoothstep(.3,.42,ca)+.25*smoothstep(.24,.16,bo),p);h=mix(min(e*.25+gr*.12+pl*.2,.42),.84+ca*.22,p);ru=mix(.8,.22,p);`)}
   ${caso('liso', `// Un revoque a la cal, con las pasadas de la llana.
     float w=fbm(u+(f-.5)*.12,ivec2(3,8),4,5);
