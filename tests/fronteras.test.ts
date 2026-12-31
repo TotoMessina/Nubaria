@@ -157,6 +157,15 @@ describe('en una partida', () => {
     p.tregua.add('corona'); p.tregua.add('voltaje'); p.amanece();
     expect(p.dicho.at(-1)).toContain('suspendió'); expect(p.g().sitio).toBeNull();
   });
+  it('lo que pasa en la frontera mueve el tablero, y un vasallo no pelea por su cuenta', () => {
+    const p = partida({ cual: 'selva-tinta', ataca: 'selva', faltan: 0, sitio: campos.get('tinta')!.sitio }), hubo: Cual[][] = []; let senor: Cual | null = null;
+    p.j.datos.conquista = { senor: (d: Cual) => (d === 'tinta' ? senor : null), fuerza: () => 0.5, batalla: (a: Cual, b: Cual) => { hubo.push([a, b]); return 'Cambió una comarca.'; } };
+    p.amanece(); expect(hubo).toHaveLength(1); expect([...hubo[0]!].sort()).toEqual(['selva', 'tinta']); expect(hubo[0]![0]).toBe(p.g().ganan['selva-tinta']); expect(p.dicho.at(-1)).toContain('Cambió una comarca.');
+    const q = partida({ cual: 'selva-tinta', ataca: 'selva', faltan: 1, sitio: campos.get('tinta')!.sitio }); q.j.datos.conquista = p.j.datos.conquista; senor = 'noche';
+    q.amanece(); expect(q.g().sitio).toBeNull(); expect(q.dicho.at(-1)).toContain('suspendió');
+    const [o] = [...charlas].flatMap((f) => f(q.juego, 'selva', 'Alguien', () => {})).filter((x) => x.texto.startsWith('La frontera')); o!.accion!();
+    expect(q.d()!.parrafos[0]).toContain('un vasallo no pelea'); expect(q.elegir('Desafiarlos')).toBe(false);
+  });
   it('un señor deja desafiar a su rival para mañana', () => {
     const p = partida({}), abrir = () => { const [o] = [...charlas].flatMap((f) => f(p.juego, 'canon', 'Alguien', () => {})); o!.accion!(); };
     abrir(); expect(p.elegir('Desafiarlos')).toBe(true); expect(p.g()).toMatchObject({ faltan: 1, cual: 'escarcha-canon', ataca: 'escarcha' });

@@ -85,3 +85,6 @@
 #carta .pagina h2{font-size:21px}
 #carta :is(.lista,.capitulos){scrollbar-width:thin;scrollbar-color:#b98a52 transparent}
 @media (max-width:820px){#carta :is(.hoja-mapa,.hoja-cuaderno){grid-template-columns:minmax(0,1fr);height:auto}#carta .vista{height:46vh}#carta .lista,#carta .capitulos{max-height:34vh}}
+#carta .color-reino{flex:none;width:14px;height:14px;border:2px solid var(--oscura);border-radius:4px}
+#carta .lista .reino{display:flex;align-items:flex-start;gap:8px;padding:6px 8px;font-size:14px}#carta .reino .color-reino{margin-top:2px}
+#carta .lista .noticia{margin-bottom:4px;padding:6px 8px;border-left:3px solid var(--ambar);font-size:14px}

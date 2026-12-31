@@ -5,6 +5,7 @@ import { COLORES, DIBUJOS, idMarca, LARGO_NOMBRE, MAX_MARCAS, metros, punto, rum
 import { diario } from './diario';
 import './diario.css';
 import { buscar, esMenor, grupoDe } from './importancia';
+import { pintarReinos, type Reinos, reinos } from './reinos';
 import { signo } from './signos';
 import { pintar } from './terreno';
 
@@ -40,6 +41,9 @@ export class Pantalla {
   private vistas: HTMLButtonElement[];
   /** La vista especial: lo menor adelante y lo importante de fondo. */
   private detalles = false;
+  /** La vista de los reinos, si está elegida: de quién es cada comarca. */
+  private guerra: Reinos | null = null;
+  private politico = document.createElement('canvas');
   /** Grupos de lugares menores que se eligió no ver. */
   private apagados = new Set<string>();
   private capitulos = nodo('div', 'capitulos');
@@ -62,8 +66,9 @@ export class Pantalla {
     const zoom = nodo('div', 'zoom', boton('+', () => this.acercar(1.5)), boton('−', () => this.acercar(1 / 1.5)), boton('Dónde estoy', () => this.irAMi()));
     zoom.children[0]!.setAttribute('aria-label', 'Acercar');
     zoom.children[1]!.setAttribute('aria-label', 'Alejar');
-    this.vistas = ['Principal', 'Detalles'].map((t, i) => boton(t, () => { this.detalles = !!i; this.refrescar(); }));
+    this.vistas = ['Principal', 'Detalles', 'Reinos'].map((t, i) => boton(t, () => { this.detalles = i === 1; this.encuadrar(i === 2); this.verReinos(i === 2); this.refrescar(); }));
     this.vistas[1]!.title = 'Cuevas, ruinas, animales, gente, comercios y refugios';
+    this.vistas[2]!.title = 'De quién es cada comarca';
     const vistas = nodo('div', 'vistas', ...this.vistas);
     vistas.setAttribute('role', 'group');
     vistas.setAttribute('aria-label', 'Vista del mapa');
@@ -108,11 +113,14 @@ export class Pantalla {
       this.sel = null;
       this.busca.value = '';
       this.solapas[2]!.hidden = !diario.leer;
+      this.vistas[2]!.hidden = !reinos.leer?.(j);
+      this.verReinos(!!this.guerra);
       this.centro = [j.jugador.pos[0], j.jugador.pos[2]];
+      if (this.guerra) { if (this.volver) this.volver.centro = this.centro; this.hojas[0]!.hidden = false; this.entero(); }
       this.abrir(this.abierta);
       this.solapas[this.abierta]!.focus();
     });
-    j.eventos.on('mundo:listo', () => { this.zoom = AL_ABRIR; this.ficha = null; this.detalles = false; this.apagados.clear(); });
+    j.eventos.on('mundo:listo', () => { this.zoom = AL_ABRIR; this.ficha = null; this.detalles = false; this.guerra = this.volver = null; this.apagados.clear(); });
   }
   private imagen = new ImageData(ANCHO, ANCHO);
   private abierta = 0;
@@ -124,6 +132,53 @@ export class Pantalla {
   }
 
   /* ---- Mapa ---- */
+  /** Lo que se estaba mirando antes de pasar a los reinos. */
+  private volver: { centro: [x: number, z: number]; zoom: number } | null = null;
+  private entero(): void { this.centro = [CENTRO, CENTRO]; this.zoom = Math.max(LEJOS, Math.min(this.vista.clientWidth, this.vista.clientHeight) / ANCHO); }
+  /** El tablero se ve entero; al salir, el mapa vuelve a donde estaba. */
+  private encuadrar(si: boolean): void {
+    if (si === !!this.guerra) return;
+    if (si) { this.volver = { centro: this.centro, zoom: this.zoom }; this.entero(); }
+    else if (this.volver) { ({ centro: this.centro, zoom: this.zoom } = this.volver); this.volver = null; }
+  }
+  private verReinos(si: boolean): void {
+    this.guerra = si ? reinos.leer?.(this.j) ?? null : null;
+    if (!this.guerra) return;
+    const { lado } = this.guerra, i = new ImageData(lado, lado);
+    pintarReinos(this.guerra, i.data);
+    this.politico.width = this.politico.height = lado;
+    this.politico.getContext('2d')!.putImageData(i, 0, 0);
+  }
+  /** Cada comarca con su ficha y la gente que tiene, y los pasos que cruzan La Costura. */
+  private pintarFichas(c: CanvasRenderingContext2D, g: Reinos): void {
+    const cerca = this.zoom >= 1.6, tam = cerca ? 13 : 10;
+    c.save();
+    c.setLineDash([6, 6]); c.lineWidth = 2.5; c.strokeStyle = '#fff4d8cc';
+    for (const [a, b] of g.pasos) { const p = g.comarcas[a]!, q = g.comarcas[b]!; c.beginPath(); c.moveTo(...this.aPantalla(p.x, p.z)); c.lineTo(...this.aPantalla(q.x, q.z)); c.stroke(); }
+    c.setLineDash([]); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    { const [x, z] = this.aPantalla(CENTRO, CENTRO - 60); c.font = '600 15px system-ui, sans-serif'; c.lineWidth = 3; c.strokeStyle = '#1a1410c8'; c.fillStyle = '#fff4d8'; c.strokeText(g.medio, x, z); c.fillText(g.medio, x, z); }
+    for (const q of g.comarcas) {
+      const [x, z] = this.aPantalla(q.x, q.z), r = tam * (q.capital ? 1.25 : 1);
+      c.beginPath();
+      if (q.capital) c.rect(x - r, z - r, r * 2, r * 2); else c.arc(x, z, r, 0, Math.PI * 2);
+      c.fillStyle = '#38261a'; c.fill(); c.lineWidth = 3; c.strokeStyle = q.raya ?? q.color; c.stroke();
+      c.fillStyle = '#fff4d8'; c.font = `700 ${tam + 1}px system-ui, sans-serif`; c.fillText(String(q.gente), x, z + 1);
+      if (!cerca) continue;
+      c.font = `600 ${q.capital ? 14 : 12}px system-ui, sans-serif`; c.lineWidth = 3; c.strokeStyle = '#1a1410c8';
+      c.strokeText(q.nombre, x, z + r + 11); c.fillText(q.nombre, x, z + r + 11);
+    }
+    c.restore();
+  }
+  /** La comarca elegida, y abajo los reinos y lo que pasó. */
+  private pintarGuerra(g: Reinos): void {
+    const p = Array.isArray(this.sel) ? this.sel : null, q = p && g.comarcas[g.trama[Math.floor((p[0] - DESDE) / g.paso) + Math.floor((p[1] - DESDE) / g.paso) * g.lado]! - 1];
+    const punto = (color: string): HTMLElement => { const i = nodo('i', 'color-reino'); i.style.background = color; return i; };
+    this.elegido.replaceChildren(...(q ? [nodo('h2', '', punto(q.color), q.nombre), nodo('p', '', q.detalle)] : [nodo('p', '', g.resumen), nodo('p', '', 'Tocá una comarca para ver de quién es. El número es su tropa, y el cuadrado, la capital.')]));
+    this.titulo.textContent = 'Reinos y noticias';
+    this.lista.replaceChildren(...(g.parte.length ? g.parte.slice(0, 3).map((x) => nodo('p', 'noticia', x)) : []),
+      ...g.filas.map((f) => nodo('p', 'reino', punto(f.color), nodo('span', '', nodo('b', '', f.nombre), ` ${f.detalle}`), nodo('small', '', f.cuenta))),
+      ...g.parte.slice(3).map((x) => nodo('p', 'noticia', x)));
+  }
   private refrescar(): void {
     this.d = this.leer();
     this.dibujar();
@@ -147,12 +202,13 @@ export class Pantalla {
     c.imageSmoothingEnabled = k < 2;
     const [x0, z0] = this.aPantalla(DESDE, DESDE);
     c.drawImage(this.suelo, x0, z0, ANCHO * k, ANCHO * k);
+    if (this.guerra) { c.imageSmoothingEnabled = false; const { lado, paso } = this.guerra, [a, b] = [x0, z0]; c.drawImage(this.politico, a, b, lado * paso * k, lado * paso * k); }
     c.strokeStyle = '#1115';
     c.strokeRect(x0, z0, ANCHO * k, ANCHO * k);
-    this.nombrar(c);
+    if (this.guerra) this.pintarFichas(c, this.guerra); else this.nombrar(c);
     const { detalles } = this, fondo = (l: Lugar) => detalles && !this.detalle(l);
     // En la vista de detalles lo importante queda atrás, apagado: sirve para ubicarse.
-    const van = this.d.lugares.filter((l) => l.id === this.sel || this.principal(l) || (detalles && this.detalle(l))).sort((a, b) => Number(fondo(b)) - Number(fondo(a)));
+    const van = this.d.lugares.filter((l) => l.id === this.sel || (this.guerra ? this.d.bitacora.meta === l.id : this.principal(l)) || (detalles && this.detalle(l))).sort((a, b) => Number(fondo(b)) - Number(fondo(a)));
     this.signos.classList.toggle('chicos', detalles && k < CHICOS);
     this.signos.replaceChildren(...van.map((l) => {
       const b = boton('', () => this.elegir(l.id)), [a, z] = this.aPantalla(l.pos[0], l.pos[2]);
@@ -305,7 +361,8 @@ export class Pantalla {
     this.avance.hidden = !islas.length;
     this.avance.textContent = cosido ? `Conocés ${vistas} de ${islas.length} comarcas del Mundo Cosido.` : `Conocés ${vistas} de ${islas.length} islas de este archipiélago.`;
     const { pos } = this.j.jugador, { detalles } = this, texto = this.busca.value, orden = [...this.d.lugares].sort((a, b) => metros(pos, a.pos) - metros(pos, b.pos));
-    this.vistas.forEach((v, i) => v.setAttribute('aria-pressed', String(detalles === !!i)));
+    this.vistas.forEach((v, i) => v.setAttribute('aria-pressed', String(i === (this.guerra ? 2 : Number(detalles)))));
+    if (this.guerra) { this.avance.hidden = this.busca.hidden = this.grupos.hidden = true; return this.pintarGuerra(this.guerra); }
     this.titulo.textContent = detalles ? 'Lugares menores' : 'Lugares importantes';
     this.busca.hidden = detalles;
     this.grupos.hidden = !detalles;

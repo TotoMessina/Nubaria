@@ -4,6 +4,7 @@ import type { Dialogo, Interactuable, Lugar, Paquete, Vec3 } from '../../motor/t
 import type { Ciudad } from '../ciudades/tipos';
 import { type Cual, DOMINIOS } from '../cosido/dominios';
 import { type Cosido, HILO } from '../cosido/tejido';
+import { conquistaDe } from '../conquista/reglas';
 import { BATALLA, eleccionDe } from '../costurera/reglas';
 import { Guardia } from '../guardias/guardia';
 import type { PuenteMapa } from '../mapa';
@@ -43,8 +44,10 @@ export default {
     let escena: { campo: Campo; lados: [Cual, Cual]; pendones: Pendon[]; k: number[]; carpas: Carpa[]; gente: Guardia[]; charlas: Interactuable[] } | null = null;
     const cosido = (j: Juego) => (j.dimension ? undefined : (j.datos.cosido as Cosido | undefined));
     const puntadas = (j: Juego) => (j.datos.puntadas as { x: number; y: number; z: number }[] | undefined) ?? [];
+    /** Uno de los dos responde a otro reino: no pelea por su cuenta. */
+    const responde = (j: Juego, ...l: Cual[]): Cual | undefined => l.find((d) => conquistaDe(j)?.senor(d));
     /** Las que se pueden pelear: con la costura puesta, sin tregua, y de las que ya se conoce a alguno de los dos. */
-    const abiertas = (j: Juego): string[] => { const s = senoresDe(j); return s && eleccionDe(j) !== 'descoser' ? RIVALIDADES.filter((p) => !s.tregua(p.a) && (s.conoce(p.a) || s.conoce(p.b))).map((p) => p.id) : []; };
+    const abiertas = (j: Juego): string[] => { const s = senoresDe(j); return s && eleccionDe(j) !== 'descoser' ? RIVALIDADES.filter((p) => !s.tregua(p.a) && !responde(j, p.a, p.b) && (s.conoce(p.a) || s.conoce(p.b))).map((p) => p.id) : []; };
     const temprano = (j: Juego) => j.hora < HASTA;
     const cuando = (j: Juego): string => (g.faltan === null ? '' : g.faltan > 1 ? `en ${g.faltan} días` : g.faltan ? 'mañana' : temprano(j) ? 'hoy' : 'hoy, pero ya se hizo tarde');
     const campoPara = (j: Juego, d: Cual): Campo | null => {
@@ -111,7 +114,8 @@ export default {
       escena!.k = p.tomas.map(() => (gana ? (gana === lados[1] ? 1 : -1) : 0));
       cortar();
       terminar(g, gana);
-      if (final === 'lejos') { j.avisar(`Te fuiste del campo y siguieron sin vos. ${gana ? `Ganó ${enFrase(gana)}.` : 'Terminó en empate.'}`, 6000); j.guardar(); return; }
+      const cambia = gana ? conquistaDe(j)?.batalla(gana, gana === mio ? otro : mio) ?? '' : '';
+      if (final === 'lejos') { j.avisar(`Te fuiste del campo y siguieron sin vos. ${gana ? `Ganó ${enFrase(gana)}. ${cambia}` : 'Terminó en empate.'}`, 6000); j.guardar(); return; }
       const bien = gana === mio, paga = bien ? PAGA.gana + (eleccionDe(j) === 'dejar' ? BATALLA : 0) : PAGA.pierde, premio = bien && !g.premios.includes(mio) ? ESTANDARTE[mio] : undefined, regalo = premio && r.existe(premio) ? premio : null;
       j.inventario.sumar(r.num(MONEDA), paga);
       if (regalo) { g.premios.push(mio); j.inventario.sumar(r.num(regalo), 1); }
@@ -129,6 +133,7 @@ export default {
       j.hablar({ nombre: `El pendón ${conDe(mio)}`, oficio: bien ? 'Victoria en la frontera' : gana ? 'Esta vez no fue' : 'Empate', color: colorDe(mio), parrafos: [
         bien ? `Ganaron ${cuenta}. Del otro lado ya están doblando las carpas, y alguien pidió que le devuelvan un zapato.` : gana ? `Ganó ${enFrase(gana)}, ${cuenta.split(' a ').reverse().join(' a ')}. «Igual viniste, y eso no se olvida.»` : `Empataron ${cuenta}. Nadie sabe bien qué hacer con un empate, así que se dieron la mano.`,
         `Te dan ${monedas(paga)}.${regalo ? ` Y de recuerdo, esto: ${r.def(r.num(regalo)).nombre.toLowerCase()}.` : ''}`,
+        cambia,
         gana ? `La próxima vez, ${enFrase(gana === mio ? otro : mio)} va a ir a buscar el desquite a una orilla ${conDe(gana)}.` : '',
       ].filter(Boolean), opciones: [{ texto: bien ? '¡Bien peleado!' : 'Será la próxima' }] });
     };
@@ -153,9 +158,9 @@ export default {
 
     /* ---- Con cada señor ---- */
     const estado = (j: Juego, d: Cual, nombre: string, volver: () => void): void => {
-      const id = parejaDe(d)!, rival = rivalDe(d)!, s = senoresDe(j)!, otra = () => estado(j, d, nombre, volver), dueno = g.ganan[id], viene = g.faltan !== null && g.cual === id, l = viene ? lugar() : null, suelta = eleccionDe(j) === 'descoser', tregua = suelta || s.tregua(d);
+      const id = parejaDe(d)!, rival = rivalDe(d)!, s = senoresDe(j)!, otra = () => estado(j, d, nombre, volver), dueno = g.ganan[id], viene = g.faltan !== null && g.cual === id, l = viene ? lugar() : null, suelta = eleccionDe(j) === 'descoser', sujeto = responde(j, d, rival), tregua = suelta || s.tregua(d) || !!sujeto;
       j.hablar({ nombre, oficio: `La frontera con ${enFrase(rival)}`, color: colorDe(d), parrafos: [
-        suelta ? 'El mundo está descosido: ya no hay frontera por la que pelear.' : tregua ? 'Con la tregua, en la frontera sólo se cruzan saludos.' : viene ? `Se pelea ${cuando(j)}, desde temprano, en una orilla ${conDe(defiende(g)!)}. ${mayus(enFrase(g.ataca!))} ${dueno ? 'va a buscar el desquite' : 'es quien desafía'}.` : g.paz ? 'Pediste que no te cuenten de batallas. Se arreglan solos.' : `No hay ninguna batalla anunciada por este lado. Suele haber una cada ${CADA + 2} días, más o menos.`,
+        suelta ? 'El mundo está descosido: ya no hay frontera por la que pelear.' : sujeto ? `Ahora ${enFrase(sujeto)} le responde ${aDe(conquistaDe(j)!.senor(sujeto)!)}, y un vasallo no pelea por su cuenta.` : tregua ? 'Con la tregua, en la frontera sólo se cruzan saludos.' : viene ? `Se pelea ${cuando(j)}, desde temprano, en una orilla ${conDe(defiende(g)!)}. ${mayus(enFrase(g.ataca!))} ${dueno ? 'va a buscar el desquite' : 'es quien desafía'}.` : g.paz ? 'Pediste que no te cuenten de batallas. Se arreglan solos.' : `No hay ninguna batalla anunciada por este lado. Suele haber una cada ${CADA + 2} días, más o menos.`,
         dueno ? `La última la ganó ${enFrase(dueno)}.` : 'Todavía no se midieron desde que llegaste.',
         tregua ? '' : `${COMO} Nadie sale lastimado, y faltar no enoja a nadie.`, g.ganadas ? `Batallas que ganaste: ${g.ganadas}.` : '',
       ].filter(Boolean), opciones: [
@@ -178,8 +183,8 @@ export default {
         j.avisar(`Hay batalla en ${g.faltan} días: ${enFrase(g.ataca!)} contra ${enFrase(defiende(g)!)}. Podés pelear con quien quieras, o no ir. El campo está en el mapa.`, 8000);
       } else if (que === 'faltan') j.avisar(`Mañana pelean ${enFrase(a!)} y ${enFrase(d!)} en la frontera.`, 5000);
       else if (que === 'hoy') j.avisar(`Hoy pelean ${enFrase(a!)} y ${enFrase(d!)}. Te esperan hasta el atardecer: el campo está en el mapa.`, 7000);
-      else if (que === 'tregua') { desarmar(j); j.avisar(eleccionDe(j) === 'descoser' ? 'Sin costura no hay frontera: la batalla se suspendió. Devolvieron los almohadones.' : 'Con la tregua, la batalla se suspendió. Devolvieron los almohadones.', 5000); }
-      else if (que === 'sola') { const gana = Math.random() < 0.5 ? a! : d!; desarmar(j); terminar(g, gana); g.hoy = false; j.avisar(`Ayer pelearon sin vos en la frontera, y ganó ${enFrase(gana)}. Nadie se enojó.`, 6000); }
+      else if (que === 'tregua') { desarmar(j); j.avisar(eleccionDe(j) === 'descoser' ? 'Sin costura no hay frontera: la batalla se suspendió. Devolvieron los almohadones.' : 'La batalla se suspendió: ya no hay por qué pelear ahí. Devolvieron los almohadones.', 5000); }
+      else if (que === 'sola') { const gana = Math.random() < Math.max(0.25, Math.min(0.75, conquistaDe(j)?.fuerza(a!, d!) ?? 0.5)) ? a! : d!; desarmar(j); terminar(g, gana); g.hoy = false; const cambia = conquistaDe(j)?.batalla(gana, gana === a ? d! : a!); j.avisar(`Ayer pelearon sin vos en la frontera, y ganó ${enFrase(gana)}. ${cambia || 'Nadie se enojó.'}`, 6000); }
       if (que) j.guardar();
     };
 
