@@ -13,6 +13,8 @@ export function conocer(r: Registro): Suelos {
   for (const b of r.tierras) if (SECTORES[b.id]) de[r.num(b.suelo.cima)] ??= b.id;
   return { de, hojas: Uint8Array.from(r.bloques, (b) => (b?.follaje === 'hojas' ? 1 : 0)) };
 }
+/** Ruedos donde no crece nada porque hay otra cosa, en `datos.claros`: los pone quien los necesita. */
+export type Claros = readonly (readonly [x: number, z: number, radio: number])[];
 /** Metros alrededor de un pueblo y de la casa de quien juega. */
 const PUEBLO = 22, CASA = 46;
 /** Si un punto está lejos de donde vive gente. `ciudad`: a cuántos metros de una. */

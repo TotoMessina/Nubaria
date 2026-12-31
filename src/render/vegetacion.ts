@@ -47,7 +47,14 @@ export class Vegetacion {
     escena.add(this.grupo);
   }
 
-  vaciar(): void { for (const k of [...this.mallas.keys()]) this.sacar(k); }
+  vaciar(): void { this.pelado = null; for (const k of [...this.mallas.keys()]) this.sacar(k); }
+  /** Dónde no crece pasto aunque haya tierra, porque hay algo apoyado encima. */
+  private pelado: ((x: number, z: number) => boolean) | null = null;
+  pelar(f: (x: number, z: number) => boolean): void {
+    this.pelado = f;
+    for (const v of this.mallas.values()) { if (v.pasto) { this.grupo.remove(v.pasto); v.pasto.dispose(); delete v.pasto; } v.sembrado = false; }
+    this.desde[0] = Infinity;
+  }
   sacar(k: number): void {
     const v = this.mallas.get(k);
     for (const x of [v?.hojas, v?.pasto]) if (x) { this.grupo.remove(x); x.dispose(); }
@@ -111,7 +118,7 @@ export class Vegetacion {
 
   private sembrar(m: Mundo, k: number, esfera: THREE.Sphere): THREE.InstancedMesh | undefined {
     const pasto: number[][] = [];
-    this.buscar(m, k, 1, (x, y, z, num) => { if (!m.solido(x, y + 1, z)) for (let i = 0; i < 3; i++) pasto.push([x, y, z, i, num]); });
+    this.buscar(m, k, 1, (x, y, z, num) => { if (!m.solido(x, y + 1, z)) for (let i = 0; i < 3; i++) if (!this.pelado?.(x + hash2(x, z, i + 11), z + hash2(x, z, i + 23))) pasto.push([x, y, z, i, num]); });
     return this.armar(pasto, esfera, this.mata, this.pasto, (o, c, x, y, z, i) => {
       const a = hash2(x, z, i + 11), b = hash2(x, z, i + 23), s = hash2(x, z, i + 41);
       o.position.set(x + a, y + 0.98, z + b);

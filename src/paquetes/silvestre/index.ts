@@ -3,7 +3,7 @@ import { crearFondo, sonar } from '../../motor/sonido';
 import type { Paquete } from '../../motor/tipos';
 import type { Cosido } from '../cosido/tejido';
 import { Flota } from './aire';
-import { abierto, conocer } from './entorno';
+import { abierto, type Claros, conocer } from './entorno';
 import { Prado } from './prado';
 import { Rodar } from './rodar';
 import { SECTORES, type Sector } from './sectores';
@@ -18,7 +18,7 @@ export default {
   requiere: ['base', 'cosido'],
   instalar(r) {
     const cosido = (j: Juego) => (j.dimension ? undefined : (j.datos.cosido as Cosido | undefined)), fondo = crearFondo('bandpass');
-    let suelos: Suelos | null = null, prado: Prado | null = null, flota: Flota | null = null, rueda: Rodar | null = null, oyendo = false, mira = 0, sector: Sector | null = null, voz = 6, luz = 1;
+    let suelos: Suelos | null = null, prado: Prado | null = null, flota: Flota | null = null, rueda: Rodar | null = null, oyendo = false, mira = 0, claros: Claros | undefined, sector: Sector | null = null, voz = 6, luz = 1;
     const soltar = (j: Juego): void => { prado?.liberar(); rueda?.liberar(); if (flota) j.render.objetos.remove(flota.objeto); prado = null; rueda = null; flota = null; sector = null; fondo(0, 400); };
     r.sistema({
       id: 'silvestre',
@@ -35,7 +35,8 @@ export default {
       actualizar(j, dt) {
         const c = cosido(j);
         if (!c) { if (prado) soltar(j); return; }
-        if (!prado) { prado = new Prado(j, suelos!, j.semilla, abierto(j, c, CIUDAD)); flota = new Flota(); j.render.objetos.add(flota.objeto); }
+        if (prado && j.datos.claros !== claros) soltar(j);
+        if (!prado) { const l = (claros = j.datos.claros as Claros | undefined); prado = new Prado(j, suelos!, j.semilla, abierto(j, c, CIUDAD), l && ((x, z) => l.some(([a, b, q]) => Math.hypot(a - x, b - z) < q))); flota = new Flota(); j.render.objetos.add(flota.objeto); }
         prado.actualizar(dt);
         const [x, y, z] = j.jugador.pos, a = Math.floor(x), b = Math.floor(z), adentro = j.jugador.sumergido || !j.mundo.dentro(a, 0, b) || y < j.mundo.techo[j.mundo.columna(a, b)]! - 14;
         if ((mira -= dt) <= 0) {

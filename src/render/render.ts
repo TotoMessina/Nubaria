@@ -272,6 +272,9 @@ export class Render {
     this.reloj.terminar();
   }
 
+  /** Dónde no tiene que crecer pasto, por ejemplo debajo de un piso. Vale para el mundo que está puesto. */
+  pelar(f: (x: number, z: number) => boolean): void { this.vegetacion.pelar(f); }
+
   /** Saca lo que no se llega a ver. Bajo tierra no hay niebla que tape, así que ahí se dibuja todo. */
   private recortar(j: Juego, ojo: Vec3): void {
     const hasta = this.encierro > 0.02 ? Infinity : this.bruma.far * TAPADO;

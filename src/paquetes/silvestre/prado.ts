@@ -23,12 +23,12 @@ export class Prado {
   private turno = 0;
   private cambio = false;
   private get chicas(): number { return CERCA[this.j.render.calidad]; }
-  constructor(private j: Juego, private suelos: Suelos, private semilla: number, private lejos: (x: number, z: number) => boolean) { this.objeto.name = 'silvestre'; j.render.objetos.add(this.objeto); }
+  constructor(private j: Juego, private suelos: Suelos, private semilla: number, private lejos: (x: number, z: number) => boolean, private claro?: (x: number, z: number) => boolean) { this.objeto.name = 'silvestre'; j.render.objetos.add(this.objeto); }
   /** Ahí cambió un bloque: hay que volver a mirar. */
   tocar(x: number, z: number): void { for (const a of [-RONDA, 0, RONDA]) for (const b of [-RONDA, 0, RONDA]) this.viejos.add(trozoEn(x + a, z + b)); }
   private viejos = new Set<number>();
   private eran = 0;
-  private hacer(k: number): void { this.trozos.set(k, new Map([...sembrar(this.j.mundo, this.suelos, k, this.semilla, this.lejos)].map(([c, l]) => [c, matrices(l)]))); this.viejos.delete(k); this.cambio = true; }
+  private hacer(k: number): void { this.trozos.set(k, new Map([...sembrar(this.j.mundo, this.suelos, k, this.semilla, this.lejos, this.claro)].map(([c, l]) => [c, matrices(l)]))); this.viejos.delete(k); this.cambio = true; }
   actualizar(dt: number): void {
     const { camara } = this.j.render, { x, z } = camara.position;
     camara.getWorldDirection(hacia);

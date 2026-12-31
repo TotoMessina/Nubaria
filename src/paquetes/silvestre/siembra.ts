@@ -42,13 +42,13 @@ function abunda(x: number, z: number, semilla: number, ralea: number): number {
   const v = r.en(x * 0.075, z * 0.075) * 0.7 + r.en(x * 0.19 + 40, z * 0.19) * 0.3;
   return Math.max(0, Math.min(1, (v - ralea * 0.75 - 0.06) / 0.18));
 }
-/** Lo que crece en un trozo. Con la misma semilla y el mismo suelo da siempre lo mismo. `lejos`: si ahí puede ir algo grande. */
-export function sembrar(m: Mundo, s: Suelos, k: number, semilla: number, lejos: (x: number, z: number) => boolean): Sembrado {
+/** Lo que crece en un trozo. Con la misma semilla y el mismo suelo da siempre lo mismo. `lejos`: si ahí puede ir algo grande. `claro`: si ahí no va nada. */
+export function sembrar(m: Mundo, s: Suelos, k: number, semilla: number, lejos: (x: number, z: number) => boolean, claro?: (x: number, z: number) => boolean): Sembrado {
   const [x0, z0] = esquina(k), l: Sembrado = new Map();
   const poner = ({ cosa, tam }: Siembra, [x, y, z]: Vec3, a: number, b: number): void => { const q = l.get(cosa) ?? []; l.set(cosa, q); q.push(x, y, z, a * Math.PI * 2, tam[0] + (tam[1] - tam[0]) * b); };
   for (let z = z0; z < z0 + TROZO; z++) for (let x = x0; x < x0 + TROZO; x++) {
     const q = suelo(m, s, x, z), sector = q && SECTORES[q.bioma];
-    if (!sector) continue;
+    if (!sector || claro?.(x, z)) continue;
     let puesta = false;
     for (const [i, c] of sector.siembra.entries()) {
       if (puesta && !c.cuelga) continue;

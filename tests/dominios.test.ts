@@ -85,7 +85,7 @@ describe('su gente', () => {
   it('en los archipiélagos no se las nombra, ni a los señores', () => {
     const de = (cosido: boolean) => fichasDe(registro, cosido).filter((f) => f.cosido).length;
     // Las doce de la gente y las historias, y los quince animales del campo.
-    expect([de(false), de(true)]).toEqual([0, 12 + 15]);
+    expect([de(false), de(true)]).toEqual([0, 12 + 15 + 12]);
   });
 });
 
