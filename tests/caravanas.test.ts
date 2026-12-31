@@ -104,6 +104,11 @@ describe('en el juego', () => {
     expect(vinieron).toBeGreaterThan(0); expect(c.fase).toBe('parada'); expect(p.g().escoltas).toBe(1); expect(p.hechos).toContain('escolta');
     expect(p.oro()).toBeGreaterThan(40 + 78); expect(p.g().inversiones).toEqual([]); expect(p.j.golpeables.size).toBe(0);
   });
+  it('por donde hay pelea avisa, paga más y aparece alguien más', () => {
+    const p = partida(); p.enParada(); p.usar(); const paga = () => Number(/pagan (\d+)/.exec(p.ch.d!.opciones.map((o) => o.texto).join())![1]), tranquila = paga();
+    p.juego.datos.conquista = { peligro: () => 'Vía Muerta' }; p.usar(); expect(p.ch.d!.parrafos.join()).toContain('Hay que cruzar Vía Muerta'); expect(paga()).toBeGreaterThan(tranquila * 1.25);
+    let mas = 0; p.elegir('Cuidarles'); const vistos = new Set<unknown>(); p.pasar(90, () => { for (const q of p.j.golpeables) if (q.hostil) vistos.add(q); }); mas = vistos.size; expect(mas).toBe(2);
+  });
   it('sin defenderla se llevan sacos, y se cobra menos', () => {
     const p = partida(); p.enParada(); p.usar(); p.elegir('Cuidarles'); p.pasar(90);
     expect(p.dichos.some((t) => t.startsWith('Se llevaron un saco'))).toBe(true); expect(p.dichos.some((t) => /con [0-3] de 4 sacos/.test(t))).toBe(true); expect(p.hechos).not.toContain('escolta');

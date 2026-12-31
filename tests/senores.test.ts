@@ -225,6 +225,9 @@ describe('en una partida', () => {
     const p = partida({ puntos: { ...nuevo().puntos, noche: -80 }, pactos: ['selva'] });
     p.j.jugador.pos = [...lugarDe('noche')]; expect(precioDe(p.juego, 100)).toBe(120); expect(senoresDe(p.juego)!.nivel('noche')).toBe(-2);
     p.j.jugador.pos = [...lugarDe('selva')]; expect(precioDe(p.juego, 100)).toBe(90);
+    // Si la comarca es de otro, cobra como ese otro; y con pelea cerca, un poco más.
+    const en = { nombre: 'X', casa: 'selva', dueno: 'noche', caliente: false }; p.j.datos.conquista = { en: () => en };
+    expect(precioDe(p.juego, 100)).toBe(120); en.caliente = true; expect(precioDe(p.juego, 100)).toBe(138); expect(precioDe(p.juego, 2)).toBeGreaterThan(2);
   });
   it('donde te tienen en la lista negra sale una patrulla por día, que cobra un peaje y no lastima', () => {
     const p = partida({ puntos: { ...nuevo().puntos, tinta: -80 } }), [x, y, z] = lugarDe('tinta');

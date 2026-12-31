@@ -49,3 +49,26 @@ export function buscar(m: Mundo, c: Cosido, puntadas: readonly Punto[], d: Cual,
   for (const exige of EXIGE) for (const s of sitios) { const q = medir(m, s, exige); if (q) return q; }
   return null;
 }
+/** Un campo para pelear por una comarca: lo más cerca posible de `ancla`, con quien defiende del lado de `hacia`. `sirve` dice qué lugares son de ahí. */
+export function buscarEn(m: Mundo, ancla: readonly [number, number], hacia: readonly [number, number], sirve: (x: number, z: number) => boolean, evita: (x: number, z: number) => boolean): Campo | null {
+  const rumbos = Array.from({ length: 8 }, (_, k): [number, number] => [Math.round(Math.cos((k * Math.PI) / 4) * 1e3) / 1e3, Math.round(Math.sin((k * Math.PI) / 4) * 1e3) / 1e3]).sort((a, b) => b[0] * hacia[0] + b[1] * hacia[1] - a[0] * hacia[0] - a[1] * hacia[1]).slice(0, 3);
+  const sitios: { x: number; y: number; z: number; d: number; lomas: number }[] = [];
+  for (let a = -14; a <= 14; a++) for (let b = -14; b <= 14; b++) {
+    const x = Math.round(ancla[0] + a * 8), z = Math.round(ancla[1] + b * 8), d = Math.hypot(a, b) * 8;
+    if (d > 114 || !sirve(x, z)) continue;
+    const y = m.cima(x, z);
+    if (y < 0) continue;
+    // Antes de medir en serio, una mirada: que alrededor sea del mismo lugar y no haya un barranco.
+    let lomas = 0, sano = true;
+    for (let k = 0; k < 8 && sano; k++) { const u = Math.round(x + Math.cos((k * Math.PI) / 4) * 13), v = Math.round(z + Math.sin((k * Math.PI) / 4) * 13), h = m.cima(u, v); sano = h >= 0 && sirve(u, v) && !m.liquido(u, h + 1, v); lomas = Math.max(lomas, Math.abs(h - y)); }
+    if (sano && lomas <= 9) sitios.push({ x, y, z, d, lomas });
+  }
+  sitios.sort((p, q) => p.d + p.lomas * 7 - q.d - q.lomas * 7);
+  let mide = 70;
+  for (const exige of EXIGE) for (const { x, y, z } of sitios) {
+    if (evita(x, z)) continue;
+    for (const r of rumbos) { if (mide-- <= 0) break; const q = medir(m, { centro: [x, y + 1, z], hacia: r }, exige); if (q) return q; }
+    if (mide <= 0) { mide = 70; break; }
+  }
+  return null;
+}

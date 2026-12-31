@@ -1,22 +1,26 @@
 import type { Dotes } from '../../motor/dotes';
 import type { Juego } from '../../motor/juego';
 import type { Color, Dialogo, Vec3 } from '../../motor/tipos';
-import { type Cual, DOMINIOS } from '../cosido/dominios';
+import { type Cual, DOMINIOS, type Reino } from '../cosido/dominios';
 
 export const TODOS: readonly Cual[] = DOMINIOS.map((d) => d.id);
-export const nombreDe = (d: Cual): string => DOMINIOS.find((x) => x.id === d)!.nombre;
-export const colorDe = (d: Cual): Color => DOMINIOS.find((x) => x.id === d)!.color;
+/** El reino de quien juega: lo llena la conquista al cargar. `viste`: de qué reino es la ropa de su gente. */
+export const PROPIO: { nombre: string; color: Color; viste: Cual } = { nombre: 'Tu reino', color: '#ffd23f', viste: 'corona' };
+/** De quién es la ropa con la que se ve la gente de ese reino. */
+export const visteDe = (d: Reino): Cual => (d === 'propio' ? PROPIO.viste : d);
+export const nombreDe = (d: Reino): string => d === 'propio' ? PROPIO.nombre : DOMINIOS.find((x) => x.id === d)!.nombre;
+export const colorDe = (d: Reino): Color => d === 'propio' ? PROPIO.color : DOMINIOS.find((x) => x.id === d)!.color;
 /** Para el medio de una frase: «La Corona» pasa a «la Corona». */
-export const enFrase = (d: Cual): string => nombreDe(d).replace(/^La /, 'la ').replace(/^Mar /, 'el Mar ');
-export const conDe = (d: Cual): string => (d === 'palmares' ? 'del Mar de los Palmares' : `de ${enFrase(d)}`);
-export const aDe = (d: Cual): string => (d === 'palmares' ? 'al Mar de los Palmares' : `a ${enFrase(d)}`);
+export const enFrase = (d: Reino): string => nombreDe(d).replace(/^La /, 'la ').replace(/^Mar /, 'el Mar ');
+export const conDe = (d: Reino): string => (d === 'palmares' ? 'del Mar de los Palmares' : `de ${enFrase(d)}`);
+export const aDe = (d: Reino): string => (d === 'palmares' ? 'al Mar de los Palmares' : `a ${enFrase(d)}`);
 
 /** Dos parejas de amigos contra otras dos: La Corona y Escarcha con Voltaje y el cañón, y la selva y los Palmares con la noche y Tinta. Con trece dominios hay otra ronda igual: Umbría y Tierra Brasa con Valle Cerezo y Prisma. La Costura no toma partido. */
 const PAREJAS: readonly (readonly [Cual, Cual])[] = [['corona', 'voltaje'], ['escarcha', 'canon'], ['selva', 'tinta'], ['palmares', 'noche'], ['umbria', 'cerezo'], ['brasa', 'prisma']];
 const AMIGOS: readonly (readonly [Cual, Cual])[] = [['corona', 'escarcha'], ['voltaje', 'canon'], ['selva', 'palmares'], ['tinta', 'noche'], ['umbria', 'brasa'], ['cerezo', 'prisma']];
-const otroDe = (l: typeof PAREJAS, d: Cual): Cual | null => { const p = l.find((x) => x.includes(d)); return p ? (p[0] === d ? p[1] : p[0]) : null; };
-export const rivalDe = (d: Cual): Cual | null => otroDe(PAREJAS, d);
-export const amigoDe = (d: Cual): Cual | null => otroDe(AMIGOS, d);
+const otroDe = (l: typeof PAREJAS, d: Reino): Cual | null => { const p = l.find((x) => x.includes(d as Cual)); return p ? (p[0] === d ? p[1] : p[0]) : null; };
+export const rivalDe = (d: Reino): Cual | null => otroDe(PAREJAS, d);
+export const amigoDe = (d: Reino): Cual | null => otroDe(AMIGOS, d);
 /** El nombre de una rivalidad, para anotar si hay tregua. */
 export const parejaDe = (d: Cual): string | null => PAREJAS.find((x) => x.includes(d))?.join('-') ?? null;
 export const RIVALIDADES: readonly { id: string; a: Cual; b: Cual }[] = PAREJAS.map(([a, b]) => ({ id: `${a}-${b}`, a, b }));
@@ -149,7 +153,7 @@ export const DONES: Readonly<Partial<Record<Cual, { nombre: string; que: string;
 };
 
 /** Lo que comparte con otros paquetes, en `juego.datos.senores`. */
-export interface SenoresVivos { nivel(d: Cual): Nivel; /** Lo que cuesta algo en la tienda donde se está. */ precio(n: number): number; puntos(d: Cual): number; tregua(d: Cual): boolean; /** Ya se habló con quien manda ahí. */ conoce(d: Cual): boolean; /** Cambia la confianza y lo cuenta. Sin `corre`, no les llega ni al amigo ni al rival. */ mover(d: Cual, n: number, corre?: boolean): void; /** Dónde está quien manda, o null si en este mundo no entró. */ sitio(d: Cual): Vec3 | null; /** Cómo se llama. */ nombre(d: Cual): string; /** Pasos abiertos, uno por faro encendido, y los que hay. */ pasos(): [abiertos: number, hay: number]; /** Todos los rivales quedan en tregua. */ pactar(): void }
+export interface SenoresVivos { nivel(d: Reino): Nivel; /** Lo que cuesta algo en la tienda donde se está. */ precio(n: number): number; puntos(d: Reino): number; tregua(d: Reino): boolean; /** Ya se habló con quien manda ahí. */ conoce(d: Reino): boolean; /** Cambia la confianza y lo cuenta. Sin `corre`, no les llega ni al amigo ni al rival. */ mover(d: Reino, n: number, corre?: boolean): void; /** Dónde está quien manda, o null si en este mundo no entró. */ sitio(d: Reino): Vec3 | null; /** Cómo se llama. */ nombre(d: Cual): string; /** Pasos abiertos, uno por faro encendido, y los que hay. */ pasos(): [abiertos: number, hay: number]; /** Todos los rivales quedan en tregua. */ pactar(): void }
 /** Lo que otros paquetes suman a la charla con un señor. */
 export const charlas = new Set<(j: Juego, d: Cual, nombre: string, volver: () => void) => Dialogo['opciones']>();
 export const senoresDe = (j: Juego): SenoresVivos | undefined => j.datos.senoresVivos as SenoresVivos | undefined;

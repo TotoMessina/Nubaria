@@ -4,10 +4,11 @@ import type { Dialogo, Interactuable, Lugar, Paquete, Vec3 } from '../../motor/t
 import { Perseguidor } from '../bandos/persigue';
 import { CULTURAS, habla } from '../ciudades';
 import type { Ciudad } from '../ciudades/tipos';
-import { type Cual, DOMINIOS } from '../cosido/dominios';
+import { type Cual, DOMINIOS, type Reino } from '../cosido/dominios';
 import { type Cosido, HILO } from '../cosido/tejido';
 import { Guardia } from '../guardias/guardia';
 import { ademas, rehacer } from '../habilidades/ramas';
+import { CARESTIA, conquistaDe } from '../conquista/reglas';
 import { fronterasDe } from '../fronteras/reglas';
 import type { PuenteMapa } from '../mapa';
 import { Parada } from '../trabajos/dibujo';
@@ -34,7 +35,7 @@ export default {
   id: 'senores',
   requiere: ['base', 'cosido', 'faros'],
   instalar(r) {
-    let g = nuevo(), cargado = false, antes = 0, juego: Juego | null = null, espera = 0, enemigo = LLEGA, donde: Cual | null = null, pisa = '';
+    let g = nuevo(), cargado = false, antes = 0, juego: Juego | null = null, espera = 0, enemigo = LLEGA, donde: Reino | null = null, pisa = '';
     let sede: { d: Cual; cuerpo: Guardia; charla: Interactuable } | null = null, marca: Parada | null = null, patrulla: Perseguidor | null = null;
     let arcos: { d: Cual; en: 'casa' | 'faro'; arco: Arco; a: Vec3; charla: Interactuable }[] = [];
     const cosido = (j: Juego) => (j.dimension ? undefined : (j.datos.cosido as Cosido | undefined)), trazado = (j: Juego): Trazado => (j.datos.senores as Trazado | undefined) ?? { sedes: {}, pasos: [] };
@@ -193,9 +194,9 @@ export default {
     const soltar = (): void => { patrulla?.liberar(); patrulla = null; };
     const vigilar = (j: Juego, dt: number, c: Cosido): void => {
       if (patrulla) { patrulla.actualizar(dt); if (patrulla.acabo) soltar(); return; }
-      const [x, , z] = j.jugador.pos, d = c.dominioEn(x, z)?.id ?? null;
+      const [x, , z] = j.jugador.pos, en = conquistaDe(j)?.en(x, z), d = en?.dueno ?? c.dominioEn(x, z)?.id ?? null;
       if (d !== donde) { donde = d; enemigo = LLEGA; }
-      if (!d || nivelDe(g, d) !== -2 || g.salieron.includes(d) || j.jugador.montura || j.soloCubre || fronterasDe(j)?.pelea || (enemigo -= dt) > 0) return;
+      if (!d || d === 'propio' || nivelDe(g, d) !== -2 || g.salieron.includes(d) || j.jugador.montura || j.soloCubre || fronterasDe(j)?.pelea || (enemigo -= dt) > 0) return;
       enemigo = 6;
       const p = Perseguidor.sitio(j, Math.random), v = VOCES[d].patrulla, suya = genteDe(d) ?? undefined, cultura = DOMINIOS.find((q) => q.id === d)!.ciudad ?? '';
       if (!p || !v.nombre) return;
@@ -211,7 +212,7 @@ export default {
         },
         devuelve() {}, fin() { j.avisar('La patrulla se cansó de seguirte.', 3500); },
       }, { nombre: v.nombre, color: colorDe(d), semilla: 611 + TODOS.indexOf(d), ...(suya ? { suya } : {}), frena: `«${v.dice}»` });
-      j.avisar(`Te vieron en ${enFrase(d)}. Viene una patrulla: salí corriendo o pagá el peaje.`, 5000);
+      j.avisar(`Te vieron en ${en && en.casa !== d ? `${en.nombre}, que ahora es ${conDe(d)}` : enFrase(d)}. Viene una patrulla: salí corriendo o pagá el peaje.`, 5000);
     };
 
     /* ---- Los pasos ---- */
@@ -278,7 +279,7 @@ export default {
         juego = j; antes = j.hora; espera = 0; enemigo = LLEGA; donde = null; pisa = '';
         // Lo dibujado se fue con el mundo anterior.
         sede = null; marca = null; patrulla = null; arcos = [];
-        if (cosido(j)) j.datos.senoresVivos = { nivel: (d) => nivelDe(g, d), precio: (n) => { const [x, , z] = j.jugador.pos, d = j.creativo ? undefined : cosido(j)?.dominioEn(x, z)?.id; return d ? precioCon(n, nivelDe(g, d)) : n; }, puntos: (d) => g.puntos[d], tregua: (d) => hayTregua(g, d), conoce: (d) => g.conocidos.includes(d), mover: (d, n, corre = true) => { mirando(j, () => mover(g, d, n, corre)); listo(j); }, sitio: (d) => sitio(j, d), nombre: quien, pasos: () => [trazado(j).pasos.filter((p) => g.pasos.includes(p.dominio)).length, trazado(j).pasos.length], pactar: () => { g.treguas = RIVALIDADES.filter((p) => sitio(j, p.a) && sitio(j, p.b)).map((p) => p.id); listo(j); } } satisfies SenoresVivos;
+        if (cosido(j)) j.datos.senoresVivos = { nivel: (d) => (d === 'propio' ? 3 : nivelDe(g, d)), precio: (n) => { const [x, , z] = j.jugador.pos, d = j.creativo ? undefined : cosido(j)?.dominioEn(x, z)?.id, q = d && conquistaDe(j)?.en(x, z); if (!d) return n; const p = precioCon(n, q?.dueno === 'propio' ? 3 : nivelDe(g, q ? q.dueno : d)); return q && q.caliente && p > 0 ? Math.max(p + 1, Math.round(p * CARESTIA)) : p; }, puntos: (d) => (d === 'propio' ? 100 : g.puntos[d]), tregua: (d) => d !== 'propio' && hayTregua(g, d), conoce: (d) => d === 'propio' || g.conocidos.includes(d), mover: (d, n, corre = true) => { if (d === 'propio') return; mirando(j, () => mover(g, d, n, corre)); listo(j); }, sitio: (d) => (d === 'propio' ? null : sitio(j, d)), nombre: quien, pasos: () => [trazado(j).pasos.filter((p) => g.pasos.includes(p.dominio)).length, trazado(j).pasos.length], pactar: () => { g.treguas = RIVALIDADES.filter((p) => sitio(j, p.a) && sitio(j, p.b)).map((p) => p.id); listo(j); } } satisfies SenoresVivos;
         else delete j.datos.senoresVivos;
         rehacer(j.dotes);
         if (!cosido(j)) return;

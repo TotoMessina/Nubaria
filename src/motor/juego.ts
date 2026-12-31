@@ -127,6 +127,8 @@ export class Juego {
   conEspejo = false;
   /** Lo que pasa con la tecla de los hechizos, si hay un paquete que los tenga. */
   hechizar: (() => void) | null = null;
+  /** Pasa a la orden que sigue. Sólo hay a quién ordenar en medio de una batalla. */
+  ordenar: (() => void) | null = null;
   /** Algo que recibe un golpe antes que quien juega, después de la armadura. Devuelve el daño que pasa. */
   amparo: ((dano: number) => number) | null = null;
   /** Lo que para el poder de quien juega. `empuje` dice de dónde vino. */

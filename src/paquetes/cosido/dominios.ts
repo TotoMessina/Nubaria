@@ -3,6 +3,8 @@ import type { Color } from '../../motor/tipos';
 import type { Tinte } from '../../render/ambiente';
 
 export type Cual = 'costura' | 'corona' | 'voltaje' | 'canon' | 'selva' | 'noche' | 'escarcha' | 'palmares' | 'tinta' | 'umbria' | 'prisma' | 'cerezo' | 'brasa';
+/** Quien puede mandar en una comarca: uno de los dominios, o el reino de quien juega. */
+export type Reino = Cual | 'propio';
 /** Cómo es el suelo. `mesas` y `gradas` suben de golpe; `picos` es cuánto sobresale el filo de las montañas. */
 export interface Relieve { loma: number; monte: number; mesas?: number; gradas?: number; picos?: number; /** Agua que lo cruza: medio ancho, en unidades del ruido que la dibuja. */ agua?: number }
 export interface Dominio {

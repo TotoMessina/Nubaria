@@ -37,6 +37,13 @@ export function siguiente(paradas: readonly string[], aqui: string, propia: stri
   if (propia && propia !== aqui && l.includes(propia) && (llamada || azar() < 0.3)) return propia;
   return l[Math.floor(azar() * l.length)]!;
 }
+/** Los destinos a los que se llega sin cruzar una pelea. Si no queda ninguno, se arriesgan a cualquiera; a donde los llamaron van igual. */
+export function seguros(paradas: readonly string[], aqui: string, fija: string | null, peligra: (p: string) => boolean): string[] {
+  const l = paradas.filter((p) => p === aqui || p === fija || !peligra(p));
+  return l.some((p) => p !== aqui) ? l : [...paradas];
+}
+/** Lo que se paga de más por cuidarla donde hay pelea, y los que aparecen de más. */
+export const RIESGO = { paga: 1.4, vienen: 1 } as const;
 export const dura = (metros: number): number => metros / RAPIDEZ + SUBE * 2;
 export type Paso = 'sale' | 'descansa' | 'sigue' | 'llega' | null;
 /** Avanza una caravana. `tramos` son los metros de cada parte: si es una sola, no descansa. */

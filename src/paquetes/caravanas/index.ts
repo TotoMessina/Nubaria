@@ -2,6 +2,7 @@ import type { Juego } from '../../motor/juego';
 import { sonar } from '../../motor/sonido';
 import type { Dialogo, Lugar, Paquete, Trato, Vec3 } from '../../motor/tipos';
 import { bandosDe } from '../bandos/reglas';
+import { conquistaDe } from '../conquista/reglas';
 import { corteDe } from '../corte/reglas';
 import { feudoDe } from '../feudo/reglas';
 import { rumboFrente } from '../muebles/rumbos';
@@ -17,7 +18,7 @@ import { type Punto, punto, type Sitio, sitio, type Tramo, viaje } from './camin
 import { Carreta } from './carreta';
 import { posta as mallaPosta, postaChica } from './dibujo';
 import { Peleador, Sombrillero } from './pelea';
-import { amanecer, APUESTAS, atacan, avanzar, botin, type Caravana, cobra, cuando, cuantas, custodios, ENOJO, falta, type Guardado, leer, LLAMAR, merma, nuevo, paga, PARADA, PASAJE, PERDON, SACOS, siguiente, vuelve } from './reglas';
+import { amanecer, APUESTAS, atacan, avanzar, botin, type Caravana, cobra, cuando, cuantas, custodios, ENOJO, falta, type Guardado, leer, LLAMAR, merma, nuevo, paga, PARADA, PASAJE, PERDON, RIESGO, SACOS, seguros, siguiente, vuelve } from './reglas';
 
 const MONEDA = 'base:moneda', POSTA = 'caravanas:posta', PROPIA = 'propia', ORO = '#e0b354';
 const GUIAS = ['Amparo', 'Belisario', 'Clotilde', 'Damián', 'Eulalia', 'Faustino', 'Gervasio', 'Herminia'];
@@ -80,8 +81,10 @@ export default {
       c.cosas = surtir('', de, existe, [], Math.random).cosas;
       c.sacos = SACOS;
     };
+    /** La comarca en guerra que hay que cruzar para ir de una parada a otra, o null si el camino está tranquilo. */
+    const pelea = (j: Juego, de: string, a: string): string | null => { const q = conquistaDe(j), l = q ? paradas(j) : [], x = l.find((p) => p.clave === de), y = l.find((p) => p.clave === a); return q && x && y ? q.peligro(x.centro, y.centro) : null; };
     const seguir = (j: Juego, c: Caravana, aqui: string): boolean => {
-      const a = siguiente(paradas(j).map((p) => p.clave), aqui, propio ? PROPIA : null, g.llamada, Math.random);
+      const a = siguiente(seguros(paradas(j).map((p) => p.clave), aqui, g.llamada && propio ? PROPIA : null, (p) => !!pelea(j, aqui, p)), aqui, propio ? PROPIA : null, g.llamada, Math.random);
       if (!a) return false;
       if (a === PROPIA) g.llamada = false;
       c.de = aqui; c.a = a;
@@ -104,14 +107,14 @@ export default {
     /* ---- Cuidarla ---- */
     const soltar = (): void => { for (const q of escolta?.gente ?? []) q.liberar(); escolta = null; };
     const cuidar = (j: Juego, c: Caravana, t: readonly Tramo[]): void => {
-      const amigos = (bandosDe(j)?.nivel('bandada') ?? 0) >= 1, metros = t.reduce((s, x) => s + x.metros, 0), n = atacan(g.escoltas, amigos), total = metros;
-      escolta = { id: c.id, paga: prometen(j, metros), van: 0, total, vienen: cuando(n), nivel: g.escoltas, gente: [], lejos: 0 };
+      const amigos = (bandosDe(j)?.nivel('bandada') ?? 0) >= 1, metros = t.reduce((s, x) => s + x.metros, 0), n = atacan(g.escoltas, amigos) + (pelea(j, c.de, c.a) ? RIESGO.vienen : 0), total = metros;
+      escolta = { id: c.id, paga: prometen(j, metros, c), van: 0, total, vienen: cuando(n), nivel: g.escoltas, gente: [], lejos: 0 };
       c.t = PARADA;
       vistas.get(c.id)?.subir();
       acorde(392, 523, 659);
       j.avisar(`Salimos. ${amigos ? 'La Bandada mandó decir que hoy no molesta, pero hay otra gente. ' : ''}Si aparece alguien con sombrilla, pegale antes de que enganche un saco. Para bajar, agachate.`, 7000);
     };
-    const prometen = (j: Juego, metros: number): number => { const n = paga(metros, g.escoltas); return n + (bandosDe(j)?.extra('corona', n) ?? 0); };
+    const prometen = (j: Juego, metros: number, c: Caravana): number => { const n = Math.round(paga(metros, g.escoltas) * (pelea(j, c.de, c.a) ? RIESGO.paga : 1)); return n + (bandosDe(j)?.extra('corona', n) ?? 0); };
     const acompanar = (j: Juego, c: Caravana, v: Carreta, p: Punto, t: readonly Tramo[], dt: number): void => {
       const e = escolta!, u = j.jugador;
       if (c.fase === 'viaja') {
@@ -211,7 +214,7 @@ export default {
       const opciones: Opcion[] = [{ texto: '¡Buen viaje!' }];
       if (quieta) opciones.push({ texto: 'Ver qué compran y qué traen', accion: () => comerciar(j, c, volver) });
       if (c.fase === 'parada') {
-        opciones.push({ texto: `Cuidarles el viaje (pagan ${prometen(j, metros)} con todos los sacos)`, ...(escolta ? { apagada: 'Ya estás cuidando otra' } : {}), accion: () => cuidar(j, c, t) });
+        opciones.push({ texto: `Cuidarles el viaje (pagan ${prometen(j, metros, c)} con todos los sacos)`, ...(escolta ? { apagada: 'Ya estás cuidando otra' } : {}), accion: () => cuidar(j, c, t) });
         if (!mia) for (const n of APUESTAS) opciones.push({ texto: `Poner ${monedas(n)} en la carga`, ...(oro < n ? { apagada: 'No te alcanza' } : {}), accion: () => { if (!inv.gastar(r.num(MONEDA), n)) return; g.inversiones.push({ id: c.id, a: c.a, monedas: n }); acorde(659, 880); j.avisar(`Si llega todo a ${a}, vuelven ${vuelve(n, SACOS, amigo(j))}. Si falta algo, vuelve menos.`, 4500); j.guardar(); volver(); } });
         const feudo = de?.propia ? feudoDe(j) : undefined, sobra = feudo?.sobra() ?? 0;
         if (feudo && sobra) opciones.push({ texto: `Vender lo que sobra del granero (${monedas(sobra)})`, accion: () => { const n = feudo.venderSobra(); if (!n) return; inv.sumar(r.num(MONEDA), n); acorde(988, 1319); j.guardar(); volver(); } });
@@ -219,7 +222,9 @@ export default {
       if (quieta) opciones.push({ texto: `Ir hasta ${a} (${monedas(PASAJE)})`, ...(oro < PASAJE ? { apagada: 'No te alcanza' } : {}), accion: () => { if (!inv.gastar(r.num(MONEDA), PASAJE)) return; c.t = 1e4; suelto = c.id; v.subir(); acorde(523, 659); j.avisar('Agarrate fuerte. Para bajar, agachate.', 4000); } });
       if (c.fase === 'descansa') opciones.push({ texto: '¡Arriba las manos! (asaltarla)', ...(g.hoy ? { apagada: 'Hoy ya asaltaste una' } : {}), accion: () => decir(['«¿En serio?»', 'La Corona se va a enojar y la Bandada va a brindar. Durante unos días las caravanas no te van a vender nada. Nadie sale lastimado, y a la caravana le paga el seguro.'], [{ texto: 'Era un chiste', accion: volver }, { texto: 'En serio', accion: () => asaltar(j, c, v) }]) });
       const segundos = Math.max(1, Math.round(falta({ ...c, t: Math.min(c.t, PARADA) }, t.map((x) => x.metros))));
-      decir([c.fase === 'parada' ? `«Vamos a ${a}. Salimos en ${tiempo(PARADA - Math.min(PARADA, c.t))}.»` : c.fase === 'descansa' ? `«Los ciervos piden un rato. Después, derecho a ${a}.»` : `«${a}, y sin parar. Los ciervos tienen herraduras de nube: no preguntes, los Candiles cobran por explicarlo.»`, `Son ${Math.round(metros)} metros. Llega en ${tiempo(segundos)}.${mia ? ` Tenés ${monedas(mia.monedas)} en la carga.` : ''}`], opciones);
+      const arde = pelea(j, c.de, c.a), evitan = !arde && c.fase === 'parada' ? paradas(j).find((p) => p.clave !== c.de && p.clave !== c.a && pelea(j, c.de, p.clave)) : undefined;
+      const guerra = arde ? `«Hay que cruzar ${arde}, y ahí hubo pelea. Por eso pagamos más a quien nos cuide.»` : evitan ? `«A ${evitan.nombre} por ahora no vamos: hay pelea en ${pelea(j, c.de, evitan.clave)}.»` : '';
+      decir([c.fase === 'parada' ? `«Vamos a ${a}. Salimos en ${tiempo(PARADA - Math.min(PARADA, c.t))}.»` : c.fase === 'descansa' ? `«Los ciervos piden un rato. Después, derecho a ${a}.»` : `«${a}, y sin parar. Los ciervos tienen herraduras de nube: no preguntes, los Candiles cobran por explicarlo.»`, `Son ${Math.round(metros)} metros. Llega en ${tiempo(segundos)}.${mia ? ` Tenés ${monedas(mia.monedas)} en la carga.` : ''}`, ...(guerra ? [guerra] : [])], opciones);
     };
     const amigo = (j: Juego): boolean => !!corteDe(j)?.amigo('anselmo');
 

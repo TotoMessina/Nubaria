@@ -10,6 +10,9 @@ export const PASO = 2, RADIO = 46;
 const LIBRE = 72;
 export interface Trama { trama: Uint8Array; lado: number; paso: number; /** Dónde va la ficha de cada comarca. */ fichas: [x: number, z: number][] }
 
+/** El número de la comarca en un punto, contando desde 1, o 0 si no es de nadie. */
+export const comarcaEn = (t: Pick<Trama, 'trama' | 'lado' | 'paso'>, x: number, z: number): number => { const a = Math.floor((x - DESDE) / t.paso), b = Math.floor((z - DESDE) / t.paso); return a >= 0 && b >= 0 && a < t.lado && b < t.lado ? t.trama[a + b * t.lado]! : 0; };
+
 /** Qué comarca hay en cada cuadrado del mapa. `sede`: dónde vive quien manda, que no siempre es el medio. */
 export function tramar(tela: Tela, t: Tablero, sede: (d: Cual) => Vec3 | null): Trama {
   const lado = Math.ceil(ANCHO / PASO), trama = new Uint8Array(lado * lado), num = new Map(t.zonas.map((z, i) => [z.id, i + 1]));

@@ -1,15 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { crearAzar } from '../src/motor/azar';
 import type { Juego } from '../src/motor/juego';
-import { ANCHO, DESDE, medir } from '../src/motor/mundo';
+import { generar } from '../src/motor/generador';
+import { ANCHO, DESDE, medir, type Mundo } from '../src/motor/mundo';
 import { crearRegistro } from '../src/motor/registro';
-import type { Dialogo } from '../src/motor/tipos';
+import type { Dialogo, Interactuable, Vec3 } from '../src/motor/tipos';
 import { paquetes } from '../src/paquetes';
-import { amanecer, apoyar, batalla, conquistaDe, expuesta, type Guardado, HARTO, leer, libres, LLENA, nuevo, parDe, pelear, reforzar, tieneDe } from '../src/paquetes/conquista/reglas';
+import { seguros } from '../src/paquetes/caravanas/reglas';
+import { amanecer, apoyar, batalla, conquistaDe, enfriar, expuesta, genteDe, type Guardado, HARTO, leer, libres, LLENA, nuevo, parDe, objetivos, pelear, reforzar, registrar, resolver, type Suceso, tieneDe } from '../src/paquetes/conquista/reglas';
+import { clavar, puestos, vale } from '../src/paquetes/conquista/puestos';
+import { rumor, TEXTOS } from '../src/paquetes/conquista/rumores';
 import { armar, CAPITAL, NOMBRES, zona } from '../src/paquetes/conquista/tablero';
 import { COLOR } from '../src/paquetes/conquista/textos';
-import { PASO, tramar } from '../src/paquetes/conquista/trama';
+import { Terreno } from '../src/paquetes/conquista/terreno';
+import { comarcaEn, PASO, tramar } from '../src/paquetes/conquista/trama';
 import { type Cual, dominiosDe } from '../src/paquetes/cosido/dominios';
+import type { Cosido } from '../src/paquetes/cosido/tejido';
 import { Tela } from '../src/paquetes/cosido/tela';
 import { pintarReinos, reinos } from '../src/paquetes/mapa/reinos';
 import { charlas, rivalDe, type SenoresVivos } from '../src/paquetes/senores/reglas';
@@ -89,13 +95,74 @@ describe('la guerra', () => {
   });
 });
 
+describe('las batallas anunciadas', () => {
+  const calma = { tregua: () => false };
+  it('se va por lo que se toca, y por una capital sólo cuando quedó sola', () => {
+    const g = nuevo(T), l = objetivos(g, T, 'canon', calma); expect(l.length).toBeGreaterThan(0); expect(l.every((z) => !z.capital && z.de !== 'canon')).toBe(true); expect(new Set(l.map((z) => z.id)).size).toBe(l.length);
+    const a = l[0]!.de; for (let k = 0; k < 4; k++) g.zonas[zona(a, k)]!.de = 'canon'; expect(objetivos(g, T, 'canon', calma)[0]!.id).toBe(zona(a, CAPITAL)); expect(objetivos(g, T, 'canon', { tregua: () => true })).toEqual([]);
+    expect(resolver(g, T, 'canon', zona(a, CAPITAL), true)).toMatchObject([{ que: 'domina', quien: 'canon', a }]); expect(g.vasallos[a]).toMatchObject({ de: 'canon' }); expect(objetivos(g, T, a, calma)).toEqual([]);
+  });
+  it('quien no puede entrar pierde gente, y nadie se adelanta a una anunciada', () => {
+    const g = nuevo(T), z = objetivos(g, T, 'canon', calma)[0]!, era = g.zonas[z.id]!.de, antes = genteDe(g, 'canon'); expect(resolver(g, T, 'canon', z.id, false)).toEqual([{ que: 'aguanta', quien: 'canon', a: era, zona: z.id }]); expect(genteDe(g, 'canon')).toBeLessThan(antes); expect(g.zonas[z.id]!.de).toBe(era);
+    const azar = crearAzar(9), h = nuevo(T); for (let i = 0; i < 12; i++) for (const s of amanecer(h, T, { azar, ...calma, aparte: 'brasa:0' })) if ('zona' in s) expect(s.zona).not.toBe('brasa:0');
+  });
+});
+
+describe('lo que se comenta', () => {
+  it('cada cosa tiene algo para decir según de qué lado se vive, sin huecos y con mayúscula', () => {
+    const l: Suceso[] = [{ que: 'toma', quien: 'canon', a: 'brasa', zona: 'brasa:0' }, { que: 'aguanta', quien: 'canon', a: 'brasa', zona: 'brasa:1' }, { que: 'domina', quien: 'palmares', a: 'corona', sueltos: [] }, { que: 'alza', quien: 'corona', a: 'palmares' }, { que: 'liga', quien: 'tinta', con: 'selva', a: 'canon' }, { que: 'rompe', quien: 'canon', a: 'brasa' }, { que: 'respiro', quien: 'canon', a: 'brasa' }];
+    const azar = crearAzar(4);
+    for (const x of l) for (const casa of ['canon', 'brasa', 'umbria', 'palmares', 'corona', 'tinta', 'selva'] as Cual[]) for (let i = 0; i < 12; i++) {
+      const g = nuevo(T); registrar(g, [x]);
+      const t = rumor(g, T, casa, zona(casa, 0), azar)!; expect(t).not.toMatch(/[{}]|undefined| {2}|\ba el |\bde el /); expect(t.replace(/^[¿¡«]/, '')[0]).toMatch(/\p{Lu}/u);
+    }
+    expect(new Set(TEXTOS).size).toBe(TEXTOS.length); expect(rumor(nuevo(T), T, 'canon', 'canon:0', azar)).toBeNull();
+    const g = nuevo(T); g.vasallos.tinta = { de: 'selva', animo: 90 }; expect(rumor(g, T, 'tinta', 'tinta:4', azar)).toBeTruthy(); expect(rumor(g, T, 'selva', 'selva:4', azar)).toContain('Tinta');
+  });
+  it('el revuelo y lo que se cuenta duran dos días', () => {
+    const g = nuevo(T); g.dia = 5; registrar(g, [{ que: 'toma', quien: 'canon', a: 'brasa', zona: 'brasa:0' }]); expect(g.calor['brasa:0']).toBe(2);
+    g.dia++; enfriar(g); expect(g.frescos).toHaveLength(1); expect(g.calor['brasa:0']).toBe(1); g.dia++; enfriar(g); expect(g.frescos).toEqual([]); expect(g.calor).toEqual({});
+    expect(leer({ ...nuevo(T), frescos: [null, 3, { que: 'toma', quien: 'canon', a: 'brasa', zona: 'nada', dia: 1 }, { que: 'domina', quien: 'canon', a: 'brasa', dia: 1 }], calor: { x: 4, 'brasa:0': 99 }, sabe: { 'brasa:0': 'nadie' } }, T)).toMatchObject({ frescos: [], calor: { 'brasa:0': 2 }, sabe: {} });
+  });
+  it('las caravanas dan la vuelta si pueden, y van igual a donde las llaman', () => {
+    expect(seguros(['a', 'b', 'c'], 'a', null, (p) => p === 'b')).toEqual(['a', 'c']); expect(seguros(['a', 'b', 'c'], 'a', 'b', (p) => p === 'b')).toEqual(['a', 'b', 'c']); expect(seguros(['a', 'b'], 'a', null, () => true)).toEqual(['a', 'b']);
+  });
+});
+
 const r = crearRegistro(paquetes);
+
+describe('en el terreno', () => {
+  let m: Mundo, datos: Record<string, unknown>;
+  beforeAll(() => { ({ mundo: m, datos } = generar(r, 7, 'tapiz')); }, 270_000);
+  it('cada comarca tiene su pendón en un lugar que se alcanza a pie, y donde se construye se corre', () => {
+    const c = datos.cosido as Cosido, tr = tramar(c.tela, T, () => null), pueblos = (datos.vecindad as { centro: Vec3 }[]).map((p) => p.centro), l = puestos(T, tr, datos.puntadas as never, pueblos, (id) => (id.endsWith(':4') ? [...c.tela.medio(c.tela.dominios.find((d) => d.id === id.split(':')[0])!), 0].map((v, i, q) => (i === 1 ? 30 : i === 2 ? q[1]! : v)) as unknown as Vec3 : null));
+    const hay = l.map((p) => [p, clavar(m, p)] as const), con = new Set(hay.filter(([, q]) => q).map(([p]) => p.zona));
+    console.log('pendones', l.length, 'con lugar', hay.filter(([, q]) => q).length, 'comarcas', con.size);
+    expect(T.zonas.filter((z) => !con.has(z.id)).map((z) => z.nombre)).toEqual([]);
+    for (const [p, q] of hay) if (q) { expect(vale(m, q)).toBe(true); expect(Math.hypot(q[0] - p.x, q[2] - p.z)).toBeLessThan(23); }
+    const [p, q] = hay.find((x) => x[1])!; m.cambios.set(m.indice(q![0], q![1] - 1, q![2]), 1); expect(vale(m, q!)).toBe(false); expect(clavar(m, p)).not.toEqual(q); m.cambios.delete(m.indice(q![0], q![1] - 1, q![2]));
+  }, 120_000);
+  it('aparecen al acercarse con su patrulla, cambian con quien manda y al irse no queda nada', () => {
+    const c = datos.cosido as Cosido, tr = tramar(c.tela, T, () => null), l = puestos(T, tr, datos.puntadas as never, [], () => null), p = l.find((q) => clavar(m, q) && q.zona.startsWith('corona'))!, pos = clavar(m, p)!, puestas = new Set<unknown>(); let dueno: Cual = 'corona', vasallo: Cual | null = null; const dicho: string[] = [];
+    const j = { registro: r, mundo: m, datos: {}, esNoche: false, interactuables: new Set<Interactuable>(), jugador: { pos: [pos[0], pos[1], pos[2]] as Vec3, get ojos() { return this.pos; } }, avisar: (t: string) => dicho.push(t), render: { objetos: { add: (o: unknown) => puestas.add(o), remove: (o: unknown) => puestas.delete(o) } } };
+    const t = new Terreno(j as unknown as Juego, l, () => ({ dueno, vasallo, caliente: false }), (z) => z, () => 'Hola'), pasar = (s: number, callada = false) => { for (let k = 0; k < s; k += 0.05) t.actualizar(0.05, callada); };
+    pasar(12); const era = t.cuantos; expect(era.pendones).toBeGreaterThan(0); expect(era.gente).toBe(2);
+    pasar(60); const patrulla = [...j.interactuables].filter((q) => q.nombre?.startsWith('Patrulla')); expect(patrulla).toHaveLength(2); expect(patrulla[0]!.nombre).toContain('la Corona'); patrulla[0]!.alUsar(j as unknown as Juego); expect(dicho.at(-1)).toContain('Hola');
+    // Siguen sobre el suelo y cerca del pendón.
+    for (const q of patrulla) expect(Math.hypot(q.centro()[0] - pos[0], q.centro()[2] - pos[2])).toBeLessThan(17);
+    dueno = 'brasa'; vasallo = 'corona'; pasar(12); expect([...j.interactuables].some((q) => q.nombre?.includes('la Corona'))).toBe(false); expect(t.cuantos.pendones).toBe(era.pendones * 2);
+    // Con una batalla armada al lado se guardan, para no confundir.
+    for (let k = 0; k < 20; k++) t.actualizar(0.05, false, pos); expect(t.cuantos.pendones).toBeLessThan(era.pendones * 2); pasar(3);
+    pasar(1, true); expect(t.cuantos.gente).toBe(0);
+    j.jugador.pos = [pos[0], 200, pos[2] + 900]; pasar(1); expect(t.cuantos).toEqual({ pendones: 0, gente: 0 }); expect(puestas.size).toBe(0); expect(j.interactuables.size).toBe(0);
+  }, 60_000);
+});
 const partida = (mas: Partial<{ eleccion: string; puntos: number; conoce: boolean }> = {}) => {
   medir('tapiz');
   let d: Dialogo | null = null, plata = 100;
   const dicho: string[] = [], movio: [Cual, number][] = [], s = r.sistemas.find((q) => q.id === 'conquista')!, tela = new Tela(7, 'tapiz'), e = { conoce: true, puntos: 30, ...mas };
   const senores = { nivel: () => (e.puntos >= 20 ? 1 : e.puntos < -14 ? -1 : 0), puntos: () => e.puntos, tregua: () => false, conoce: () => e.conoce, mover: (q: Cual, n: number) => { movio.push([q, n]); }, sitio: () => null } as unknown as SenoresVivos;
-  const j = { registro: r, datos: { cosido: { tela }, senoresVivos: senores, costurera: { eleccion: mas.eleccion ?? null } } as Record<string, unknown>, dimension: null as unknown, hora: 0.1, inventario: { cuentaDe: () => plata, gastar: (_: number, n: number) => (plata >= n ? ((plata -= n), true) : false) }, hablar: (x: Dialogo) => { d = x; }, avisar: (x: string) => { dicho.push(x); }, guardar() {} };
+  const j = { registro: r, datos: { puntadas: [], cosido: { tela }, senoresVivos: senores, costurera: { eleccion: mas.eleccion ?? null } } as Record<string, unknown>, dimension: null as unknown, hora: 0.1, interactuables: new Set(), creativo: false, jugador: { pos: [80, 30, 80] as Vec3 }, mundo: null as unknown, render: { objetos: { add() {}, remove() {} } }, inventario: { cuentaDe: () => plata, gastar: (_: number, n: number) => (plata >= n ? ((plata -= n), true) : false) }, hablar: (x: Dialogo) => { d = x; }, avisar: (x: string) => { dicho.push(x); }, guardar() {} };
   const juego = j as unknown as Juego;
   s.iniciar!(juego); s.actualizar!(juego, 2);
   return {
@@ -129,6 +196,13 @@ describe('en una partida', () => {
     const p = partida(), g = p.g(); g.vasallos.tinta = { de: 'selva', animo: 80 }; for (let k = 0; k < 5; k++) g.zonas[zona('tinta', k)] = { de: 'selva', gente: 2 };
     expect(conquistaDe(p.juego)!.senor('tinta')).toBe('selva');
     p.abrir('tinta'); expect(p.elegir('Ayudarlos')).toBe(true); expect(p.movio).toEqual([['tinta', 6], ['selva', -6]]); expect(conquistaDe(p.juego)!.senor('tinta')).toBeNull(); expect(p.g().parte.at(-1)).toContain('se levantó');
+  });
+  it('dice qué comarca es, dónde se pelea y por dónde es peligroso ir', () => {
+    const p = partida(), q = conquistaDe(p.juego)!, tela = new Tela(7, 'tapiz'), tr = tramar(tela, T, () => null), i = T.zonas.findIndex((z) => z.id === 'umbria:1'), [x, z] = tr.fichas[i]!;
+    expect(comarcaEn(tr, x, z)).toBe(i + 1); expect(comarcaEn(tr, 1e6, 0)).toBe(0); expect(q.en(tela.casa.x, tela.casa.z)).toBeNull();
+    expect(q.en(x, z)).toEqual({ id: 'umbria:1', nombre: 'La Humedad', casa: 'umbria', dueno: 'umbria', caliente: false }); expect(q.peligro([x - 60, 0, z], [x + 60, 0, z])).toBeNull(); expect(q.rumor(x, z)).toBeNull();
+    registrar(p.g(), [{ que: 'toma', quien: 'selva', a: 'umbria', zona: 'umbria:1' }]); p.g().zonas['umbria:1']!.de = 'selva';
+    expect(q.en(x, z)).toMatchObject({ dueno: 'selva', caliente: true }); expect(q.peligro([x - 60, 0, z], [x + 60, 0, z])).toBe('La Humedad'); expect(q.rumor(x, z)).toBeTruthy();
   });
   it('se guarda, vuelve igual, y viajar a otra dimensión no la borra', () => {
     const p = partida(); for (let i = 0; i < 10; i++) p.amanece();

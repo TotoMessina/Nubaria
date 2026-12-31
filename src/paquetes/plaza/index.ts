@@ -12,6 +12,7 @@ import { Parada, Tarjeta } from '../trabajos/dibujo';
 import { tratoDe } from '../trato/index';
 import { pueblosVecinos } from '../vecindad/extension';
 import { claveDe } from '../vecindad/trazado';
+import { conquistaDe } from '../conquista/reglas';
 import { anotar, decir as frase, elegir, type Hecho, type Tema } from './charlas';
 import { Montaje, type Puestero } from './escena';
 import { abierto, BIEN, entran, fiestaDe, GANGA, paga, plazo, surtir, tocaEl, vuelta, type Clase, type Puestos, type Venta } from './reglas';
@@ -21,6 +22,8 @@ const MONEDA = 'base:moneda', FESTIVO: Color = '#ff9f6b', FUEGO: readonly Color[
 const SE_ARMA = 75, EN_FIESTA = 13;
 /** Metros a los que alguien comenta y a los que se oye a dos que charlan, lo juntos que tienen que estar, y segundos entre un comentario y otro. */
 const CERCA = 4.5, SE_OYE = 7, JUNTOS = 3.4, ENTRE = 32;
+/** Las veces que se habla de la guerra de los reinos, si hay de qué. */
+const GUERRA = 0.45;
 /** Segundos entre fuegos, metros que suben, y segundos hasta que se anuncia lo de hoy: a la mañana hay otros avisos. */
 const FUEGOS = 9, ALTURA = 15, ANUNCIO = 14;
 /** Metros a los que se pisa un aro, y lo que deja una ronda bien bailada, una vez por fiesta. */
@@ -137,19 +140,22 @@ export default {
     const tema = (ciudad: string, quien: string): Hecho | null => { const h = elegir(g.hechos, g.dia, ciudad, (x) => dijeron.has(marca(quien, x)), Math.random); if (h) dijeron.add(marca(quien, h)); return h; };
     const comentar = (j: Juego): void => {
       const { pos } = j.jugador, c = ciudadesDe(j).find((x) => metros(x.centro, pos) < 45);
-      if (!c || !g.hechos.length || j.jugador.montura || estrellas || ronda) return;
+      if (!c || j.jugador.montura || estrellas || ronda) return;
       const lejos = (q: Interactuable) => { const [a, b, d] = q.centro(); return Math.hypot(a - pos[0], b - pos[1] - 1, d - pos[2]); };
       const l = [...j.interactuables].filter((q) => q.persona?.id.startsWith('ciudad:') && !q.persona.ocupado && q.nombre && lejos(q) < SE_OYE).sort((a, b) => lejos(a) - lejos(b));
       for (const q of l) {
         const otro = l.find((x) => x !== q && metros(x.centro(), q.centro()) < JUNTOS);
         if (!otro && lejos(q) > CERCA) continue;
-        const h = tema(c.clave, q.nombre!);
-        if (!h) continue;
+        // De la guerra se habla según quién mande y qué pasó de verdad. Cada quien, una vez por día.
+        const yaDijo = dijeron.has(`${q.nombre}|guerra`), guerra = !yaDijo && Math.random() < GUERRA ? conquistaDe(j)?.rumor(c.centro[0], c.centro[2]) ?? null : null;
+        if (guerra) dijeron.add(`${q.nombre}|guerra`);
+        const h = guerra ? null : tema(c.clave, q.nombre!);
+        if (!h && !guerra) continue;
         silencio = ENTRE;
         const entre = !!otro && (lejos(q) > CERCA || Math.random() < 0.6);
         q.persona!.reaccionar?.('asiente');
         tratoDe(j)?.expresar(q, entre ? '👂' : '💬');
-        return j.avisar(entre ? `${q.nombre} a ${otro!.nombre}: «${frase(h, 'entre', Math.random)}»` : `${q.nombre}: «${frase(h, 'vos', Math.random)}»`, 5500);
+        return j.avisar(entre ? `${q.nombre} a ${otro!.nombre}: «${guerra ?? frase(h!, 'entre', Math.random)}»` : `${q.nombre}: «${guerra ?? frase(h!, 'vos', Math.random)}»`, 5500);
       }
     };
     /** Mira lo que no se anuncia: compras y corridas. */

@@ -1,4 +1,4 @@
-import type { Dominio, Cual } from '../cosido/dominios';
+import type { Dominio, Cual, Reino } from '../cosido/dominios';
 import { RIVALIDADES } from '../senores/reglas';
 
 /** Cada dominio tiene cuatro comarcas en las puntas (NO, NE, SO y SE) y la capital en el medio. */
@@ -21,7 +21,7 @@ export const NOMBRES: Readonly<Partial<Record<Cual, readonly [string, string, st
 
 export interface Zona { id: string; de: Cual; k: number; nombre: string; capital: boolean; /** Las que se tocan con ésta. */ vecinas: string[] }
 export interface Tablero { reinos: Cual[]; zonas: Zona[]; de: Map<string, Zona>; /** Los que cruzan La Costura o rodean la orilla: no se tocan, pero se llega. */ pasos: [string, string][] }
-export const zona = (d: Cual, k: number): string => `${d}:${k}`;
+export const zona = (d: Reino, k: number): string => `${d}:${k}`;
 /** La capital sólo se toca con las comarcas de su reino. */
 const PUNTA = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] as const;
 
